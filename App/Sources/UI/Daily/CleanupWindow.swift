@@ -148,6 +148,7 @@ struct CleanupWindowView: View {
                         Text(noticeText)
                             .font(.system(size: 12))
                             .foregroundStyle(Color.green)
+                            .accessibilityIdentifier("cleanup-notice")
                     }
                     if let errorText = model.errorText {
                         DailyErrorBox(text: errorText)

@@ -89,6 +89,7 @@ struct RemoveWindowView: View {
             Divider()
             VStack(alignment: .leading, spacing: 8) {
                 Toggle("手元のファイルは残す（Git の管理だけをやめる）", isOn: $model.keepWorkingCopy)
+                    .accessibilityIdentifier("remove-keep-working-copy")
                 if !model.keepWorkingCopy {
                     Toggle("変更やステージがあっても強制的に削除する（-f）", isOn: $model.force)
                     Text("手元のファイルも消えます。コミットされていない変更は失われます。")

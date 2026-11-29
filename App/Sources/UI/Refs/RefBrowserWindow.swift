@@ -368,6 +368,7 @@ private struct RefCategoryList: View {
                     Text(category.title)
                         .lineLimit(1)
                         .truncationMode(.middle)
+                        .accessibilityIdentifier("ref-category-\(category.id)")
                     Spacer(minLength: 4)
                     Text("\(category.count)")
                         .font(.system(size: 11))
@@ -490,6 +491,7 @@ private struct RefRowView: View {
                 .lineLimit(1)
                 .truncationMode(.middle)
                 .help(row.name)
+                .accessibilityIdentifier("ref-row-\(row.name)")
         }
     }
 

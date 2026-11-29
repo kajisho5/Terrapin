@@ -125,6 +125,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             showOperation(.push, for: request)
         case .sync:
             showOperation(.sync, for: request)
+        case .log:
+            showLog(for: request)
         default:
             // 各操作の画面は順次ここにつなぐ。
             Log.host.notice("no window yet for action: \(action.rawValue, privacy: .public)")
@@ -165,6 +167,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             DiffWindowView(model: model)
         }
         Log.host.notice("diff window opened: \(paths.count, privacy: .public) file(s)")
+    }
+
+    private func showLog(for request: ActionRequest) {
+        guard let context = repositoryContext(for: request) else { return }
+        let name = (context.root as NSString).lastPathComponent
+        let model = LogWindowModel(root: context.root, runner: context.runner)
+        model.onAction = { action, commit in
+            // 各操作（Checkout・Revert など）の中身は順次ここにつなぐ。
+            Log.host.notice("log action requested: \(action.rawValue, privacy: .public) \(commit.shortHash, privacy: .public)")
+        }
+        dialogs.show(
+            key: "log:\(context.root)", title: "Log — \(name)",
+            size: NSSize(width: 1000, height: 680), minSize: NSSize(width: 640, height: 420)
+        ) { _ in
+            LogWindowView(model: model)
+        }
+        Log.host.notice("log window opened")
     }
 
     // MARK: - 直接起動側

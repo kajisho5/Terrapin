@@ -227,6 +227,40 @@ if wait_for_log 20 "login environment captured: true"; then
 else
   record FAIL "ログインシェルの環境（PATH）を取得できる"
 fi
+echo "== 7d. 履歴画面"
+# 図に枝分かれが出るよう、ブランチとマージを足す（架空の内容。新しいファイルだけを足す）。
+# 未コミットの変更（CartView.swift の変更、ステージ済みの BadgeLabel.swift、未追跡の scratch notes.txt など）は
+# マージの邪魔になるので一時的に退避し、最後に main に戻ってから元どおりステージの状態ごと戻す。
+repo_git stash push -u -m "smoke-log-section"
+repo_git switch -c feature/payment
+echo "struct PaymentView {}" > "$REPO/Sources/PaymentView.swift"
+repo_git add Sources/PaymentView.swift
+repo_git commit -m "決済画面の骨組みを追加"
+echo "struct PaymentStore {}" > "$REPO/Sources/PaymentStore.swift"
+repo_git add Sources/PaymentStore.swift
+repo_git commit -m "決済の状態管理を追加"
+repo_git switch main
+echo "1. タグを付ける" > "$REPO/ドキュメント/リリース手順.md"
+repo_git add "ドキュメント/リリース手順.md"
+repo_git commit -m "リリース手順を追加"
+repo_git merge --no-ff feature/payment -m "Merge branch 'feature/payment'"
+repo_git tag v0.1.0
+repo_git switch -c feature/coupon
+echo "struct CouponView {}" > "$REPO/Sources/CouponView.swift"
+repo_git add Sources/CouponView.swift
+repo_git commit -m "クーポン入力欄を追加"
+repo_git switch main
+repo_git stash pop --index
+git -C "$REPO" log --oneline --graph --all --decorate >> "$OUT/commands.log" 2>&1
+git -C "$REPO" status --short >> "$OUT/commands.log" 2>&1
+open "terrapin://action?name=log&target=$REPO" >> "$OUT/commands.log" 2>&1
+if wait_for_log 30 "log window opened"; then
+  record PASS "履歴画面が開く"
+else
+  record FAIL "履歴画面が開く"
+fi
+sleep 3
+screencapture -x "$OUT/log.png" >> "$OUT/commands.log" 2>&1
 
 echo "== 8. 画面キャプチャ（取れた場合のみ）"
 sleep 2

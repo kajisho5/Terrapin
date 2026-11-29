@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import TerrapinCore
 import TerrapinIPC
 
@@ -13,6 +14,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self?.configureRepositories()
     }))
     private lazy var client = IPCConfig.machServiceName().map { HostClient(serviceName: $0) }
+
+    private let dialogs = DialogWindowManager()
+    /// git を実行する道具。git の場所が分かるまでは nil。
+    private var gitRunner: GitRunner?
 
     private var server: XPCServer?
     private var statusItem: StatusItemController?
@@ -68,6 +73,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let repositories = self.repositories
         DispatchQueue.global(qos: .userInitiated).async {
             let gitPath = GitBinaryLocator().locate()
+            DispatchQueue.main.async { self.gitRunner = gitPath.map { GitRunner(gitPath: $0) } }
             Task { await repositories.configure(gitPath: gitPath, propagateUntracked: propagate) }
         }
     }
@@ -89,10 +95,48 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         switch action {
         case .settings:
             settings.show()
+        case .diff:
+            showDiff(for: request)
         default:
             // 各操作の画面は順次ここにつなぐ。
             Log.host.notice("no window yet for action: \(action.rawValue, privacy: .public)")
         }
+    }
+
+    /// 操作の対象になるリポジトリと git の準備を確かめる。だめなら理由をログに残して nil。
+    private func repositoryContext(for request: ActionRequest) -> (root: String, runner: GitRunner)? {
+        guard let runner = gitRunner else {
+            Log.host.error("git is not ready; action ignored: \(request.name, privacy: .public)")
+            return nil
+        }
+        guard let root = RepositoryLocator.findRoot(for: request.targetPath) else {
+            Log.host.error("not inside a repository; action ignored: \(request.name, privacy: .public)")
+            return nil
+        }
+        return (root, runner)
+    }
+
+    private func relativePaths(_ paths: [String], in root: String) -> [String] {
+        let prefix = root + "/"
+        return paths.compactMap { $0.hasPrefix(prefix) ? String($0.dropFirst(prefix.count)) : nil }
+    }
+
+    private func showDiff(for request: ActionRequest) {
+        guard let context = repositoryContext(for: request) else { return }
+        let paths = relativePaths(request.selectedPaths, in: context.root)
+        guard !paths.isEmpty else {
+            Log.host.error("diff needs at least one selected file")
+            return
+        }
+        let name = (context.root as NSString).lastPathComponent
+        let model = DiffWindowModel(root: context.root, relativePaths: paths, runner: context.runner)
+        dialogs.show(
+            key: "diff:\(context.root):\(paths.joined(separator: "|"))", title: "Diff — \(name)",
+            size: NSSize(width: 900, height: 600), minSize: NSSize(width: 520, height: 320)
+        ) { _ in
+            DiffWindowView(model: model)
+        }
+        Log.host.notice("diff window opened: \(paths.count, privacy: .public) file(s)")
     }
 
     // MARK: - 直接起動側

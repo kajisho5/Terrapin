@@ -192,6 +192,19 @@ else
   record FAIL "URL で渡した操作が Host に届く"
 fi
 
+sleep 2
+screencapture -x "$OUT/settings.png" >> "$OUT/commands.log" 2>&1   # 上の URL で設定画面が開いているはず
+
+echo "== 7b. 差分画面"
+open "terrapin://action?name=diff&target=$REPO&selected=$REPO/CartView.swift&selected=$REPO/scratch%20notes.txt" >> "$OUT/commands.log" 2>&1
+if wait_for_log 30 "diff window opened: 2 file(s)"; then
+  record PASS "差分画面が開く"
+else
+  record FAIL "差分画面が開く"
+fi
+sleep 3
+screencapture -x "$OUT/diff.png" >> "$OUT/commands.log" 2>&1
+
 echo "== 8. 画面キャプチャ（取れた場合のみ）"
 sleep 2
 if screencapture -x "$OUT/screen.png" >> "$OUT/commands.log" 2>&1 && [ -s "$OUT/screen.png" ]; then
@@ -199,8 +212,6 @@ if screencapture -x "$OUT/screen.png" >> "$OUT/commands.log" 2>&1 && [ -s "$OUT/
 else
   record INFO "画面キャプチャは取れなかった"
 fi
-sleep 2
-screencapture -x "$OUT/settings.png" >> "$OUT/commands.log" 2>&1   # 上の URL で設定画面が開いているはず
 record INFO "右クリックメニューの表示と押下は自動では確認していない"
 
 show_log > "$OUT/terrapin.log"

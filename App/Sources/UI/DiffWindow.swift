@@ -278,12 +278,10 @@ struct DiffWindowView: View {
 
     /// 保存先を選んで、差分の文字を書く。
     private func saveExportText() {
-        let panel = NSSavePanel() // PanelChooser に置き換え対象
-        panel.title = "差分を保存"
-        panel.message = "表示している差分を unified 形式で保存します。"
-        panel.nameFieldStringValue = model.defaultExportFileName
-        panel.canCreateDirectories = true
-        guard panel.runModal() == .OK, let url = panel.url else { return }
+        guard let url = PanelChooser.chooseSaveLocation(
+            suggestedName: model.defaultExportFileName, title: "差分を保存",
+            message: "表示している差分を unified 形式で保存します。"
+        ) else { return }
         do {
             try model.saveExportText(to: url)
             Log.host.notice("diff saved to file")

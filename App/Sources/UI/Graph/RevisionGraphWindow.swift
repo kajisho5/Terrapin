@@ -257,11 +257,9 @@ private struct RevisionGraphToolbar: View {
             HistoryAlerts.showError(title: "図を画像にできませんでした", text: "画像の作成に失敗しました。")
             return
         }
-        let panel = NSSavePanel() // PanelChooser に置き換え対象
-        panel.title = "図を画像として保存"
-        panel.nameFieldStringValue = "\(model.repositoryName)-revision-graph.png"
-        panel.canCreateDirectories = true
-        guard panel.runModal() == .OK, let url = panel.url else { return }
+        guard let url = PanelChooser.chooseSaveLocation(
+            suggestedName: "\(model.repositoryName)-revision-graph.png", title: "図を画像として保存"
+        ) else { return }
         do {
             try data.write(to: url, options: .atomic)
             Log.host.notice("revision graph saved as image")

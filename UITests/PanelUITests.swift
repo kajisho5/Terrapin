@@ -256,7 +256,7 @@ final class PanelUITests: TerrapinUITestCase {
         XCTAssertTrue(anyElement("settings-folder-\(otherKey)", in: window).waitForExistence(timeout: 15), "2 つ目のフォルダが一覧に出ない")
         waitUntilGone(anyElement("settings-folders-message", in: window), timeout: 10)
 
-        let remove = window.buttons["settings-folder-remove-\(shopKey)"]
+        let remove = identified("settings-folder-remove-\(shopKey)", in: window.buttons)
         XCTAssertTrue(remove.waitForExistence(timeout: 10), "削除のボタンが見つからない")
         remove.click()
         waitUntilGone(anyElement("settings-folder-\(shopKey)", in: window))

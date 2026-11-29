@@ -39,9 +39,9 @@ final class FSMonitorSettingsUITests: TerrapinUITestCase {
     /// 行の切り替え（Form の中の Toggle は環境で種類が変わるので順に探す）。無ければ nil。
     private func speedUpToggle(for folder: URL, in window: XCUIElement, timeout: TimeInterval) -> XCUIElement? {
         let identifier = "settings-fsmonitor-toggle-\(watchedFolderKey(folder))"
-        let switchElement = window.switches[identifier].firstMatch
+        let switchElement = identified(identifier, in: window.switches)
         if switchElement.waitForExistence(timeout: timeout) { return switchElement }
-        let checkBox = window.checkBoxes[identifier].firstMatch
+        let checkBox = identified(identifier, in: window.checkBoxes)
         if checkBox.exists { return checkBox }
         let element = anyElement(identifier, in: window)
         return element.exists ? element : nil

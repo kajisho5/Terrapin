@@ -348,7 +348,7 @@ struct GitError: Error { let arguments: [String]; let exitCode: Int32; let stder
   - `Git Commit -> "<branch>"...` `Git Sync (Pull / Push)...` `Pull...` `Push...`
   - `Show Log` `Check for Modifications` `Switch / Checkout...`
   - `Settings...`
-- 画像は `toolbar-terrapin`（テンプレート画像。`Scripts/make-toolbar-icon.py` で作る）。
+- 画像は `toolbar-terrapin`（テンプレート画像。メニューバーと同じ甲羅の絵。`docs/design/icons/final-s2.mjs` で作る）。
 
 ### 7.3 途中の操作の表示
 作業ツリーで途中になっている操作（Merge・Rebase・Cherry-pick・Revert・Bisect・`git am`）を、メニューの先頭に出す。
@@ -508,7 +508,7 @@ Terrapin/
 +- App/
 |  +- Sources/        AppDelegate*, RepositoryStore, XPCServer, FSEventsMonitor, AgentRegistrar,
 |  |                  CommandLineTools, Preferences, UI/, Settings/, AskPass/
-|  +- Resources/      Info.plist, Terrapin.entitlements, LaunchAgent.plist.template
+|  +- Resources/      Info.plist, Terrapin.entitlements, LaunchAgent.plist.template, Assets.xcassets
 +- FinderSyncExtension/
 |  +- Sources/        FinderSync.swift, BadgeCache.swift, MenuContextCache.swift
 |  +- Resources/      Info.plist, TerrapinFinderSync.entitlements, Assets.xcassets
@@ -517,7 +517,7 @@ Terrapin/
 |  +- TerrapinIPC/    Sources/ Tests/
 +- UITests/           画面操作のテスト（XCUITest）
 +- Scripts/           generate.sh, build.sh, smoke-test.sh, stability-test.sh, ui-test.sh,
-|                     perf-test.sh, release-build.sh, write-launch-agent.sh, make-toolbar-icon.py
+|                     perf-test.sh, release-build.sh, write-launch-agent.sh
 +- .github/workflows/ ci.yml, release.yml
 +- docs/
 ```
@@ -768,7 +768,7 @@ TortoiseGit の Client Side Hook Scripts に相当する。git 標準の `.git/h
 | 項目 | 状態 | 備考 |
 |---|---|---|
 | ライセンス | 決定（Apache-2.0） | `LICENSE`・`NOTICE`・`docs/THIRD_PARTY.md` |
-| アプリアイコン | 案を作成中 | 案の画像は `docs/design/icon-option-*.png` |
+| アプリアイコン | S2「甲板の履歴」に確定・組み込み済み | 見本 `docs/design/icon-final.png`、説明 `docs/design/icons/README.md`。Mac での見え方（特に macOS 26）は未確認 |
 | 最初の公開バージョン | 決定（0.1.0） | `Config/Base.xcconfig` の `MARKETING_VERSION`。ビルド番号の付け方は従来どおり |
 | 自動アップデートの方式 | 決定（自前の通知だけ） | 8.5。入れ替えはしない |
 | Homebrew Cask での配布 | 決定（自前の tap。未着手） | 1.3 の元の方針。リポジトリに Cask の定義は無い |

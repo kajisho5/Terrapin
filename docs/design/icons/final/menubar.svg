@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 32 32"><g transform="translate(16,16)"><defs><mask id="m15" maskUnits="userSpaceOnUse" x="-2000" y="-2000" width="4000" height="4000">
+    <path d="M-12,0 A12,14 0 0 1 12,0 A12,13 0 0 1 -12,0 Z" fill="#fff"/>
+    <g fill="none" stroke="#000" stroke-width="2" stroke-linejoin="round"><path d="M2.5,-18 L6,-8.5 L2.5,-3 L6,1.5 L2.5,6 L6,9.5 L2.5,17"/><path d="M-2.5,-18 L-6,-8.5 L-2.5,-3 L-6,1.5 L-2.5,6 L-6,9.5 L-2.5,17"/><path d="M-2.5,-3 L2.5,-3"/><path d="M-2.5,6 L2.5,6"/><path d="M5.611,1 L16,1"/><path d="M-5.611,1 L-16,1"/></g></mask></defs>
+    <g mask="url(#m15)"><path d="M-12,0 A12,14 0 0 1 12,0 A12,13 0 0 1 -12,0 Z" fill="#000"/><path d="M-2.5,-18 L2.5,-18 L6,-8.5 L2.5,-3 L-2.5,-3 L-6,-8.5Z" fill="#000"/></g></g></svg>

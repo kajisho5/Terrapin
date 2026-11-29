@@ -6,7 +6,7 @@ import TerrapinIPC
 /// Finder 拡張の本体。バッジ表示・右クリックメニュー・ツールバー項目だけを受け持ち、重い処理はすべて Host に任せる。
 final class FinderSync: FIFinderSync {
     private static let maxKnownItems = 20_000
-    /// ツールバー項目の画像（`Assets.xcassets` のテンプレート画像。`Scripts/make-toolbar-icon.py` で作る）。
+    /// ツールバー項目の画像（`Assets.xcassets` のテンプレート画像。メニューバーと同じ甲羅の絵。`docs/design/icons/final-s2.mjs` で作る）。
     private static let toolbarImageName = "toolbar-terrapin"
 
     private let log = Logger(subsystem: IPCConfig.logSubsystem, category: "extension")

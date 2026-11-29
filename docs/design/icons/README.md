@@ -1,3 +1,56 @@
+# 確定: S2「甲板の履歴」（アプリに組み込み済み）
+
+持ち主が S2 に決めた。アプリアイコン・メニューバー・Finder のツールバーの画像を S2 にそろえ、アプリに組み込んだ。Finder のバッジ（六角形）は前のまま変えていない。下の A〜G・E1〜E3・S1〜S3 の節は、案を比べたときの記録として残す。
+
+- 仕上がりの見本: [`../icon-final.png`](../icon-final.png)（512px の絵、Dock の明るい壁紙と暗い壁紙、メニューバーの明暗、64・32・16px の実寸と拡大）
+- 作るスクリプト: `node docs/design/icons/final-s2.mjs`（Playwright と Chromium。`render-s.mjs` と同じ）。元の SVG は `final/`
+- 最後に、各 `Contents.json` のファイル名と PNG のピクセル寸法が合っているかをスクリプトが確かめる（合わなければ終了コード 1）
+
+| 書き出す先 | 中身 |
+|---|---|
+| `App/Resources/Assets.xcassets/AppIcon.appiconset` | アプリアイコン。16・32・128・256・512pt の 1x と 2x（10 枚）と `Contents.json` |
+| `App/Resources/Assets.xcassets/MenuBarIcon.imageset` | メニューバーのテンプレート画像 `menubar-terrapin`（16pt の 1x・2x、`template-rendering-intent: template`） |
+| `FinderSyncExtension/Resources/Assets.xcassets/toolbar-terrapin.imageset` | Finder のツールバー用。メニューバーと同じ絵（前の六角形の画像を置き換えた。前の `Scripts/make-toolbar-icon.py` は、走らせると六角形に戻してしまうので消した） |
+| `docs/design/icons/final/` | 元の SVG（`app.svg`・`app-64.svg`・`app-32.svg`・`app-16.svg`・`menubar.svg`・`menubar-1x.svg`）と見本用の PNG |
+
+組み込み: `project.yml` の Terrapin のターゲットに `App/Resources/Assets.xcassets` を加え、`ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon` を設定した（Xcode が `Assets.car` を作り、Info.plist に `CFBundleIconName` を書き足す）。メニューバーは `StatusItemController` が `NSImage(named: "menubar-terrapin")` を読み、`isTemplate` を真にする（前はシステムの記号 `tortoise.fill`）。dmg は共通基盤の `hdiutil` でそのまま作り、ボリュームのアイコンや背景の画像は付けていないので、アプリのアイコンが入れば足りる。
+
+## 形と余白（macOS 14 以降で確実に表示するため）
+
+- macOS 15 以前のシステムはアプリアイコンに角丸をかけないので、**形を画像に描き込む従来の方式**にした。1024 の枠の中に 824×824 の角丸の四角（四辺に 100 の余白、角の半径 185.4）を置き、下向きの影（ぼかし 28・下へ 12・黒 50%）を付けた。この数値は、以前の macOS のアイコンの型（Apple Design Resources の macOS 用テンプレート）として広く使われているもので、現在の HIG の本文には数値が無い（数値の出典は下の URL の開発者フォーラムの書き込み。Apple の公式の文書ではない）。
+- 角は円弧ではなく、辺から 1.528r 手前で曲がり始める 3 次曲線で、Apple の角丸に近い形の近似（中点が半径 r の円弧の中点と重なる）。
+- 甲羅は S2 の 1024 の絵を本体 824 の中へ同じ比率で縮めた（本体に対する甲羅の大きさは案と同じ）。
+- **.icon（Icon Composer）の形式は使わなかった**。理由: (1) 手元に Mac が無く、Icon Composer で作ることもビルドで確かめることもできない。(2) CI の下限側（`macos-15`、Xcode 16.4）は .icon を扱えない。(3) Xcode 26 の途中から、同じ名前の .icon と従来のアイコンを並べても macOS 26 用と以前の OS 用に分けられなくなり、Apple は「仕様」と答えている（下の URL）。.icon だけにすると macOS 14・15 での見え方が確かめられない。
+- **危険（未確認）**: macOS 26 は、新しい形式に合わないアイコンを縮めて灰色の角丸の中に入れることがある（いわゆる「squircle jail」）。従来の形の画像がそうなるかは公式の説明が無く、Mac で確かめる必要がある。灰色の枠に入る場合は、`Icon Composer` で S2 を 3 層（地・生成りの甲羅・黄の 1 枚）に分けた .icon を作ることを次の手として考える（その場合 macOS 14・15 の見え方と CI の Xcode 16.4 との両立を確かめ直す）。
+
+確認した資料（2026 年 11 月 29 日）:
+- Human Interface Guidelines「App icons」: https://developer.apple.com/design/human-interface-guidelines/app-icons （本文は `https://developer.apple.com/tutorials/data/design/human-interface-guidelines/app-icons.json` から読んだ。macOS は正方形の 1024×1024、PNG のような層の無い画像か Icon Composer の形式のどちらかで渡す。画像で渡すとシステムが前景と背景を自動で分けようとする。2026 年 10 月 28 日に「形式の選び方」が追加）
+- Human Interface Guidelines「The menu bar」: https://developer.apple.com/design/human-interface-guidelines/the-menu-bar （メニューバーの項目の画像は黒と透明だけのテンプレート画像）
+- 824・100・185.4・影の数値: https://developer.apple.com/forums/thread/670578 （開発者フォーラムの書き込み。Apple の公式の値ではない）
+- macOS 26 でアイコンが灰色の枠に入る件: https://developer.apple.com/forums/thread/797971
+- .icon と従来のアイコンの使い分けが Xcode 26 でできなくなった件: https://mjtsai.com/blog/2025/08/08/separate-icons-for-macos-tahoe-vs-earlier/
+
+## サイズごとの描き分け
+
+S2 の案の 16・32px は継ぎ目のすき間が 1px になり、格子や窓のように見えた。小さい大きさは専用の絵にした（`final-s2.mjs` に数値と画素の並びがある）。
+
+| 画素の大きさ | 使う場所（AppIcon） | 描き方 |
+|---|---|---|
+| 128 以上 | 128pt・256pt・512pt の 1x と 2x | S2 の 1024 の絵を縮小（背 3 枚・肋 2 枚ずつ、継ぎ目 36） |
+| 64 | 32pt @2x | 専用の絵。本体 52px、継ぎ目 2px、甲羅の中心と継ぎ目を画素の境目に乗せる |
+| 32 | 16pt @2x・32pt @1x | 専用の絵。本体 26px。継ぎ目を 2px に太くし、黄の甲板を背の列の 4 割まで大きくし、肋の継ぎ目は左右 1 本ずつ |
+| 16 | 16pt @1x | 手で並べた画素の絵。本体 14px。甲羅を本体より細くして地を見せ、真ん中の甲板を左右にとがらせて斜めの継ぎ目を入れ、後ろの甲板は 2 画素の尖りで終える。黄は甲羅でいちばん大きな面 |
+| メニューバー | 16pt（2x は 32px） | 黒と透明だけ。2x は 32px と同じ組み方を枠いっぱいに（継ぎ目 2px）、1x は 16px の絵と同じ形。HEAD の黄は色が付けられないので、形（前の 1 枚）だけで示す |
+
+画像で確かめて直したこと（見る → 直すを繰り返した）:
+1. 32px: 継ぎ目 1px のままでは格子に見えた。背の列を 2 枚にして肋の継ぎ目をやめると、黄の頭と生成りの胴の「人の形」に見えた → 3 枚のまま継ぎ目を 2px にし、肋の継ぎ目を真ん中の甲板の中央の高さに 1 本ずつ残し、黄を大きくした。
+2. 16px: 縦と横の継ぎ目だけの画素の絵は、窓・ロボットの顔・バケツに見えた。外周を輪にした絵や、黄を冠の形に広げた絵は顔に見えた → 甲羅を本体より 2 画素ずつ細くし、真ん中の甲板を六角形にとがらせ、後ろを尖らせた。
+3. 16px: 甲羅が本体いっぱいで、箱のように見えた → 左右に地を 1〜2 画素見せた。黄を縦 3 段＋尖りに伸ばした。
+4. メニューバー: 案の 2x はサッカーボールのように見えた → 32px のアイコンと同じ組み方（背の継ぎ目を前寄りに、黄の甲板に当たる前の 1 枚を大きく）にした。1x は最初に描いた画素の絵がごみ箱に見えたので、仕上げた 16px のアイコンと同じ形にした。
+5. 見本の日本語は Noto Sans CJK JP で表示され、□ になっていないことを確かめた。
+
+---
+
 # アプリアイコンとメニューバーアイコン（Issue #23）の 3 案
 
 採用は持ち主が決める。ここは比べるための材料で、アプリにはまだ組み込んでいない。

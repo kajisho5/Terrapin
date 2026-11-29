@@ -1,5 +1,7 @@
 # Terrapin
 
+<img src="docs/design/icons/final/app-128.png" width="96" height="96" alt="Terrapin のアイコン（上から見た甲羅。いちばん前の甲板が黄）">
+
 macOS の Finder から Git を使うための、ネイティブの Git クライアントです（開発中）。
 
 Finder のファイルとフォルダに Git の状態のバッジを出し、右クリックのメニューから Commit・Pull・Push・Log などの画面を開きます。

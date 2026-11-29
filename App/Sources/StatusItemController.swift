@@ -23,11 +23,28 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         self.onShowSettings = onShowSettings
         self.onAction = onAction
         super.init()
-        item.button?.image = NSImage(systemSymbolName: "tortoise.fill", accessibilityDescription: "Terrapin")
+        setIcon()
         let menu = NSMenu()
         menu.delegate = self
         rebuild(menu)
         item.menu = menu
+    }
+
+    /// メニューバーの画像（`Assets.xcassets` のテンプレート画像。アプリアイコンと同じ甲羅の絵を黒と透明だけにしたもの。
+    /// `docs/design/icons/final-s2.mjs` で作る）。
+    private static let iconName = "menubar-terrapin"
+
+    private func setIcon() {
+        guard let image = NSImage(named: Self.iconName) else {
+            // 画像が無いのはビルドの不備。押せる項目が消えないよう名前を出し、ログに残す。
+            Log.host.error("menu bar image is missing: \(Self.iconName, privacy: .public)")
+            item.button?.title = "Terrapin"
+            return
+        }
+        // Asset の指定に加えて、ここでもテンプレートとして扱わせる（ライト・ダーク・選択中で色を変えてもらうため）。
+        image.isTemplate = true
+        image.accessibilityDescription = "Terrapin"
+        item.button?.image = image
     }
 
     /// 開くたびに作り直す（最近の一覧が変わる・フォルダが消えることがあるため）。

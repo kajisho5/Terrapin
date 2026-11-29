@@ -27,6 +27,15 @@ jobs:
         run: swift test --package-path Packages/TerrapinCore
       - name: TerrapinIPC
         run: swift test --package-path Packages/TerrapinIPC
+      - name: 大きなリポジトリでの速度計測（1 万・10 万ファイル）
+        run: ./Scripts/perf-test.sh
+      - name: 計測結果を保存
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: perf-output
+          path: perf-output
+          if-no-files-found: warn
 
   app:
     name: アプリのビルドと疎通確認

@@ -24,6 +24,22 @@ enum AskPassCommand {
             _ = presentLocally(dialog)
             return 0
         }
+        #if DEBUG
+        // 画面テスト（`--ui-test`）中のアプリ本体が起動した git から呼ばれた。質問はそのアプリ本体に出させる
+        // （`UITestAskPassChannel`）。届かなければ他の経路に回さず、理由をログに残して答えない。
+        if let socketPath = environment[UITestAskPassChannel.socketPathKey], !socketPath.isEmpty {
+            switch UITestAskPassChannel.ask(socketPath: socketPath, prompt: prompt, mode: mode, helperState: helperState) {
+            case .answered(let text):
+                FileHandle.standardOutput.write(Data((text + "\n").utf8))
+                return 0
+            case .cancelled:
+                return 1
+            case .failed(let reason):
+                Log.host.error("askpass: ui-test listener not reachable (\(reason, privacy: .public))")
+                return 1
+            }
+        }
+        #endif
         let answer: String?
         switch askAgent(prompt: prompt, mode: mode, helperState: helperState) {
         case .answered(let text):

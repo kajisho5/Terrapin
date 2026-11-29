@@ -30,6 +30,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var server: XPCServer?
     /// askpass の質問を 1 つずつ出す。
     private let askPassPresenter = AskPassPresenter()
+    #if DEBUG
+    /// 画面テスト（`--ui-test`）のときだけ使う、askpass の質問の待ち受け。
+    private var uiTestAskPassListener: UITestAskPassListener?
+    #endif
     private var statusItem: StatusItemController?
     private var pendingURLs: [URL] = []
     private var isHosting = false
@@ -42,6 +46,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if CommandLine.arguments.contains("--ui-test") {
             // ファイル・フォルダを選ぶ対話の答えを、テストから環境変数で受け取る（渡されなければ対話は通常どおり）。
             PanelChooser.configureForUITest(environment: ProcessInfo.processInfo.environment)
+            // 認証の質問を、このプロセスの窓に出させる（常駐の有無で窓の出るプロセスが変わらないように）。
+            // git の準備（環境変数の取り込み）より前に始める。
+            uiTestAskPassListener = UITestAskPassListener.start { [weak self] dialog, completion in
+                guard let self else {
+                    completion(nil)
+                    return
+                }
+                self.askPassPresenter.ask(dialog, completion: completion)
+            }
             startHosting(withListener: false)
             if let request = Self.uiTestRequest() { perform(request) }
             return

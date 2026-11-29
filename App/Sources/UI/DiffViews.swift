@@ -8,10 +8,30 @@ enum DiffMode: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
+/// ハンクごとのチェック（含める／外す）。Commit 画面だけが渡す。
+struct DiffHunkChecks {
+    /// 添字（`FileDiff.hunks` の位置）のハンクを含めるか。
+    let isIncluded: (Int) -> Bool
+    let setIncluded: (Int, Bool) -> Void
+
+    /// 行の並びの位置 → ハンクの添字。ハンクの見出しの行だけが入る。
+    static func hunkIndexes(_ isHunk: [Bool]) -> [Int: Int] {
+        var result: [Int: Int] = [:]
+        var next = 0
+        for (offset, flag) in isHunk.enumerated() where flag {
+            result[offset] = next
+            next += 1
+        }
+        return result
+    }
+}
+
 /// 1 ファイル分の差分表示。Commit 画面・履歴画面・単体の差分画面で共用する。
 struct DiffContentView: View {
     let file: FileDiff?
     let mode: DiffMode
+    /// 渡したときだけ、ハンクの見出しにチェックを出す。
+    var hunkChecks: DiffHunkChecks? = nil
 
     var body: some View {
         if let file {
@@ -24,8 +44,9 @@ struct DiffContentView: View {
                     ScrollView([.vertical, .horizontal]) {
                         Group {
                             switch mode {
-                            case .unified: UnifiedDiffRows(rows: DiffDisplay.unified(file))
-                            case .sideBySide: SideBySideDiffRows(rows: DiffDisplay.sideBySide(file), width: geometry.size.width)
+                            case .unified: UnifiedDiffRows(rows: DiffDisplay.unified(file), checks: hunkChecks)
+                            case .sideBySide:
+                                SideBySideDiffRows(rows: DiffDisplay.sideBySide(file), width: geometry.size.width, checks: hunkChecks)
                             }
                         }
                         .frame(minWidth: geometry.size.width, minHeight: geometry.size.height, alignment: .topLeading)
@@ -48,13 +69,18 @@ struct DiffContentView: View {
 
 private struct UnifiedDiffRows: View {
     let rows: [UnifiedDisplayRow]
+    let checks: DiffHunkChecks?
 
     var body: some View {
+        let indexes = DiffHunkChecks.hunkIndexes(rows.map { row -> Bool in
+            if case .hunk = row { return true }
+            return false
+        })
         LazyVStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+            ForEach(Array(rows.enumerated()), id: \.offset) { offset, row in
                 switch row {
                 case .hunk(let title):
-                    HunkHeader(title: title, numberColumns: 2)
+                    HunkHeader(title: title, numberColumns: 2, index: indexes[offset], checks: checks)
                 case .line(let line):
                     HStack(spacing: 0) {
                         LineNumber(number: line.line.oldNumber)
@@ -72,14 +98,19 @@ private struct UnifiedDiffRows: View {
 private struct SideBySideDiffRows: View {
     let rows: [SideBySideDisplayRow]
     let width: CGFloat
+    let checks: DiffHunkChecks?
 
     var body: some View {
         let half = max(width / 2, 320)
+        let indexes = DiffHunkChecks.hunkIndexes(rows.map { row -> Bool in
+            if case .hunk = row { return true }
+            return false
+        })
         LazyVStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+            ForEach(Array(rows.enumerated()), id: \.offset) { offset, row in
                 switch row {
                 case .hunk(let title):
-                    HunkHeader(title: title, numberColumns: 1)
+                    HunkHeader(title: title, numberColumns: 1, index: indexes[offset], checks: checks)
                 case .pair(let left, let right):
                     HStack(spacing: 0) {
                         side(left, number: left?.line.oldNumber).frame(width: half, alignment: .leading).clipped()
@@ -111,15 +142,39 @@ private struct SideBySideDiffRows: View {
 private struct HunkHeader: View {
     let title: String
     let numberColumns: Int
+    var index: Int? = nil
+    var checks: DiffHunkChecks? = nil
 
     var body: some View {
+        if let checks, let index {
+            // チェックは行番号の列に置き、見出しの位置はチェックなしのときとそろえる。
+            HStack(spacing: 0) {
+                Toggle("", isOn: Binding(get: { checks.isIncluded(index) }, set: { checks.setIncluded(index, $0) }))
+                    .toggleStyle(.checkbox)
+                    .labelsHidden()
+                    .controlSize(.small)
+                    .help("このハンクをコミットに含める")
+                    .accessibilityLabel("ハンク \(index + 1) を含める")
+                    .accessibilityIdentifier("commit-hunk-\(index)")
+                    .frame(width: DiffStyle.numberWidth)
+                titleText
+                    .padding(.leading, CGFloat(numberColumns - 1) * DiffStyle.numberWidth + 8)
+            }
+            .frame(maxWidth: .infinity, minHeight: DiffStyle.rowHeight, alignment: .leading)
+            .background(Theme.hunkBackground)
+        } else {
+            titleText
+                .padding(.leading, CGFloat(numberColumns) * DiffStyle.numberWidth + 8)
+                .frame(maxWidth: .infinity, minHeight: DiffStyle.rowHeight, alignment: .leading)
+                .background(Theme.hunkBackground)
+        }
+    }
+
+    private var titleText: some View {
         Text(title)
             .font(Theme.monospaced)
             .foregroundStyle(.secondary)
             .lineLimit(1)
-            .padding(.leading, CGFloat(numberColumns) * DiffStyle.numberWidth + 8)
-            .frame(maxWidth: .infinity, minHeight: DiffStyle.rowHeight, alignment: .leading)
-            .background(Theme.hunkBackground)
     }
 }
 

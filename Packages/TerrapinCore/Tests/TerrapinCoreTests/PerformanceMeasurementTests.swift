@@ -13,6 +13,7 @@ import Glibc
 /// 環境変数 `TERRAPIN_PERF=1` のときだけ動く（無ければ飛ばすので、通常のテスト時間は延びない）。
 /// ファイル数は `TERRAPIN_PERF_SIZES=10000,100000` のようにカンマ区切りで変えられる（既定は 10000 と 100000）。
 /// 結果は `PERF <項目> files=<N> seconds=<秒> ...` の 1 行ずつを標準出力に出す。合否のしきい値は付けない。
+/// 使えない機能（この git に組み込まれていない fsmonitor など）は `seconds=NA unsupported=1` と出す。
 /// 測定はそれぞれ 3 回の中央値。
 final class PerformanceMeasurementTests: XCTestCase {
     private static let repeatCount = 3
@@ -126,6 +127,10 @@ final class PerformanceMeasurementTests: XCTestCase {
         // 6. git の設定・引数を変えたときの `git status` のプロセスの時間（このリポジトリの設定にだけ書き、最後に戻す）。
         //    索引や設定を書き換えるので、ほかの計測が終わった後に行う。
         try await measureStatusOptions(size: size, root: root, sandbox: sandbox)
+
+        // 7. fsmonitor をオンにして索引に書き戻したあと、ファイルを変えてから `--no-optional-locks` で読む
+        //    （索引の記録が古くなると遅くなるか）。ファイルの中身を書き換えるので、最後に行う。
+        try await measureFSMonitorAfterChanges(size: size, root: root, sandbox: sandbox)
     }
 
     // MARK: - 追跡一覧の解析の内訳
@@ -233,7 +238,85 @@ final class PerformanceMeasurementTests: XCTestCase {
             StatusOption(name: otherName, arguments: other),
             // アプリは -c core.precomposeunicode=true を付けている（macOS でだけ意味がある）。後ろの -c が勝つ。
             StatusOption(name: "precompose_off", arguments: ["-c", "core.precomposeunicode=false"] + arguments),
+            // 無視されたファイルを集めない（無視のバッジを出さない設定のとき）。git は `--ignored` のときは
+            // untracked cache を使わないので、外せば untracked cache が効くかも合わせて見る。
+            StatusOption(name: "no_ignored", arguments: StatusService.statusArgumentsWithoutIgnored),
+            StatusOption(
+                name: "no_ignored_untracked_cache", config: [("core.untrackedCache", "true")],
+                arguments: StatusService.statusArgumentsWithoutIgnored
+            ),
+            // 変更のあったフォルダだけを読む（`git status -- <フォルダ>`）。フォルダ 1 つと 10 個。
+            StatusOption(name: "pathspec_1dir", arguments: arguments + ["--"] + Self.sampleDirectories(count: 1)),
+            StatusOption(name: "pathspec_10dirs", arguments: arguments + ["--"] + Self.sampleDirectories(count: 10)),
         ]
+    }
+
+    /// 末端のフォルダ（`directoryPath(for:)` の 2,000 個）から、散らして `count` 個選ぶ。
+    private static func sampleDirectories(count: Int) -> [String] {
+        (0..<count).map { directoryPath(for: $0 * 137) + "/" }
+    }
+
+    // MARK: - fsmonitor の索引が古くなったとき
+
+    /// fsmonitor をオンにし、ロックありの `git status` で索引に書き戻した後、ファイルを 100 個・1,000 個（累計）書き換えて、
+    /// アプリと同じ `--no-optional-locks` 付きで読む時間を測る。使えない git では `seconds=NA unsupported=1` を出す。
+    private func measureFSMonitorAfterChanges(size: Int, root: String, sandbox: GitSandbox) async throws {
+        let runner = sandbox.runner
+        let controlRunner = sandbox.runner(adding: ["LC_ALL": "C"])
+        let arguments = StatusService.statusArguments
+        try await runner.run(["config", "core.fsmonitor", "true"], in: root)
+        do {
+            try await controlRunner.run(["fsmonitor--daemon", "start"], in: root)
+        } catch let error as GitError where error.stderr.lowercased().contains("not supported") {
+            let reason = error.stderr.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: " ", with: "_")
+            for count in [100, 1_000] {
+                print("PERF git_status_fsmonitor_after_\(count)_changes_nolock files=\(size) seconds=NA unsupported=1 reason=\(reason)")
+            }
+            fflush(stdout)
+            try await runner.run(["config", "--unset", "core.fsmonitor"], in: root)
+            return
+        }
+        do {
+            _ = try await runner.run(arguments, in: root, readOnly: false)   // 索引に監視の情報を書き戻す
+            let primed = try await medianAsync { try await runner.run(arguments, in: root, readOnly: true) }
+            let indexPath = root + "/.git/index"
+            Self.emit(
+                "git_status_fsmonitor_after_0_changes_nolock", size, seconds: primed.seconds,
+                extra: "fsmn=\(try Self.indexFacts(atPath: indexPath).hasFSMonitor ? 1 : 0)"
+            )
+            var changed = 0
+            for target in [100, 1_000] {
+                try Self.touchFiles(root: root, fileCount: size, from: changed, to: min(target, size))
+                changed = min(target, size)
+                let timing = try await medianAsync { try await runner.run(arguments, in: root, readOnly: true) }
+                Self.emit(
+                    "git_status_fsmonitor_after_\(target)_changes_nolock", size, seconds: timing.seconds,
+                    extra: "changed=\(changed) bytes=\(timing.value.stdout.count) fsmn=\(try Self.indexFacts(atPath: indexPath).hasFSMonitor ? 1 : 0)"
+                )
+            }
+            try await controlRunner.run(["fsmonitor--daemon", "stop"], in: root)
+            try await runner.run(["config", "--unset", "core.fsmonitor"], in: root)
+            try await runner.run(["update-index", "--no-fsmonitor"], in: root)
+        } catch {
+            // 失敗しても常駐プロセスは残さない。止められなかったことも伝えたうえで、元の失敗を投げる。
+            do {
+                try await controlRunner.run(["fsmonitor--daemon", "stop"], in: root)
+            } catch let stopError {
+                print("fsmonitor--daemon を止められなかった: \(stopError)")
+            }
+            throw error
+        }
+    }
+
+    /// 追跡中のファイルのうち、全体に散らした `from..<to` 番目を書き換える（`applyChanges` とは別の中身）。
+    private static func touchFiles(root: String, fileCount: Int, from: Int, to: Int) throws {
+        guard to > from else { return }
+        let step = max(1, fileCount / 1_000)
+        for number in from..<to {
+            let index = (number * step + 7) % fileCount
+            let path = root + "/" + directoryPath(for: index) + "/file-\(index).txt"
+            try Data("touched \(index)\n".utf8).write(to: URL(fileURLWithPath: path))
+        }
     }
 
     /// それぞれの設定で、次の 3 とおりを測る。

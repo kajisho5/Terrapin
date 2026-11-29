@@ -28,6 +28,8 @@ final class SettingsModel {
     let git: GitSettingsModel
     /// 「フック」タブの状態。
     let hooks = HooksModel()
+    /// 「高速化」タブの状態。
+    let fsMonitor: FSMonitorSettingsModel
 
     /// 無視されたファイルのバッジを表示するか。
     private(set) var showIgnoredBadge = Preferences.showIgnoredBadge
@@ -64,10 +66,14 @@ final class SettingsModel {
     private let client = IPCConfig.machServiceName().map { HostClient(serviceName: $0) }
     private let isAgent = ProcessInfo.processInfo.environment[IPCConfig.agentEnvironmentKey] == "1"
 
-    init(store: WatchedFolderStore, onPreferencesChanged: @escaping () -> Void) {
+    init(
+        store: WatchedFolderStore, repositories: RepositoryStore, writeQueue: RepositoryQueue,
+        onPreferencesChanged: @escaping () -> Void
+    ) {
         self.store = store
         self.onPreferencesChanged = onPreferencesChanged
         self.git = GitSettingsModel(onPreferencesChanged: onPreferencesChanged)
+        self.fsMonitor = FSMonitorSettingsModel(store: store, repositories: repositories, queue: writeQueue)
     }
 
     func refresh() {

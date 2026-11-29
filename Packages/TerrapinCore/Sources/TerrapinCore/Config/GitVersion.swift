@@ -6,8 +6,8 @@ public struct GitVersion: Equatable, Hashable, Comparable, Sendable, CustomStrin
     public let minor: Int
     public let patch: Int
 
-    /// このアプリが前提にする最低のバージョン。`GitFeature.allCases` の中で最も新しいものに合わせる
-    /// （いまは `worktree list -z` の 2.36）。
+    /// このアプリが前提にする最低のバージョン。`GitFeature.allCases` のうち必須のもの（`isRequired`）の中で
+    /// 最も新しいものに合わせる（いまは `worktree list -z` の 2.36）。必須でない機能は、使う前に個別に確かめる。
     public static let minimumSupported = GitVersion(major: 2, minor: 36, patch: 0)
 
     public init(major: Int, minor: Int, patch: Int = 0) {
@@ -46,7 +46,7 @@ public struct GitVersion: Equatable, Hashable, Comparable, Sendable, CustomStrin
 }
 
 /// 機能ごとに必要な git の最低バージョン。根拠は git の公式リリースノート（Documentation/RelNotes）と
-/// 各バージョンのコマンド文書。`minimumSupported` はこの表の最大値以上でなければならない。
+/// 各バージョンのコマンド文書。`minimumSupported` は、必須の機能（`isRequired`）の最大値以上でなければならない。
 public enum GitFeature: CaseIterable, Sendable {
     /// `--end-of-options`（利用者の入力をオプションと取り違えさせない）。rev-parse は 2.30、他のコマンドは 2.24。
     case endOfOptions
@@ -70,6 +70,18 @@ public enum GitFeature: CaseIterable, Sendable {
     case diffMerges
     /// `git worktree list --porcelain -z`（パスに改行や引用符があっても壊れない出力）。
     case worktreeListNUL
+    /// 組み込みのファイル監視（`core.fsmonitor=true` と `git fsmonitor--daemon`）。macOS と Windows で 2.37 から
+    /// （GitHub の「Highlights from Git 2.37」）。必須ではなく、使えないときは「大きなリポジトリを速くする」を出さない。
+    /// バージョンが足りても、組み込まれていないビルドがあるので `FSMonitorSupport` でもう一段確かめる。
+    case builtinFSMonitor
+
+    /// アプリが動くのに欠かせない機能か。false の機能は、使う前にバージョンを確かめてから使う。
+    public var isRequired: Bool {
+        switch self {
+        case .builtinFSMonitor: return false
+        default: return true
+        }
+    }
 
     public var minimumVersion: GitVersion {
         switch self {
@@ -84,6 +96,7 @@ public enum GitFeature: CaseIterable, Sendable {
         case .revParsePathFormat: return GitVersion(major: 2, minor: 31)
         case .diffMerges: return GitVersion(major: 2, minor: 31)
         case .worktreeListNUL: return GitVersion(major: 2, minor: 36)
+        case .builtinFSMonitor: return GitVersion(major: 2, minor: 37)
         }
     }
 }

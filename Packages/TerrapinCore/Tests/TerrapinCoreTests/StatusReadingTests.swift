@@ -83,8 +83,8 @@ final class SubmoduleStatusParserTests: XCTestCase {
 }
 
 final class GitFeatureTests: XCTestCase {
-    func testMinimumSupportedCoversEveryFeature() {
-        for feature in GitFeature.allCases {
+    func testMinimumSupportedCoversEveryRequiredFeature() {
+        for feature in GitFeature.allCases where feature.isRequired {
             XCTAssertTrue(
                 GitVersion.minimumSupported.supports(feature),
                 "\(feature) は \(feature.minimumVersion) 以上が必要なのに、最低バージョン \(GitVersion.minimumSupported) が下回っている"
@@ -93,9 +93,17 @@ final class GitFeatureTests: XCTestCase {
     }
 
     func testMinimumSupportedIsTheNewestRequirement() {
-        let newest = GitFeature.allCases.map(\.minimumVersion).max()
+        let newest = GitFeature.allCases.filter(\.isRequired).map(\.minimumVersion).max()
         XCTAssertEqual(newest, GitVersion.minimumSupported)
         XCTAssertEqual(GitFeature.worktreeListNUL.minimumVersion, GitVersion(major: 2, minor: 36))
+    }
+
+    /// 組み込みのファイル監視は必須ではない（2.36 の git でもアプリは動き、その機能だけを出さない）。
+    func testBuiltinFSMonitorIsOptionalAndNeeds237() {
+        XCTAssertFalse(GitFeature.builtinFSMonitor.isRequired)
+        XCTAssertEqual(GitFeature.builtinFSMonitor.minimumVersion, GitVersion(major: 2, minor: 37))
+        XCTAssertFalse(GitVersion(major: 2, minor: 36, patch: 9).supports(.builtinFSMonitor))
+        XCTAssertTrue(GitVersion(major: 2, minor: 37).supports(.builtinFSMonitor))
     }
 
     func testSupportsComparesNumerically() {

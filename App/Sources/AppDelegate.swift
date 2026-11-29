@@ -11,9 +11,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let isAgent = ProcessInfo.processInfo.environment[IPCConfig.agentEnvironmentKey] == "1"
     private let store = WatchedFolderStore()
     private let repositories = RepositoryStore()
-    private lazy var settings = SettingsWindowController(model: SettingsModel(store: store, onPreferencesChanged: { [weak self] in
-        self?.configureRepositories()
-    }))
+    private lazy var settings = SettingsWindowController(model: SettingsModel(
+        store: store, repositories: repositories, writeQueue: writeQueue,
+        onPreferencesChanged: { [weak self] in self?.configureRepositories() }
+    ))
     private lazy var client = IPCConfig.machServiceName().map { HostClient(serviceName: $0) }
 
     let dialogs = DialogWindowManager()

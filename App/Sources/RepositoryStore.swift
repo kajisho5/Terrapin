@@ -47,7 +47,9 @@ actor RepositoryStore {
             return
         }
         service = StatusService(
-            runner: GitRunner(gitPath: gitPath), propagateUntracked: propagateUntracked, trackedFileCache: trackedFileCache
+            runner: GitRunner(gitPath: gitPath), propagateUntracked: propagateUntracked, trackedFileCache: trackedFileCache,
+            // 無視のバッジを出さないなら、無視されたファイルを集めない（大きなリポジトリで git status が速くなる）。
+            includeIgnored: showIgnoredBadge
         )
         Log.host.notice("git: \(gitPath, privacy: .public)")
         for root in entries.keys { await refresh(root, since: Date()) }
@@ -87,6 +89,11 @@ actor RepositoryStore {
             ahead: snapshot?.ahead, behind: snapshot?.behind,
             ongoingOperation: entries[root]?.ongoingOperation
         )
+    }
+
+    /// 状態を覚えているリポジトリの最上位（設定画面「高速化」の一覧に使う）。
+    func knownRoots() -> [String] {
+        Array(entries.keys)
     }
 
     func beginObserving(directory: String) async {

@@ -27,6 +27,15 @@ jobs:
         run: swift test --package-path Packages/TerrapinCore
       - name: TerrapinIPC
         run: swift test --package-path Packages/TerrapinIPC
+      - name: 大きなリポジトリでの速度計測（1 万・10 万ファイル）
+        run: ./Scripts/perf-test.sh
+      - name: 計測結果を保存
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: perf-output
+          path: perf-output
+          if-no-files-found: warn
 
   app:
     name: アプリのビルドと疎通確認
@@ -43,6 +52,12 @@ jobs:
         run: ./Scripts/build.sh
       - name: 疎通確認
         run: ./Scripts/smoke-test.sh build/Build/Products/Debug/Terrapin.app smoke-output
+      - name: 長時間の安定性（強制終了からの立ち直り・メモリ・同時の操作）
+        timeout-minutes: 8
+        # 初めて実機で動かす確認なので、まずは結果を集める（失敗しても後続の確認は続ける）。
+        # 結果が安定したら、この行を外して失敗を全体の失敗にする。
+        continue-on-error: true
+        run: ./Scripts/stability-test.sh smoke-output
       - name: 画面操作のテスト
         run: ./Scripts/ui-test.sh
       - name: 確認結果を保存
@@ -53,4 +68,50 @@ jobs:
           path: |
             smoke-output
             uitest.log
+          if-no-files-found: warn
+
+  # 対応 OS の下限に近い環境での確認（Issue #26）。
+  # macos-14 のラベルは 2026-11-02 に提供が終わったため、提供中でもっとも古い macos-15 を使う。
+  # Xcode も macos-15 の既定（16.4）に固定し、Xcode 26 の SDK に頼っていないことを確かめる。
+  # 画面操作のテストは時間がかかるので行わない。最初は失敗しても全体を赤にしない。
+  oldest-os:
+    name: 下限に近い OS でのテストと疎通確認（macos-15）
+    runs-on: macos-15
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+      - name: Xcode 16.4 を選ぶ
+        run: |
+          if [ -d /Applications/Xcode_16.4.app ]; then
+            sudo xcode-select -s /Applications/Xcode_16.4.app
+          else
+            echo "Xcode 16.4 が見つからないので既定のまま続ける"
+          fi
+      - name: バージョン確認
+        run: |
+          sw_vers
+          xcodebuild -version
+          swift --version
+      - name: TerrapinCore
+        run: swift test --package-path Packages/TerrapinCore
+      - name: TerrapinIPC
+        run: swift test --package-path Packages/TerrapinIPC
+      - name: XcodeGen を入れる
+        run: |
+          brew install xcodegen
+          xcodegen --version
+      - name: プロジェクト生成
+        run: ./Scripts/generate.sh
+      - name: ビルド
+        run: ./Scripts/build.sh
+      - name: 疎通確認
+        run: ./Scripts/smoke-test.sh build/Build/Products/Debug/Terrapin.app smoke-output
+      - name: 確認結果を保存
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: smoke-output-macos15
+          path: |
+            smoke-output
+            build.log
           if-no-files-found: warn

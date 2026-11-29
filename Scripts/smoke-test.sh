@@ -84,7 +84,7 @@ cat "$OUT/register.txt"
 if [ "$register_status" -eq 0 ]; then
   record PASS "SMAppService で常駐サービスを登録できる"
 else
-  record FAIL "SMAppService で常駐サービスを登録できる（終了コード $register_status）"
+  record FAIL "SMAppService で常駐サービスを登録できる（終了コード ${register_status}）"
   # 以降の通信確認を続けるため、同じ内容を launchctl で直接登録する。
   MANUAL="$OUT/manual-agent.plist"
   cp "$APP/Contents/Library/LaunchAgents/$LABEL.plist" "$MANUAL"
@@ -166,6 +166,16 @@ if wait_for_log 20 "menu context: inside=true branch=main changes=true"; then
   record PASS "拡張が右クリックメニュー用の状況（リポジトリ内・ブランチ名・変更あり）を受け取る"
 else
   record FAIL "拡張が右クリックメニュー用の状況（リポジトリ内・ブランチ名・変更あり）を受け取る"
+fi
+if wait_for_log 20 "menu context upstream: "; then
+  record PASS "拡張が上流との差（ツールバー用）を受け取る"
+else
+  record FAIL "拡張が上流との差（ツールバー用）を受け取る"
+fi
+if show_log | grep -q "toolbar image is missing"; then
+  record FAIL "ツールバー用の画像を読み込める"
+else
+  record PASS "ツールバー用の画像を読み込める（読み込み失敗のログが無い）"
 fi
 sleep 3
 screencapture -x "$OUT/badges-before.png" >> "$OUT/commands.log" 2>&1
@@ -284,7 +294,9 @@ for spec in "switch|switch|" "branch|create-branch|" "tag|create-tag|" "refs|ref
             "ignore|ignore|scratch%20notes.txt" "rename|rename|README.md" "remove|remove|README.md" \
             "blame|blame|README.md" "bisect|bisect|" "export|export|" "create-patch|create-patch|" "apply-patch|apply-patch|" \
             "status|status|" "submodules|submodules|" "worktrees|worktrees|" "lfs|lfs|" \
-            "revision-graph|revision-graph|" "repo-browser|repo-browser|"; do
+            "revision-graph|revision-graph|" "repo-browser|repo-browser|" \
+            "request-pull|request-pull|" "svn|svn|" \
+            "move|move|README.md" "info|info|README.md"; do
   IFS='|' read -r action logname selected <<< "$spec"
   url="terrapin://action?name=$action&target=$REPO"
   if [ -n "$selected" ]; then url="$url&selected=$REPO/$selected"; fi

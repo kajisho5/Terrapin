@@ -148,9 +148,13 @@ final class RemotesWindowModel {
                 if fetchURL != original.fetchURL {
                     try await history.setRemoteURL(name: original.id, url: fetchURL)
                 }
-                let wantedPush = pushURL.isEmpty ? fetchURL : pushURL
-                if wantedPush != original.pushURL || (pushURL.isEmpty && original.pushURL != original.fetchURL) {
-                    try await history.setRemoteURL(name: original.id, url: wantedPush, push: true)
+                // 送信用の欄が空（または取得用と同じ）なら「取得用と同じ」の意味なので、送信用の指定は書き込まない。
+                // 書き込むと、あとで取得用の URL だけを変えたときに送信先が古いまま残ってしまう。
+                let hadExplicitPush = original.pushURL != original.fetchURL
+                if pushURL.isEmpty || pushURL == fetchURL {
+                    if hadExplicitPush { try await history.clearRemotePushURL(name: original.id) }
+                } else if pushURL != original.pushURL {
+                    try await history.setRemoteURL(name: original.id, url: pushURL, push: true)
                 }
                 if name != original.id {
                     try await history.renameRemote(original.id, to: name)
@@ -213,6 +217,7 @@ struct RemotesWindowView: View {
         HStack(spacing: 10) {
             Button("削除...") { confirmRemove() }
                 .disabled(model.isAdding || model.isWorking)
+                .accessibilityIdentifier("remote-remove-button")
             Spacer()
             if model.isWorking {
                 ProgressView().controlSize(.small)
@@ -223,6 +228,7 @@ struct RemotesWindowView: View {
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.return, modifiers: .command)
                 .disabled(!model.canSave)
+                .accessibilityIdentifier("remote-save-button")
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
@@ -271,6 +277,7 @@ private struct RemoteRow: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(item.id)
                 .font(.system(size: 13, weight: .semibold))
+                .accessibilityIdentifier("remote-row-\(item.id)")
             urlLine(label: "Fetch", url: item.fetchURL)
             urlLine(label: "Push", url: item.pushURL)
         }
@@ -305,23 +312,29 @@ private struct RemoteEditor: View {
                 if !model.isAdding {
                     Button("新規") { model.startNew() }
                         .controlSize(.small)
+                        .accessibilityIdentifier("remote-new-button")
                 }
             }
-            field(title: "名前", placeholder: "例: origin", text: $model.editName, problem: model.nameProblem)
+            field(
+                title: "名前", placeholder: "例: origin", text: $model.editName, problem: model.nameProblem,
+                identifier: "remote-name"
+            )
             field(
                 title: "Fetch URL", placeholder: "例: https://git.example.invalid/sample-shop.git",
-                text: $model.editFetchURL, problem: model.fetchURLProblem
+                text: $model.editFetchURL, problem: model.fetchURLProblem, identifier: "remote-fetch-url"
             )
             field(
                 title: "Push URL", placeholder: "空なら Fetch URL と同じ",
-                text: $model.editPushURL, problem: model.pushURLProblem
+                text: $model.editPushURL, problem: model.pushURLProblem, identifier: "remote-push-url"
             )
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
     }
 
-    private func field(title: String, placeholder: String, text: Binding<String>, problem: String?) -> some View {
+    private func field(
+        title: String, placeholder: String, text: Binding<String>, problem: String?, identifier: String
+    ) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(title)
                 .font(.system(size: 12))
@@ -330,6 +343,7 @@ private struct RemoteEditor: View {
                 TextField(placeholder, text: text)
                     .textFieldStyle(.roundedBorder)
                     .font(Theme.monospaced)
+                    .accessibilityIdentifier(identifier)
                 RefValidationText(text: problem)
             }
         }

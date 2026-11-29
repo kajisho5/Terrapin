@@ -7,3 +7,4 @@ Config/Local.xcconfig
 build.log
 .claude/
 uitest.log
+perf-output/

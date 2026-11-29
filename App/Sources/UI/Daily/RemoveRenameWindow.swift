@@ -89,6 +89,7 @@ struct RemoveWindowView: View {
             Divider()
             VStack(alignment: .leading, spacing: 8) {
                 Toggle("手元のファイルは残す（Git の管理だけをやめる）", isOn: $model.keepWorkingCopy)
+                    .accessibilityIdentifier("remove-keep-working-copy")
                 if !model.keepWorkingCopy {
                     Toggle("変更やステージがあっても強制的に削除する（-f）", isOn: $model.force)
                     Text("手元のファイルも消えます。コミットされていない変更は失われます。")
@@ -144,6 +145,8 @@ final class RenameWindowModel {
     var newName: String
     private(set) var isWorking = false
     private(set) var errorText: String?
+    /// 同じフォルダにある名前（作業ツリーと索引）。名前の衝突を実行前に知らせるために読む。
+    private(set) var siblingNames: [String] = []
 
     let root: String
     /// 変更前のパス（リポジトリの最上位からの相対パス）。
@@ -181,7 +184,24 @@ final class RenameWindowModel {
         return nil
     }
 
-    var canRename: Bool { !isWorking && !trimmedName.isEmpty && inputProblem == nil }
+    /// 同じフォルダにある別のものとの衝突（大文字小文字だけが違うものを含む）。
+    /// 自分自身の大文字小文字だけを変える名前変更はぶつからない。
+    var nameConflict: TrackedFileNames.Conflict? {
+        guard !trimmedName.isEmpty, inputProblem == nil else { return nil }
+        return TrackedFileNames.conflict(newName: trimmedName, existingNames: siblingNames, ownName: oldName)
+    }
+
+    var canRename: Bool { !isWorking && !trimmedName.isEmpty && inputProblem == nil && nameConflict == nil }
+
+    /// 同じフォルダにある名前を読む。
+    @MainActor
+    func loadSiblingNames() async {
+        do {
+            siblingNames = try await service.existingNames(root: root, folder: directory)
+        } catch {
+            errorText = DailyErrorText.describe(error)
+        }
+    }
 
     /// - Returns: 成功したら true。
     @MainActor
@@ -189,6 +209,12 @@ final class RenameWindowModel {
         guard canRename else { return false }
         isWorking = true
         errorText = nil
+        // 画面を開いてから増えたものがあるかもしれないので、実行の直前に読み直して確かめる。
+        await loadSiblingNames()
+        guard errorText == nil, nameConflict == nil else {
+            isWorking = false
+            return false
+        }
         let service = self.service
         let root = self.root
         let from = path
@@ -239,6 +265,12 @@ struct RenameWindowView: View {
                     Text(problem)
                         .font(.system(size: 11))
                         .foregroundStyle(Color.orange)
+                } else if let conflict = model.nameConflict {
+                    Text(conflict.message(for: model.trimmedName))
+                        .font(.system(size: 11))
+                        .foregroundStyle(Color.orange)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("rename-conflict")
                 } else if model.isCaseOnly {
                     Text("大文字・小文字だけの変更です。一時的な名前を経由して 2 回に分けて変更します。")
                         .font(.system(size: 11))
@@ -263,6 +295,7 @@ struct RenameWindowView: View {
                     .accessibilityIdentifier("rename-button")
             }
         }
+        .task { await model.loadSiblingNames() }
     }
 
     private func rename() {

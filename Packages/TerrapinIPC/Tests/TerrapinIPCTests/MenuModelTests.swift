@@ -6,7 +6,7 @@ final class MenuModelTests: XCTestCase {
         entries.flatMap { entry -> [MenuAction] in
             switch entry {
             case .action(let action, _): return [action]
-            case .separator: return []
+            case .separator, .info: return []
             case .submenu(_, let children): return actions(children)
             }
         }
@@ -18,6 +18,7 @@ final class MenuModelTests: XCTestCase {
             case .action(_, let title): return title
             case .separator: return "-"
             case .submenu(let title, _): return title + " ▸"
+            case .info(let title): return "[" + title + "]"
             }
         }
     }
@@ -98,7 +99,7 @@ final class MenuModelTests: XCTestCase {
 
     func testRepositoryWideActionsAreAlwaysInSubmenu() {
         let all = actions(MenuModel.entries(context: clean, selection: []))
-        for action in [MenuAction.merge, .rebase, .reflog, .createTag, .refBrowser, .remotes, .bisect, .cleanup, .createPatch, .applyPatch, .export, .status, .submodules, .worktrees, .lfs, .revisionGraph, .repoBrowser] {
+        for action in [MenuAction.merge, .rebase, .reflog, .createTag, .refBrowser, .remotes, .bisect, .cleanup, .createPatch, .applyPatch, .export, .status, .submodules, .worktrees, .lfs, .revisionGraph, .repoBrowser, .requestPull, .daemon, .svn] {
             XCTAssertTrue(all.contains(action), action.rawValue)
         }
     }
@@ -121,5 +122,125 @@ final class MenuModelTests: XCTestCase {
     func testContextSurvivesEncoding() throws {
         let data = try JSONEncoder().encode(dirty)
         XCTAssertEqual(try JSONDecoder().decode(MenuContext.self, from: data), dirty)
+    }
+
+    // MARK: - ツールバーのメニュー
+
+    private func infoTitles(_ entries: [MenuEntry]) -> [String] {
+        entries.compactMap { entry in
+            if case .info(let title) = entry { return title }
+            return nil
+        }
+    }
+
+    func testToolbarWithoutContextOffersOnlySettings() {
+        XCTAssertEqual(MenuModel.toolbarEntries(context: nil), [.action(.settings, title: "Settings...")])
+    }
+
+    func testToolbarOutsideRepository() {
+        XCTAssertEqual(
+            topTitles(MenuModel.toolbarEntries(context: .outside)),
+            ["Git Clone...", "Git Create repository here (init)", "-", "Settings..."]
+        )
+    }
+
+    func testToolbarInsideRepositoryShowsInfoThenActions() {
+        let context = MenuContext(
+            isInsideRepository: true, repositoryRoot: "/Users/sample/Dev/sample-shop", branch: "feature/cart-badge",
+            hasChanges: true, ahead: 2, behind: 1
+        )
+        let entries = MenuModel.toolbarEntries(context: context)
+        XCTAssertEqual(topTitles(entries), [
+            "[ブランチ: feature/cart-badge]",
+            "[上流との差: ↑2 ↓1]",
+            "[変更あり]",
+            "-",
+            "Git Commit -> \"feature/cart-badge\"...",
+            "Git Sync (Pull / Push)...",
+            "Pull...",
+            "Push...",
+            "-",
+            "Show Log",
+            "Check for Modifications",
+            "Switch / Checkout...",
+            "-",
+            "Settings...",
+        ])
+        XCTAssertEqual(actions(entries), [.commit, .sync, .pull, .push, .log, .status, .switchBranch, .settings])
+    }
+
+    func testToolbarActionTitlesMatchContextMenu() {
+        // 操作名は右クリックメニューと同じにする。
+        let context = MenuContext(isInsideRepository: true, repositoryRoot: "/repo", branch: "main", hasChanges: false, ahead: 0, behind: 0)
+        func titles(_ entries: [MenuEntry]) -> [MenuAction: String] {
+            var result: [MenuAction: String] = [:]
+            func walk(_ entries: [MenuEntry]) {
+                for entry in entries {
+                    switch entry {
+                    case .action(let action, let title): result[action] = title
+                    case .submenu(_, let children): walk(children)
+                    case .separator, .info: break
+                    }
+                }
+            }
+            walk(entries)
+            return result
+        }
+        let toolbar = titles(MenuModel.toolbarEntries(context: context))
+        let contextual = titles(MenuModel.entries(context: context, selection: []))
+        for (action, title) in toolbar { XCTAssertEqual(contextual[action], title, action.rawValue) }
+        let outside = titles(MenuModel.toolbarEntries(context: .outside))
+        let contextualOutside = titles(MenuModel.entries(context: .outside, selection: []))
+        for (action, title) in outside where action != .settings { XCTAssertEqual(contextualOutside[action], title, action.rawValue) }
+    }
+
+    func testToolbarUpstreamLine() {
+        func info(ahead: Int?, behind: Int?, branch: String? = "main", changes: Bool = false) -> [String] {
+            infoTitles(MenuModel.toolbarEntries(context: MenuContext(
+                isInsideRepository: true, repositoryRoot: "/repo", branch: branch, hasChanges: changes, ahead: ahead, behind: behind
+            )))
+        }
+        XCTAssertEqual(info(ahead: nil, behind: nil), ["ブランチ: main", "変更なし"])
+        XCTAssertEqual(info(ahead: 0, behind: 0), ["ブランチ: main", "上流との差: 最新", "変更なし"])
+        XCTAssertEqual(info(ahead: 3, behind: 0, changes: true), ["ブランチ: main", "上流との差: ↑3", "変更あり"])
+        XCTAssertEqual(info(ahead: 0, behind: 4), ["ブランチ: main", "上流との差: ↓4", "変更なし"])
+        XCTAssertEqual(info(ahead: nil, behind: nil, branch: nil).first, "ブランチ: （ブランチ上にいません）")
+    }
+
+    func testUpstreamText() {
+        XCTAssertNil(MenuModel.upstreamText(ahead: nil, behind: nil))
+        XCTAssertNil(MenuModel.upstreamText(ahead: 1, behind: nil))
+        XCTAssertEqual(MenuModel.upstreamText(ahead: 2, behind: 1), "↑2 ↓1")
+        XCTAssertEqual(MenuModel.upstreamText(ahead: 0, behind: 0), "最新")
+    }
+
+    func testContextWithUpstreamSurvivesEncoding() throws {
+        let context = MenuContext(isInsideRepository: true, repositoryRoot: "/repo", branch: "main", hasChanges: true, ahead: 2, behind: 1)
+        let data = try JSONEncoder().encode(context)
+        XCTAssertEqual(try JSONDecoder().decode(MenuContext.self, from: data), context)
+    }
+
+    func testContextFromOlderHostWithoutUpstreamDecodes() throws {
+        // 上流との差を知らない古い Host の JSON。
+        let json = #"{"isInsideRepository":true,"repositoryRoot":"/repo","branch":"main","hasChanges":false}"#
+        let context = try JSONDecoder().decode(MenuContext.self, from: Data(json.utf8))
+        XCTAssertEqual(context, MenuContext(isInsideRepository: true, repositoryRoot: "/repo", branch: "main", hasChanges: false))
+        XCTAssertNil(context.ahead)
+        XCTAssertNil(context.behind)
+    }
+
+    func testNewContextDecodesWithOlderShape() throws {
+        // 古い拡張は知らない項目を読み飛ばす。必須の項目が今まで通り入っていることを確かめる。
+        struct OlderContext: Decodable, Equatable {
+            let isInsideRepository: Bool
+            let repositoryRoot: String?
+            let branch: String?
+            let hasChanges: Bool
+        }
+        let data = try JSONEncoder().encode(MenuContext(isInsideRepository: true, repositoryRoot: "/repo", branch: "main", hasChanges: true, ahead: 1, behind: 0))
+        XCTAssertEqual(
+            try JSONDecoder().decode(OlderContext.self, from: data),
+            OlderContext(isInsideRepository: true, repositoryRoot: "/repo", branch: "main", hasChanges: true)
+        )
     }
 }

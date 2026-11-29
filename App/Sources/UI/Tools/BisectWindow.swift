@@ -222,6 +222,7 @@ private struct BisectStartForm: View {
                     .font(.system(size: 12, weight: .semibold))
                 TextField("HEAD", text: $model.badText)
                     .textFieldStyle(.roundedBorder)
+                    .accessibilityIdentifier("bisect-bad-field")
             }
             VStack(alignment: .leading, spacing: 4) {
                 Text("good（問題がなかった古いほう）")
@@ -229,6 +230,7 @@ private struct BisectStartForm: View {
                 HStack(spacing: 8) {
                     TextField("ブランチ名・タグ名・ハッシュ", text: $model.goodText)
                         .textFieldStyle(.roundedBorder)
+                        .accessibilityIdentifier("bisect-good-field")
                     Menu("候補から選ぶ") {
                         ForEach(model.tagNames, id: \.self) { name in
                             Button("タグ: " + name) { model.goodText = name }
@@ -251,6 +253,7 @@ private struct BisectStartForm: View {
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.return, modifiers: .command)
                     .disabled(!model.canStart)
+                    .accessibilityIdentifier("bisect-start")
             }
         }
         .padding(14)
@@ -269,6 +272,8 @@ private struct BisectProgressView: View {
                 .foregroundStyle(.secondary)
             if let commit = step.commit {
                 CommitInfoCard(commit: commit, large: false)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("bisect-current-commit")
             } else {
                 Text(step.hash)
                     .font(Theme.monospaced)
@@ -283,7 +288,9 @@ private struct BisectProgressView: View {
                 .foregroundStyle(.secondary)
             HStack(spacing: 10) {
                 Button("Good") { Task { await model.mark(.good) } }
+                    .accessibilityIdentifier("bisect-good")
                 Button("Bad") { Task { await model.mark(.bad) } }
+                    .accessibilityIdentifier("bisect-bad")
                 Button("Skip") { Task { await model.mark(.skip) } }
                 if model.isWorking { ProgressView().controlSize(.small) }
             }
@@ -310,8 +317,11 @@ private struct BisectFoundView: View {
             Label("原因のコミットが見つかりました", systemImage: "scope")
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(.green)
+                .accessibilityIdentifier("bisect-found")
             if let commit = step.commit {
                 CommitInfoCard(commit: commit, large: true)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("bisect-found-commit")
             } else {
                 Text(step.hash)
                     .font(Theme.monospaced)
@@ -338,6 +348,7 @@ private struct BisectFinishButton: View {
     var body: some View {
         Button("終了して元に戻る") { confirmAndFinish() }
             .disabled(model.isWorking)
+            .accessibilityIdentifier("bisect-finish")
     }
 
     private func confirmAndFinish() {

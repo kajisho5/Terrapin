@@ -3,7 +3,8 @@ import Foundation
 /// 追跡ファイル一覧（`git ls-files -z`）を覚えておき、索引（`.git/index`）が変わったときだけ取り直す。
 ///
 /// 作業ツリーのファイルを編集しただけでは追跡ファイルの一覧は変わらないので、そのたびに大きな出力を
-/// 読み直さずに済む。リポジトリごとに別々に覚える。
+/// 読み直さずに済む。一覧から作る「土台」（追跡ファイルと親フォルダを「変更なし」で埋めたもの）も同じ鍵で覚え、
+/// 索引が変わらない間は作り直さずに各スナップショットで共有する。リポジトリごとに別々に覚える。
 public actor TrackedFileCache {
     /// 索引ファイルの様子。変わったかどうかの判定に使う。
     struct IndexSignature: Equatable, Sendable {
@@ -17,6 +18,10 @@ public actor TrackedFileCache {
         /// 一覧を取ったときの索引の様子。索引がまだ無かったときは nil。
         var signature: IndexSignature?
         var files: [String]
+        /// 一覧から作った土台。初めて求められたときに作る。
+        var cleanBase: RollUp.CleanBase?
+        /// 取り直すたびに増える番号。作った土台を、取り直した後の一覧に誤って付けないために使う。
+        var generation: Int
     }
 
     private var indexPaths: [String: String] = [:]
@@ -30,16 +35,34 @@ public actor TrackedFileCache {
     /// 追跡中の全ファイル（相対パス・正規化済み）。索引が前回から変わっていなければ覚えていたものを返す。
     /// - Parameter root: リポジトリの最上位（正規化済みの絶対パス）。
     public func trackedFiles(root: String, runner: GitRunner) async throws -> [String] {
+        try await currentEntry(root: root, runner: runner).files
+    }
+
+    /// 追跡ファイルと親フォルダを「変更なし」で埋めた土台。索引が前回から変わっていなければ前回と同じものを返す。
+    /// - Parameter root: リポジトリの最上位（正規化済みの絶対パス）。
+    func cleanBase(root: String, runner: GitRunner) async throws -> RollUp.CleanBase {
+        let entry = try await currentEntry(root: root, runner: runner)
+        if let cleanBase = entry.cleanBase { return cleanBase }
+        let built = RollUp.CleanBase(tracked: entry.files)
+        // 待ちの間に別の呼び出しが取り直していたら、その一覧には付けない（作った土台は今回の結果としては正しい）。
+        if entries[root]?.generation == entry.generation {
+            entries[root]?.cleanBase = built
+        }
+        return built
+    }
+
+    private func currentEntry(root: String, runner: GitRunner) async throws -> Entry {
         let indexPath = try await resolveIndexPath(root: root, runner: runner)
         // 一覧を取る「前」に索引の様子を読む。取っている最中に索引が変わっても、次回は必ず取り直しになる。
         let signature = try Self.signature(ofFileAt: indexPath)
-        if let entry = entries[root], entry.signature == signature { return entry.files }
+        if let entry = entries[root], entry.signature == signature { return entry }
 
         let result = try await runner.run(StatusService.trackedArguments, in: root, readOnly: true)
         let files = StatusService.parseTrackedFiles(result.stdout)
         refreshCount += 1
-        entries[root] = Entry(signature: signature, files: files)
-        return files
+        let entry = Entry(signature: signature, files: files, cleanBase: nil, generation: refreshCount)
+        entries[root] = entry
+        return entry
     }
 
     /// そのリポジトリについて覚えているものを捨てる（索引の場所も含む）。

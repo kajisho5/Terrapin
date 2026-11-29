@@ -8,12 +8,21 @@ public struct MenuContext: Codable, Equatable, Sendable {
     public let branch: String?
     /// コミットできる変更（競合・変更・追加）があるか。
     public let hasChanges: Bool
+    /// 上流との差（送っていないコミット数・取り込んでいないコミット数）。上流が無いときは nil。
+    /// JSON に無くても読めるよう省略可能にしてある（この項目を知らない古い Host とやり取りしても壊れない）。
+    public let ahead: Int?
+    public let behind: Int?
 
-    public init(isInsideRepository: Bool, repositoryRoot: String?, branch: String?, hasChanges: Bool) {
+    public init(
+        isInsideRepository: Bool, repositoryRoot: String?, branch: String?, hasChanges: Bool,
+        ahead: Int? = nil, behind: Int? = nil
+    ) {
         self.isInsideRepository = isInsideRepository
         self.repositoryRoot = repositoryRoot
         self.branch = branch
         self.hasChanges = hasChanges
+        self.ahead = ahead
+        self.behind = behind
     }
 
     public static let outside = MenuContext(isInsideRepository: false, repositoryRoot: nil, branch: nil, hasChanges: false)
@@ -60,6 +69,11 @@ public enum MenuAction: String, CaseIterable, Sendable {
     case lfs
     case revisionGraph = "revision-graph"
     case repoBrowser = "repo-browser"
+    case requestPull = "request-pull"
+    case daemon
+    case svn
+    case move
+    case info
 
     /// Finder に渡したメニュー項目から操作を引くための番号（Finder はタイトル・タグ・画像しか保持しない）。
     public var tag: Int {
@@ -76,6 +90,8 @@ public indirect enum MenuEntry: Equatable, Sendable {
     case action(MenuAction, title: String)
     case separator
     case submenu(title: String, entries: [MenuEntry])
+    /// 押せない情報の行（ツールバーのメニューの先頭に出すブランチ名など）。
+    case info(title: String)
 }
 
 /// 状況に応じたメニューの中身を決める。
@@ -122,6 +138,7 @@ public enum MenuModel {
             .action(.reflog, title: "Show Reflog"),
         ]
         if hasSingleTrackedSelection { sub.append(.action(.blame, title: "Blame")) }
+        if selection.count == 1 { sub.append(.action(.info, title: "Properties...")) }
         if context.hasChanges { sub.append(.action(.revert, title: "Revert...")) }
         sub += [
             .separator,
@@ -142,7 +159,10 @@ public enum MenuModel {
             sub += [.separator, .action(.add, title: "Add"), .action(.ignore, title: "Add to .gitignore...")]
         }
         if hasTrackedSelection {
-            sub += [.separator, .action(.rename, title: "Rename..."), .action(.remove, title: "Delete...")]
+            sub += [
+                .separator, .action(.rename, title: "Rename..."), .action(.move, title: "Move..."),
+                .action(.remove, title: "Delete..."),
+            ]
         }
         sub += [
             .separator,
@@ -152,6 +172,9 @@ public enum MenuModel {
             .action(.createPatch, title: "Create Patch..."),
             .action(.applyPatch, title: "Apply Patch..."),
             .action(.export, title: "Export..."),
+            .action(.requestPull, title: "Request Pull..."),
+            .action(.daemon, title: "Daemon..."),
+            .action(.svn, title: "git svn..."),
             .separator,
             .action(.submodules, title: "Submodules..."),
             .action(.worktrees, title: "Worktrees..."),
@@ -162,5 +185,54 @@ public enum MenuModel {
 
         top.append(.submenu(title: submenuTitle, entries: sub))
         return top
+    }
+
+    // MARK: - ツールバーのメニュー
+
+    public static let toolbarItemName = "Terrapin"
+    public static let toolbarToolTip = "Terrapin: ブランチと同期状況"
+
+    /// Finder のツールバー項目を押したときのメニュー。
+    /// - Parameter context: いま開いているフォルダの状況。まだ分かっていない・監視フォルダの外（対象が無い）ときは nil。
+    public static func toolbarEntries(context: MenuContext?) -> [MenuEntry] {
+        let settings = MenuEntry.action(.settings, title: "Settings...")
+        guard let context else { return [settings] }
+        guard context.isInsideRepository else {
+            return [
+                .action(.clone, title: "Git Clone..."),
+                .action(.initRepository, title: "Git Create repository here (init)"),
+                .separator,
+                settings,
+            ]
+        }
+        var entries: [MenuEntry] = [.info(title: context.branch.map { "ブランチ: \($0)" } ?? "ブランチ: （ブランチ上にいません）")]
+        if let text = upstreamText(ahead: context.ahead, behind: context.behind) {
+            entries.append(.info(title: "上流との差: \(text)"))
+        }
+        entries += [
+            .info(title: context.hasChanges ? "変更あり" : "変更なし"),
+            .separator,
+            .action(.commit, title: context.branch.map { "Git Commit -> \"\($0)\"..." } ?? "Git Commit..."),
+            .action(.sync, title: "Git Sync (Pull / Push)..."),
+            .action(.pull, title: "Pull..."),
+            .action(.push, title: "Push..."),
+            .separator,
+            .action(.log, title: "Show Log"),
+            .action(.status, title: "Check for Modifications"),
+            .action(.switchBranch, title: "Switch / Checkout..."),
+            .separator,
+            settings,
+        ]
+        return entries
+    }
+
+    /// 上流との差を `↑2 ↓1` の形にする。差が無ければ「最新」。上流が無い（どちらかが nil）なら nil。
+    public static func upstreamText(ahead: Int?, behind: Int?) -> String? {
+        guard let ahead, let behind else { return nil }
+        if ahead == 0 && behind == 0 { return "最新" }
+        var parts: [String] = []
+        if ahead > 0 { parts.append("↑\(ahead)") }
+        if behind > 0 { parts.append("↓\(behind)") }
+        return parts.joined(separator: " ")
     }
 }

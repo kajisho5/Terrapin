@@ -13,6 +13,33 @@ final class StatusParserTests: XCTestCase {
         XCTAssertTrue(report.entries.isEmpty)
     }
 
+    func testAheadBehindHeader() throws {
+        let report = try StatusParser.parse(data([
+            "# branch.oid 1234abcd", "# branch.head main", "# branch.upstream origin/main", "# branch.ab +2 -1",
+        ]))
+        XCTAssertEqual(report.ahead, 2)
+        XCTAssertEqual(report.behind, 1)
+    }
+
+    func testNoUpstreamHasNoAheadBehind() throws {
+        let report = try StatusParser.parse(data(["# branch.oid 1234abcd", "# branch.head main"]))
+        XCTAssertNil(report.ahead)
+        XCTAssertNil(report.behind)
+    }
+
+    func testMalformedAheadBehindIsAnError() {
+        XCTAssertThrowsError(try StatusParser.parse(data(["# branch.ab 2 1"])))
+        XCTAssertThrowsError(try StatusParser.parse(data(["# branch.ab +x -1"])))
+    }
+
+    func testSnapshotsDifferWhenOnlyAheadBehindChanges() {
+        // 上流との差だけが変わっても「変わった」と扱い、拡張へ知らせる（ツールバーのメニューを新しくするため）。
+        let before = RepoSnapshot(root: "/repo", branch: "main", badges: [:], inheritedDirectories: [:], ahead: 0, behind: 0)
+        let after = RepoSnapshot(root: "/repo", branch: "main", badges: [:], inheritedDirectories: [:], ahead: 0, behind: 3)
+        XCTAssertNotEqual(before, after)
+        XCTAssertEqual(after, RepoSnapshot(root: "/repo", branch: "main", badges: [:], inheritedDirectories: [:], ahead: 0, behind: 3))
+    }
+
     func testDetachedHeadHasNoBranch() throws {
         XCTAssertNil(try StatusParser.parse(data(["# branch.head (detached)"])).branch)
     }

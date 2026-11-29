@@ -156,6 +156,12 @@ extension HistoryOperations {
         try await runner.run(["remote", "set-url"] + (push ? ["--push"] : []) + ["--end-of-options", name, url], in: root)
     }
 
+    /// 送信用の URL（`pushurl`）の指定を消し、送信にも取得用の URL を使う状態に戻す。
+    /// `pushurl` が設定されているときに呼ぶこと（設定が無いと git はエラーを返す）。
+    public func clearRemotePushURL(name: String) async throws {
+        try await runner.run(["config", "--unset-all", "remote.\(name).pushurl"], in: root)
+    }
+
     /// リモートの名前を変える。追跡しているブランチの設定とリモートのブランチの名前も一緒に変わる。
     public func renameRemote(_ name: String, to newName: String) async throws {
         try await runner.run(["remote", "rename", "--end-of-options", name, newName], in: root)

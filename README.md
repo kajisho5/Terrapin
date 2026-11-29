@@ -4,7 +4,7 @@ macOS の Finder から Git を使うための、ネイティブの Git クラ�
 
 Finder のファイルとフォルダに Git の状態のバッジを出し、右クリックのメニューから Commit・Pull・Push・Log などの画面を開きます。
 メニューバーに常駐する本体アプリと、Finder 拡張の 2 つでできています。Git の操作は、Mac に入っている `git` をそのまま呼びます。
-TortoiseGit の使い勝手を手本にしていますが、別の製品です。TortoiseGit の名前やロゴは使っていません。
+TortoiseGit の使い勝手を手本にしていますが、TortoiseGit とは無関係の別のソフトです。TortoiseGit のコードや画像、名前やロゴは使っていません。
 
 ![Commit の画面](docs/design/phase3-ci-commit.png)
 
@@ -61,6 +61,10 @@ brew install xcodegen
 4. 設定も消す場合: `defaults delete com.seventh-well.terrapin`
 
 確認用のコマンド: `--agent-identity`（動いている常駐サービスの場所とバージョンを表示し、このアプリと同じなら終了コード 0）、`--reregister-agent`（登録を解除してから登録し直す）。
+
+## ライセンス
+[Apache License 2.0](LICENSE) です。著作権は SEVENTHWELL にあります（[NOTICE](NOTICE)）。同梱している第三者の部品は無く、詳しくは [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md) にあります。
+「Terrapin」の名前の使用は、このライセンスでは許諾していません。
 
 ## 文書
 - [docs/DESIGN.md](docs/DESIGN.md): 詳細設計書。作りと決まりごと。

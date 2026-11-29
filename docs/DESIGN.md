@@ -753,9 +753,9 @@ TortoiseGit の Client Side Hook Scripts に相当する。git 標準の `.git/h
 ## 19. 決まっていないこと・持ち主の判断待ち
 | 項目 | 状態 | 備考 |
 |---|---|---|
-| ライセンス | 未決定 | リポジトリに `LICENSE` ファイルは無い |
+| ライセンス | 決定（Apache-2.0） | `LICENSE`・`NOTICE`・`docs/THIRD_PARTY.md` |
 | アプリアイコン | 案を作成中 | 案の画像は `docs/design/icon-option-*.png` |
-| 最初の公開バージョン | 未決定 | 現在の設定値は 0.1.0（ビルド番号 1。`Config/Base.xcconfig`）。公開用に決めた値ではない |
+| 最初の公開バージョン | 決定（0.1.0） | `Config/Base.xcconfig` の `MARKETING_VERSION`。ビルド番号の付け方は従来どおり |
 | 自動アップデートの方式 | 未決定 | コードに仕組みは無い |
 | Homebrew Cask での配布 | 未決定 | 1.3 の元の方針。リポジトリに Cask の定義は無い |
 | 「大きなリポジトリを速くする」切り替え | 実装中 | 下記 |

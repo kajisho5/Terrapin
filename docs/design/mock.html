@@ -98,7 +98,7 @@ body.b .th{display:flex;gap:9px;height:24px;align-items:center;padding:0 12px;fo
 <div id="root"></div>
 <script>
 const v=(new URLSearchParams(location.search).get('v')||'a');
-document.body.className=v;
+const FINAL=v==='final';document.body.className=FINAL?'a':v;
 
 /* ---------- バッジ（白フチ付き 16x16） ---------- */
 const BC={conflict:'#e5484d',modified:'#f08a24',added:'#2f81f7',untracked:'#8b93a1',clean:'#2fa84f',ignored:'#6f6f76'};
@@ -112,7 +112,7 @@ const GLYPH={
 };
 function shape(c){
  if(v==='b')return `<rect x="1" y="1" width="14" height="14" rx="3.2" fill="${c}" stroke="#fff" stroke-width="1.5"/>`;
- if(v==='c')return `<path d="M8 .9l6.2 3.55v7.1L8 15.1l-6.2-3.55v-7.1z" fill="${c}" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/>`;
+ if(v==='c'||FINAL)return `<path d="M8 .9l6.2 3.55v7.1L8 15.1l-6.2-3.55v-7.1z" fill="${c}" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/>`;
  return `<circle cx="8" cy="8" r="7" fill="${c}" stroke="#fff" stroke-width="1.5"/>`;
 }
 const badge=(k,cls='bd')=>`<svg class="${cls}" viewBox="0 0 16 16">${shape(BC[k])}${GLYPH[k]}</svg>`;
@@ -262,10 +262,10 @@ const menu=()=>`<div class="card"><div class="menu">
  <div class="mi hi">${badge('clean','')}Git Commit → "feature/cart-badge"…</div>
  <div class="mi">${badge('added','')}Git Sync (Pull / Push)…</div>
  <div class="mi">${badge('modified','')}Diff</div>
- <div class="mi">${badge('ignored','')}TortoiseMac<span class="arr">▸</span></div>
+ <div class="mi">${badge('ignored','')}${FINAL?'Terrapin':'TortoiseMac'}<span class="arr">▸</span></div>
 </div></div>`;
 
-const NAMES={a:['A案　macOS標準','Xcode・システム設定と同じ見た目。左に一覧、右に差分'],b:['B案　密度優先','TortoiseGit直系。等幅フォントで1画面の情報量を最大化'],c:['C案　Terrapin','亀の甲羅モチーフ。左で書く→右で確かめる、の流れ重視']};
+const NAMES={final:['確定案　Terrapin','A案の配置（左に一覧・右に差分）＋ 六角形バッジ'],a:['A案　macOS標準','Xcode・システム設定と同じ見た目。左に一覧、右に差分'],b:['B案　密度優先','TortoiseGit直系。等幅フォントで1画面の情報量を最大化'],c:['C案　Terrapin','亀の甲羅モチーフ。左で書く→右で確かめる、の流れ重視']};
 document.getElementById('root').innerHTML=`
 <div class="title">${NAMES[v][0]}<small>${NAMES[v][1]}</small></div>
 <div class="win">${v==='b'?winB():v==='c'?winC():winA()}</div>

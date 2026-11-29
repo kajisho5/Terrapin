@@ -222,7 +222,7 @@ final class OngoingOperationUITests: TerrapinUITestCase {
         start.click()
 
         // Skip のボタンには識別子が無い（Bisect 画面は今回の変更の範囲外）ので、表示の文字で探す。
-        let skip = window.buttons["Skip"]
+        let skip = window.buttons["bisect-skip"]
         XCTAssertTrue(skip.waitForExistence(timeout: 30), "調べるコミットの画面にならない")
         waitUntilEnabled(skip)
         let tested = try gitLine(["rev-parse", "HEAD"])

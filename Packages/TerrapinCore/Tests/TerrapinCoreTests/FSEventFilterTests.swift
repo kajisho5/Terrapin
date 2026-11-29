@@ -37,4 +37,14 @@ final class FSEventFilterTests: XCTestCase {
         XCTAssertTrue(FSEventFilter.needsRefresh(eventPaths: [root + "/ドキュメント/設計メモ.md"], root: root))
         XCTAssertFalse(FSEventFilter.needsRefresh(eventPaths: [], root: root))
     }
+
+    func testOperationMarkersAreRelevantButRebaseContentsAreNot() {
+        for marker in ["MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "BISECT_LOG", "rebase-merge", "rebase-apply"] {
+            XCTAssertTrue(FSEventFilter.isRelevant(relativePath: ".git/" + marker), marker)
+        }
+        // Rebase の途中で 1 コミットごとに書き換わる中身までは見ない（読み直しが繰り返されるため）。
+        XCTAssertFalse(FSEventFilter.isRelevant(relativePath: ".git/rebase-merge/done"))
+        XCTAssertFalse(FSEventFilter.isRelevant(relativePath: ".git/rebase-merge/git-rebase-todo"))
+        XCTAssertFalse(FSEventFilter.isRelevant(relativePath: ".git/ORIG_HEAD"))
+    }
 }

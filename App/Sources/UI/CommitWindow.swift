@@ -64,7 +64,8 @@ final class CommitWindowModel {
     private let queue: RepositoryQueue
     /// コミットの前後に実行するクライアント側フック（設定の「フック」タブで登録したもの）。
     private let hooks: ClientHookGate
-    private var diffGeneration = 0
+    /// 右の差分を読み込んだ回数。画像の比較を読み直すきっかけにも使う。
+    private(set) var diffGeneration = 0
     private var startCommitDone = false
 
     init(root: String, runner: GitRunner, queue: RepositoryQueue, hookStorePath: String = ClientHookGate.defaultStorePath) {
@@ -111,6 +112,19 @@ final class CommitWindowModel {
         guard let diff, let selection, let item = files.first(where: { $0.id == selection }) else { return false }
         return item.state == .modified && item.originalPath == nil && diff.path == selection
             && HunkPatch.allowsHunkSelection(diff)
+    }
+
+    /// 右に、テキストの差分の代わりに画像の比較を出すか。ハンクを選べる差分では出さない（選ぶ流れを変えないため）。
+    var showsImageDiff: Bool {
+        guard let diff, !canSelectHunks else { return false }
+        return ImageDiffDisplay.showsImage(for: diff)
+    }
+
+    /// 右に出ている画像ファイルの、HEAD と作業ツリーの内容を取り出す。
+    @MainActor
+    func loadImagePair(for file: FileDiff) async throws -> ImageDiffPair {
+        let (path, oldPath) = ImageDiffDisplay.sourcePaths(for: file)
+        return try await ImageDiffSource(runner: runner).workingTree(root: root, path: path, oldPath: oldPath, against: .head)
     }
 
     /// 右に出ている差分のハンクを含めるか。
@@ -576,15 +590,22 @@ private struct CommitDiffPane: View {
         VStack(spacing: 0) {
             DiffHeaderBar(path: model.selection, mode: $model.mode)
             Divider()
-            DiffContentView(
-                file: model.diff, mode: model.mode,
-                hunkChecks: model.canSelectHunks
-                    ? DiffHunkChecks(
-                        isIncluded: { model.isHunkIncluded($0) },
-                        setIncluded: { model.setHunk($0, included: $1) }
-                    )
-                    : nil
-            )
+            if model.showsImageDiff, let file = model.diff {
+                ImageDiffLoaderView(
+                    key: "\(file.path)\n\(model.diffGeneration)", beforeLabel: "HEAD", afterLabel: "作業ツリー",
+                    load: { try await model.loadImagePair(for: file) }
+                )
+            } else {
+                DiffContentView(
+                    file: model.diff, mode: model.mode,
+                    hunkChecks: model.canSelectHunks
+                        ? DiffHunkChecks(
+                            isIncluded: { model.isHunkIncluded($0) },
+                            setIncluded: { model.setHunk($0, included: $1) }
+                        )
+                        : nil
+                )
+            }
         }
     }
 }

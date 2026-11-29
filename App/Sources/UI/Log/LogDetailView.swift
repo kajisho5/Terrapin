@@ -11,8 +11,8 @@ struct LogCommitDetailView: View {
             ErrorTextView(text: errorText)
         } else if let commit = model.selectedCommit {
             VSplitView {
-                LogCommitInfoView(commit: commit)
-                    .frame(minHeight: 80, idealHeight: 150)
+                LogCommitInfoView(commit: commit, model: model)
+                    .frame(minHeight: 80, idealHeight: 190)
                 LogChangedFileList(model: model)
                     .frame(minHeight: 80)
             }
@@ -24,40 +24,141 @@ struct LogCommitDetailView: View {
     }
 }
 
-/// ハッシュ・作者・日時・メッセージ全文。どれも選択してコピーできる。
+/// ハッシュ・作者（とコミッター）・日時・親・含まれるブランチとタグ・メッセージ全文。文字はどれも選択してコピーできる。
 struct LogCommitInfoView: View {
     let commit: Commit
+    @Bindable var model: LogWindowModel
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 6) {
                 infoLine(label: "Commit", value: commit.hash, monospaced: true)
-                infoLine(label: "作者", value: commit.authorName + " <" + commit.authorEmail + ">", monospaced: false)
+                infoLine(label: "作者", value: person(commit.authorName, commit.authorEmail), monospaced: false)
                 infoLine(label: "日時", value: LogDisplay.fullDate(commit.authorDate), monospaced: false)
+                if let detail = model.commitDetail {
+                    if LogDisplay.committerDiffers(commit, detail) {
+                        infoLine(label: "コミッター", value: person(detail.committerName, detail.committerEmail), monospaced: false)
+                            .accessibilityIdentifier("log-detail-committer")
+                    }
+                    if LogDisplay.commitDateDiffers(commit, detail) {
+                        infoLine(label: "コミット日時", value: LogDisplay.fullDate(detail.committerDate), monospaced: false)
+                            .accessibilityIdentifier("log-detail-commit-date")
+                    }
+                }
+                parentsLine
+                if let notice = model.jumpNotice {
+                    Text(notice)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .padding(.leading, Self.labelWidth + 8)
+                }
+                containmentLine
                 Divider()
-                Text(LogDisplay.fullMessage(commit))
+                Text(model.commitDetail?.message ?? LogDisplay.fullMessage(commit))
                     .font(.system(size: 12))
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("log-detail-message")
             }
             .padding(12)
         }
         .background(Color(nsColor: .textBackgroundColor))
     }
 
+    static let labelWidth: CGFloat = 72
+
+    private func person(_ name: String, _ email: String) -> String {
+        email.isEmpty ? name : name + " <" + email + ">"
+    }
+
     private func infoLine(label: String, value: String, monospaced: Bool) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(label)
-                .font(.system(size: 11))
-                .foregroundStyle(.secondary)
-                .frame(width: 48, alignment: .leading)
+            fieldLabel(label)
             Text(value)
                 .font(monospaced ? Theme.monospaced : .system(size: 12))
                 .textSelection(.enabled)
                 .lineLimit(1)
                 .truncationMode(.middle)
         }
+    }
+
+    private func fieldLabel(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 11))
+            .foregroundStyle(.secondary)
+            .frame(width: Self.labelWidth, alignment: .leading)
+    }
+
+    /// 親。押すとそのコミットへ移る（まだ読み込んでいなければ続きを読む）。
+    @ViewBuilder
+    private var parentsLine: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            fieldLabel("親")
+            if commit.parents.isEmpty {
+                Text("なし（最初のコミット）")
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+            } else {
+                ForEach(commit.parents, id: \.self) { parent in
+                    Button(HistoryDisplay.shortHash(parent)) { model.jump(to: parent) }
+                        .buttonStyle(.plain)
+                        .font(Theme.monospaced)
+                        .foregroundStyle(Color.accentColor)
+                        .help("このコミットへ移動: \(parent)")
+                        .accessibilityIdentifier("log-detail-parent")
+                }
+                if model.isJumping {
+                    ProgressView()
+                        .controlSize(.small)
+                }
+            }
+        }
+    }
+
+    /// 含まれるブランチとタグ。調べるのに時間がかかることがあるので、ボタンを押したときだけ読む。
+    @ViewBuilder
+    private var containmentLine: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            fieldLabel("含む参照")
+            if let containment = model.containment {
+                if containment.isEmpty {
+                    Text("どのブランチ・タグにも含まれていません。")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text(containmentText(containment))
+                        .font(.system(size: 12))
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("log-detail-containment")
+                }
+            } else if model.isLoadingContainment {
+                ProgressView()
+                    .controlSize(.small)
+            } else {
+                Button("ブランチとタグを調べる") { model.loadContainment() }
+                    .controlSize(.small)
+                    .help("このコミットを含むブランチとタグを調べます（参照が多いと時間がかかります）。")
+                    .accessibilityIdentifier("log-detail-load-containment")
+            }
+        }
+        if let error = model.containmentErrorText {
+            Text(error)
+                .font(Theme.monospaced)
+                .foregroundStyle(.red)
+                .textSelection(.enabled)
+                .padding(.leading, Self.labelWidth + 8)
+        }
+    }
+
+    private func containmentText(_ containment: CommitContainment) -> String {
+        var lines: [String] = []
+        if !containment.localBranches.isEmpty { lines.append("ブランチ: " + containment.localBranches.joined(separator: ", ")) }
+        if !containment.remoteBranches.isEmpty { lines.append("リモート: " + containment.remoteBranches.joined(separator: ", ")) }
+        if !containment.tags.isEmpty { lines.append("タグ: " + containment.tags.joined(separator: ", ")) }
+        return lines.joined(separator: "\n")
     }
 }
 

@@ -24,10 +24,25 @@ public struct LogQuery: Equatable, Sendable {
     public var path: String?
     /// `path` のリネーム前まで辿る（`--follow`）。git は 1 つのファイルでしか辿れないので、フォルダのときは false にする。
     public var followsRenames: Bool
+    /// この日時以降のコミットだけ（`--since`。git はコミッターの日時で比べる）。nil は絞り込みなし。
+    public var since: Date?
+    /// この日時以前のコミットだけ（`--until`。境目の日時ちょうどのコミットは含む）。nil は絞り込みなし。
+    public var until: Date?
+    /// マージコミットを出さない（`--no-merges`）。
+    public var excludesMerges: Bool
+    /// 最初の親だけを辿る（`--first-parent`）。取り込んだブランチ側のコミットを出さない。
+    public var firstParentOnly: Bool
+    /// 変更したファイルのパスに、この文字を含むコミットだけ（大文字小文字は区別しない。記号も文字どおり）。
+    /// `path` を指定しているときは使わない（git はパスの指定を「どれかに当たる」で組み合わせるため、両方は渡せない）。
+    public var pathSearch: String?
+    /// 起点のコミットだけを出し、その先（親）を辿らない（`--no-walk`）。ハッシュでコミットを探すときに使う。
+    public var noWalk: Bool
 
     public init(
         scope: Scope = .head, maxCount: Int? = nil, skip: Int = 0,
-        messageSearch: String? = nil, authorSearch: String? = nil, path: String? = nil, followsRenames: Bool = true
+        messageSearch: String? = nil, authorSearch: String? = nil, path: String? = nil, followsRenames: Bool = true,
+        since: Date? = nil, until: Date? = nil, excludesMerges: Bool = false, firstParentOnly: Bool = false,
+        pathSearch: String? = nil, noWalk: Bool = false
     ) {
         self.scope = scope
         self.maxCount = maxCount
@@ -36,6 +51,12 @@ public struct LogQuery: Equatable, Sendable {
         self.authorSearch = authorSearch
         self.path = path
         self.followsRenames = followsRenames
+        self.since = since
+        self.until = until
+        self.excludesMerges = excludesMerges
+        self.firstParentOnly = firstParentOnly
+        self.pathSearch = pathSearch
+        self.noWalk = noWalk
     }
 }
 
@@ -126,32 +147,73 @@ public struct LogService: Sendable {
         var arguments = ["log"] + LogParser.outputArguments + ["--date-order"]
         if let maxCount = query.maxCount { arguments.append("--max-count=\(maxCount)") }
         if query.skip > 0 { arguments.append("--skip=\(query.skip)") }
+        arguments += filterArguments(query)
+        if nonEmpty(query.path) != nil && query.followsRenames { arguments.append("--follow") }
+        return arguments + revisionAndPathArguments(query)
+    }
 
-        let message = query.messageSearch.flatMap { $0.isEmpty ? nil : $0 }
-        let author = query.authorSearch.flatMap { $0.isEmpty ? nil : $0 }
+    /// 件数・出力の形を除いた、コミットの絞り込みの引数（検索語、期間、マージ、最初の親）。
+    /// `git log` のほか、同じ範囲を数える `git shortlog` にも使う。
+    static func filterArguments(_ query: LogQuery) -> [String] {
+        var arguments: [String] = []
+        let message = nonEmpty(query.messageSearch)
+        let author = nonEmpty(query.authorSearch)
         if message != nil || author != nil {
             // 入力された文字をそのまま探す（正規表現として解釈させない）。
             arguments += ["--regexp-ignore-case", "--fixed-strings"]
             if let message { arguments.append("--grep=" + message) }
             if let author { arguments.append("--author=" + author) }
         }
-        let path = query.path.flatMap { $0.isEmpty ? nil : $0 }
-        if path != nil && query.followsRenames { arguments.append("--follow") }
+        if query.excludesMerges { arguments.append("--no-merges") }
+        if query.firstParentOnly { arguments.append("--first-parent") }
+        // `@<秒> +0000` は git がそのままの時刻として読む書き方（ロケールや「yesterday」のような解釈に左右されない）。
+        if let since = query.since { arguments.append("--since=" + gitTimestamp(since)) }
+        if let until = query.until { arguments.append("--until=" + gitTimestamp(until)) }
+        if query.noWalk { arguments.append("--no-walk") }
+        return arguments
+    }
 
+    /// 起点（範囲）と、パスの絞り込みの引数。
+    /// - Parameter explicitHead: 現在のブランチを `HEAD` と書いて渡すか。`git shortlog` は起点を省くと
+    ///   標準入力を読もうとするので、そのときは true にする。
+    static func revisionAndPathArguments(_ query: LogQuery, explicitHead: Bool = false) -> [String] {
+        var arguments: [String] = []
         switch query.scope {
         case .head:
-            break
+            if explicitHead { arguments.append("HEAD") }
         case .all:
             arguments.append("--all")
         case .ref(let name):
             // `-` で始まる名前をオプションと取り違えさせない。
             arguments += ["--end-of-options", name]
         }
-        if let path {
+        if let path = nonEmpty(query.path) {
             // `[` や `*` を含むファイル名を、パターンではなく名前そのものとして扱わせる。
             arguments += ["--", ":(literal)" + path]
+        } else if let search = nonEmpty(query.pathSearch) {
+            // 「どこかにこの文字を含むパス」。git のパターンの `*` は `/` もまたぐ。記号は `\` で文字どおりにする。
+            arguments += ["--", ":(icase)*" + escapePathPattern(search) + "*"]
         }
         return arguments
+    }
+
+    /// git のパスのパターンで特別な意味を持つ文字（`*` `?` `[` `]` `\`）の前に `\` を付ける。
+    static func escapePathPattern(_ text: String) -> String {
+        var escaped = ""
+        for character in text {
+            if "*?[]\\".contains(character) { escaped.append("\\") }
+            escaped.append(character)
+        }
+        return escaped
+    }
+
+    static func gitTimestamp(_ date: Date) -> String {
+        "@\(Int64(date.timeIntervalSince1970.rounded(.down))) +0000"
+    }
+
+    static func nonEmpty(_ text: String?) -> String? {
+        guard let text, !text.isEmpty else { return nil }
+        return text
     }
 
     /// 履歴を新しい順に返す。
@@ -203,7 +265,7 @@ public struct LogService: Sendable {
 
     /// 「履歴の取得に失敗したのは、まだコミットが無いからか」を、エラーの文面に頼らずに確かめる。
     /// 確かめる途中で別の失敗が起きたら false を返し、呼び出し側が元のエラーを投げる。
-    private func hasNoCommits(root: String, scope: LogQuery.Scope) async -> Bool {
+    func hasNoCommits(root: String, scope: LogQuery.Scope) async -> Bool {
         if scope == .all { return false }   // `--all` はコミットが無くても成功するので、失敗は別の原因。
         do {
             try await runner.run(Self.headExistsArguments, in: root, readOnly: true)

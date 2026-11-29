@@ -166,6 +166,8 @@ struct ConflictsWindowView: View {
     let onClose: () -> Void
     /// ウィンドウのタイトルを変える。
     var onTitleChange: (String) -> Void = { _ in }
+    /// 競合したファイル（相対パス）を 3 者比較のマージエディタで開く。nil なら「エディタで解決…」を出さない。
+    var onOpenMergeEditor: ((String) -> Void)? = nil
 
     var body: some View {
         VStack(spacing: 0) {
@@ -174,7 +176,7 @@ struct ConflictsWindowView: View {
                 subtitle: "競合したファイルを 1 つずつ解決してから「続行」を押してください。"
             )
             Divider()
-            ConflictFileList(model: model)
+            ConflictFileList(model: model, onOpenMergeEditor: onOpenMergeEditor)
             Divider()
             ConflictMessages(model: model)
             footer
@@ -237,6 +239,7 @@ struct ConflictsWindowView: View {
 
 private struct ConflictFileList: View {
     @Bindable var model: ConflictsWindowModel
+    let onOpenMergeEditor: ((String) -> Void)?
 
     var body: some View {
         Group {
@@ -256,6 +259,7 @@ private struct ConflictFileList: View {
                         onOurs: { Task { await model.takeSide(.ours, path: path) } },
                         onTheirs: { Task { await model.takeSide(.theirs, path: path) } },
                         onResolved: { Task { await model.markResolved(path) } },
+                        onMergeEditor: onOpenMergeEditor.map { open -> () -> Void in { open(path) } },
                         onOpen: { _ = NSWorkspace.shared.open(model.fileURL(path)) }
                     )
                 }
@@ -280,6 +284,8 @@ private struct ConflictFileRow: View {
     let onOurs: () -> Void
     let onTheirs: () -> Void
     let onResolved: () -> Void
+    /// nil なら「エディタで解決…」を出さない。
+    let onMergeEditor: (() -> Void)?
     let onOpen: () -> Void
 
     var body: some View {
@@ -301,6 +307,12 @@ private struct ConflictFileRow: View {
                     .accessibilityIdentifier("conflicts-resolved")
             }
             .disabled(isDisabled)
+            if let onMergeEditor {
+                Button("エディタで解決…", action: onMergeEditor)
+                    .disabled(isDisabled)
+                    .help("自分側・相手側・結果を並べて、競合ごとに選んで解決します。")
+                    .accessibilityIdentifier("conflicts-merge-editor")
+            }
             Button("外部エディタで開く", action: onOpen)
                 .accessibilityIdentifier("conflicts-open")
         }

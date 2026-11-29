@@ -184,11 +184,13 @@ private struct StatusTopBar: View {
                 set: { value in Task { await model.setShowUntracked(value) } }
             ))
             .toggleStyle(.checkbox)
+            .accessibilityIdentifier("status-show-untracked")
             Toggle("無視ファイルも表示", isOn: Binding(
                 get: { model.showIgnored },
                 set: { value in Task { await model.setShowIgnored(value) } }
             ))
             .toggleStyle(.checkbox)
+            .accessibilityIdentifier("status-show-ignored")
             Button {
                 Task { await model.load() }
             } label: {
@@ -236,6 +238,7 @@ private struct StatusFileList: View {
         VStack(spacing: 0) {
             TextField("ファイルを絞り込み", text: $model.filter)
                 .textFieldStyle(.roundedBorder)
+                .accessibilityIdentifier("status-filter")
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)
             if model.isLoading && model.files.isEmpty {
@@ -318,6 +321,7 @@ private struct StatusFileRow: View {
                 .lineLimit(1)
                 .truncationMode(.middle)
                 .help(helpText)
+                .accessibilityIdentifier("status-path-\(item.path)")
             Spacer(minLength: 6)
             StatusCountText(count: item.count)
             Text(item.kind.rawValue)
@@ -388,6 +392,7 @@ private struct StatusBottomBar: View {
                 Text("\(model.visibleFiles.count) / \(model.files.count) ファイル")
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("status-file-count")
                 if model.isWorking {
                     ProgressView().controlSize(.small)
                 }

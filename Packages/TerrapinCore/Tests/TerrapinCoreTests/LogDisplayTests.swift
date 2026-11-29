@@ -46,6 +46,10 @@ final class LogDisplayTests: XCTestCase {
         XCTAssertEqual(LogDisplay.listDate(date(2026, 1, 1, 8, 0), now: now, locale: ja, timeZone: utc), "2025年12月31日")
     }
 
+    func testDayText() {
+        XCTAssertEqual(LogDisplay.dayText(date(2026, 3, 2, 0, 0), locale: ja, timeZone: tokyo), "2026年3月2日")
+    }
+
     func testFullDate() {
         XCTAssertEqual(LogDisplay.fullDate(date(2026, 3, 4, 14, 7, 9), locale: ja, timeZone: tokyo), "2026年3月4日 14:07:09")
     }
@@ -197,5 +201,96 @@ final class LogDisplayTests: XCTestCase {
         XCTAssertEqual(LogScopeChoice.current.queryScope, .head)
         XCTAssertEqual(LogScopeChoice.all.queryScope, .all)
         XCTAssertEqual(LogScopeChoice.branch("dev").queryScope, .ref("dev"))
+    }
+    // MARK: - 絞り込み
+
+    private var tokyoCalendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = tokyo
+        return calendar
+    }
+
+    func testQueryWithFilter() {
+        let start = date(2026, 3, 10, 15, 0)
+        let end = date(2026, 3, 12, 9, 30)
+        let filter = LogFilter(author: "  Sample Dev ", startDay: start, endDay: end, hidesMerges: true, firstParentOnly: true)
+        let query = LogDisplay.query(
+            scope: .all, searchText: "cart", searchField: .message, pageSize: 200, skip: 0, filter: filter, calendar: tokyoCalendar
+        )
+        XCTAssertEqual(query, LogQuery(
+            scope: .all, maxCount: 200, messageSearch: "cart", authorSearch: "Sample Dev",
+            since: date(2026, 3, 10, 0, 0), until: date(2026, 3, 12, 23, 59, 59),
+            excludesMerges: true, firstParentOnly: true
+        ))
+        XCTAssertTrue(filter.isActive)
+        XCTAssertFalse(LogFilter(author: " ").isActive)
+        XCTAssertTrue(LogFilter(firstParentOnly: true).isActive)
+
+        // 検索欄の作者は、絞り込みの作者より優先する。
+        let author = LogDisplay.query(
+            scope: .current, searchText: "Test", searchField: .author, pageSize: 50, skip: 0,
+            filter: LogFilter(author: "other"), calendar: tokyoCalendar
+        )
+        XCTAssertEqual(author.authorSearch, "Test")
+    }
+
+    func testQueryForHashAndPathSearch() {
+        let hash = LogDisplay.query(scope: .all, searchText: " 1a2b3c4 ", searchField: .hash, pageSize: 200, skip: 400)
+        XCTAssertEqual(hash, LogQuery(scope: .ref("1a2b3c4"), maxCount: 200, skip: 0, noWalk: true))
+
+        let path = LogDisplay.query(scope: .current, searchText: "Cart", searchField: .path, pageSize: 200, skip: 0)
+        XCTAssertEqual(path, LogQuery(scope: .head, maxCount: 200, pathSearch: "Cart"))
+
+        // パスで絞っているときは、変更パスの検索をしない。
+        let filtered = LogDisplay.query(
+            scope: .current, searchText: "Cart", searchField: .path, pageSize: 200, skip: 0,
+            pathFilter: LogPathFilter(path: "Sources", isFolder: true)
+        )
+        XCTAssertEqual(filtered, LogQuery(scope: .head, maxCount: 200, path: "Sources", followsRenames: false))
+    }
+
+    func testDayRange() {
+        let noon = date(2026, 3, 10, 12, 0)
+        let range = LogDisplay.dayRange(start: noon, end: noon, calendar: tokyoCalendar)
+        XCTAssertEqual(range.since, date(2026, 3, 10, 0, 0))
+        XCTAssertEqual(range.until, date(2026, 3, 10, 23, 59, 59))
+        let open = LogDisplay.dayRange(start: nil, end: nil, calendar: tokyoCalendar)
+        XCTAssertNil(open.since)
+        XCTAssertNil(open.until)
+    }
+
+    func testSearchProblem() {
+        XCTAssertNil(LogDisplay.searchProblem("", field: .hash))
+        XCTAssertNil(LogDisplay.searchProblem("1a2B", field: .hash))
+        XCTAssertNotNil(LogDisplay.searchProblem("1a2", field: .hash))
+        XCTAssertNotNil(LogDisplay.searchProblem("main", field: .hash))
+        XCTAssertNil(LogDisplay.searchProblem("main", field: .message))
+    }
+
+    func testCommitterComparison() {
+        let date = Date(timeIntervalSince1970: 1_700_000_000)
+        let commit = Commit(
+            hash: String(repeating: "a", count: 40), shortHash: "aaaaaaa", authorName: "Sample Dev",
+            authorEmail: "dev@example.invalid", authorDate: date, subject: "件名"
+        )
+        let same = CommitDetail(committerName: "Sample Dev", committerEmail: "dev@example.invalid", committerDate: date, message: "件名")
+        XCTAssertFalse(LogDisplay.committerDiffers(commit, same))
+        XCTAssertFalse(LogDisplay.commitDateDiffers(commit, same))
+        let other = CommitDetail(
+            committerName: "Test User", committerEmail: "dev@example.invalid", committerDate: date.addingTimeInterval(60), message: ""
+        )
+        XCTAssertTrue(LogDisplay.committerDiffers(commit, other))
+        XCTAssertTrue(LogDisplay.commitDateDiffers(commit, other))
+        let otherEmail = CommitDetail(committerName: "Sample Dev", committerEmail: "ci@example.invalid", committerDate: date, message: "")
+        XCTAssertTrue(LogDisplay.committerDiffers(commit, otherEmail))
+    }
+
+    func testComparisonOrder() {
+        let order = LogDisplay.comparisonOrder(("new", 1), ("old", 5))
+        XCTAssertEqual(order.base, "old")
+        XCTAssertEqual(order.target, "new")
+        let reversed = LogDisplay.comparisonOrder(("old", 5), ("new", 1))
+        XCTAssertEqual(reversed.base, "old")
+        XCTAssertEqual(reversed.target, "new")
     }
 }

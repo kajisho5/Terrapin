@@ -305,10 +305,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         )
         let root = context.root
         let runner = context.runner
-        model.onAction = { [weak self] action, commit in
-            self?.handleLogAction(action, commit: commit, root: root, runner: runner) { [weak self] _ in
-                self?.showCreateBranch(for: request)
-            }
+        model.onAction = { [weak self, weak model] action, commit in
+            self?.handleLogAction(
+                action, commit: commit, root: root, runner: runner, request: request,
+                onChanged: { model?.reload() }
+            )
+        }
+        model.onCompare = { [weak self] base, target in
+            self?.showCompareDiff(root: root, runner: runner, base: base, target: target)
         }
         var key = ref.map { "log:\(context.root):\($0)" } ?? "log:\(context.root)"
         var title = "Log — \(name)"
@@ -323,6 +327,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             LogWindowView(model: model)
         }
         Log.host.notice("log window opened")
+    }
+
+    /// 履歴画面の「作業ツリーと比較」。あるコミットと作業ツリーの差分の画面を開く。
+    func showWorkingTreeComparison(root: String, runner: GitRunner, commit: Commit) {
+        let name = (root as NSString).lastPathComponent
+        let model = LogWorkingTreeDiffModel(root: root, runner: runner, commit: commit)
+        dialogs.show(
+            key: "worktree-diff:\(root):\(commit.hash)", title: "Diff \(commit.shortHash)..作業ツリー — \(name)",
+            size: NSSize(width: 960, height: 620), minSize: NSSize(width: 560, height: 340)
+        ) { _ in
+            LogWorkingTreeDiffView(model: model)
+        }
+        Log.host.notice("working-tree diff window opened")
     }
 
     // MARK: - 直接起動側

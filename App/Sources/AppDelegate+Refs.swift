@@ -5,11 +5,13 @@ import TerrapinIPC
 
 /// ブランチ・タグ・参照・リモートの画面を開く処理。
 extension AppDelegate {
-    func showSwitch(for request: ActionRequest) {
+    /// - Parameter commit: 切り替え先として最初から入れておくコミット（履歴画面から開くとき）。nil なら何も入れない。
+    func showSwitch(for request: ActionRequest, commit: String? = nil) {
         guard let context = repositoryContext(for: request) else { return }
         let root = context.root
         let name = (root as NSString).lastPathComponent
         let model = SwitchWindowModel(root: root, runner: context.runner, queue: writeQueue)
+        if let commit { model.setCommitText(commit) }
         dialogs.show(
             key: "switch:\(root)", title: "Switch / Checkout — \(name)",
             size: NSSize(width: 600, height: 600), minSize: NSSize(width: 460, height: 420)

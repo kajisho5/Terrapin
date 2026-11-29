@@ -40,8 +40,8 @@ extension AppDelegate {
         showRepoBrowser(root: context.root, runner: context.runner, revision: "HEAD", request: request)
     }
 
-    /// - Parameter revision: 最初に開く参照。リビジョングラフから開くときは節点のハッシュ。
-    private func showRepoBrowser(root: String, runner: GitRunner, revision: String, request: ActionRequest) {
+    /// - Parameter revision: 最初に開く参照。リビジョングラフや履歴画面から開くときはコミットのハッシュ。
+    func showRepoBrowser(root: String, runner: GitRunner, revision: String, request: ActionRequest) {
         let name = (root as NSString).lastPathComponent
         let model = RepoBrowserWindowModel(root: root, runner: runner, revision: revision)
         let title = revision == "HEAD" ? "Repository Browser — \(name)" : "Repository Browser \(String(revision.prefix(8))) — \(name)"

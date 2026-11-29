@@ -374,6 +374,7 @@ private struct RevisionGraphNodeDetail: View {
             }
             CommitInfoCard(commit: node.commit, large: false)
             Text(reasonText)
+                .accessibilityIdentifier("revision-graph-node-reason")
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
             if !node.edges.isEmpty {

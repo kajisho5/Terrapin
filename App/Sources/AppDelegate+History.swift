@@ -138,9 +138,18 @@ extension AppDelegate {
             key: key, title: "進行中の操作 — \(name)",
             size: NSSize(width: 860, height: 520), minSize: NSSize(width: 620, height: 360)
         ) { close in
-            ConflictsWindowView(model: model, onClose: close, onTitleChange: { [weak self] title in
-                self?.dialogs.setTitle(key: key, title: title)
-            })
+            ConflictsWindowView(
+                model: model, onClose: close,
+                onTitleChange: { [weak self] title in
+                    self?.dialogs.setTitle(key: key, title: title)
+                },
+                onOpenMergeEditor: { [weak self] path in
+                    // 解決したら、競合の一覧と状態を読み直す。
+                    self?.showMergeEditor(root: root, runner: runner, path: path, onResolved: {
+                        Task { await model.load() }
+                    })
+                }
+            )
         }
         Log.host.notice("conflicts window opened")
     }
@@ -148,16 +157,23 @@ extension AppDelegate {
     // MARK: - 履歴画面の右クリック
 
     /// 履歴画面（`LogWindowModel.onAction`）から呼ぶ。
-    /// - Parameter onCreateBranch: 「このコミットからブランチを作成...」が選ばれたとき（引数はハッシュ）。nil ならログに残すだけ。
+    /// - Parameters:
+    ///   - onCreateBranch: 「このコミットからブランチを作成...」が選ばれたとき（引数はハッシュ）。nil なら名前を聞いてその場で作る。
+    ///   - request: 開いたときの依頼。Switch・タグ・パッチ・Repo-browser の画面を開くのに使う。nil ならそれらはログに残すだけ。
+    ///   - onChanged: この画面から直接リポジトリを書き換えたあとに呼ぶ（履歴の読み直し）。
     func handleLogAction(
-        _ action: LogAction, commit: Commit, root: String, runner: GitRunner, onCreateBranch: ((String) -> Void)? = nil
+        _ action: LogAction, commit: Commit, root: String, runner: GitRunner, onCreateBranch: ((String) -> Void)? = nil,
+        request: ActionRequest? = nil, onChanged: (() -> Void)? = nil
     ) {
         switch action {
         case .checkout:
-            checkoutDetached(commit: commit, root: root, runner: runner)
+            // 切り替えの確認と、未コミットの変更があったときの案内は Switch / Checkout 画面に任せる。
+            guard let request else { return logMissingRequest(action, commit) }
+            showSwitch(for: request, commit: commit.hash)
         case .revert:
             showRevertCommit(root: root, runner: runner, commits: [commit.hash])
         case .reset:
+            // Reset --hard などの確認は Reset 画面が行う。
             showReset(root: root, runner: runner, commit: commit)
         case .cherryPick:
             showCherryPick(root: root, runner: runner, commits: [commit.hash])
@@ -165,33 +181,32 @@ extension AppDelegate {
             if let onCreateBranch {
                 onCreateBranch(commit.hash)
             } else {
-                Log.host.notice("create branch requested from log: \(commit.shortHash, privacy: .public)")
+                let queue = writeQueue
+                Task { @MainActor in
+                    await LogCommitActions.createBranch(
+                        at: commit, root: root, runner: runner, queue: queue, onCreated: { onChanged?() }
+                    )
+                }
             }
+        case .createTag:
+            guard let request else { return logMissingRequest(action, commit) }
+            showCreateTag(for: request, target: commit.hash)
+        case .compareWithWorkingTree:
+            showWorkingTreeComparison(root: root, runner: runner, commit: commit)
+        case .compareWithParent:
+            guard let parent = commit.parents.first else { return }
+            // マージコミットは 1 番目の親（取り込み先）と比べる。
+            showCompareDiff(root: root, runner: runner, base: parent, target: commit.hash)
+        case .browse:
+            guard let request else { return logMissingRequest(action, commit) }
+            showRepoBrowser(root: root, runner: runner, revision: commit.hash, request: request)
+        case .exportPatch:
+            guard let request else { return logMissingRequest(action, commit) }
+            showCreatePatch(for: request, fromCommit: commit.hash)
         }
     }
 
-    /// 確認のうえ、コミットを直接取り出す（HEAD が detached になる）。
-    private func checkoutDetached(commit: Commit, root: String, runner: GitRunner) {
-        let confirmed = HistoryAlerts.confirm(
-            message: "コミット \(commit.shortHash) を Checkout しますか？",
-            informative: "「\(commit.subject)」\n\nブランチではなくコミットを直接取り出すため、HEAD が detached（どのブランチにも属さない状態）になります。"
-                + "この状態で作ったコミットは、ブランチを作らないと後から見つけにくくなります。",
-            confirmTitle: "Checkout"
-        )
-        guard confirmed else { return }
-        let queue = writeQueue
-        let hash = commit.hash
-        Task { @MainActor in
-            do {
-                // ハッシュは 16 進の文字だけなので、オプションと取り違えられることはない。
-                _ = try await queue.write(root: root) {
-                    try await runner.run(["checkout", "--detach", hash], in: root)
-                }
-                Log.host.notice("detached checkout done")
-            } catch {
-                Log.host.error("detached checkout failed")
-                HistoryAlerts.showError(title: "Checkout できませんでした", text: CommitWindowModel.describe(error))
-            }
-        }
+    private func logMissingRequest(_ action: LogAction, _ commit: Commit) {
+        Log.host.notice("log action needs the request: \(action.rawValue, privacy: .public) \(commit.shortHash, privacy: .public)")
     }
 }

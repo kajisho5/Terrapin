@@ -24,21 +24,24 @@ public struct DiffService: Equatable, Sendable {
     }
 
     /// 作業ツリーの、まだステージしていない変更（索引との差）。未追跡のファイルは含まれない。
-    /// - Parameter root: リポジトリの最上位（正規化済みの絶対パス）。
-    public func unstagedDiff(root: String) async throws -> [FileDiff] {
-        try await diff(Self.diffCommand + Self.diffOptions, root: root)
+    /// - Parameters:
+    ///   - root: リポジトリの最上位（正規化済みの絶対パス）。
+    ///   - options: 空白の扱いと文脈の行数。既定値では何も付けない。
+    public func unstagedDiff(root: String, options: DiffOptions = .standard) async throws -> [FileDiff] {
+        try await diff(Self.diffCommand + Self.diffOptions + options.arguments, root: root)
     }
 
     /// ステージ済みの変更（HEAD と索引の差）。
-    public func stagedDiff(root: String) async throws -> [FileDiff] {
-        try await diff(Self.diffCommand + ["--cached"] + Self.diffOptions, root: root)
+    public func stagedDiff(root: String, options: DiffOptions = .standard) async throws -> [FileDiff] {
+        try await diff(Self.diffCommand + ["--cached"] + Self.diffOptions + options.arguments, root: root)
     }
 
     /// 1 つのファイルについて、HEAD と作業ツリーの差（ステージ済みと未ステージを合わせたもの）。
     ///
     /// 変更がなければ空、あれば 1 件。まだコミットが 1 件もないリポジトリでは、空の状態との差を返す。
+    /// 空白を無視する `options` では、空白だけが変わったファイルは git が何も出さないため空になる。
     /// - Parameter path: リポジトリの最上位からの相対パス。記号（`*` など）もそのままの文字として扱う。
-    public func diffAgainstHead(root: String, path: String) async throws -> [FileDiff] {
+    public func diffAgainstHead(root: String, path: String, options: DiffOptions = .standard) async throws -> [FileDiff] {
         let base: String
         if try await hasHead(root: root) {
             base = "HEAD"
@@ -46,15 +49,16 @@ public struct DiffService: Equatable, Sendable {
             base = try await emptyTree(root: root)
         }
         return try await diff(
-            ["--literal-pathspecs"] + Self.diffCommand + Self.diffOptions + [base, "--", path], root: root
+            ["--literal-pathspecs"] + Self.diffCommand + Self.diffOptions + options.arguments + [base, "--", path],
+            root: root
         )
     }
 
     /// コミット 1 件の変更（`git show` 相当）。マージコミットは 1 番目の親との差を返す。
     /// - Parameter commit: コミットを指す名前（ハッシュ、ブランチ名、タグ名など）。
-    public func commitDiff(root: String, commit: String) async throws -> [FileDiff] {
+    public func commitDiff(root: String, commit: String, options: DiffOptions = .standard) async throws -> [FileDiff] {
         try await diff(
-            ["show", "--format=", "--diff-merges=first-parent"] + Self.diffOptions
+            ["show", "--format=", "--diff-merges=first-parent"] + Self.diffOptions + options.arguments
                 + ["--end-of-options", commit + "^{commit}", "--"],
             root: root
         )
@@ -64,9 +68,12 @@ public struct DiffService: Equatable, Sendable {
     /// - Parameters:
     ///   - base: 比べる元のコミットを指す名前（ハッシュ、ブランチ名、タグ名など）。
     ///   - target: 比べる先のコミットを指す名前。
-    public func compareDiff(root: String, base: String, target: String) async throws -> [FileDiff] {
+    ///   - options: 空白の扱いと文脈の行数。
+    public func compareDiff(
+        root: String, base: String, target: String, options: DiffOptions = .standard
+    ) async throws -> [FileDiff] {
         try await diff(
-            Self.diffCommand + Self.diffOptions
+            Self.diffCommand + Self.diffOptions + options.arguments
                 + ["--end-of-options", base + "^{commit}", target + "^{commit}", "--"],
             root: root
         )

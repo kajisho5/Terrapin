@@ -138,6 +138,7 @@ struct StructureMessageBar: View {
                     Label(hint, systemImage: "info.circle")
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("structure-hint")
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 8)

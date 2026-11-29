@@ -499,7 +499,7 @@ public struct RepositoryOperations: Sendable {
     /// コミット済み（HEAD）に同じパスがあるか。状態を表す 2 文字から判断する。
     static func existsInHead(_ entry: StatusEntry) -> Bool {
         if entry.state == .conflict {
-            // 自分側（HEAD）に版がある組み合わせ: 自分が追加・相手が削除・双方が追加・双方が変更。
+            // 自分側（HEAD）に中身がある組み合わせ: 自分が追加・相手が削除・双方が追加・双方が変更。
             return ["AU", "UD", "AA", "UU"].contains(entry.xy)
         }
         if entry.originalPath != nil { return false }   // リネーム・コピー先

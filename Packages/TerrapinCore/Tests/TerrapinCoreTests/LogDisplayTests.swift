@@ -112,6 +112,56 @@ final class LogDisplayTests: XCTestCase {
         XCTAssertEqual(author, LogQuery(scope: .ref("origin/main"), maxCount: 50, authorSearch: "Test"))
     }
 
+    func testQueryWithPathFilter() {
+        let file = LogDisplay.query(
+            scope: .branch("v0.1.0"), searchText: "", searchField: .message, pageSize: 200, skip: 0,
+            pathFilter: LogPathFilter(path: "Sources/Cart/CartView.swift", isFolder: false)
+        )
+        XCTAssertEqual(file, LogQuery(scope: .ref("v0.1.0"), maxCount: 200, path: "Sources/Cart/CartView.swift", followsRenames: true))
+
+        let folder = LogDisplay.query(
+            scope: .current, searchText: " cart ", searchField: .message, pageSize: 200, skip: 200,
+            pathFilter: LogPathFilter(path: "Sources/Cart", isFolder: true)
+        )
+        XCTAssertEqual(
+            folder,
+            LogQuery(scope: .head, maxCount: 200, skip: 200, messageSearch: "cart", path: "Sources/Cart", followsRenames: false)
+        )
+    }
+
+    func testExtraScopeTitle() {
+        let hash = String(repeating: "a", count: 40)
+        let branches = BranchList(
+            current: "main",
+            local: [Branch(name: "main", fullName: "refs/heads/main", isRemote: false, commitHash: hash)],
+            remote: [Branch(name: "origin/main", fullName: "refs/remotes/origin/main", isRemote: true, commitHash: hash)]
+        )
+        // 選択肢にあるものは足さない。
+        XCTAssertNil(LogDisplay.extraScopeTitle(.current, branches: branches))
+        XCTAssertNil(LogDisplay.extraScopeTitle(.all, branches: branches))
+        XCTAssertNil(LogDisplay.extraScopeTitle(.branch("refs/heads/main"), branches: branches))
+        XCTAssertNil(LogDisplay.extraScopeTitle(.branch("refs/remotes/origin/main"), branches: branches))
+        // タグ・ハッシュ・一覧に無いブランチは、短い名前で足す。
+        XCTAssertEqual(LogDisplay.extraScopeTitle(.branch("refs/tags/v0.2.0"), branches: branches), "v0.2.0")
+        XCTAssertEqual(LogDisplay.extraScopeTitle(.branch(String(repeating: "b", count: 40)), branches: branches), "bbbbbbbb")
+        XCTAssertEqual(LogDisplay.extraScopeTitle(.branch("refs/heads/feature/cart-badge"), branches: branches), "feature/cart-badge")
+        XCTAssertEqual(LogDisplay.extraScopeTitle(.branch("main"), branches: branches), "main")
+        XCTAssertEqual(LogDisplay.extraScopeTitle(.branch("HEAD~2"), branches: branches), "HEAD~2")
+        // 一覧の読み込み前は、ブランチでも足す（空の表示にしない）。
+        XCTAssertEqual(LogDisplay.extraScopeTitle(.branch("refs/heads/main"), branches: BranchList()), "main")
+    }
+
+    func testShortRevision() {
+        XCTAssertEqual(LogDisplay.shortRevision("refs/heads/feature/cart-badge"), "feature/cart-badge")
+        XCTAssertEqual(LogDisplay.shortRevision("refs/remotes/origin/main"), "origin/main")
+        XCTAssertEqual(LogDisplay.shortRevision("refs/tags/v0.1.0"), "v0.1.0")
+        XCTAssertEqual(LogDisplay.shortRevision(String(repeating: "c", count: 64)), "cccccccc")
+        // 完全でないハッシュや、16 進数でない 40 文字はそのまま。
+        XCTAssertEqual(LogDisplay.shortRevision("abc1234"), "abc1234")
+        XCTAssertEqual(LogDisplay.shortRevision(String(repeating: "z", count: 40)), String(repeating: "z", count: 40))
+        XCTAssertEqual(LogDisplay.shortRevision("HEAD"), "HEAD")
+    }
+
     func testIsFiltering() {
         XCTAssertFalse(LogDisplay.isFiltering(searchText: ""))
         XCTAssertFalse(LogDisplay.isFiltering(searchText: " \n"))

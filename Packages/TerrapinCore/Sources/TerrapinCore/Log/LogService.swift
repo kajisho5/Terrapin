@@ -20,12 +20,14 @@ public struct LogQuery: Equatable, Sendable {
     public var messageSearch: String?
     /// 作者の検索語（`--author`）。名前とメールアドレスが対象。扱いは `messageSearch` と同じ。
     public var authorSearch: String?
-    /// このファイルの履歴だけに絞る（`--follow`）。リポジトリの最上位からの相対パス。リネーム前まで辿る。
+    /// このファイル（またはフォルダ）の履歴だけに絞る。リポジトリの最上位からの相対パス。
     public var path: String?
+    /// `path` のリネーム前まで辿る（`--follow`）。git は 1 つのファイルでしか辿れないので、フォルダのときは false にする。
+    public var followsRenames: Bool
 
     public init(
         scope: Scope = .head, maxCount: Int? = nil, skip: Int = 0,
-        messageSearch: String? = nil, authorSearch: String? = nil, path: String? = nil
+        messageSearch: String? = nil, authorSearch: String? = nil, path: String? = nil, followsRenames: Bool = true
     ) {
         self.scope = scope
         self.maxCount = maxCount
@@ -33,6 +35,7 @@ public struct LogQuery: Equatable, Sendable {
         self.messageSearch = messageSearch
         self.authorSearch = authorSearch
         self.path = path
+        self.followsRenames = followsRenames
     }
 }
 
@@ -133,7 +136,7 @@ public struct LogService: Sendable {
             if let author { arguments.append("--author=" + author) }
         }
         let path = query.path.flatMap { $0.isEmpty ? nil : $0 }
-        if path != nil { arguments.append("--follow") }
+        if path != nil && query.followsRenames { arguments.append("--follow") }
 
         switch query.scope {
         case .head:

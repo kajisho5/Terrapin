@@ -129,17 +129,24 @@ final class OperationWindowModel {
     private let runner: GitRunner
     private let operations: RepositoryOperations
     private let queue: RepositoryQueue
+    /// 操作の前後に実行するクライアント側フック（設定の「フック」タブで登録したもの）。
+    private let hooks: ClientHookGate
     private var task: Task<Void, Never>?
     private var nextLineID = 0
     private var lastLineIndex: [GitOutputSource: Int] = [:]
     private var planGeneration = 0
 
-    init(kind: OperationKind, root: String, runner: GitRunner, queue: RepositoryQueue) {
+    init(
+        kind: OperationKind, root: String, runner: GitRunner, queue: RepositoryQueue,
+        hookStorePath: String = ClientHookGate.defaultStorePath
+    ) {
         self.kind = kind
         self.root = root
         self.runner = runner
         self.operations = RepositoryOperations(runner: runner, root: root)
         self.queue = queue
+        // フックは git と同じ環境（ログインシェルから引き継いだ PATH など）で動かす。
+        self.hooks = ClientHookGate(storePath: hookStorePath, environment: runner.baseEnvironment)
     }
 
     var repositoryName: String { (root as NSString).lastPathComponent }
@@ -234,6 +241,7 @@ final class OperationWindowModel {
 
     static func describe(_ error: Error) -> String {
         if let transfer = error as? TransferOptionsError { return transfer.message }
+        if let hook = error as? ClientHookGateError { return hook.message }
         if let operation = error as? RepositoryOperationError {
             switch operation {
             case .invalidArgument(let name): return "使えない名前です: \(name)"
@@ -339,18 +347,31 @@ final class OperationWindowModel {
         let pushSettings = kind == .sync ? syncPushOptions : pushOptions
         var failure: Error?
         do {
+            // クライアント側フックは Push（Sync の Push 側を含む）の前後だけ。Fetch・Pull に当たる種類は無い。
+            // Sync は Pull を済ませてから pre-push を実行する（送る内容が決まるのは Pull の後のため）。
+            if kind == .push {
+                try await runHooks(.prePush, sink: sink)
+                try Task.checkCancellation()
+            }
             try await queue.write(root: root) {
                 switch kind {
                 case .fetch:
                     try await operations.fetch(fetchSettings, onOutput: sink)
-                case .pull:
+                case .pull, .sync:
                     try await operations.pull(pullSettings, onOutput: sink)
                 case .push:
                     try await operations.push(pushSettings, onOutput: sink)
-                case .sync:
-                    try await operations.pull(pullSettings, onOutput: sink)
+                }
+            }
+            if kind == .sync {
+                try await runHooks(.prePush, sink: sink)
+                try Task.checkCancellation()
+                try await queue.write(root: root) {
                     try await operations.push(pushSettings, onOutput: sink)
                 }
+            }
+            if kind == .push || kind == .sync {
+                try await runHooks(.postPush, sink: sink)
             }
         } catch {
             failure = error
@@ -366,6 +387,26 @@ final class OperationWindowModel {
             }
         } else {
             phase = .succeeded
+        }
+    }
+
+    /// フックを実行し、その出力を git の出力と同じ流れで出力欄に足す（届いた順を保つため）。
+    /// 「止める」フックの失敗や登録ファイルを読めないときは、理由を出力欄にも書いてから投げ直す。
+    @MainActor
+    private func runHooks(_ hookKind: ClientHookKind, sink: @escaping @Sendable (GitOutputLine) -> Void) async throws {
+        let root = self.root
+        let hooks = self.hooks
+        do {
+            let report = try await hooks.run(hookKind, repositoryRoot: root)
+            for text in report.outputLines { sink(GitOutputLine(source: .standardOutput, text: text)) }
+        } catch let error as ClientHookGateError {
+            if case .aborted(let report) = error {
+                for text in report.outputLines { sink(GitOutputLine(source: .standardOutput, text: text)) }
+            }
+            for text in error.message.components(separatedBy: "\n") {
+                sink(GitOutputLine(source: .standardError, text: text))
+            }
+            throw error
         }
     }
 

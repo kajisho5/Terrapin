@@ -309,6 +309,53 @@ final class DiffServiceIntegrationTests: XCTestCase {
         XCTAssertEqual(files.map(\.kind), [.added])
     }
 
+    func testCompareDiffBetweenTwoCommits() async throws {
+        try write("README.md", "hello\n")
+        try write("Sources/Legacy/OldCart.swift", "final class OldCart {}\n")
+        try await commitAll("first")
+        try await runner.run(["tag", "-a", "-m", "最初の公開", "v0.1.0"], in: root)
+        try write("README.md", "hello\nworld\n")
+        try await commitAll("second")
+        try FileManager.default.removeItem(atPath: root + "/Sources/Legacy/OldCart.swift")
+        try write("ドキュメント/設計 メモ.md", "概要\n")
+        try await commitAll("third")
+
+        // 注釈つきタグからブランチへ: 間の 2 件ぶんの変更がまとめて出る。
+        let forward = try await service.compareDiff(root: root, base: "v0.1.0", target: "main")
+        XCTAssertEqual(forward.map(\.path), ["README.md", "Sources/Legacy/OldCart.swift", "ドキュメント/設計 メモ.md"])
+        XCTAssertEqual(forward.map(\.kind), [.modified, .deleted, .added])
+        XCTAssertEqual(forward[0].hunks, [
+            DiffHunk(oldStart: 1, oldCount: 1, newStart: 1, newCount: 2, lines: [
+                line(.context, 1, 1, "hello"),
+                line(.added, nil, 2, "world"),
+            ]),
+        ])
+
+        // 向きを入れ替えると、逆の変更になる。
+        let backward = try await service.compareDiff(root: root, base: "HEAD", target: "HEAD~2")
+        XCTAssertEqual(backward.map(\.kind), [.modified, .added, .deleted])
+
+        // 同じコミット同士は差が無い。作業ツリーの変更は含まれない。
+        try write("README.md", "編集中\n")
+        let same = try await service.compareDiff(root: root, base: "HEAD", target: "main")
+        XCTAssertEqual(same, [])
+    }
+
+    func testCompareDiffRefusesUnknownOrOptionLikeNames() async throws {
+        try write("README.md", "hello\n")
+        try await commitAll("first")
+        for (base, target) in [("no-such-branch", "main"), ("main", "--output=leak.txt"), ("--output=leak.txt", "main")] {
+            do {
+                _ = try await service.compareDiff(root: root, base: base, target: target)
+                XCTFail("比べられないはず: \(base) \(target)")
+            } catch let error as GitError {
+                XCTAssertNotEqual(error.exitCode, 0)
+                XCTAssertFalse(error.stderr.isEmpty)
+            }
+        }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: root + "/leak.txt"))
+    }
+
     func testCommitDiffOfUnknownCommitThrowsGitError() async throws {
         try write("README.md", "hello\n")
         try await commitAll("first")

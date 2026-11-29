@@ -43,7 +43,7 @@ struct HooksSettingsTab: View {
                 }
             }
             Section {
-                Text("登録したフックは、今後のバージョンで操作の前後に実行されます。")
+                Text("登録したフックは、Commit（画面を開いたとき・コミットの前後）と Push・Sync（送る前後）で実行されます。Fetch と Pull では実行しません。登録の変更は次の操作から反映されます。")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                 Text("保存先: \(HooksModel.storePath)")

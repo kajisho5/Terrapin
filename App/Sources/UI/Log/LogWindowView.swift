@@ -44,10 +44,28 @@ struct LogToolbar: View {
                         Text(branch.name).tag(LogScopeChoice.branch(branch.fullName))
                     }
                 }
+                // タグやハッシュなど、上の一覧に無いものから開いたときは、その名前を選択肢に足す（表示を空にしない）。
+                if let extra = LogDisplay.extraScopeTitle(model.scope, branches: model.branches) {
+                    Divider()
+                    Text(extra).tag(model.scope)
+                }
             }
             .pickerStyle(.menu)
             .labelsHidden()
             .fixedSize()
+
+            if let pathFilter = model.pathFilter {
+                HStack(spacing: 4) {
+                    Image(systemName: pathFilter.isFolder ? "folder" : "doc.text")
+                        .foregroundStyle(.secondary)
+                    Text(pathFilter.path)
+                        .font(Theme.monospaced)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
+                .help("この\(pathFilter.isFolder ? "フォルダ" : "ファイル")の履歴だけを表示しています: \(pathFilter.path)")
+                .accessibilityIdentifier("log-path-filter")
+            }
 
             Spacer(minLength: 8)
 

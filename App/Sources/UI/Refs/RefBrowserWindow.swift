@@ -308,6 +308,8 @@ struct RefBrowserView: View {
     @Bindable var model: RefBrowserModel
     /// 「履歴を開く」で、参照の完全な名前（refs/heads/main など）を知らせる。
     let onShowLog: (String) -> Void
+    /// 「HEAD との差分を見る」で、比べる元（選んだ参照の完全な名前）と比べる先（HEAD）を知らせる。
+    let onCompare: (_ base: String, _ target: String) -> Void
 
     var body: some View {
         VStack(spacing: 0) {
@@ -316,7 +318,7 @@ struct RefBrowserView: View {
             HSplitView {
                 RefCategoryList(model: model)
                     .frame(minWidth: 170, idealWidth: 210, maxWidth: 300)
-                RefRowList(model: model, onShowLog: onShowLog)
+                RefRowList(model: model, onShowLog: onShowLog, onCompare: onCompare)
                     .frame(minWidth: 420, maxWidth: .infinity)
             }
             if let errorText = model.errorText {
@@ -382,6 +384,7 @@ private struct RefCategoryList: View {
 private struct RefRowList: View {
     @Bindable var model: RefBrowserModel
     let onShowLog: (String) -> Void
+    let onCompare: (String, String) -> Void
 
     var body: some View {
         VStack(spacing: 0) {
@@ -399,7 +402,7 @@ private struct RefRowList: View {
                         RefRowView(row: row, aheadBehind: model.aheadBehind[row.name], aheadBehindError: model.aheadBehindErrors[row.name])
                             .onAppear { model.requestAheadBehind(for: row) }
                             .contextMenu {
-                                RefRowMenu(model: model, row: row, onShowLog: onShowLog)
+                                RefRowMenu(model: model, row: row, onShowLog: onShowLog, onCompare: onCompare)
                             }
                     }
                 }
@@ -516,6 +519,7 @@ private struct RefRowMenu: View {
     let model: RefBrowserModel
     let row: RefBrowserModel.Row
     let onShowLog: (String) -> Void
+    let onCompare: (String, String) -> Void
 
     var body: some View {
         switch row.kind {
@@ -525,6 +529,9 @@ private struct RefRowMenu: View {
         }
         Divider()
         Button("履歴を開く") { onShowLog(row.id) }
+        // 選んだ参照から見た、いまの HEAD までの変更。現在のブランチ自身とは差が無いので選べない。
+        Button("HEAD との差分を見る") { onCompare(row.id, "HEAD") }
+            .disabled(row.isCurrent)
         Button("名前をコピー") {
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(row.name, forType: .string)

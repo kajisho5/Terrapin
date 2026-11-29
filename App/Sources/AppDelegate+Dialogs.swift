@@ -34,6 +34,23 @@ extension AppDelegate {
         Log.host.notice("commit diff window opened")
     }
 
+    /// 2 つのコミット（または参照）の差分画面を開く（リビジョングラフや参照ブラウザから）。
+    /// - Parameters:
+    ///   - base: 比べる元。
+    ///   - target: 比べる先。`base` から `target` への変更として見せる。
+    func showCompareDiff(root: String, runner: GitRunner, base: String, target: String) {
+        let name = (root as NSString).lastPathComponent
+        let model = DiffWindowModel(root: root, base: base, target: target, runner: runner)
+        dialogs.show(
+            key: "compare-diff:\(root):\(base)..\(target)",
+            title: "Diff \(LogDisplay.shortRevision(base))..\(LogDisplay.shortRevision(target)) — \(name)",
+            size: NSSize(width: 960, height: 620), minSize: NSSize(width: 560, height: 340)
+        ) { _ in
+            DiffWindowView(model: model)
+        }
+        Log.host.notice("compare diff window opened")
+    }
+
     func showOperation(_ kind: OperationKind, for request: ActionRequest) {
         guard let context = repositoryContext(for: request) else { return }
         showOperation(kind, root: context.root, runner: context.runner)

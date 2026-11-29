@@ -70,12 +70,15 @@ struct StashSaveView: View {
             VStack(alignment: .leading, spacing: 12) {
                 TextField("メッセージ（任意）", text: $model.message)
                     .textFieldStyle(.roundedBorder)
+                    .accessibilityIdentifier("stash-save-message")
                 Toggle("未追跡ファイルも含める（--include-untracked）", isOn: $model.includeUntracked)
+                    .accessibilityIdentifier("stash-save-untracked")
                 if let resultText = model.resultText {
                     Text(resultText)
                         .font(.system(size: 12))
                         .foregroundStyle(model.didSave ? Color.green : Color.orange)
                         .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("stash-save-result")
                 }
                 if let errorText = model.errorText {
                     DailyErrorBox(text: errorText)
@@ -93,6 +96,7 @@ struct StashSaveView: View {
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.return, modifiers: .command)
                     .disabled(!model.canSave)
+                    .accessibilityIdentifier("stash-save-button")
             }
         }
     }
@@ -219,6 +223,7 @@ struct StashListView: View {
                         Text(noticeText)
                             .font(.system(size: 12))
                             .foregroundStyle(Color.green)
+                            .accessibilityIdentifier("stash-list-notice")
                     }
                     if let errorText = model.errorText {
                         DailyErrorBox(text: errorText)
@@ -256,16 +261,19 @@ struct StashListView: View {
         HStack(spacing: 10) {
             Button("Drop...") { confirmDrop() }
                 .disabled(!model.canAct)
+                .accessibilityIdentifier("stash-list-drop")
             Spacer()
             if model.isWorking { ProgressView().controlSize(.small) }
             Button("閉じる") { onClose() }
                 .keyboardShortcut(.cancelAction)
             Button("Apply") { Task { await model.perform(.apply) } }
                 .disabled(!model.canAct)
+                .accessibilityIdentifier("stash-list-apply")
             Button("Pop") { Task { await model.perform(.pop) } }
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.return, modifiers: .command)
                 .disabled(!model.canAct)
+                .accessibilityIdentifier("stash-list-pop")
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)

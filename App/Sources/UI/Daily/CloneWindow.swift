@@ -168,12 +168,14 @@ struct CloneWindowView: View {
                 Text("URL").font(.system(size: 11)).foregroundStyle(.secondary)
                 TextField("https://example.invalid/sample-shop/cart.git", text: $model.url)
                     .textFieldStyle(.roundedBorder)
+                    .accessibilityIdentifier("clone-url")
             }
             VStack(alignment: .leading, spacing: 4) {
                 Text("保存先のフォルダ").font(.system(size: 11)).foregroundStyle(.secondary)
                 HStack(spacing: 8) {
                     TextField("保存先のフォルダ", text: $model.parentPath)
                         .textFieldStyle(.roundedBorder)
+                        .accessibilityIdentifier("clone-parent-path")
                     Button("選択...") { chooseParentFolder() }
                 }
             }
@@ -184,6 +186,7 @@ struct CloneWindowView: View {
                     set: { model.setFolderName($0) }
                 ))
                 .textFieldStyle(.roundedBorder)
+                .accessibilityIdentifier("clone-folder-name")
             }
             if let problem = model.inputProblem {
                 Text(problem)
@@ -213,11 +216,13 @@ struct CloneWindowView: View {
                     Button("Finder で表示") {
                         NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
                     }
+                    .accessibilityIdentifier("clone-reveal-button")
                 } else {
                     Button("Clone") { model.start() }
                         .buttonStyle(.borderedProminent)
                         .keyboardShortcut(.return, modifiers: .command)
                         .disabled(!model.canStart)
+                        .accessibilityIdentifier("clone-button")
                 }
             }
         }

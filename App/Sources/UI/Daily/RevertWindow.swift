@@ -139,6 +139,7 @@ struct RevertWindowView: View {
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.return, modifiers: .command)
                     .disabled(!model.canRevert)
+                    .accessibilityIdentifier("revert-button")
             }
         }
         .padding(.horizontal, 14)

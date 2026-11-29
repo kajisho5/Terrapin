@@ -145,10 +145,12 @@ struct CreateTagWindowView: View {
             }
             Button("閉じる") { onClose() }
                 .keyboardShortcut(.cancelAction)
+                .accessibilityIdentifier("create-tag-close")
             Button(model.createdButNotPushed ? "もう一度 Push" : "Create") { create() }
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.return, modifiers: .command)
                 .disabled(model.createdButNotPushed ? model.isWorking : !model.canCreate)
+                .accessibilityIdentifier("create-tag-button")
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
@@ -174,6 +176,7 @@ private struct CreateTagFields: View {
                     TextField("例: v1.2.0", text: $model.name)
                         .textFieldStyle(.roundedBorder)
                         .font(Theme.monospaced)
+                        .accessibilityIdentifier("create-tag-name")
                     RefValidationText(text: model.nameProblem)
                 }
                 VStack(alignment: .leading, spacing: 4) {
@@ -181,6 +184,7 @@ private struct CreateTagFields: View {
                     TextField("HEAD", text: $model.target)
                         .textFieldStyle(.roundedBorder)
                         .font(Theme.monospaced)
+                        .accessibilityIdentifier("create-tag-target")
                     RefValidationText(text: model.targetProblem)
                 }
                 .frame(width: 220)
@@ -189,6 +193,7 @@ private struct CreateTagFields: View {
             Toggle("注釈つきのタグにする（作成者・日時・メッセージを記録する）", isOn: $model.annotated)
                 .toggleStyle(.checkbox)
                 .disabled(model.createdButNotPushed)
+                .accessibilityIdentifier("create-tag-annotated")
             if model.annotated {
                 VStack(alignment: .leading, spacing: 4) {
                     TagMessageEditor(text: $model.message)
@@ -214,6 +219,7 @@ private struct CreateTagFields: View {
                 Toggle("作成後に Push する", isOn: $model.pushAfterCreate)
                     .toggleStyle(.checkbox)
                     .disabled(model.createdButNotPushed)
+                    .accessibilityIdentifier("create-tag-push")
                 if model.pushAfterCreate {
                     Picker("Remote", selection: $model.remote) {
                         ForEach(model.remoteNames, id: \.self) { name in
@@ -237,6 +243,7 @@ private struct TagMessageEditor: View {
                 .font(.system(size: 13))
                 .scrollContentBackground(.hidden)
                 .padding(6)
+                .accessibilityIdentifier("create-tag-message")
             if text.isEmpty {
                 Text("タグのメッセージ")
                     .font(.system(size: 13))

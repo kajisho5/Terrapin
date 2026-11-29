@@ -110,6 +110,7 @@ struct RemoveWindowView: View {
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.return, modifiers: .command)
                     .disabled(!model.canRemove)
+                    .accessibilityIdentifier("remove-button")
             }
         }
     }
@@ -232,6 +233,7 @@ struct RenameWindowView: View {
                     TextField("新しい名前", text: $model.newName)
                         .textFieldStyle(.roundedBorder)
                         .onSubmit { rename() }
+                        .accessibilityIdentifier("rename-name")
                 }
                 if let problem = model.inputProblem {
                     Text(problem)
@@ -258,6 +260,7 @@ struct RenameWindowView: View {
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.return, modifiers: .command)
                     .disabled(!model.canRename)
+                    .accessibilityIdentifier("rename-button")
             }
         }
     }

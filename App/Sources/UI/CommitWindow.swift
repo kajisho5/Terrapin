@@ -35,9 +35,25 @@ final class CommitWindowModel {
     private(set) var recentMessages: [String] = []
     private(set) var selection: String?
     private(set) var amend = false
+    /// 一部のハンクだけを選んだファイル（パス → 選んだハンク）。全部選んだ・何も選んでいないファイルは入らない。
+    private(set) var hunkChoices: [String: HunkSelection] = [:]
     var message = ""
     var filter = ""
     var mode: DiffMode = .unified
+
+    // コミットのオプション（「詳細」）。
+    var showsDetails = false
+    var signOff = false
+    var sign = false
+    /// 署名の鍵。空欄なら git の設定（user.signingKey）に従う。
+    var signingKey = ""
+    var overridesAuthor = false
+    /// 「名前 <メール>」。
+    var authorText = ""
+    var overridesAuthorDate = false
+    var authorDate = Date()
+    var allowEmpty = false
+    var noVerify = false
 
     let root: String
     private let runner: GitRunner
@@ -62,7 +78,70 @@ final class CommitWindowModel {
     }
 
     var canCommit: Bool {
-        !isWorking && !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && (checkedCount > 0 || amend)
+        !isWorking && !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && (checkedCount > 0 || amend || allowEmpty)
+    }
+
+    /// 「詳細」の指定を `CommitOptions` にしたもの。形の確かめはコミットのときに TerrapinCore が行う。
+    var commitOptions: CommitOptions {
+        let key = signingKey.trimmingCharacters(in: .whitespaces)
+        return CommitOptions(
+            signOff: signOff, sign: sign, signingKey: sign && !key.isEmpty ? key : nil,
+            author: overridesAuthor ? authorText : nil, authorDate: overridesAuthorDate ? authorDate : nil,
+            allowEmpty: allowEmpty, noVerify: noVerify
+        )
+    }
+
+    /// 「詳細」で何か指定しているか（畳んでいても分かるように見出しに出す）。
+    var hasCustomOptions: Bool { commitOptions != CommitOptions() }
+
+    // MARK: - ハンク
+
+    /// いま右に出ている差分で、ハンクごとのチェックを出せるか。
+    /// 中身の変更だけ（リネーム・バイナリ・新規・削除・競合・読めない文字を含むものは、ファイル単位のみ）。
+    var canSelectHunks: Bool {
+        guard let diff, let selection, let item = files.first(where: { $0.id == selection }) else { return false }
+        return item.state == .modified && item.originalPath == nil && diff.path == selection
+            && HunkPatch.allowsHunkSelection(diff)
+    }
+
+    /// 右に出ている差分のハンクを含めるか。
+    func isHunkIncluded(_ index: Int) -> Bool {
+        guard let selection, let item = files.first(where: { $0.id == selection }), item.isChecked else { return false }
+        guard let choice = hunkChoices[selection] else { return true }
+        return choice.hunks.contains(index)
+    }
+
+    /// 右に出ている差分のハンクを含める／外す。全部そろえばファイル単位のチェックに戻す。
+    func setHunk(_ index: Int, included: Bool) {
+        guard canSelectHunks, let diff, let selection,
+              let fileIndex = files.firstIndex(where: { $0.id == selection }), diff.hunks.indices.contains(index) else { return }
+        let all = Set(diff.hunks.indices)
+        var current: Set<Int>
+        if !files[fileIndex].isChecked {
+            current = []
+        } else if let choice = hunkChoices[selection] {
+            current = choice.hunks
+        } else {
+            current = all
+        }
+        if included { current.insert(index) } else { current.remove(index) }
+        if current.isEmpty {
+            files[fileIndex].isChecked = false
+            hunkChoices[selection] = nil
+        } else if current == all {
+            files[fileIndex].isChecked = true
+            hunkChoices[selection] = nil
+        } else {
+            files[fileIndex].isChecked = true
+            hunkChoices[selection] = HunkSelection(diff: diff, hunks: current)
+        }
+    }
+
+    /// 一部のハンクだけを選んだファイルの「選んだ数 / 全体」。それ以外は nil。
+    func hunkSummary(_ path: String) -> (selected: Int, total: Int)? {
+        guard let choice = hunkChoices[path] else { return nil }
+        return (choice.hunks.count, choice.diff.hunks.count)
     }
 
     // MARK: - 読み込み
@@ -90,6 +169,8 @@ final class CommitWindowModel {
                     isChecked: previous[entry.path] ?? initial, count: counts[entry.path]
                 )
             }
+            let present = Set(files.map(\.id))
+            hunkChoices = hunkChoices.filter { present.contains($0.key) }
             recentMessages = try await operations.recentMessages(limit: 15)
         } catch {
             errorText = Self.describe(error)
@@ -121,7 +202,14 @@ final class CommitWindowModel {
                 loaded = try await service.diffAgainstHead(root: root, path: path).first
             }
             // 読み込み中に別のファイルが選ばれていたら、古い結果で上書きしない。
-            if generation == diffGeneration { diff = loaded }
+            guard generation == diffGeneration else { return }
+            diff = loaded
+            // ハンクを選んだあとで中身が変わっていたら、選んだ添字はもう同じハンクを指さない。
+            // 意図より多くコミットしないよう、ファイルをコミットの対象から外して選び直してもらう。
+            if let choice = hunkChoices[path], choice.diff != loaded {
+                setChecked(path, false)
+                errorText = "「\(path)」の内容が変わったため、ハンクの選択を解除し、コミットの対象から外しました。選び直してください。"
+            }
         } catch {
             if generation == diffGeneration {
                 diff = nil
@@ -135,11 +223,13 @@ final class CommitWindowModel {
     func setChecked(_ path: String, _ value: Bool) {
         guard let index = files.firstIndex(where: { $0.id == path }) else { return }
         files[index].isChecked = value
+        hunkChoices[path] = nil
     }
 
     func toggleSelected() {
         guard let selection, let index = files.firstIndex(where: { $0.id == selection }) else { return }
         files[index].isChecked.toggle()
+        hunkChoices[selection] = nil
     }
 
     @MainActor
@@ -162,17 +252,39 @@ final class CommitWindowModel {
         defer { isWorking = false }
         // リネームは元の名前も渡さないと、削除側がコミットに入らない。
         var paths: [String] = []
+        var selections: [HunkSelection] = []
         for item in files where item.isChecked {
+            if let choice = hunkChoices[item.id] {
+                selections.append(choice)
+                continue
+            }
             paths.append(item.id)
             if let original = item.originalPath { paths.append(original) }
         }
         let operations = self.operations
         let text = message
         let amendFlag = amend
+        let options = commitOptions
+        let wholePaths = paths
+        let hunkSelections = selections
         do {
-            _ = try await queue.write(root: root) {
-                try await operations.commit(message: text, paths: paths, amend: amendFlag)
+            if !hunkSelections.isEmpty {
+                // 一部のハンクだけを選んだファイルがある: 索引を整えて（stageHunks）から、索引をそのままコミットする（commitStaged）。
+                _ = try await queue.write(root: root) {
+                    try await operations.commitSelectingHunks(
+                        message: text, wholePaths: wholePaths, selections: hunkSelections, amend: amendFlag, options: options
+                    )
+                }
+            } else if options == CommitOptions() {
+                _ = try await queue.write(root: root) {
+                    try await operations.commit(message: text, paths: wholePaths, amend: amendFlag)
+                }
+            } else {
+                _ = try await queue.write(root: root) {
+                    try await operations.commit(message: text, paths: wholePaths, amend: amendFlag, options: options)
+                }
             }
+            hunkChoices = [:]
             return true
         } catch {
             errorText = Self.describe(error)
@@ -196,6 +308,8 @@ final class CommitWindowModel {
     }
 
     static func describe(_ error: Error) -> String {
+        if let extras = error as? CommitExtrasError { return extras.message }
+        if let hunk = error as? HunkCommitError { return hunk.message }
         if let git = error as? GitError {
             return git.stderr.isEmpty ? "git の実行に失敗しました（終了コード \(git.exitCode)）。" : git.stderr
         }
@@ -310,7 +424,7 @@ private struct CommitFileList: View {
                     set: { path in Task { await model.select(path) } }
                 )) {
                     ForEach(model.visibleFiles) { item in
-                        CommitFileRow(item: item) { model.setChecked(item.id, $0) }
+                        CommitFileRow(item: item, hunkSummary: model.hunkSummary(item.id)) { model.setChecked(item.id, $0) }
                             .contextMenu { rowMenu(for: item) }
                     }
                 }
@@ -353,6 +467,8 @@ private struct CommitFileList: View {
 
 private struct CommitFileRow: View {
     let item: CommitWindowModel.FileItem
+    /// 一部のハンクだけを選んでいるときの「選んだ数 / 全体」。
+    let hunkSummary: (selected: Int, total: Int)?
     let onCheck: (Bool) -> Void
 
     var body: some View {
@@ -367,6 +483,13 @@ private struct CommitFileRow: View {
                 .truncationMode(.middle)
                 .help(item.id)
             Spacer(minLength: 6)
+            if let hunkSummary {
+                Text("\(hunkSummary.selected)/\(hunkSummary.total) ハンク")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .help("一部のハンクだけをコミットします")
+                    .accessibilityIdentifier("commit-hunk-summary")
+            }
             if let count = item.count {
                 Text("+\(count.added)")
                     .font(.system(size: 11, design: .monospaced))
@@ -387,7 +510,15 @@ private struct CommitDiffPane: View {
         VStack(spacing: 0) {
             DiffHeaderBar(path: model.selection, mode: $model.mode)
             Divider()
-            DiffContentView(file: model.diff, mode: model.mode)
+            DiffContentView(
+                file: model.diff, mode: model.mode,
+                hunkChecks: model.canSelectHunks
+                    ? DiffHunkChecks(
+                        isIncluded: { model.isHunkIncluded($0) },
+                        setIncluded: { model.setHunk($0, included: $1) }
+                    )
+                    : nil
+            )
         }
     }
 }
@@ -409,6 +540,7 @@ private struct CommitBottomBar: View {
                 }
                 .frame(maxHeight: 72)
             }
+            CommitOptionsSection(model: model)
             HStack(alignment: .bottom, spacing: 14) {
                 MessageEditor(text: $model.message)
                 VStack(spacing: 8) {

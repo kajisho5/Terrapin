@@ -32,6 +32,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         AppAppearance.apply()
+        MainMenu.install()
         #if DEBUG
         // 画面操作の自動テスト用（配布用ビルドには入らない）。常駐側へ渡さず、このプロセスで画面を開く。
         if CommandLine.arguments.contains("--ui-test") {
@@ -106,10 +107,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// git の場所と設定を読み、状態の読み取りを有効にする（設定を変えたときも呼ぶ）。
     private func configureRepositories() {
         let propagate = Preferences.propagateUntracked
+        let showIgnored = Preferences.showIgnoredBadge
+        let userGitPath = Preferences.gitPath
         let repositories = self.repositories
         DispatchQueue.global(qos: .userInitiated).async {
-            let gitPath = GitBinaryLocator().locate()
-            Task { await repositories.configure(gitPath: gitPath, propagateUntracked: propagate) }
+            let gitPath = GitBinaryLocator().locate(userPath: userGitPath)
+            Task { await repositories.configure(gitPath: gitPath, propagateUntracked: propagate, showIgnoredBadge: showIgnored) }
             // 常駐サービスとして起動すると PATH が最小限になる。ターミナルと同じ結果になるよう、
             // ログインシェルの PATH と SSH の設定を引き継いだ環境で git を動かす。
             Task {
@@ -183,7 +186,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .createTag:
             showCreateTag(for: request)
         case .refBrowser:
-            showRefBrowser(for: request) { [weak self] _ in self?.showLog(for: request) }
+            showRefBrowser(for: request) { [weak self] ref in self?.showLog(for: request, ref: ref) }
         case .remotes:
             showRemotes(for: request)
         case .stashSave:
@@ -218,6 +221,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             showRemove(for: request)
         case .rename:
             showRename(for: request)
+        case .status:
+            showStatus(for: request)
+        case .submodules:
+            showSubmodules(for: request)
+        case .worktrees:
+            showWorktrees(for: request)
+        case .lfs:
+            showLFS(for: request)
         }
     }
 
@@ -257,10 +268,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Log.host.notice("diff window opened: \(paths.count, privacy: .public) file(s)")
     }
 
-    func showLog(for request: ActionRequest) {
+    /// - Parameter ref: 最初から絞り込む参照の完全な名前（refs/heads/main など）。nil なら現在のブランチ。
+    func showLog(for request: ActionRequest, ref: String? = nil) {
         guard let context = repositoryContext(for: request) else { return }
         let name = (context.root as NSString).lastPathComponent
-        let model = LogWindowModel(root: context.root, runner: context.runner)
+        let model = LogWindowModel(
+            root: context.root, runner: context.runner, initialScope: ref.map { LogScopeChoice.branch($0) } ?? LogScopeChoice.current
+        )
         let root = context.root
         let runner = context.runner
         model.onAction = { [weak self] action, commit in
@@ -269,7 +283,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         dialogs.show(
-            key: "log:\(context.root)", title: "Log — \(name)",
+            key: ref.map { "log:\(context.root):\($0)" } ?? "log:\(context.root)", title: "Log — \(name)",
             size: NSSize(width: 1000, height: 680), minSize: NSSize(width: 640, height: 420)
         ) { _ in
             LogWindowView(model: model)

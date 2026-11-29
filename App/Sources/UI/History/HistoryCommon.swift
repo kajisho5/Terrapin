@@ -120,6 +120,8 @@ struct RefChoiceField: View {
     @Binding var text: String
     let choices: [String]
     let placeholder: String
+    /// 入力欄の識別子（画面操作のテストで使う）。
+    var identifier = "ref-choice-field"
     /// 候補から選んだときに呼ばれる。
     var onChoose: () -> Void = {}
 
@@ -128,6 +130,7 @@ struct RefChoiceField: View {
             TextField(placeholder, text: $text)
                 .textFieldStyle(.roundedBorder)
                 .font(Theme.monospaced)
+                .accessibilityIdentifier(identifier)
             Menu("一覧から選ぶ") {
                 if choices.isEmpty {
                     Text("候補がありません")

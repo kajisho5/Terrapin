@@ -1,0 +1,229 @@
+import AppKit
+import Observation
+import SwiftUI
+import TerrapinCore
+
+/// 編集中のフック。新規かどうかも持つ（シートの表示に使う）。
+private struct HookEditing: Identifiable {
+    var hook: ClientHook
+    var isNew: Bool
+    var id: UUID { hook.id }
+}
+
+/// 「フック」タブ（TortoiseGit の Client Side Hook Scripts 相当）: 登録の一覧と、追加・編集・削除。
+struct HooksSettingsTab: View {
+    let model: HooksModel
+    @State private var editing: HookEditing?
+
+    var body: some View {
+        Form {
+            Section("登録したフック") {
+                if model.hooks.isEmpty {
+                    Text("まだありません。「追加…」から登録できます。")
+                        .foregroundStyle(.secondary)
+                }
+                ForEach(model.hooks) { hook in
+                    HookRow(
+                        hook: hook,
+                        onToggle: { model.setEnabled(hook.id, $0) },
+                        onEdit: { editing = HookEditing(hook: hook, isNew: false) },
+                        onDelete: { confirmDelete(hook) }
+                    )
+                }
+                Button("追加…") {
+                    editing = HookEditing(
+                        hook: ClientHook(kind: .preCommit, repositoryPath: "", executable: ""), isNew: true
+                    )
+                }
+                if let error = model.errorText {
+                    Text(error)
+                        .font(.footnote)
+                        .foregroundStyle(.orange)
+                        .textSelection(.enabled)
+                }
+            }
+            Section {
+                Text("登録したフックは、今後のバージョンで操作の前後に実行されます。")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                Text("保存先: \(HooksModel.storePath)")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .textSelection(.enabled)
+            }
+        }
+        .formStyle(.grouped)
+        .onAppear { model.load() }
+        .sheet(item: $editing) { item in
+            HookEditSheet(
+                original: item.hook,
+                isNew: item.isNew,
+                onSave: { hook in
+                    if model.save(hook) { editing = nil }
+                },
+                onCancel: { editing = nil }
+            )
+        }
+    }
+
+    private func confirmDelete(_ hook: ClientHook) {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = "このフックを削除しますか？"
+        alert.informativeText = "\((hook.executable as NSString).lastPathComponent)（\(hook.kind.rawValue)）の登録を消します。実行ファイルは消えません。"
+        alert.addButton(withTitle: "削除")
+        alert.addButton(withTitle: "キャンセル")
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        model.remove(hook.id)
+    }
+}
+
+private struct HookRow: View {
+    let hook: ClientHook
+    let onToggle: (Bool) -> Void
+    let onEdit: () -> Void
+    let onDelete: () -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Toggle("有効", isOn: Binding(get: { hook.isEnabled }, set: { onToggle($0) }))
+                .labelsHidden()
+                .toggleStyle(.switch)
+                .controlSize(.small)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("\(hook.kind.rawValue)　\(SettingsSupport.executableSummary(hook))")
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Text("\(hook.repositoryPath)　\(SettingsSupport.behaviorSummary(hook))")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+            .help("\(hook.executable)\n\(hook.repositoryPath)")
+            Spacer(minLength: 8)
+            Button("編集…", action: onEdit)
+            Button {
+                onDelete()
+            } label: {
+                Image(systemName: "minus.circle")
+            }
+            .buttonStyle(.borderless)
+            .help("このフックを削除")
+        }
+    }
+}
+
+/// フックの追加・編集シート。
+private struct HookEditSheet: View {
+    let original: ClientHook
+    let isNew: Bool
+    let onSave: (ClientHook) -> Void
+    let onCancel: () -> Void
+
+    @State private var kind: ClientHookKind
+    @State private var repositoryPath: String
+    @State private var executable: String
+    @State private var argumentsText: String
+    @State private var waits: Bool
+    @State private var aborts: Bool
+    @State private var enabled: Bool
+
+    init(original: ClientHook, isNew: Bool, onSave: @escaping (ClientHook) -> Void, onCancel: @escaping () -> Void) {
+        self.original = original
+        self.isNew = isNew
+        self.onSave = onSave
+        self.onCancel = onCancel
+        _kind = State(initialValue: original.kind)
+        _repositoryPath = State(initialValue: original.repositoryPath)
+        _executable = State(initialValue: original.executable)
+        _argumentsText = State(initialValue: SettingsSupport.argumentsText(original.arguments))
+        _waits = State(initialValue: original.waitsForCompletion)
+        _aborts = State(initialValue: original.abortsOnFailure)
+        _enabled = State(initialValue: original.isEnabled)
+    }
+
+    private var draft: ClientHook {
+        ClientHook(
+            id: original.id, kind: kind, repositoryPath: repositoryPath, executable: executable,
+            arguments: SettingsSupport.parseArguments(argumentsText),
+            waitsForCompletion: waits, abortsOnFailure: waits && aborts, isEnabled: enabled
+        )
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Form {
+                Section(isNew ? "フックを追加" : "フックを編集") {
+                    Picker("種類", selection: $kind) {
+                        ForEach(ClientHookKind.allCases, id: \.self) { value in
+                            Text(SettingsSupport.label(for: value)).tag(value)
+                        }
+                    }
+                    LabeledContent("対象フォルダ") {
+                        PathChooserRow(text: $repositoryPath, chooseDirectory: true, prompt: "選ぶ")
+                    }
+                    LabeledContent("実行ファイル") {
+                        PathChooserRow(text: $executable, chooseDirectory: false, prompt: "選ぶ")
+                    }
+                }
+                Section("引数（1行に1つ）") {
+                    TextEditor(text: $argumentsText)
+                        .font(.system(.body, design: .monospaced))
+                        .frame(height: 70)
+                    Text("この後ろに、対象ファイル一覧のファイル、メッセージのファイル、作業フォルダが自動で付きます。")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                Section {
+                    Toggle("終わるまで待つ", isOn: $waits)
+                    Toggle("失敗したら操作を止める", isOn: $aborts)
+                        .disabled(!waits)
+                    Toggle("有効", isOn: $enabled)
+                }
+                if let problem = SettingsSupport.problem(for: draft) {
+                    Text(problem)
+                        .font(.footnote)
+                        .foregroundStyle(.orange)
+                }
+            }
+            .formStyle(.grouped)
+            HStack {
+                Spacer()
+                Button("キャンセル", action: onCancel)
+                    .keyboardShortcut(.cancelAction)
+                Button("保存") { onSave(draft) }
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(SettingsSupport.problem(for: draft) != nil)
+            }
+            .padding(12)
+        }
+        .frame(width: 520, height: 520)
+    }
+}
+
+/// パスの入力欄と「選ぶ…」ボタン。
+private struct PathChooserRow: View {
+    @Binding var text: String
+    let chooseDirectory: Bool
+    let prompt: String
+
+    var body: some View {
+        HStack(spacing: 8) {
+            TextField("", text: $text)
+                .labelsHidden()
+                .font(.system(.body, design: .monospaced))
+            Button("選ぶ…") { choose() }
+        }
+    }
+
+    private func choose() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = !chooseDirectory
+        panel.canChooseDirectories = chooseDirectory
+        panel.allowsMultipleSelection = false
+        panel.prompt = prompt
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        text = url.path
+    }
+}

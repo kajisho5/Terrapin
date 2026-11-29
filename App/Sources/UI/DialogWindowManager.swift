@@ -53,6 +53,11 @@ final class DialogWindowManager: NSObject, NSWindowDelegate {
         return NSSize(width: width, height: height)
     }
 
+    /// 開いている画面のタイトルを変える。開いていなければ何もしない。
+    func setTitle(key: String, title: String) {
+        windows[key]?.title = title
+    }
+
     func close(key: String) {
         windows[key]?.performClose(nil)
     }

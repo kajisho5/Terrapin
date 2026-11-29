@@ -36,28 +36,14 @@ public struct StatusService: Sendable {
 
     /// `git ls-files -z` の出力を、正規化（NFC）済みの相対パスの並びにする。
     ///
+    /// 区切りと ASCII の判定はバイト列のまま行い（`NULSeparatedRecords`）、文字列は 1 件につき 1 回だけ作る。
     /// ASCII だけのパスは正規化しても変わらないので、正規化を飛ばす。それ以外（日本語・濁点つき・不正なバイトを含む）は
     /// 1 件ずつ正規化する。結果は全件を正規化した場合と同じ。
     static func parseTrackedFiles(_ data: Data) -> [String] {
-        data.withUnsafeBytes { (buffer: UnsafeRawBufferPointer) -> [String] in
-            let bytes = buffer.bindMemory(to: UInt8.self)
-            var files: [String] = []
-            var start = 0
-            var isASCII = true
-            for index in 0...bytes.count {
-                let byte: UInt8 = index < bytes.count ? bytes[index] : 0
-                if byte != 0 {
-                    if byte >= 0x80 { isASCII = false }
-                    continue
-                }
-                if index > start {
-                    let text = String(decoding: UnsafeBufferPointer(rebasing: bytes[start..<index]), as: UTF8.self)
-                    files.append(isASCII ? text : text.precomposedStringWithCanonicalMapping)
-                }
-                start = index + 1
-                isASCII = true
-            }
-            return files
+        var files: [String] = []
+        NULSeparatedRecords.forEach(in: data) { bytes, isASCII in
+            files.append(NULSeparatedRecords.normalizedPath(NULSeparatedRecords.string(bytes), isASCII: isASCII))
         }
+        return files
     }
 }

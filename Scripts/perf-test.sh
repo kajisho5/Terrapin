@@ -51,6 +51,7 @@ fi
     [ -n "$SW_VERS" ] && echo "- sw_vers: $SW_VERS"
     echo "- CPU 数: $CPUS"
     echo "- 測定はそれぞれ 3 回の中央値。最大メモリはプロセス全体の最大値で、小さいサイズから順に測るため後のほど大きく出る。"
+    echo "- git_status_<設定>_<読み方>: nolock はアプリと同じ --no-optional-locks 付き、locked は外したもの（索引へ書き戻せる）、nolock_primed は locked の後に書き戻された索引のまま nolock で読んだもの。補足の untr / fsmn は索引に untracked cache / fsmonitor の拡張があるか。seconds=NA はその環境で使えなかったもの。"
     echo
     echo "| 項目 | ファイル数 | 秒 | 補足 |"
     echo "| --- | ---: | ---: | --- |"

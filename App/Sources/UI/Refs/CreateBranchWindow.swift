@@ -155,10 +155,12 @@ struct CreateBranchWindowView: View {
             }
             Button("閉じる") { onClose() }
                 .keyboardShortcut(.cancelAction)
+                .accessibilityIdentifier("create-branch-close")
             Button("Create") { create() }
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.return, modifiers: .command)
                 .disabled(!model.canCreate)
+                .accessibilityIdentifier("create-branch-button")
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
@@ -183,6 +185,7 @@ private struct CreateBranchFields: View {
                 TextField("例: feature/cart-badge", text: $model.name)
                     .textFieldStyle(.roundedBorder)
                     .font(Theme.monospaced)
+                    .accessibilityIdentifier("create-branch-name")
                 RefValidationText(text: model.nameProblem)
             }
             VStack(alignment: .leading, spacing: 6) {
@@ -193,10 +196,12 @@ private struct CreateBranchFields: View {
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 .fixedSize()
+                .accessibilityIdentifier("create-branch-source")
                 sourcePicker
             }
             Toggle("作成後に切り替える", isOn: $model.switchAfterCreate)
                 .toggleStyle(.checkbox)
+                .accessibilityIdentifier("create-branch-switch")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 14)

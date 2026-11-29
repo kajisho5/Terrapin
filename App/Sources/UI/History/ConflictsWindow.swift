@@ -181,9 +181,11 @@ struct ConflictsWindowView: View {
             }
             .help("読み直す（⌘R）")
             .keyboardShortcut("r", modifiers: .command)
+            .accessibilityIdentifier("conflicts-reload")
             if let operation = model.operation {
                 Button("中止") { confirmAbort(operation) }
                     .disabled(model.isWorking)
+                    .accessibilityIdentifier("conflicts-abort")
             }
             Spacer()
             if model.isWorking {
@@ -191,16 +193,19 @@ struct ConflictsWindowView: View {
             }
             Button("閉じる") { onClose() }
                 .keyboardShortcut(.cancelAction)
+                .accessibilityIdentifier("conflicts-close")
             if let operation = model.operation {
                 if operation.canSkip {
                     Button("スキップ") { Task { await model.skip() } }
                         .disabled(model.isWorking)
                         .help("いま止まっているコミットを取り込まずに先へ進めます。")
+                        .accessibilityIdentifier("conflicts-skip")
                 }
                 Button("続行") { Task { await model.continueOperation() } }
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.return, modifiers: .command)
                     .disabled(model.isWorking)
+                    .accessibilityIdentifier("conflicts-continue")
             }
         }
         .padding(.horizontal, 14)
@@ -244,6 +249,7 @@ private struct ConflictFileList: View {
                     )
                 }
                 .listStyle(.plain)
+                .accessibilityIdentifier("conflicts-list")
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -276,12 +282,16 @@ private struct ConflictFileRow: View {
             Spacer(minLength: 8)
             Group {
                 Button("自分側を採用", action: onOurs)
+                    .accessibilityIdentifier("conflicts-ours")
                 Button("相手側を採用", action: onTheirs)
+                    .accessibilityIdentifier("conflicts-theirs")
                 Button("解決済みにする", action: onResolved)
                     .help("手で直した内容のまま、解決済みにします（git add）。")
+                    .accessibilityIdentifier("conflicts-resolved")
             }
             .disabled(isDisabled)
             Button("外部エディタで開く", action: onOpen)
+                .accessibilityIdentifier("conflicts-open")
         }
         .controlSize(.small)
         .frame(minHeight: 26)

@@ -147,6 +147,7 @@ struct MergeWindowView: View {
         HStack(spacing: 10) {
             if model.hasOngoingOperation {
                 Button("進行中の操作を開く") { onConflicts() }
+                    .accessibilityIdentifier("merge-open-conflicts")
             }
             Spacer()
             if model.isRunning {
@@ -154,10 +155,12 @@ struct MergeWindowView: View {
             }
             Button("閉じる") { onClose() }
                 .keyboardShortcut(.cancelAction)
+                .accessibilityIdentifier("merge-close")
             Button("Merge") { run() }
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.return, modifiers: .command)
                 .disabled(!model.canRun)
+                .accessibilityIdentifier("merge-button")
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
@@ -179,7 +182,9 @@ private struct MergeOptionsForm: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HistorySectionTitle(text: "マージ元")
-            RefChoiceField(text: $model.source, choices: model.sources, placeholder: "ブランチ・タグ・コミット")
+            RefChoiceField(
+                text: $model.source, choices: model.sources, placeholder: "ブランチ・タグ・コミット", identifier: "merge-source"
+            )
 
             HistorySectionTitle(text: "オプション")
             Picker("早送り", selection: $model.fastForward) {
@@ -190,9 +195,13 @@ private struct MergeOptionsForm: View {
             .pickerStyle(.segmented)
             .labelsHidden()
             .fixedSize()
+            .accessibilityIdentifier("merge-fast-forward")
             Toggle("Squash（変更を 1 つにまとめて索引に載せるだけで、コミットはしない）", isOn: $model.squash)
+                .accessibilityIdentifier("merge-squash")
             Toggle("コミットしない（No commit: マージ中のまま止めて、内容を確かめてからコミットする）", isOn: $model.noCommit)
+                .accessibilityIdentifier("merge-no-commit")
             Toggle("メッセージを指定する", isOn: $model.useMessage)
+                .accessibilityIdentifier("merge-use-message")
             if model.useMessage {
                 HistoryTextEditor(text: $model.message, placeholder: "マージコミットのメッセージ")
             }

@@ -182,6 +182,7 @@ struct SwitchWindowView: View {
             Divider()
             TextField("名前で絞り込み", text: $model.filter)
                 .textFieldStyle(.roundedBorder)
+                .accessibilityIdentifier("switch-filter")
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
             SwitchTargetList(model: model)
@@ -206,10 +207,12 @@ struct SwitchWindowView: View {
             }
             Button("閉じる") { onClose() }
                 .keyboardShortcut(.cancelAction)
+                .accessibilityIdentifier("switch-close")
             Button("Switch") { performSwitch() }
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.return, modifiers: .command)
                 .disabled(!model.canSwitch)
+                .accessibilityIdentifier("switch-button")
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
@@ -240,6 +243,7 @@ private struct SwitchTargetList: View {
                 section(title: "タグ", items: model.visibleTags)
             }
             .listStyle(.plain)
+            .accessibilityIdentifier("switch-list")
         }
     }
 
@@ -312,6 +316,7 @@ private struct SwitchDetailPanel: View {
                 ))
                 .textFieldStyle(.roundedBorder)
                 .font(Theme.monospaced)
+                .accessibilityIdentifier("switch-commit")
             }
             if model.trimmedCommit.isEmpty, let item = model.selectedItem, item.kind == .remote {
                 trackingFields(for: item)
@@ -347,6 +352,7 @@ private struct SwitchDetailPanel: View {
                 TextField("ブランチ名", text: $model.localName)
                     .textFieldStyle(.roundedBorder)
                     .font(Theme.monospaced)
+                    .accessibilityIdentifier("switch-local-name")
             }
             RefValidationText(text: model.localNameProblem)
         }

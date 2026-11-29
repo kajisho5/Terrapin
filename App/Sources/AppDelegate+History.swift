@@ -138,9 +138,18 @@ extension AppDelegate {
             key: key, title: "進行中の操作 — \(name)",
             size: NSSize(width: 860, height: 520), minSize: NSSize(width: 620, height: 360)
         ) { close in
-            ConflictsWindowView(model: model, onClose: close, onTitleChange: { [weak self] title in
-                self?.dialogs.setTitle(key: key, title: title)
-            })
+            ConflictsWindowView(
+                model: model, onClose: close,
+                onTitleChange: { [weak self] title in
+                    self?.dialogs.setTitle(key: key, title: title)
+                },
+                onOpenMergeEditor: { [weak self] path in
+                    // 解決したら、競合の一覧と状態を読み直す。
+                    self?.showMergeEditor(root: root, runner: runner, path: path, onResolved: {
+                        Task { await model.load() }
+                    })
+                }
+            )
         }
         Log.host.notice("conflicts window opened")
     }

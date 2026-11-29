@@ -20,7 +20,7 @@ final class FSMonitorSettingsUITests: TerrapinUITestCase {
             .merging(extraEnvironment) { _, new in new }
         app.launch()
         let window = waitForWindow(app, title: fsMonitorWindowTitle)
-        chooseSegment("フォルダ", in: window)
+        chooseSettingsTab("フォルダ", in: window)
         let add = window.buttons["settings-folders-add"]
         XCTAssertTrue(add.waitForExistence(timeout: 15), "「フォルダを追加…」が見つからない")
         add.click()
@@ -28,7 +28,7 @@ final class FSMonitorSettingsUITests: TerrapinUITestCase {
             anyElement("settings-folder-\(watchedFolderKey(folder))", in: window).waitForExistence(timeout: 15),
             "監視フォルダに追加できない"
         )
-        chooseSegment("高速化", in: window)
+        chooseSettingsTab("高速化", in: window)
         XCTAssertTrue(
             anyElement("settings-fsmonitor-row-\(watchedFolderKey(folder))", in: window).waitForExistence(timeout: 30),
             "「高速化」タブにリポジトリが出ない"

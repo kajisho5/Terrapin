@@ -34,10 +34,17 @@ struct DiffContentView: View {
     var hunkChecks: DiffHunkChecks? = nil
     /// ハンクが 1 つも無いときの文言。
     var emptyText: String = "内容の変更はありません。"
+    /// 空白を `·`、タブを `→` で薄く見せる（表示だけ。コピーする文字は変えない）。
+    var showsWhitespace = false
+    /// サブモジュールの差分で、間のコミットを数える。nil なら数えずに、記録の変化だけを見せる。
+    var countSubmoduleCommits: ((SubmoduleChange) async throws -> SubmoduleCommitCount)? = nil
 
     var body: some View {
         if let file {
-            if file.kind == .binary {
+            // Commit 画面（ハンクのチェックを出すとき）は、選んで含める操作のためにテキストの差分のまま見せる。
+            if hunkChecks == nil, let change = SubmoduleChange.detect(file) {
+                SubmoduleChangeView(change: change, count: countSubmoduleCommits)
+            } else if file.kind == .binary {
                 placeholder("テキストではないファイルのため、差分を表示できません。")
             } else if file.hunks.isEmpty {
                 placeholder(emptyText)
@@ -46,9 +53,13 @@ struct DiffContentView: View {
                     ScrollView([.vertical, .horizontal]) {
                         Group {
                             switch mode {
-                            case .unified: UnifiedDiffRows(rows: DiffDisplay.unified(file), checks: hunkChecks)
+                            case .unified:
+                                UnifiedDiffRows(rows: DiffDisplay.unified(file), checks: hunkChecks, showsWhitespace: showsWhitespace)
                             case .sideBySide:
-                                SideBySideDiffRows(rows: DiffDisplay.sideBySide(file), width: geometry.size.width, checks: hunkChecks)
+                                SideBySideDiffRows(
+                                    rows: DiffDisplay.sideBySide(file), width: geometry.size.width, checks: hunkChecks,
+                                    showsWhitespace: showsWhitespace
+                                )
                             }
                         }
                         .frame(minWidth: geometry.size.width, minHeight: geometry.size.height, alignment: .topLeading)
@@ -71,9 +82,66 @@ struct DiffContentView: View {
     }
 }
 
+/// サブモジュールの差分。テキストの差分の代わりに、記録したコミットの変化と間のコミットの数を見せる。
+private struct SubmoduleChangeView: View {
+    let change: SubmoduleChange
+    let count: ((SubmoduleChange) async throws -> SubmoduleCommitCount)?
+    @State private var countText: String?
+    @State private var countError: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label(change.summary, systemImage: "shippingbox")
+                .font(.system(size: 13, weight: .semibold))
+                .textSelection(.enabled)
+                .accessibilityIdentifier("diff-submodule-summary")
+            if let old = change.oldCommit, let new = change.newCommit, old != new {
+                Text("\(old) → \(new)")
+                    .font(Theme.monospaced)
+                    .foregroundStyle(.secondary)
+                    .textSelection(.enabled)
+            }
+            if change.isDirty {
+                Text("サブモジュールの中に、まだコミットしていない変更があります。")
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+            }
+            if let countText, !countText.isEmpty {
+                Text(countText)
+                    .font(.system(size: 12))
+                    .accessibilityIdentifier("diff-submodule-count")
+            }
+            if let countError {
+                ErrorTextView(text: countError)
+                    .frame(maxHeight: 120)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(Color(nsColor: .textBackgroundColor))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("diff-submodule")
+        .task(id: change) { await loadCount() }
+    }
+
+    @MainActor
+    private func loadCount() async {
+        countText = nil
+        countError = nil
+        guard let count else { return }
+        do {
+            countText = try await count(change).text
+        } catch {
+            countError = "間のコミットを数えられませんでした。\n" + LogWindowModel.message(for: error)
+        }
+    }
+}
+
 private struct UnifiedDiffRows: View {
     let rows: [UnifiedDisplayRow]
     let checks: DiffHunkChecks?
+    let showsWhitespace: Bool
 
     var body: some View {
         let indexes = DiffHunkChecks.hunkIndexes(rows.map { row -> Bool in
@@ -89,7 +157,11 @@ private struct UnifiedDiffRows: View {
                     HStack(spacing: 0) {
                         LineNumber(number: line.line.oldNumber)
                         LineNumber(number: line.line.newNumber)
-                        DiffLineText(line: line, showMarker: true)
+                        DiffLineText(
+                            line: line, showMarker: true, showsWhitespace: showsWhitespace,
+                            identifier: line.line.newNumber.map { "diff-line-new-\($0)" }
+                                ?? line.line.oldNumber.map { "diff-line-old-\($0)" }
+                        )
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(DiffStyle.background(line.line.kind))
@@ -103,6 +175,7 @@ private struct SideBySideDiffRows: View {
     let rows: [SideBySideDisplayRow]
     let width: CGFloat
     let checks: DiffHunkChecks?
+    let showsWhitespace: Bool
 
     var body: some View {
         let half = max(width / 2, 320)
@@ -131,7 +204,7 @@ private struct SideBySideDiffRows: View {
         if let line {
             HStack(spacing: 0) {
                 LineNumber(number: number)
-                DiffLineText(line: line, showMarker: false)
+                DiffLineText(line: line, showMarker: false, showsWhitespace: showsWhitespace)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(DiffStyle.background(line.line.kind))
@@ -197,6 +270,9 @@ private struct LineNumber: View {
 private struct DiffLineText: View {
     let line: DiffDisplayLine
     let showMarker: Bool
+    var showsWhitespace = false
+    /// 画面操作のテストで本文を見つけるための識別子（Unified の行だけに付ける）。
+    var identifier: String? = nil
 
     var body: some View {
         HStack(spacing: 0) {
@@ -212,6 +288,7 @@ private struct DiffLineText: View {
                 .fixedSize(horizontal: true, vertical: false)
                 .padding(.leading, showMarker ? 0 : 8)
                 .padding(.trailing, 12)
+                .accessibilityIdentifier(identifier ?? "")
         }
         .frame(minHeight: DiffStyle.rowHeight)
     }
@@ -225,16 +302,25 @@ private struct DiffLineText: View {
     }
 
     private var attributed: AttributedString {
-        // タブは幅が環境で変わるので、空白 4 つにそろえて表示する。強調範囲はタブを含まない行でだけ使う。
+        // タブは幅が環境で変わるので、空白 4 つ（見せるときは「→」と空白 3 つ）にそろえて表示する。
+        // 強調範囲はタブを含まない行でだけ使う（空白の印は 1 文字のままなので、範囲はずれない）。
         let hasTab = line.line.text.contains("\t")
-        var result = AttributedString(hasTab ? line.line.text.replacingOccurrences(of: "\t", with: "    ") : line.line.text)
+        let rendered = WhitespaceMarks.render(line.line.text, visible: showsWhitespace)
+        var result = AttributedString(rendered.text)
         result.foregroundColor = DiffStyle.foreground(line.line.kind)
         if !hasTab, let range = line.highlight, range.upperBound <= result.characters.count {
-            let start = result.index(result.startIndex, offsetByCharacters: range.lowerBound)
-            let end = result.index(result.startIndex, offsetByCharacters: range.upperBound)
-            result[start..<end].backgroundColor = Theme.inlineChange
+            result[characterRange(range, in: result)].backgroundColor = Theme.inlineChange
+        }
+        for mark in rendered.marks where mark.upperBound <= result.characters.count {
+            result[characterRange(mark, in: result)].foregroundColor = Color(nsColor: .tertiaryLabelColor)
         }
         return result
+    }
+
+    private func characterRange(_ range: Range<Int>, in text: AttributedString) -> Range<AttributedString.Index> {
+        let start = text.index(text.startIndex, offsetByCharacters: range.lowerBound)
+        let end = text.index(text.startIndex, offsetByCharacters: range.upperBound)
+        return start..<end
     }
 }
 

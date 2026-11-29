@@ -6,6 +6,8 @@ public enum DiffWhitespace: String, CaseIterable, Equatable, Hashable, Sendable 
     case exact
     /// 行末の空白の違いを無視する（`--ignore-space-at-eol`）。
     case ignoreAtEndOfLine
+    /// 行末の改行コードの違い（CRLF と LF）だけを無視する（`--ignore-cr-at-eol`）。
+    case ignoreCRAtEndOfLine
     /// 空白の量の違いを無視する（`-b`）。空白が 1 つか 2 つかは区別せず、空白の有無は区別する。
     case ignoreAmount
     /// 空白の違いをすべて無視する（`-w`）。
@@ -16,6 +18,7 @@ public enum DiffWhitespace: String, CaseIterable, Equatable, Hashable, Sendable 
         switch self {
         case .exact: return []
         case .ignoreAtEndOfLine: return ["--ignore-space-at-eol"]
+        case .ignoreCRAtEndOfLine: return ["--ignore-cr-at-eol"]
         case .ignoreAmount: return ["-b"]
         case .ignoreAll: return ["-w"]
         }
@@ -26,6 +29,7 @@ public enum DiffWhitespace: String, CaseIterable, Equatable, Hashable, Sendable 
         switch self {
         case .exact: return "空白も比べる"
         case .ignoreAtEndOfLine: return "行末の空白を無視（--ignore-space-at-eol）"
+        case .ignoreCRAtEndOfLine: return "改行コードの違いを無視（--ignore-cr-at-eol）"
         case .ignoreAmount: return "空白の量の違いを無視（-b）"
         case .ignoreAll: return "空白の違いを無視（-w）"
         }

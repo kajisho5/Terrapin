@@ -22,6 +22,8 @@ final class RevisionGraphWindowModel {
     private(set) var isLoading = true
     private(set) var errorText: String?
     private(set) var options = RevisionGraphOptions()
+    /// 拡大縮小の段階。
+    private(set) var zoom = RevisionGraphZoom.standard
 
     let root: String
     private let runner: GitRunner
@@ -93,6 +95,32 @@ final class RevisionGraphWindowModel {
         selection.clear()
     }
 
+    func zoomIn() {
+        zoom = zoom.zoomedIn()
+    }
+
+    func zoomOut() {
+        zoom = zoom.zoomedOut()
+    }
+
+    /// 今の拡大縮小で、すべての節点を 1 枚の PNG にする。作れなければ nil。
+    @MainActor
+    func pngData() -> Data? {
+        let scale = CGFloat(zoom.scale)
+        let graphWidth = LogLayout.graphWidth(columnCount: graph.layout.columnCount)
+        let content = VStack(spacing: 0) {
+            ForEach(rows) { row in
+                RevisionGraphRowView(row: row, graphWidth: graphWidth, isSelected: false, scale: scale)
+            }
+        }
+        .frame(width: 900 * scale)
+        .background(Color(nsColor: .textBackgroundColor))
+        let renderer = ImageRenderer(content: content)
+        renderer.scale = 2
+        guard let image = renderer.cgImage else { return nil }
+        return NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])
+    }
+
     /// 節点をログで開くときに渡す名前。ブランチ・タグがあればその名前、無ければハッシュ。
     func revisionName(for node: RevisionGraphNode) -> String {
         if let ref = LogDisplay.orderedRefs(node.commit.refs).first(where: { $0.kind != .head }) {
@@ -118,13 +146,17 @@ struct RevisionGraphWindowView: View {
     let onShowLog: (String) -> Void
     /// その時点のファイルを Repository Browser で見る。引数は完全なハッシュ。
     let onBrowse: (String) -> Void
+    /// 節点の右クリックの「ここへ Switch」。引数は完全なハッシュ。
+    var onSwitch: (String) -> Void = { _ in }
+    /// 節点の右クリックの「ここからブランチを作成」。
+    var onCreateBranch: (Commit) -> Void = { _ in }
 
     var body: some View {
         VStack(spacing: 0) {
             RevisionGraphToolbar(model: model)
             Divider()
             HSplitView {
-                RevisionGraphPane(model: model)
+                RevisionGraphPane(model: model, onSwitch: onSwitch, onCreateBranch: onCreateBranch)
                     .frame(minWidth: 380, idealWidth: 620)
                 RevisionGraphDetailPane(
                     model: model, onShowCommit: onShowCommit, onCompare: onCompare, onShowLog: onShowLog,
@@ -158,6 +190,15 @@ private struct RevisionGraphToolbar: View {
             .toggleStyle(.checkbox)
             .accessibilityIdentifier("revision-graph-include-remotes")
             Spacer(minLength: 8)
+            zoomControls
+            Button {
+                saveImage()
+            } label: {
+                Image(systemName: "square.and.arrow.down")
+            }
+            .help("図を画像（PNG）として保存")
+            .disabled(model.rows.isEmpty)
+            .accessibilityIdentifier("revision-graph-save-image")
             if model.isLoading {
                 ProgressView().controlSize(.small)
             }
@@ -179,16 +220,67 @@ private struct RevisionGraphToolbar: View {
         .frame(height: 40)
         .background(Theme.panel)
     }
+
+    /// 拡大縮小（⌘− / ⌘+）と今の倍率。
+    private var zoomControls: some View {
+        HStack(spacing: 4) {
+            Button {
+                model.zoomOut()
+            } label: {
+                Image(systemName: "minus.magnifyingglass")
+            }
+            .help("縮小（⌘−）")
+            .keyboardShortcut("-", modifiers: .command)
+            .disabled(!model.zoom.canZoomOut)
+            .accessibilityIdentifier("revision-graph-zoom-out")
+            Text(model.zoom.percentText)
+                .font(.system(size: 11))
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                .frame(minWidth: 38)
+                .accessibilityIdentifier("revision-graph-zoom-level")
+            Button {
+                model.zoomIn()
+            } label: {
+                Image(systemName: "plus.magnifyingglass")
+            }
+            .help("拡大（⌘+）")
+            .keyboardShortcut("+", modifiers: .command)
+            .disabled(!model.zoom.canZoomIn)
+            .accessibilityIdentifier("revision-graph-zoom-in")
+        }
+    }
+
+    /// 保存先を選んで、図を PNG で書く。
+    private func saveImage() {
+        guard let data = model.pngData() else {
+            HistoryAlerts.showError(title: "図を画像にできませんでした", text: "画像の作成に失敗しました。")
+            return
+        }
+        let panel = NSSavePanel() // PanelChooser に置き換え対象
+        panel.title = "図を画像として保存"
+        panel.nameFieldStringValue = "\(model.repositoryName)-revision-graph.png"
+        panel.canCreateDirectories = true
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            try data.write(to: url, options: .atomic)
+            Log.host.notice("revision graph saved as image")
+        } catch {
+            HistoryAlerts.showError(title: "画像を保存できませんでした", text: String(describing: error))
+        }
+    }
 }
 
 /// 左: 節点の並び。行の間に隙間を入れず、図の線が行の境目でつながるようにする（履歴画面と同じ描き方）。
 private struct RevisionGraphPane: View {
     @Bindable var model: RevisionGraphWindowModel
+    let onSwitch: (String) -> Void
+    let onCreateBranch: (Commit) -> Void
 
     var body: some View {
         let graphWidth = LogLayout.graphWidth(columnCount: model.graph.layout.columnCount)
         VStack(spacing: 0) {
-            RevisionGraphColumnHeader(graphWidth: graphWidth)
+            RevisionGraphColumnHeader(graphWidth: graphWidth * CGFloat(model.zoom.scale), scale: CGFloat(model.zoom.scale))
             Divider()
             content(graphWidth: graphWidth)
         }
@@ -211,11 +303,18 @@ private struct RevisionGraphPane: View {
                 LazyVStack(spacing: 0) {
                     ForEach(model.rows) { row in
                         RevisionGraphRowView(
-                            row: row, graphWidth: graphWidth, isSelected: model.selection.contains(row.id)
+                            row: row, graphWidth: graphWidth, isSelected: model.selection.contains(row.id),
+                            scale: CGFloat(model.zoom.scale)
                         )
                         .onTapGesture {
                             // ⌘ を押しながらのクリックは、選択に加える（2 つ選んで比べるため）。
                             model.click(row.id, extending: NSEvent.modifierFlags.contains(.command))
+                        }
+                        .contextMenu {
+                            Button("ここへ Switch...") { onSwitch(row.node.commit.hash) }
+                                .accessibilityIdentifier("revision-graph-menu-switch")
+                            Button("ここからブランチを作成...") { onCreateBranch(row.node.commit) }
+                                .accessibilityIdentifier("revision-graph-menu-create-branch")
                         }
                     }
                 }
@@ -226,7 +325,9 @@ private struct RevisionGraphPane: View {
 }
 
 private struct RevisionGraphColumnHeader: View {
+    /// 倍率を掛けたあとの図の幅。
     let graphWidth: CGFloat
+    var scale: CGFloat = 1
 
     var body: some View {
         HStack(spacing: 0) {
@@ -235,14 +336,14 @@ private struct RevisionGraphColumnHeader: View {
             Text("参照とメッセージ")
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text("省略")
-                .frame(width: 64, alignment: .trailing)
+                .frame(width: 64 * scale, alignment: .trailing)
                 .padding(.trailing, 10)
             Text("日時")
-                .frame(width: LogLayout.dateWidth, alignment: .leading)
+                .frame(width: LogLayout.dateWidth * scale, alignment: .leading)
             Text("ハッシュ")
-                .frame(width: LogLayout.hashWidth, alignment: .leading)
+                .frame(width: LogLayout.hashWidth * scale, alignment: .leading)
         }
-        .font(.system(size: 11, weight: .medium))
+        .font(.system(size: 11 * scale, weight: .medium))
         .foregroundStyle(.secondary)
         .lineLimit(1)
         .frame(height: 22)
@@ -253,32 +354,35 @@ private struct RevisionGraphColumnHeader: View {
 /// 節点の 1 行。図・参照ラベル・件名・親側までに省いたコミットの数・日時・ハッシュ。
 private struct RevisionGraphRowView: View {
     let row: RevisionGraphRow
+    /// 倍率を掛ける前の図の幅。
     let graphWidth: CGFloat
     let isSelected: Bool
+    /// 拡大縮小の倍率。図の間隔と文字の大きさに掛ける。
+    var scale: CGFloat = 1
 
     var body: some View {
         HStack(spacing: 0) {
-            LogGraphCell(row: row.graph, width: graphWidth)
+            LogGraphCell(row: row.graph, width: graphWidth, scale: scale)
             LogMessageCell(subject: row.node.commit.subject, refs: row.refs, textColor: primaryColor)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text(hiddenText)
                 .foregroundStyle(secondaryColor)
                 .monospacedDigit()
-                .frame(width: 64, alignment: .trailing)
+                .frame(width: 64 * scale, alignment: .trailing)
                 .padding(.trailing, 10)
                 .help("1 番目の親の側の節点までに省いたコミットの数")
             Text(row.dateText)
                 .foregroundStyle(secondaryColor)
                 .lineLimit(1)
-                .frame(width: LogLayout.dateWidth, alignment: .leading)
+                .frame(width: LogLayout.dateWidth * scale, alignment: .leading)
             Text(row.node.commit.shortHash)
-                .font(Theme.monospaced)
+                .font(.system(size: 12 * scale, design: .monospaced))
                 .foregroundStyle(secondaryColor)
                 .lineLimit(1)
-                .frame(width: LogLayout.hashWidth, alignment: .leading)
+                .frame(width: LogLayout.hashWidth * scale, alignment: .leading)
         }
-        .font(.system(size: 12))
-        .frame(height: LogLayout.rowHeight)
+        .font(.system(size: 12 * scale))
+        .frame(height: LogLayout.rowHeight * scale)
         .background(isSelected ? Color(nsColor: .selectedContentBackgroundColor) : Color.clear)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)

@@ -1,0 +1,83 @@
+import AppKit
+import SwiftUI
+import TerrapinCore
+import TerrapinIPC
+
+/// ブランチ・タグ・参照・リモートの画面を開く処理。
+extension AppDelegate {
+    func showSwitch(for request: ActionRequest) {
+        guard let context = repositoryContext(for: request) else { return }
+        let root = context.root
+        let name = (root as NSString).lastPathComponent
+        let model = SwitchWindowModel(root: root, runner: context.runner, queue: writeQueue)
+        dialogs.show(
+            key: "switch:\(root)", title: "Switch / Checkout — \(name)",
+            size: NSSize(width: 600, height: 600), minSize: NSSize(width: 460, height: 420)
+        ) { close in
+            SwitchWindowView(model: model, onClose: close)
+        }
+        Log.host.notice("switch window opened")
+    }
+
+    func showCreateBranch(for request: ActionRequest) {
+        guard let context = repositoryContext(for: request) else { return }
+        let root = context.root
+        let name = (root as NSString).lastPathComponent
+        let model = CreateBranchWindowModel(root: root, runner: context.runner, queue: writeQueue)
+        dialogs.show(
+            key: "create-branch:\(root)", title: "Create Branch — \(name)",
+            size: NSSize(width: 540, height: 400), minSize: NSSize(width: 460, height: 340)
+        ) { close in
+            CreateBranchWindowView(model: model, onClose: close)
+        }
+        Log.host.notice("create-branch window opened")
+    }
+
+    /// - Parameter target: タグを付ける対象（既定は HEAD）。
+    func showCreateTag(for request: ActionRequest, target: String = "HEAD") {
+        guard let context = repositoryContext(for: request) else { return }
+        let root = context.root
+        let name = (root as NSString).lastPathComponent
+        let model = CreateTagWindowModel(root: root, runner: context.runner, queue: writeQueue, target: target)
+        dialogs.show(
+            key: "create-tag:\(root)", title: "Create Tag — \(name)",
+            size: NSSize(width: 580, height: 480), minSize: NSSize(width: 480, height: 400)
+        ) { close in
+            CreateTagWindowView(model: model, onClose: close)
+        }
+        Log.host.notice("create-tag window opened")
+    }
+
+    /// - Parameter onShowLog: 行の「履歴を開く」で呼ぶ。引数は参照の完全な名前（refs/heads/main など）。
+    ///   nil のあいだは、求められたことをログに残すだけ。
+    func showRefBrowser(for request: ActionRequest, onShowLog: ((String) -> Void)? = nil) {
+        guard let context = repositoryContext(for: request) else { return }
+        let root = context.root
+        let name = (root as NSString).lastPathComponent
+        let model = RefBrowserModel(root: root, runner: context.runner, queue: writeQueue)
+        let showLog: (String) -> Void = onShowLog ?? { ref in
+            Log.host.notice("ref-browser log requested: \(ref, privacy: .public)")
+        }
+        dialogs.show(
+            key: "ref-browser:\(root)", title: "Browse All Refs — \(name)",
+            size: NSSize(width: 880, height: 560), minSize: NSSize(width: 640, height: 380)
+        ) { _ in
+            RefBrowserView(model: model, onShowLog: showLog)
+        }
+        Log.host.notice("ref-browser window opened")
+    }
+
+    func showRemotes(for request: ActionRequest) {
+        guard let context = repositoryContext(for: request) else { return }
+        let root = context.root
+        let name = (root as NSString).lastPathComponent
+        let model = RemotesWindowModel(root: root, runner: context.runner, queue: writeQueue)
+        dialogs.show(
+            key: "remotes:\(root)", title: "Remote — \(name)",
+            size: NSSize(width: 680, height: 540), minSize: NSSize(width: 520, height: 420)
+        ) { close in
+            RemotesWindowView(model: model, onClose: close)
+        }
+        Log.host.notice("remotes window opened")
+    }
+}

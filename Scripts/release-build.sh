@@ -7,7 +7,14 @@ cd "$(dirname "$0")/.."
 
 EXTRA=()
 if [ "${GITHUB_REF_TYPE:-}" = "tag" ]; then
-  EXTRA+=("MARKETING_VERSION=${GITHUB_REF_NAME#v}")
+  # アプリのバージョンは「数字をピリオドで区切った形」だけにする（Apple の決まり）。
+  # 試験用のタグ（v0.0.1-test など）のハイフン以降は、アプリのバージョンには入れない。
+  VERSION="${GITHUB_REF_NAME#v}"
+  VERSION="${VERSION%%-*}"
+  case "$VERSION" in
+    *[!0-9.]*|"") echo "::error::タグからバージョンを読めない: ${GITHUB_REF_NAME}"; exit 1 ;;
+  esac
+  EXTRA+=("MARKETING_VERSION=${VERSION}")
 fi
 EXTRA+=("CURRENT_PROJECT_VERSION=${GITHUB_RUN_NUMBER:-1}")
 

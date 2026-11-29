@@ -6,7 +6,7 @@ name: release
 on:
   workflow_dispatch:      # Actions タブ／iPhone の GitHub アプリから手動実行（dmg は Artifacts に出る）
   push:
-    tags: ["v*"]          # v0.1.0 などのタグを付けるとリリースまで行う
+    tags: ["v*"]          # v0.1.0 などのタグを付けると、リリースの下書きを作るところまで行う（公開は手動）
 
 permissions:
   contents: read
@@ -66,4 +66,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-        run: gh release create "$TAG" dist/*.dmg --repo "$GITHUB_REPOSITORY" --title "Terrapin ${TAG#v}" --generate-notes
+        # 必ず下書きで作る（公開のボタンは持ち主が押す）。ハイフン入りのタグ（v0.0.1-test など）は試験用の印も付ける。
+        run: |
+          set -euo pipefail
+          FLAGS=(--draft)
+          case "$TAG" in *-*) FLAGS+=(--prerelease) ;; esac
+          gh release create "$TAG" dist/*.dmg --repo "$GITHUB_REPOSITORY" --title "Terrapin ${TAG#v}" --generate-notes "${FLAGS[@]}"

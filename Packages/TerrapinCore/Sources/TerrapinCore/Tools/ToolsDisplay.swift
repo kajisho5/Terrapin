@@ -65,7 +65,7 @@ public enum BlameDisplay {
         line.isUncommitted ? "まだコミットされていない変更です" : line.summary
     }
 
-    /// 「ひとつ前の版」を指す revision。未コミットの行には前の版がないので nil。
+    /// 「ひとつ前のコミット」を指す revision。未コミットの行には前のコミットがないので nil。
     public static func parentRevision(of line: BlameLine) -> String? {
         line.isUncommitted ? nil : line.commit + "^"
     }

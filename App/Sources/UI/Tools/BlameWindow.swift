@@ -6,7 +6,7 @@ import TerrapinCore
 /// Blame 画面の状態。画面に関わる変更はメインスレッドで行う。
 @Observable
 final class BlameWindowModel {
-    /// どの版のどのファイルを調べているか。
+    /// どのコミットのどのファイルを調べているか。
     struct Target: Equatable {
         var revision: String?
         var path: String
@@ -105,7 +105,7 @@ final class BlameWindowModel {
         _ = await reload()
     }
 
-    /// 選んだ行のコミットのひとつ前の版で、Blame し直す。
+    /// 選んだ行のコミットのひとつ前のコミットで、Blame し直す。
     @MainActor
     func blameParent() async {
         guard let line = selectedLine, let parent = BlameDisplay.parentRevision(of: line) else { return }
@@ -160,7 +160,7 @@ private struct BlameTopBar: View {
                     .font(.system(size: 12, weight: .semibold))
                     .lineLimit(1)
                     .truncationMode(.middle)
-                Text("調べている版: \(model.revisionText)")
+                Text("調べているコミット: \(model.revisionText)")
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
             }
@@ -177,7 +177,7 @@ private struct BlameTopBar: View {
             ))
             .toggleStyle(.checkbox)
             .disabled(model.isLoading)
-            Button("この行のひとつ前の版で Blame し直す") { Task { await model.blameParent() } }
+            Button("この行のひとつ前のコミットで Blame し直す") { Task { await model.blameParent() } }
                 .disabled(!model.canBlameParent)
         }
         .padding(.horizontal, 14)

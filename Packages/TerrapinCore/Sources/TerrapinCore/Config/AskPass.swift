@@ -17,7 +17,7 @@ public enum AskPassPrompt: Equatable, Sendable {
     /// 質問文を分類する。
     ///
     /// これは git と ssh が出す**英語の決まり文句を読むしかない**箇所（askpass には文面しか渡されず、
-    /// 構造化された情報が無い）。git はメッセージが翻訳されることがあり、ssh も版によって文面が少し違う。
+    /// 構造化された情報が無い）。git はメッセージが翻訳されることがあり、ssh もバージョンによって文面が少し違う。
     /// 想定した形に当てはまらないものは、誤判定して間違った入力欄を出さないよう `.other` にして
     /// 質問文をそのまま見せる。
     public static func classify(_ prompt: String) -> AskPassPrompt {
@@ -39,7 +39,7 @@ public enum AskPassPrompt: Equatable, Sendable {
         if let target = firstCapture(#"^Password for '(.+)':?$"#, in: text) {
             return .password(target: target)
         }
-        // ssh: `Enter passphrase for key '/Users/sample/.ssh/id_ed25519': `（古い版は引用符なし）
+        // ssh: `Enter passphrase for key '/Users/sample/.ssh/id_ed25519': `（古いバージョンは引用符なし）
         if let path = firstCapture(#"^Enter passphrase for key '(.+)':?$"#, in: text)
             ?? firstCapture(#"^Enter passphrase for (.+?):$"#, in: text) {
             return .sshPassphrase(keyPath: path)

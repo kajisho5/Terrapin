@@ -79,7 +79,7 @@ public struct GraphLayout: Equatable, Sendable {
         compute(commits.map { (hash: $0.hash, parents: $0.parents) })
     }
 
-    /// ハッシュと親だけを受け取る版。
+    /// ハッシュと親だけを受け取る形。
     public static func compute(_ nodes: [(hash: String, parents: [String])]) -> GraphLayout {
         /// 下へ伸びている線 1 本。`awaiting` はその線が向かっているコミット。
         struct Lane {

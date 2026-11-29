@@ -62,7 +62,7 @@ final class HooksModel {
         guard let hookError = error as? ClientHookError else { return String(describing: error) }
         switch hookError {
         case .invalidFormat(let detail): return "ファイルの形式が正しくありません（\(detail)）"
-        case .unsupportedVersion(let version): return "未対応の版のファイルです（版 \(version)）"
+        case .unsupportedVersion(let version): return "未対応のバージョンのファイルです（バージョン \(version)）"
         case .fileUnreadable(let path, let reason): return "\(path) を読めません（\(reason)）"
         case .fileUnwritable(let path, let reason): return "\(path) に書けません（\(reason)）"
         case .temporaryFilesFailed(let reason): return reason

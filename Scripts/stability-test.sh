@@ -137,9 +137,9 @@ for round in 1 2 3 4 5; do
   fi
   kill -9 "$old" >> "$CMDLOG" 2>&1
   if wait_for_agent_down 10; then
-    record PASS "[$round 回目] kill -9 で常駐が止まった（pid $old）"
+    record PASS "[$round 回目] kill -9 で常駐が止まった（pid ${old}）"
   else
-    record FAIL "[$round 回目] kill -9 で常駐が止まった（pid $old）"
+    record FAIL "[$round 回目] kill -9 で常駐が止まった（pid ${old}）"
   fi
   dir="$REPO/build/recover-$round"
   mkdir -p "$dir"
@@ -151,9 +151,9 @@ for round in 1 2 3 4 5; do
     wait_for_new_agent 10 "$old"
   fi
   new="$(agent_pid)"
-  echo "[$round] pid: $old -> ${new:-なし}（$how）" >> "$CMDLOG"
+  echo "[$round] pid: $old -> ${new:-なし}（${how}）" >> "$CMDLOG"
   if [ -n "$new" ] && [ "$new" != "$old" ]; then
-    record PASS "[$round 回目] launchd が常駐を起動し直した（$how、pid $new）"
+    record PASS "[$round 回目] launchd が常駐を起動し直した（${how}、pid ${new}）"
   else
     record FAIL "[$round 回目] launchd が常駐を起動し直した"
     continue
@@ -183,7 +183,7 @@ ext_old="$(extension_pid)"
 if [ -z "$ext_old" ]; then
   record FAIL "落とす前に Finder 拡張のプロセスが動いている"
 else
-  record PASS "落とす前に Finder 拡張のプロセスが動いている（pid $ext_old）"
+  record PASS "落とす前に Finder 拡張のプロセスが動いている（pid ${ext_old}）"
   launched_before="$(count_log "extension launched")"
   pong_before="$(count_log "extension] ping -> pong")"
   folders_before="$(count_log "watched folders applied")"
@@ -201,7 +201,7 @@ else
   ext_new="$(extension_pid)"
   echo "拡張の pid: $ext_old -> ${ext_new:-なし}" >> "$CMDLOG"
   if [ -n "$ext_new" ] && [ "$ext_new" != "$ext_old" ] && [ "$(count_log "extension launched")" -gt "$launched_before" ]; then
-    record PASS "Finder が拡張を起動し直した（pid $ext_new）"
+    record PASS "Finder が拡張を起動し直した（pid ${ext_new}）"
   else
     record FAIL "Finder が拡張を起動し直した"
   fi
@@ -217,7 +217,7 @@ else
   fi
   check "起動し直した拡張が常駐から状態（バッジか右クリックメニューの状況）を受け取る" test "$(status_count)" -gt "$status_before"
   if [ "$(agent_pid)" = "$host_before" ]; then
-    record INFO "拡張を落としても常駐はそのまま（pid $host_before）"
+    record INFO "拡張を落としても常駐はそのまま（pid ${host_before}）"
   else
     record INFO "拡張を落としたあと常駐の pid が変わった（${host_before:-なし} -> $(agent_pid)）"
   fi

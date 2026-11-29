@@ -71,7 +71,9 @@ final class InvestigationUITests: TerrapinUITestCase {
         XCTAssertTrue(card.waitForExistence(timeout: 15), "原因のコミットの情報が出ない")
         XCTAssertTrue(card.staticTexts[breaking].waitForExistence(timeout: 10), "原因のコミットのハッシュが違う")
         XCTAssertTrue(card.staticTexts["Break total"].exists, "原因のコミットの件名が違う")
-        XCTAssertTrue(try git(["bisect", "log"]).contains("first bad commit: [\(breaking)]"), "git の記録でも原因が一致すること")
+        // git の側の記録でも同じコミットになっていること。
+        // `git bisect log` の文面は git のバージョンで変わりうるので、文面ではなく bisect の参照で確かめる。
+        XCTAssertEqual(try gitLine(["rev-parse", "refs/bisect/bad"]), breaking, "git の記録でも原因が一致すること")
 
         // 終了して元に戻る（確認のダイアログにも同じ文字のボタンがあるので、画面側のボタンを除いて押す）。
         let finish = window.buttons["bisect-finish"]
@@ -122,8 +124,10 @@ final class InvestigationUITests: TerrapinUITestCase {
         waitUntilEnabled(parent)
         parent.click()
         waitForText(identifier: "blame-revision", containing: String(fixed.prefix(8)) + "^", in: window)
-        waitForText(identifier: "blame-author-2", containing: "Test User", in: window)
-        waitForText(identifier: "blame-hash-2", containing: String(added.prefix(8)), in: window)
+        // ひとつ前では 1・2 行目とも最初のコミットになる。同じコミットが続く行は、最初の行にだけ作者とハッシュが出る。
+        waitForText(identifier: "blame-author-1", containing: "Test User", in: window)
+        waitForText(identifier: "blame-hash-1", containing: String(added.prefix(8)), in: window)
+        waitUntilGone(anyElement("blame-author-2", in: window))
 
         // 戻ると、作業ツリーの表示に戻る。
         let back = window.buttons["blame-back"]

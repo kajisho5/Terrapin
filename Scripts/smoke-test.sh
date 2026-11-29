@@ -84,7 +84,7 @@ cat "$OUT/register.txt"
 if [ "$register_status" -eq 0 ]; then
   record PASS "SMAppService で常駐サービスを登録できる"
 else
-  record FAIL "SMAppService で常駐サービスを登録できる（終了コード $register_status）"
+  record FAIL "SMAppService で常駐サービスを登録できる（終了コード ${register_status}）"
   # 以降の通信確認を続けるため、同じ内容を launchctl で直接登録する。
   MANUAL="$OUT/manual-agent.plist"
   cp "$APP/Contents/Library/LaunchAgents/$LABEL.plist" "$MANUAL"

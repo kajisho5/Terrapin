@@ -23,7 +23,7 @@ set -e
 
 grep '^PERF ' "$OUT/raw.log" > "$OUT/perf.txt" || true
 if [ "$STATUS" -ne 0 ]; then
-    echo "swift test が失敗した（終了コード $STATUS）。$OUT/raw.log を見てください" >&2
+    echo "swift test が失敗した（終了コード ${STATUS}）。$OUT/raw.log を見てください" >&2
     exit "$STATUS"
 fi
 if [ ! -s "$OUT/perf.txt" ]; then

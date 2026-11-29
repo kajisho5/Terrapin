@@ -9,5 +9,10 @@ xcodebuild test \
   -destination 'platform=macOS' \
   > uitest.log 2>&1
 status=$?
-grep -E "Test Case|error:|\*\* TEST|Executed [0-9]+ test" uitest.log | sort -u | tail -n 80
+# 失敗の内容と件数は必ず画面に出す（テストが増えても、末尾だけを出す形では失敗の行が流れてしまうため）。
+echo "== 失敗したテストと理由"
+grep -E "error:|Test Case .* failed" uitest.log | sort -u || echo "（なし）"
+echo "== 件数"
+grep -E "Executed [0-9]+ test|\*\* TEST" uitest.log | sort -u | tail -n 6
+echo "== 通ったテスト: $(grep -cE "Test Case .* passed" uitest.log) 本"
 exit "$status"

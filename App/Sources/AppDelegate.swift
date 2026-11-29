@@ -456,10 +456,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .success(let status):
             // 許可待ちなど。常駐は起動できないので、このプロセスで設定画面（許可の案内）を出す。
             Log.host.error("agent re-registered but not enabled: \(AgentRegistrar.text(status), privacy: .public)")
-            fallBack()
+            runStandalone()
         case .failure(let error):
             Log.host.error("agent re-register failed: \(String(describing: error), privacy: .public)")
-            fallBack()
+            runStandalone()
         }
     }
 

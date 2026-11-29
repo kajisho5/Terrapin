@@ -27,5 +27,11 @@ import Foundation
 
     /// 設定画面を前面に出す。
     func showSettings()
+
+    /// 動いている Host のバンドルの場所とバージョンを返す。中身は `AgentIdentity` の JSON（作れなかったときは空）。
+    /// 直接起動されたアプリが、常駐側が古い場所・古いバージョンのままでないかを確かめるために呼ぶ。
+    /// Finder 拡張は呼ばない（古い拡張が残っていても影響しない）。
+    /// これを知らない古い Host に送ると答えが返らないので、呼ぶ側は時間を区切って待つ。
+    func queryAgentIdentity(reply: @escaping (Data) -> Void)
 }
 #endif

@@ -1,4 +1,5 @@
 import Foundation
+import TerrapinCore
 
 /// 利用者の設定。
 enum Preferences {
@@ -34,6 +35,27 @@ enum Preferences {
                 UserDefaults.standard.removeObject(forKey: gitPathKey)
             }
         }
+    }
+
+    private static let recentRepositoriesKey = "recentRepositories"
+
+    /// 最近操作したリポジトリの最上位（新しい順）。並べ方と上限は `RecentRepositories` が決める。
+    static var recentRepositories: [String] {
+        get { UserDefaults.standard.stringArray(forKey: recentRepositoriesKey) ?? [] }
+        set {
+            if newValue.isEmpty {
+                UserDefaults.standard.removeObject(forKey: recentRepositoriesKey)
+            } else {
+                UserDefaults.standard.set(newValue, forKey: recentRepositoriesKey)
+            }
+        }
+    }
+
+    /// 画面を開く操作でリポジトリの最上位が決まったときに呼ぶ。
+    static func recordRecentRepository(_ root: String) {
+        var list = RecentRepositories(paths: recentRepositories)
+        list.record(root)
+        recentRepositories = list.paths
     }
 
     static var propagateUntracked: Bool {

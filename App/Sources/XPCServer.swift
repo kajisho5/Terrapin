@@ -63,6 +63,21 @@ final class HostService: NSObject, HostServiceProtocol {
     func showSettings() {
         DispatchQueue.main.async { self.onShowSettings() }
     }
+
+    func queryAgentIdentity(reply: @escaping (Data) -> Void) {
+        guard let identity = AgentIdentity.current() else {
+            Log.host.error("agent identity requested but the executable path is unknown")
+            reply(Data())
+            return
+        }
+        do {
+            reply(try JSONEncoder().encode(identity))
+            Log.host.notice("agent identity requested: version \(identity.versionText, privacy: .public)")
+        } catch {
+            Log.host.error("agent identity encoding failed: \(String(describing: error), privacy: .public)")
+            reply(Data())
+        }
+    }
 }
 
 /// Mach Service の待ち受け。launchd に登録された名前でのみ動く。

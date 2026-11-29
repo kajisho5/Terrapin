@@ -30,6 +30,21 @@ swift test --package-path Packages/TerrapinCore
 swift test --package-path Packages/TerrapinIPC
 ```
 
+## アプリを移動・更新したとき
+メニューバーに常駐する部分（常駐サービス）は、登録したときのアプリの場所から起動されます。アプリを移動したり新しいバージョンに置き換えたりした後は、新しい Terrapin を一度開いてください。動いている常駐サービスの場所とバージョンを確かめ、違っていれば自動で登録し直します。設定画面の「一般」→「常駐サービス」→「登録し直す」でも同じことができます。
+
+## アンインストール
+1. 常駐サービスの登録を解除する（動いている常駐サービスも終了します）。
+
+   ```sh
+   /Applications/Terrapin.app/Contents/MacOS/Terrapin --unregister-agent
+   ```
+2. Terrapin の Finder 拡張をオフにする（設定画面「一般」の「拡張機能の設定を開く…」で開く画面）。
+3. `Terrapin.app` をゴミ箱に入れる。
+4. 設定も消す場合: `defaults delete com.seventh-well.terrapin`
+
+確認用のコマンド: `--agent-identity`（動いている常駐サービスの場所とバージョンを表示し、このアプリと同じなら終了コード 0）、`--reregister-agent`（登録を解除してから登録し直す）。
+
 ## 配布用のビルド（署名・公証）
 `.github/workflows/release.yml` が、[kajisho5/runway](https://github.com/kajisho5/runway) の共通ワークフローで Developer ID 署名と Apple の公証を行い、dmg を作ります。そのあと、できた dmg のアプリで疎通確認まで自動で行います。
 

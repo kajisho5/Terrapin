@@ -15,10 +15,14 @@ public struct CleanupOptions: Equatable, Sendable {
     public var target: CleanupTarget
     /// 未追跡のフォルダも対象にする（`-d`）。
     public var includeDirectories: Bool
+    /// 取り出し済みのサブモジュール（入れ子も含む）の中も、同じ指定で掃除する。
+    /// 既定は含めない（親のリポジトリの `git clean` はサブモジュールの中に入らない）。
+    public var includeSubmodules: Bool
 
-    public init(target: CleanupTarget = .untracked, includeDirectories: Bool = false) {
+    public init(target: CleanupTarget = .untracked, includeDirectories: Bool = false, includeSubmodules: Bool = false) {
         self.target = target
         self.includeDirectories = includeDirectories
+        self.includeSubmodules = includeSubmodules
     }
 }
 
@@ -111,9 +115,15 @@ public struct CleanupService: Sendable {
 
     /// お試し実行。何も消さずに、消える予定のものの一覧を返す（`git clean -n` 相当）。
     /// 別のリポジトリが入れ子になったフォルダは、実行しても消えないので一覧に含まれない。
+    /// `includeSubmodules` のときは、サブモジュールの中のものも、最上位からの相対パス（`vendor/sample-lib/tmp.txt`）で含める。
     public func preview(root: String, options: CleanupOptions = CleanupOptions()) async throws -> [CleanupEntry] {
-        let result = try await runner.run(Self.arguments(options, dryRun: true), in: root, readOnly: true)
-        return CleanupParser.parseDryRun(result.stdout)
+        var entries: [CleanupEntry] = []
+        for prefix in try await cleanRoots(root: root, options: options) {
+            let folder = prefix.isEmpty ? root : (root as NSString).appendingPathComponent(prefix)
+            let result = try await runner.run(Self.arguments(options, dryRun: true), in: folder, readOnly: true)
+            entries += CleanupParser.parseDryRun(result.stdout).map { Self.prefixed($0, with: prefix) }
+        }
+        return entries
     }
 
     /// 実際に消す（`git clean -f`）。**取り消せない**: 未追跡・無視されたファイルは git の履歴に無いので、
@@ -121,8 +131,48 @@ public struct CleanupService: Sendable {
     /// `preview` の一覧を使って行うこと。消したものの一覧を返す。
     @discardableResult
     public func execute(root: String, options: CleanupOptions = CleanupOptions()) async throws -> [CleanupEntry] {
-        let result = try await runner.run(Self.arguments(options, dryRun: false), in: root)
-        return CleanupParser.parseRemoved(result.stdout)
+        var entries: [CleanupEntry] = []
+        for prefix in try await cleanRoots(root: root, options: options) {
+            let folder = prefix.isEmpty ? root : (root as NSString).appendingPathComponent(prefix)
+            let result = try await runner.run(Self.arguments(options, dryRun: false), in: folder)
+            entries += CleanupParser.parseRemoved(result.stdout).map { Self.prefixed($0, with: prefix) }
+        }
+        return entries
+    }
+
+    /// 掃除する場所の一覧（最上位からの相対パス。最上位自身は空文字）。
+    private func cleanRoots(root: String, options: CleanupOptions) async throws -> [String] {
+        guard options.includeSubmodules else { return [""] }
+        return [""] + (try await checkedOutSubmodules(root: root, prefix: ""))
+    }
+
+    /// 取り出し済みのサブモジュールの場所を、入れ子もたどって集める（最上位からの相対パス）。
+    /// 索引の gitlink（mode 160000）のうち、中に `.git` があるものだけ（初期化していないものは空のフォルダなので飛ばす）。
+    func checkedOutSubmodules(root: String, prefix: String) async throws -> [String] {
+        let folder = prefix.isEmpty ? root : (root as NSString).appendingPathComponent(prefix)
+        let result = try await runner.run(["ls-files", "-z", "--stage"], in: folder, readOnly: true)
+        var found: [String] = []
+        for path in Self.gitlinkPaths(result.stdout) {
+            let relative = prefix.isEmpty ? path : prefix + "/" + path
+            let dotGit = ((root as NSString).appendingPathComponent(relative) as NSString).appendingPathComponent(".git")
+            guard FileManager.default.fileExists(atPath: dotGit) else { continue }
+            found.append(relative)
+            found += try await checkedOutSubmodules(root: root, prefix: relative)
+        }
+        return found
+    }
+
+    /// `git ls-files -z --stage` の出力（`<mode> <object> <stage>\t<path>` が NUL 区切り）から、gitlink のパスだけを取り出す。
+    static func gitlinkPaths(_ data: Data) -> [String] {
+        String(decoding: data, as: UTF8.self).split(separator: "\0").compactMap { record in
+            guard record.hasPrefix("160000 "), let tab = record.firstIndex(of: "\t") else { return nil }
+            let path = String(record[record.index(after: tab)...])
+            return path.isEmpty ? nil : path
+        }
+    }
+
+    static func prefixed(_ entry: CleanupEntry, with prefix: String) -> CleanupEntry {
+        prefix.isEmpty ? entry : CleanupEntry(path: prefix + "/" + entry.path, isDirectory: entry.isDirectory)
     }
 
     static func arguments(_ options: CleanupOptions, dryRun: Bool) -> [String] {

@@ -34,12 +34,15 @@ extension AppDelegate {
         guard let context = repositoryContext(for: request) else { return }
         let root = context.root
         let name = (root as NSString).lastPathComponent
-        let model = StashListModel(root: root, runner: context.runner, queue: writeQueue)
+        let runner = context.runner
+        let model = StashListModel(root: root, runner: runner, queue: writeQueue)
         dialogs.show(
             key: "stash-list:\(root)", title: "Stash — \(name)",
             size: NSSize(width: 700, height: 440), minSize: NSSize(width: 520, height: 320)
         ) { close in
-            StashListView(model: model, onClose: close)
+            StashListView(model: model, onClose: close, onOpenConflicts: { [weak self] in
+                self?.showConflicts(root: root, runner: runner)
+            })
         }
         Log.host.notice("stash-list window opened")
     }
@@ -130,7 +133,22 @@ extension AppDelegate {
         let root = context.root
         Task { @MainActor in
             do {
-                try await queue.write(root: root) { try await operations.add(paths: paths) }
+                // 無視設定に当たるものは git が断るので、先に分けて、ほかのものだけを追加する。
+                // フォルダを選んだときは、その中の無視されたものは git が黙って飛ばす（配下のほかのものは追加される）。
+                let ignored: [String] = try await queue.write(root: root) {
+                    try await operations.addExceptIgnored(paths: paths)
+                }
+                guard !ignored.isEmpty else { return }
+                let forced = DailyAlert.confirm(
+                    title: "無視されているため追加しませんでした",
+                    message: "次のものは .gitignore などの無視設定に当たります。\n\n"
+                        + ignored.map { "  " + $0 }.joined(separator: "\n")
+                        + "\n\n無視設定を無視して強制的に追加（git add -f）しますか？",
+                    actionTitle: "強制的に追加",
+                    isDestructive: false
+                )
+                guard forced else { return }
+                try await queue.write(root: root) { try await operations.add(paths: ignored, force: true) }
             } catch {
                 Log.host.error("add failed")
                 DailyAlert.showError(title: "Add に失敗しました", error: error)

@@ -71,7 +71,31 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         let reveal = menu.addItem(withTitle: "Finder で表示", action: #selector(revealInFinder(_:)), keyEquivalent: "")
         reveal.target = self
         reveal.representedObject = root
+        let terminal = menu.addItem(withTitle: "ターミナルで開く", action: #selector(openInTerminal(_:)), keyEquivalent: "")
+        terminal.target = self
+        terminal.representedObject = root
         return menu
+    }
+
+    /// ターミナル（Terminal.app）に、リポジトリのフォルダを渡して開く（そのフォルダで新しいウインドウが開く）。
+    @objc private func openInTerminal(_ sender: NSMenuItem) {
+        guard let root = sender.representedObject as? String else {
+            Log.host.error("status menu item has no repository to open in terminal")
+            return
+        }
+        guard let terminal = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.Terminal") else {
+            Log.host.error("Terminal.app was not found")
+            DailyAlert.notify(title: "ターミナルが見つかりません", message: "Terminal.app を見つけられませんでした。")
+            return
+        }
+        let folder = URL(fileURLWithPath: root, isDirectory: true)
+        NSWorkspace.shared.open([folder], withApplicationAt: terminal, configuration: NSWorkspace.OpenConfiguration()) { _, error in
+            guard let error else { return }
+            Log.host.error("could not open repository in terminal")
+            DispatchQueue.main.async {
+                DailyAlert.notify(title: "ターミナルで開けませんでした", message: "\(root)\n\n\(error.localizedDescription)")
+            }
+        }
     }
 
     @objc private func runAction(_ sender: NSMenuItem) {

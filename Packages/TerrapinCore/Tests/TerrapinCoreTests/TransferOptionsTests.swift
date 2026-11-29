@@ -54,6 +54,37 @@ final class TransferOptionsArgumentTests: XCTestCase {
         }
     }
 
+    func testPushSingleTag() throws {
+        XCTAssertEqual(
+            try PushOptions.arguments(PushOptions(remote: "origin", tag: "v1.2.0"), currentBranch: "main"),
+            ["push", "--progress", "origin", "refs/tags/v1.2.0:refs/tags/v1.2.0"]
+        )
+        XCTAssertEqual(
+            try PushOptions.arguments(PushOptions(remote: "origin", force: .forceWithLease, tag: "リリース/春"), currentBranch: nil),
+            ["push", "--progress", "--force-with-lease", "origin", "refs/tags/リリース/春:refs/tags/リリース/春"],
+            "detached でもタグは送れる"
+        )
+        XCTAssertNil(PushOptions().tag, "既定はブランチを送る")
+    }
+
+    func testPushTagRejectsBranchOptions() {
+        let cases: [(PushOptions, TransferOptionsError)] = [
+            (PushOptions(remote: "origin", allBranches: true, tag: "v1"), .conflicting("--all", "タグの指定")),
+            (PushOptions(remote: "origin", tags: .all, tag: "v1"), .conflicting("--tags", "タグの指定")),
+            (PushOptions(remote: "origin", localBranch: "main", tag: "v1"), .conflicting("タグの指定", "ブランチの指定")),
+            (PushOptions(remote: "origin", setUpstream: true, tag: "v1"), .conflicting("タグの指定", "ブランチの指定")),
+            (PushOptions(tag: "v1"), .remoteRequired),
+        ]
+        for (options, expected) in cases {
+            XCTAssertThrowsError(try PushOptions.arguments(options, currentBranch: "main")) {
+                XCTAssertEqual($0 as? TransferOptionsError, expected)
+            }
+        }
+        XCTAssertThrowsError(try PushOptions.arguments(PushOptions(remote: "origin", tag: "-v1"), currentBranch: "main")) {
+            XCTAssertEqual($0 as? RepositoryOperationError, .invalidArgument("-v1"))
+        }
+    }
+
     func testPullArguments() throws {
         XCTAssertEqual(try PullOptions.arguments(PullOptions()), ["pull", "--progress", "--no-rebase", "--no-edit"])
         XCTAssertEqual(

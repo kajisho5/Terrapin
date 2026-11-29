@@ -323,6 +323,64 @@ final class ToolsIntegrationTests: XCTestCase {
         XCTAssertEqual(again, [])
     }
 
+    /// 親のリポジトリに、取り出し済みのサブモジュール vendor/sample-lib を足し、親と中の両方に未追跡のファイルを置く。
+    private func makeCleanupRepositoryWithSubmodule() async throws {
+        let library = (base as NSString).appendingPathComponent("sample-lib")
+        try FileManager.default.createDirectory(atPath: library, withIntermediateDirectories: true)
+        try await runner.run(["init", "-b", "main"], in: library)
+        try Data("struct Money {}\n".utf8).write(to: URL(fileURLWithPath: library).appendingPathComponent("Money.swift"))
+        try await runner.run(["add", "-A"], in: library)
+        try await runner.run(["commit", "-m", "Add money"], in: library)
+
+        try write("README.md", "# sample-shop\n")
+        try await commitAll("first")
+        // ローカルパスのサブモジュールを足すための許可（テストの準備だけ。製品の掃除はこの設定を使わない）。
+        try await runner.run(["-c", "protocol.file.allow=always", "submodule", "add", library, "vendor/sample-lib"], in: root)
+        try await commitAll("Add submodule")
+
+        try write("top-scratch.txt", "x\n")
+        try write("vendor/sample-lib/inner-scratch.txt", "x\n")
+        try write("vendor/sample-lib/inner dir/a.txt", "x\n")
+    }
+
+    func testCleanupLeavesSubmodulesUnlessIncluded() async throws {
+        try await makeCleanupRepositoryWithSubmodule()
+        let service = CleanupService(runner: runner)
+
+        // 既定（含めない）では親のものだけ。
+        XCTAssertFalse(CleanupOptions().includeSubmodules)
+        let topOnly = try await service.preview(root: root, options: CleanupOptions(includeDirectories: true))
+        XCTAssertEqual(Set(topOnly.map(\.path)), ["top-scratch.txt"])
+
+        // 含めると、サブモジュールの中のものが最上位からの相対パスで並ぶ。
+        let options = CleanupOptions(includeDirectories: true, includeSubmodules: true)
+        let all = try await service.preview(root: root, options: options)
+        XCTAssertEqual(Set(all.map(\.path)), ["top-scratch.txt", "vendor/sample-lib/inner-scratch.txt", "vendor/sample-lib/inner dir"])
+        XCTAssertTrue(exists("vendor/sample-lib/inner-scratch.txt"), "お試しでは消えない")
+
+        let removed = try await service.execute(root: root, options: options)
+        XCTAssertEqual(Set(removed.map(\.path)), Set(all.map(\.path)))
+        XCTAssertFalse(exists("top-scratch.txt"))
+        XCTAssertFalse(exists("vendor/sample-lib/inner-scratch.txt"))
+        XCTAssertFalse(exists("vendor/sample-lib/inner dir"))
+        XCTAssertTrue(exists("vendor/sample-lib/Money.swift"), "サブモジュールの追跡中のファイルは残る")
+    }
+
+    func testCleanupSkipsSubmodulesThatAreNotCheckedOut() async throws {
+        try await makeCleanupRepositoryWithSubmodule()
+        // 取り出していない状態（deinit で中が空になる）にすると、中は対象にならない。
+        try await runner.run(["submodule", "deinit", "-f", "--", "vendor/sample-lib"], in: root)
+        let entries = try await CleanupService(runner: runner).preview(
+            root: root, options: CleanupOptions(includeDirectories: true, includeSubmodules: true)
+        )
+        XCTAssertEqual(Set(entries.map(\.path)), ["top-scratch.txt"])
+    }
+
+    func testGitlinkPathsReadsOnlySubmoduleRecords() {
+        let data = Data("100644 aaaa 0\tREADME.md\u{0}160000 bbbb 0\tvendor/sample lib\u{0}160000 cccc 0\tサブ/部品\u{0}".utf8)
+        XCTAssertEqual(CleanupService.gitlinkPaths(data), ["vendor/sample lib", "サブ/部品"])
+    }
+
     // MARK: 書き出し
 
     private func makeExportRepository() async throws -> String {

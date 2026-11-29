@@ -746,6 +746,26 @@ final class HistoryIntegrationTests: XCTestCase {
         XCTAssertEqual(remaining.map(\.name), ["v0.2.0"])
     }
 
+    /// 署名の道具（gpg.program）が使えないとき、署名つきタグは git のエラーで失敗し、タグは作られない。
+    func testSignedTagFailsWithGitErrorWhenSigningIsUnavailable() async throws {
+        try write("cart.txt", "v1\n")
+        try await commitAll("v1")
+        var unsigned = environment
+        unsigned["GIT_CONFIG_COUNT"] = "1"
+        unsigned["GIT_CONFIG_KEY_0"] = "gpg.program"
+        unsigned["GIT_CONFIG_VALUE_0"] = base + "/存在しない-gpg"
+        let signing = HistoryOperations(root: root, runner: GitRunner(gitPath: gitPath, environment: unsigned))
+
+        do {
+            try await signing.createTag(name: "v1.0.0", kind: .signed(message: "公開", keyID: nil))
+            XCTFail("署名できないのにタグが作られた")
+        } catch let error as GitError {
+            XCTAssertFalse(error.stderr.isEmpty, "git のエラーの文面が返る")
+        }
+        let tags = try await sut.tags()
+        XCTAssertEqual(tags, [])
+    }
+
     // MARK: - ブランチ
 
     func testBranchManagement() async throws {

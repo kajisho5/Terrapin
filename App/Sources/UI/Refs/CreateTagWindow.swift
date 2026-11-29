@@ -10,6 +10,10 @@ final class CreateTagWindowModel {
     var target: String
     var annotated = true
     var message = ""
+    /// 署名つきのタグにする（`git tag -s`。注釈つきのときだけ）。鍵が無いときは git の出力をそのまま見せる。
+    var sign = false
+    /// 署名の鍵。空欄なら git の設定（user.signingKey）に従う。
+    var signingKey = ""
     var pushAfterCreate = false
     var remote = ""
 
@@ -76,6 +80,14 @@ final class CreateTagWindowModel {
         isLoading = false
     }
 
+    /// 作るタグの種類。署名は注釈つきのときだけ。
+    var tagKind: HistoryOperations.TagKind {
+        guard annotated else { return .lightweight }
+        guard sign else { return .annotated(message: message) }
+        let key = signingKey.trimmingCharacters(in: .whitespaces)
+        return .signed(message: message, keyID: key.isEmpty ? nil : key)
+    }
+
     /// - Returns: 作成（と、選んでいれば Push）まで終わったら true。
     @MainActor
     func create() async -> Bool {
@@ -90,7 +102,7 @@ final class CreateTagWindowModel {
 
         if !createdButNotPushed {
             let tagTarget = trimmedTarget
-            let kind: HistoryOperations.TagKind = annotated ? .annotated(message: message) : .lightweight
+            let kind = tagKind
             do {
                 try await queue.write(root: root) {
                     try await history.createTag(name: tagName, target: tagTarget, kind: kind)
@@ -200,6 +212,18 @@ private struct CreateTagFields: View {
                         .disabled(model.createdButNotPushed)
                     RefValidationText(text: model.messageProblem)
                 }
+                HStack(spacing: 10) {
+                    Toggle("署名する（-s）", isOn: $model.sign)
+                        .toggleStyle(.checkbox)
+                        .help("GPG か SSH のどちらで署名するかは、git の設定（gpg.format）に従います")
+                        .accessibilityIdentifier("create-tag-sign")
+                    TextField("鍵（空欄なら git の設定 user.signingKey）", text: $model.signingKey)
+                        .textFieldStyle(.roundedBorder)
+                        .frame(width: 300)
+                        .disabled(!model.sign)
+                        .accessibilityIdentifier("create-tag-signing-key")
+                }
+                .disabled(model.createdButNotPushed)
             }
             pushOptions
         }

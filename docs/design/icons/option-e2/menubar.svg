@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="20" height="16" viewBox="0 0 20 16"><g transform="scale(0.5)"><g transform="translate(18.9,18.5) scale(0.04375)">
+  <defs><mask id="k7" maskUnits="userSpaceOnUse" x="-4000" y="-4000" width="8000" height="8000">
+    <rect x="-4000" y="-4000" width="8000" height="8000" fill="#fff"/><circle cx="-32" cy="-160" r="105.14" fill="#000"/><circle cx="376" cy="-112" r="114.29" fill="#000"/></mask></defs>
+  <g mask="url(#k7)" fill="none" stroke="#000" stroke-width="68.57" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M-344,56 C-316,56 -316,0 -288,0 L264,0 C320,0 320,-112 376,-112"/><path d="M-288,0 C-184,0 -184,-160 -80,-160 L16,-160 C120,-160 120,0 224,0"/><path d="M-192,0 L-192,64"/><path d="M128,0 L128,64"/></g>
+  <circle cx="-32" cy="-160" r="59.43" fill="none" stroke="#000" stroke-width="45.71"/><circle cx="376" cy="-112" r="91.43" fill="#000"/></g></g></svg>

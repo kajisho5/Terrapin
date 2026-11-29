@@ -60,6 +60,9 @@ public enum MenuAction: String, CaseIterable, Sendable {
     case lfs
     case revisionGraph = "revision-graph"
     case repoBrowser = "repo-browser"
+    case requestPull = "request-pull"
+    case daemon
+    case svn
 
     /// Finder に渡したメニュー項目から操作を引くための番号（Finder はタイトル・タグ・画像しか保持しない）。
     public var tag: Int {
@@ -152,6 +155,9 @@ public enum MenuModel {
             .action(.createPatch, title: "Create Patch..."),
             .action(.applyPatch, title: "Apply Patch..."),
             .action(.export, title: "Export..."),
+            .action(.requestPull, title: "Request Pull..."),
+            .action(.daemon, title: "Daemon..."),
+            .action(.svn, title: "git svn..."),
             .separator,
             .action(.submodules, title: "Submodules..."),
             .action(.worktrees, title: "Worktrees..."),

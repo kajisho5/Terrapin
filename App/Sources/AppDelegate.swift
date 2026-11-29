@@ -64,6 +64,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     #endif
 
+    func applicationWillTerminate(_ notification: Notification) {
+        // 公開中の Daemon を残さない（終わるまで待ち、間に合わなければ強制終了する）。
+        GitDaemonRegistry.shared.stopAll()
+    }
+
     func application(_ application: NSApplication, open urls: [URL]) {
         if isHosting {
             urls.forEach(handle(url:))
@@ -264,6 +269,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             showRevisionGraph(for: request)
         case .repoBrowser:
             showRepoBrowser(for: request)
+        case .requestPull:
+            showRequestPull(for: request)
+        case .daemon:
+            showDaemon(for: request)
+        case .svn:
+            showSVN(for: request)
         }
     }
 

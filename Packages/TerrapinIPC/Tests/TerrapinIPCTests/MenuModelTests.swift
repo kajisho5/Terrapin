@@ -98,7 +98,7 @@ final class MenuModelTests: XCTestCase {
 
     func testRepositoryWideActionsAreAlwaysInSubmenu() {
         let all = actions(MenuModel.entries(context: clean, selection: []))
-        for action in [MenuAction.merge, .rebase, .reflog, .createTag, .refBrowser, .remotes, .bisect, .cleanup, .createPatch, .applyPatch, .export, .status, .submodules, .worktrees, .lfs, .revisionGraph, .repoBrowser] {
+        for action in [MenuAction.merge, .rebase, .reflog, .createTag, .refBrowser, .remotes, .bisect, .cleanup, .createPatch, .applyPatch, .export, .status, .submodules, .worktrees, .lfs, .revisionGraph, .repoBrowser, .requestPull, .daemon, .svn] {
             XCTAssertTrue(all.contains(action), action.rawValue)
         }
     }

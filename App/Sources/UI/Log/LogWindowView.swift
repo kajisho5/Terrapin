@@ -247,6 +247,8 @@ struct LogTable: View {
             .contextMenu {
                 LogRowContextMenu(commit: row.commit, model: model)
             }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("log-row-\(row.id)")
     }
 
     private func moveSelection(by offset: Int, proxy: ScrollViewProxy) -> KeyPress.Result {

@@ -87,7 +87,7 @@ final class DiffParserTests: XCTestCase {
                     line(.added, nil, 1, "struct BadgeLabel {}"),
                     line(.added, nil, 2, "// 新規"),
                 ]),
-            ]),
+            ], newMode: "100644"),
         ])
     }
 
@@ -110,7 +110,7 @@ final class DiffParserTests: XCTestCase {
                     line(.deleted, 1, nil, "struct OldCart {}"),
                     line(.deleted, 2, nil, "// 廃止"),
                 ]),
-            ]),
+            ], oldMode: "100644"),
         ])
         XCTAssertEqual(files[0].path, "Sources/Legacy/OldCart.swift")
     }
@@ -122,7 +122,7 @@ final class DiffParserTests: XCTestCase {
             index 0000000..e69de29
 
             """
-        XCTAssertEqual(try DiffParser.parse(text), [FileDiff(oldPath: nil, newPath: "空 ファイル.txt", kind: .added)])
+        XCTAssertEqual(try DiffParser.parse(text), [FileDiff(oldPath: nil, newPath: "空 ファイル.txt", kind: .added, newMode: "100644")])
     }
 
     func testRenameWithChanges() throws {
@@ -191,8 +191,8 @@ final class DiffParserTests: XCTestCase {
             """
         XCTAssertEqual(try DiffParser.parse(text), [
             FileDiff(oldPath: "Assets/logo.png", newPath: "Assets/logo.png", kind: .binary),
-            FileDiff(oldPath: nil, newPath: "画像/アイコン 1.png", kind: .binary),
-            FileDiff(oldPath: "Assets/old banner.png", newPath: nil, kind: .binary),
+            FileDiff(oldPath: nil, newPath: "画像/アイコン 1.png", kind: .binary, newMode: "100644"),
+            FileDiff(oldPath: "Assets/old banner.png", newPath: nil, kind: .binary, oldMode: "100644"),
         ])
     }
 
@@ -279,7 +279,10 @@ final class DiffParserTests: XCTestCase {
 
             """
         XCTAssertEqual(try DiffParser.parse(text), [
-            FileDiff(oldPath: "Scripts/build all.sh", newPath: "Scripts/build all.sh", kind: .modified),
+            FileDiff(
+                oldPath: "Scripts/build all.sh", newPath: "Scripts/build all.sh", kind: .modified, oldMode: "100644",
+                newMode: "100755"
+            ),
         ])
     }
 

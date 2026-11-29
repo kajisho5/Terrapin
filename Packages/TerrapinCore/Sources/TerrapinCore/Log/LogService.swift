@@ -1,5 +1,32 @@
 import Foundation
 
+/// メッセージ・作者の検索語の解釈（git の `--grep` / `--author` に効く）。
+public enum LogSearchMatching: String, CaseIterable, Hashable, Sendable {
+    /// 文字どおりに探す（`--fixed-strings`）。画面の既定。
+    case fixedStrings
+    /// 基本正規表現（`--basic-regexp`。git だけで使うときの既定）。
+    case basicRegex
+    /// 拡張正規表現（`--extended-regexp`）。`+` `?` `|` `()` をそのまま書ける。
+    case extendedRegex
+
+    public var arguments: [String] {
+        switch self {
+        case .fixedStrings: return ["--fixed-strings"]
+        case .basicRegex: return ["--basic-regexp"]
+        case .extendedRegex: return ["--extended-regexp"]
+        }
+    }
+
+    /// 画面に出す名前。
+    public var title: String {
+        switch self {
+        case .fixedStrings: return "文字どおり（-F）"
+        case .basicRegex: return "基本正規表現"
+        case .extendedRegex: return "拡張正規表現（-E）"
+        }
+    }
+}
+
 /// 履歴の取り方の指定。
 public struct LogQuery: Equatable, Sendable {
     public enum Scope: Equatable, Sendable {
@@ -16,10 +43,15 @@ public struct LogQuery: Equatable, Sendable {
     public var maxCount: Int?
     /// 先頭から読み飛ばす件数（`--skip`）。
     public var skip: Int
-    /// メッセージの検索語（`--grep`）。大文字小文字を区別せず、記号も文字どおりに探す。nil と空文字は絞り込みなし。
+    /// メッセージの検索語（`--grep`）。解釈は `searchMatching` と `ignoresCase` で決まる（既定は大文字小文字を区別せず、
+    /// 記号も文字どおり）。nil と空文字は絞り込みなし。
     public var messageSearch: String?
     /// 作者の検索語（`--author`）。名前とメールアドレスが対象。扱いは `messageSearch` と同じ。
     public var authorSearch: String?
+    /// 検索語を文字どおりに探すか、正規表現として読むか。git では `messageSearch` と `authorSearch` の両方に効く。
+    public var searchMatching: LogSearchMatching
+    /// 大文字小文字を区別しない（`--regexp-ignore-case`）。
+    public var ignoresCase: Bool
     /// このファイル（またはフォルダ）の履歴だけに絞る。リポジトリの最上位からの相対パス。
     public var path: String?
     /// `path` のリネーム前まで辿る（`--follow`）。git は 1 つのファイルでしか辿れないので、フォルダのときは false にする。
@@ -42,7 +74,8 @@ public struct LogQuery: Equatable, Sendable {
         scope: Scope = .head, maxCount: Int? = nil, skip: Int = 0,
         messageSearch: String? = nil, authorSearch: String? = nil, path: String? = nil, followsRenames: Bool = true,
         since: Date? = nil, until: Date? = nil, excludesMerges: Bool = false, firstParentOnly: Bool = false,
-        pathSearch: String? = nil, noWalk: Bool = false
+        pathSearch: String? = nil, noWalk: Bool = false, searchMatching: LogSearchMatching = .fixedStrings,
+        ignoresCase: Bool = true
     ) {
         self.scope = scope
         self.maxCount = maxCount
@@ -57,6 +90,8 @@ public struct LogQuery: Equatable, Sendable {
         self.firstParentOnly = firstParentOnly
         self.pathSearch = pathSearch
         self.noWalk = noWalk
+        self.searchMatching = searchMatching
+        self.ignoresCase = ignoresCase
     }
 }
 
@@ -159,8 +194,9 @@ public struct LogService: Sendable {
         let message = nonEmpty(query.messageSearch)
         let author = nonEmpty(query.authorSearch)
         if message != nil || author != nil {
-            // 入力された文字をそのまま探す（正規表現として解釈させない）。
-            arguments += ["--regexp-ignore-case", "--fixed-strings"]
+            // 既定では入力された文字をそのまま探す（正規表現として解釈させない）。
+            if query.ignoresCase { arguments.append("--regexp-ignore-case") }
+            arguments += query.searchMatching.arguments
             if let message { arguments.append("--grep=" + message) }
             if let author { arguments.append("--author=" + author) }
         }

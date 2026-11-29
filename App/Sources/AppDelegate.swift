@@ -371,6 +371,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.onCompare = { [weak self] base, target in
             self?.showCompareDiff(root: root, runner: runner, base: base, target: target)
         }
+        model.onRebase = { [weak self] preset in
+            self?.showRebase(root: root, runner: runner, preset: preset)
+        }
         var key = ref.map { "log:\(context.root):\($0)" } ?? "log:\(context.root)"
         var title = "Log — \(name)"
         if let pathFilter {

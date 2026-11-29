@@ -29,6 +29,19 @@ extension AppDelegate {
                 },
                 onBrowse: { [weak self] hash in
                     self?.showRepoBrowser(root: root, runner: runner, revision: hash, request: request)
+                },
+                onSwitch: { [weak self] hash in
+                    // 切り替えの確認と、未コミットの変更があったときの案内は Switch / Checkout 画面に任せる。
+                    self?.showSwitch(for: request, commit: hash)
+                },
+                onCreateBranch: { [weak self, weak model] commit in
+                    guard let queue = self?.writeQueue else { return }
+                    Task { @MainActor in
+                        await LogCommitActions.createBranch(
+                            at: commit, root: root, runner: runner, queue: queue,
+                            onCreated: { Task { await model?.load() } }
+                        )
+                    }
                 }
             )
         }

@@ -36,13 +36,18 @@ final class RebaseWindowModel {
     /// 現在のブランチの上流（例: origin/main）。
     private var trackingBranch: String?
     private var loadGeneration = 0
+    /// 履歴画面から開いたときの初めの指示。対象を最初に読み込んだときに 1 回だけ行に当てる。
+    private var preset: LogRebasePreset?
 
-    init(root: String, runner: GitRunner, queue: RepositoryQueue) {
+    /// - Parameter preset: 履歴画面の右クリック（Squash・Reword）から開くときの初めの指示。nil なら今までどおり。
+    init(root: String, runner: GitRunner, queue: RepositoryQueue, preset: LogRebasePreset? = nil) {
         self.root = root
         self.runner = runner
         self.logService = LogService(runner: runner)
         self.operations = HistoryOperations(root: root, runner: runner)
         self.queue = queue
+        self.preset = preset
+        if let preset { upstream = preset.upstream }
     }
 
     var repositoryName: String { (root as NSString).lastPathComponent }
@@ -115,6 +120,7 @@ final class RebaseWindowModel {
             mergeCount = RebaseEditor.mergeCount(newestFirst: commits)
             pushedCount = pushed
             loadedUpstream = target
+            applyPresetIfNeeded(upstream: target)
         } catch {
             guard generation == loadGeneration else { return }
             rows = []
@@ -125,6 +131,20 @@ final class RebaseWindowModel {
             errorText = HistoryText.describe(error)
         }
         isLoading = false
+    }
+
+    /// 履歴画面からの初めの指示を、その載せ替え先で読み込んだ行に 1 回だけ当てる。
+    /// 指示のコミットが行に無い（現在のブランチに含まれない）ときは、その旨をエラー欄に出す。
+    @MainActor
+    private func applyPresetIfNeeded(upstream target: String) {
+        guard let preset, preset.upstream == target else { return }
+        self.preset = nil
+        let applied = preset.applied(to: rows)
+        rows = applied.rows
+        if !applied.missing.isEmpty {
+            let hashes = applied.missing.map { HistoryDisplay.shortHash($0) }.joined(separator: ", ")
+            errorText = "履歴画面で選んだコミット（\(hashes)）は、現在のブランチの載せ替えの対象にありません。現在のブランチを確かめてください。"
+        }
     }
 
     /// 対象のうち、上流ブランチにすでにあるコミットの数。上流が無ければ nil。

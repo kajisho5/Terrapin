@@ -11,6 +11,7 @@ enum LogLayout {
     static let authorWidth: CGFloat = 140
     static let dateWidth: CGFloat = 120
     static let hashWidth: CGFloat = 76
+    static let issueWidth: CGFloat = 90
     /// 図を出さないときの左の余白。
     static let leadingInset: CGFloat = 10
 
@@ -55,6 +56,10 @@ enum LogColors {
 /// 表の見出し。
 struct LogColumnHeader: View {
     let graphWidth: CGFloat
+    /// 出す列（作者・日時・ハッシュ・課題番号）。
+    var columns = LogColumnVisibility()
+    /// 課題番号の列を出すか（bugtraq の設定があるときだけ true にする）。
+    var showsIssue = false
 
     var body: some View {
         HStack(spacing: 0) {
@@ -62,12 +67,26 @@ struct LogColumnHeader: View {
                 .frame(width: graphWidth, alignment: .center)
             Text("メッセージ")
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Text("作者")
-                .frame(width: LogLayout.authorWidth, alignment: .leading)
-            Text("日時")
-                .frame(width: LogLayout.dateWidth, alignment: .leading)
-            Text("ハッシュ")
-                .frame(width: LogLayout.hashWidth, alignment: .leading)
+            if showsIssue {
+                Text(LogColumn.issue.title)
+                    .frame(width: LogLayout.issueWidth, alignment: .leading)
+                    .accessibilityIdentifier("log-column-issue")
+            }
+            if columns.isShown(.author) {
+                Text(LogColumn.author.title)
+                    .frame(width: LogLayout.authorWidth, alignment: .leading)
+                    .accessibilityIdentifier("log-column-author")
+            }
+            if columns.isShown(.date) {
+                Text(LogColumn.date.title)
+                    .frame(width: LogLayout.dateWidth, alignment: .leading)
+                    .accessibilityIdentifier("log-column-date")
+            }
+            if columns.isShown(.hash) {
+                Text(LogColumn.hash.title)
+                    .frame(width: LogLayout.hashWidth, alignment: .leading)
+                    .accessibilityIdentifier("log-column-hash")
+            }
         }
         .font(.system(size: 11, weight: .medium))
         .foregroundStyle(.secondary)
@@ -86,40 +105,60 @@ struct LogRowView: View {
     let isFocused: Bool
     /// ⌘ クリックで、比べる相手に選んだ行か（選択より弱い色で示す）。
     var isMarked = false
+    var columns = LogColumnVisibility()
+    var showsIssue = false
 
     var body: some View {
         HStack(spacing: 0) {
             graphCell
             LogMessageCell(subject: row.commit.subject, refs: row.refs, textColor: primaryColor)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Text(row.commit.authorName)
-                .foregroundStyle(secondaryColor)
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .frame(width: LogLayout.authorWidth, alignment: .leading)
-            Text(row.dateText)
-                .foregroundStyle(secondaryColor)
-                .lineLimit(1)
-                .frame(width: LogLayout.dateWidth, alignment: .leading)
-            HStack(spacing: 3) {
-                Text(row.commit.shortHash)
-                    .font(Theme.monospaced)
+            if showsIssue {
+                Text(LogDisplay.issueText(row.issues))
                     .foregroundStyle(secondaryColor)
                     .lineLimit(1)
-                if isMarked {
-                    Image(systemName: "arrow.left.arrow.right")
-                        .font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(secondaryColor)
-                        .help("比較の相手に選んでいます")
-                        .accessibilityIdentifier("log-row-marked")
-                }
+                    .truncationMode(.tail)
+                    .frame(width: LogLayout.issueWidth, alignment: .leading)
+                    .accessibilityIdentifier("log-row-issue-\(row.id)")
             }
-            .frame(width: LogLayout.hashWidth, alignment: .leading)
+            if columns.isShown(.author) {
+                Text(row.commit.authorName)
+                    .foregroundStyle(secondaryColor)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .frame(width: LogLayout.authorWidth, alignment: .leading)
+            }
+            if columns.isShown(.date) {
+                Text(row.dateText)
+                    .foregroundStyle(secondaryColor)
+                    .lineLimit(1)
+                    .frame(width: LogLayout.dateWidth, alignment: .leading)
+            }
+            if columns.isShown(.hash) {
+                hashCell
+            }
         }
         .font(.system(size: 12))
         .frame(height: LogLayout.rowHeight)
         .background(background)
         .contentShape(Rectangle())
+    }
+
+    private var hashCell: some View {
+        HStack(spacing: 3) {
+            Text(row.commit.shortHash)
+                .font(Theme.monospaced)
+                .foregroundStyle(secondaryColor)
+                .lineLimit(1)
+            if isMarked {
+                Image(systemName: "arrow.left.arrow.right")
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(secondaryColor)
+                    .help("比較の相手に選んでいます")
+                    .accessibilityIdentifier("log-row-marked")
+            }
+        }
+        .frame(width: LogLayout.hashWidth, alignment: .leading)
     }
 
     @ViewBuilder
@@ -209,13 +248,17 @@ struct RefLabel: View {
 /// 枝分かれ図の 1 行。行の上端・丸の中心・下端をつないで描く。
 struct LogGraphCell: View {
     let row: GraphRow
+    /// 倍率を掛ける前の幅。
     let width: CGFloat
+    /// 拡大縮小の倍率（リビジョングラフの拡大縮小）。線の太さ・丸・間隔をまとめて大きくする。
+    var scale: CGFloat = 1
 
     var body: some View {
         Canvas { context, size in
-            LogGraphPainter.draw(row, in: &context, size: size)
+            context.scaleBy(x: scale, y: scale)
+            LogGraphPainter.draw(row, in: &context, size: CGSize(width: size.width / scale, height: size.height / scale))
         }
-        .frame(width: width, height: LogLayout.rowHeight)
+        .frame(width: width * scale, height: LogLayout.rowHeight * scale)
         .clipped()
     }
 }

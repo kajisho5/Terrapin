@@ -33,9 +33,11 @@ extension AppDelegate {
         showRebase(root: context.root, runner: context.runner)
     }
 
-    func showRebase(root: String, runner: GitRunner) {
+    /// - Parameter preset: 履歴画面の右クリック（Squash・Reword）から開くときの、載せ替え先と行の扱いの初めの指示。
+    ///   同じリポジトリの Rebase 画面がすでに開いていれば、その画面を前に出すだけで指示は使わない。
+    func showRebase(root: String, runner: GitRunner, preset: LogRebasePreset? = nil) {
         let name = (root as NSString).lastPathComponent
-        let model = RebaseWindowModel(root: root, runner: runner, queue: writeQueue)
+        let model = RebaseWindowModel(root: root, runner: runner, queue: writeQueue, preset: preset)
         dialogs.show(
             key: "rebase:\(root)", title: "Rebase — \(name)",
             size: NSSize(width: 860, height: 620), minSize: NSSize(width: 620, height: 440)

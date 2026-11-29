@@ -207,7 +207,9 @@ public struct ClientHookRunner: Sendable {
             try? FileManager.default.removeItem(at: directory)
         } else {
             let pending = detached
-            DispatchQueue.global(qos: .utility).async {
+            // 共有のスレッドプール（GCD）ではなく専用のスレッドで待つ。
+            // プールが他の処理で埋まっていると、フックが終わっても後片付けがいつまでも始まらないため。
+            Thread.detachNewThread {
                 for box in pending { box.process.waitUntilExit() }
                 try? FileManager.default.removeItem(at: directory)
             }

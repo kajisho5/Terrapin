@@ -167,6 +167,16 @@ if wait_for_log 20 "menu context: inside=true branch=main changes=true"; then
 else
   record FAIL "拡張が右クリックメニュー用の状況（リポジトリ内・ブランチ名・変更あり）を受け取る"
 fi
+if wait_for_log 20 "menu context upstream: "; then
+  record PASS "拡張が上流との差（ツールバー用）を受け取る"
+else
+  record FAIL "拡張が上流との差（ツールバー用）を受け取る"
+fi
+if show_log | grep -q "toolbar image is missing"; then
+  record FAIL "ツールバー用の画像を読み込める"
+else
+  record PASS "ツールバー用の画像を読み込める（読み込み失敗のログが無い）"
+fi
 sleep 3
 screencapture -x "$OUT/badges-before.png" >> "$OUT/commands.log" 2>&1
 

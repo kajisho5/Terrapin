@@ -68,7 +68,7 @@ Finder Sync 拡張は App Sandbox 必須で、拡張内で `git` を実行でき
 3. **同期 XPC の禁止**: `requestBadgeIdentifier(for:)` では拡張内の辞書を即時参照して返す。キャッシュミスは 50ms デバウンスでまとめて XPC 問い合わせし、返答時に `setBadgeIdentifier(_:for:)` で更新する。
 4. **監視対象の明示的限定**: ユーザーが設定画面で追加したフォルダのみを `directoryURLs` に設定する。**【変更】** 追加時に「既存の監視フォルダと入れ子になっていないか」を検査して警告する（重複すると片方が動かない。根拠: https://developer.apple.com/forums/thread/806607 ）。
 5. **Host 未起動時の起動**: **【変更】** 主経路は launchd による自動起動（2.1）。XPC 接続がエラーになった場合の保険として URL スキーム `terrapin://action?...` を残す。
-6. **App Group と Mach Service の命名**: 必ず `$(TeamIdentifierPrefix)` を付ける。Mach Service 名は「App Group 名 + `.xpc`」。
+6. **App Group と Mach Service の命名**: 必ず Team ID を前に付ける（ビルド設定 `TERRAPIN_TEAM_PREFIX`。仮署名のビルドでは空）。Mach Service 名は「App Group 名 + `.xpc`」。
 
 ## 4. データモデル・ステータス伝播（Roll-up）
 
@@ -215,6 +215,6 @@ Phase 0 で解消したもの（詳細は `PHASE0_SPEC.md` 7章）:
 - 仮署名でも App Group 経由の通信が成立する → **確認済み**（Team ID なしの名前で動作）
 
 残っているもの:
-1. Developer ID 署名・公証をした状態での動作（Phase 4）。
+1. Developer ID 署名・公証をした状態での動作。仕組みは用意済み（`.github/workflows/release.yml`、`kajisho5/runway` の `mac-notarize.yml` を利用）。runway から Secrets が配られたあとに実行して確かめる。
 2. 右クリックメニューの表示と押下、設定画面の操作（画面操作の自動化が必要）。
 3. アプリを移動・更新したときの常駐サービスの再登録（Phase 4）。

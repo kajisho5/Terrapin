@@ -8,11 +8,11 @@
 | 項目 | 値 | 備考 |
 |---|---|---|
 | Development Team ID | `$(DEVELOPMENT_TEAM)` | `Config/Local.xcconfig` で注入。直書き禁止 |
-| Team Prefix | `$(TeamIdentifierPrefix)` | ビルド時に `<TEAM_ID>.` へ展開 |
+| Team Prefix | `$(TERRAPIN_TEAM_PREFIX)` | **【変更】** 自前のビルド設定。仮署名では空、配布用ビルドでは `<TEAM_ID>.` を渡す。Xcode の `TeamIdentifierPrefix` は署名方法によって空になりうるため使わない |
 | Host App Bundle ID | `com.seventh-well.terrapin` | **【変更・提案】** 旧 `com.tortoisemac.app` |
 | Extension Bundle ID | `com.seventh-well.terrapin.findersync` | Host の Bundle ID を先頭に含める |
-| App Group ID | `$(TeamIdentifierPrefix)com.seventh-well.terrapin.shared` | `group.` ではなく Team Prefix |
-| XPC Mach Service 名 | `$(TeamIdentifierPrefix)com.seventh-well.terrapin.shared.xpc` | App Group ID + `.xpc` |
+| App Group ID | `$(TERRAPIN_TEAM_PREFIX)com.seventh-well.terrapin.shared` | `group.` ではなく Team Prefix |
+| XPC Mach Service 名 | `$(TERRAPIN_TEAM_PREFIX)com.seventh-well.terrapin.shared.xpc` | App Group ID + `.xpc` |
 | LaunchAgent ラベル | `com.seventh-well.terrapin.agent` | **【変更】** 新規 |
 | URL スキーム | `terrapin` | 保険の起動経路 |
 | 対応 OS 下限 | macOS 14.0 | |
@@ -38,7 +38,7 @@
 ### 3.1 Host App（非サンドボックス）
 ```xml
 <key>com.apple.security.application-groups</key>
-<array><string>$(TeamIdentifierPrefix)com.seventh-well.terrapin.shared</string></array>
+<array><string>$(TERRAPIN_TEAM_PREFIX)com.seventh-well.terrapin.shared</string></array>
 ```
 `com.apple.security.app-sandbox` は書かない。
 
@@ -46,7 +46,7 @@
 ```xml
 <key>com.apple.security.app-sandbox</key><true/>
 <key>com.apple.security.application-groups</key>
-<array><string>$(TeamIdentifierPrefix)com.seventh-well.terrapin.shared</string></array>
+<array><string>$(TERRAPIN_TEAM_PREFIX)com.seventh-well.terrapin.shared</string></array>
 ```
 一時的な例外（temporary-exception）は付けない。
 
@@ -65,7 +65,7 @@
   <key>NSExtensionPrincipalClass</key><string>$(PRODUCT_MODULE_NAME).FinderSync</string>
   <key>NSExtensionAttributes</key><dict/>
 </dict>
-<key>XPCMachServiceName</key><string>$(TeamIdentifierPrefix)com.seventh-well.terrapin.shared.xpc</string>
+<key>XPCMachServiceName</key><string>$(TERRAPIN_TEAM_PREFIX)com.seventh-well.terrapin.shared.xpc</string>
 ```
 
 ### 4.3 LaunchAgent plist【変更・新規】

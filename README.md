@@ -30,4 +30,10 @@ swift test --package-path Packages/TerrapinCore
 swift test --package-path Packages/TerrapinIPC
 ```
 
+## 配布用のビルド（署名・公証）
+`.github/workflows/release.yml` が、[kajisho5/runway](https://github.com/kajisho5/runway) の共通ワークフローで Developer ID 署名と Apple の公証を行い、dmg を作ります。そのあと、できた dmg のアプリで疎通確認まで自動で行います。
+
+- 手動実行: Actions →「release」→「Run workflow」。dmg は実行結果の Artifacts に出ます。
+- `v0.1.0` のようなタグを付けると、GitHub のリリースに dmg が添付されます。
+
 証明書が無い環境では仮署名でビルドされます。自分の証明書で署名する場合は `Config/Local.xcconfig.example` を `Config/Local.xcconfig` にコピーして Team ID を書いてください。

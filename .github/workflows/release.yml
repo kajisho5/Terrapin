@@ -1,0 +1,69 @@
+# 配布用の Terrapin を作る: ビルド → Developer ID 署名 → Apple の公証 → dmg（kajisho5/runway の共通ワークフロー）。
+# そのあと、できあがった dmg のアプリで疎通確認を行い、タグのときは GitHub のリリースに添付する。
+# 事前に runway の repos.txt に kajisho5/Terrapin を足して、Secrets を配っておくこと。
+name: release
+
+on:
+  workflow_dispatch:      # Actions タブ／iPhone の GitHub アプリから手動実行（dmg は Artifacts に出る）
+  push:
+    tags: ["v*"]          # v0.1.0 などのタグを付けるとリリースまで行う
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    name: 署名と公証
+    uses: kajisho5/runway/.github/workflows/mac-notarize.yml@main
+    with:
+      name: Terrapin
+      runner: macos-26
+      build: ./Scripts/release-build.sh
+      products: build/Build/Products/Release/Terrapin.app
+      entitlements: build/host.entitlements
+      app_link: true
+    secrets: inherit
+
+  verify:
+    name: 署名済みアプリの疎通確認
+    needs: mac
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: Terrapin-notarized
+          path: dist
+      - name: dmg を開いて確認する
+        run: |
+          set -euo pipefail
+          dmg="$(ls dist/*.dmg | head -n 1)"
+          xcrun stapler validate "$dmg"
+          hdiutil attach "$dmg" -nobrowse -mountpoint /Volumes/TerrapinRelease
+          spctl -a -vv /Volumes/TerrapinRelease/Terrapin.app
+          ./Scripts/smoke-test.sh /Volumes/TerrapinRelease/Terrapin.app smoke-output
+      - name: 確認結果を保存
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-smoke-output
+          path: smoke-output
+          if-no-files-found: warn
+
+  publish:
+    name: リリースに添付
+    needs: [mac, verify]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: Terrapin-notarized
+          path: dist
+      - name: リリースを作る
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" dist/*.dmg --repo "$GITHUB_REPOSITORY" --title "Terrapin ${TAG#v}" --generate-notes

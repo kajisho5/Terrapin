@@ -1,3 +1,4 @@
 // このファイルを Local.xcconfig という名前でコピーして使う（Git には入らない）。
 DEVELOPMENT_TEAM = XXXXXXXXXX
 CODE_SIGN_IDENTITY = Developer ID Application
+TERRAPIN_TEAM_PREFIX = $(DEVELOPMENT_TEAM).

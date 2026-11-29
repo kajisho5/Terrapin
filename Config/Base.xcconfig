@@ -12,7 +12,11 @@ CODE_SIGN_STYLE = Manual
 CODE_SIGN_IDENTITY = -
 DEVELOPMENT_TEAM =
 
-TERRAPIN_APP_GROUP = $(TeamIdentifierPrefix)com.seventh-well.terrapin.shared
+// App Group と Mach Service の名前の前に付ける「Team ID + ピリオド」。
+// 仮署名では空。配布用ビルドでは TERRAPIN_TEAM_PREFIX=XXXXXXXXXX. を渡す（Scripts/release-build.sh）。
+// Xcode の TeamIdentifierPrefix は署名方法によって空になることがあるため、自前の設定にしている。
+TERRAPIN_TEAM_PREFIX =
+TERRAPIN_APP_GROUP = $(TERRAPIN_TEAM_PREFIX)com.seventh-well.terrapin.shared
 TERRAPIN_MACH_SERVICE = $(TERRAPIN_APP_GROUP).xpc
 
 #include? "Local.xcconfig"

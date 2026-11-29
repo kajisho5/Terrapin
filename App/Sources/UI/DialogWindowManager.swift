@@ -22,7 +22,11 @@ final class DialogWindowManager: NSObject, NSWindowDelegate {
             styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false
         )
         let close: () -> Void = { [weak window] in window?.performClose(nil) }
-        window.contentViewController = NSHostingController(rootView: content(close))
+        let hosting = NSHostingController(rootView: content(close))
+        // 既定では中身の大きさに合わせてウィンドウが勝手に伸び縮みし、画面からはみ出すことがある。
+        // 大きさはこちらで決めたもの（と利用者の操作）だけに従わせる。
+        hosting.sizingOptions = []
+        window.contentViewController = hosting
         window.setContentSize(size)
         if let minSize { window.contentMinSize = minSize }
         window.title = title

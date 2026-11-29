@@ -92,8 +92,10 @@ final class LogWindowModel {
     @ObservationIgnored private var searchTask: Task<Void, Never>?
     @ObservationIgnored private var detailTask: Task<Void, Never>?
 
-    init(root: String, runner: GitRunner) {
+    /// - Parameter initialScope: 最初に出す表示範囲。参照ブラウザから開くときは、選んだ参照（refs/heads/main など）を渡す。
+    init(root: String, runner: GitRunner, initialScope: LogScopeChoice = .current) {
         self.root = root
+        self.scope = initialScope
         self.logService = LogService(runner: runner)
         self.diffService = DiffService(runner: runner)
     }

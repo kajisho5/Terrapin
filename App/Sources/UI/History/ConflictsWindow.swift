@@ -11,6 +11,8 @@ final class ConflictsWindowModel {
     private(set) var state: RepositoryState = .normal
     private(set) var paths: [String] = []
     private(set) var isLoading = true
+    /// 状態を一度でも読めた。読む前の `.normal` を「途中の操作なし」と取り違えないための印。
+    private(set) var hasLoadedState = false
     private(set) var isWorking = false
     private(set) var completedText: String?
     private(set) var errorText: String?
@@ -27,6 +29,11 @@ final class ConflictsWindowModel {
     var repositoryName: String { (root as NSString).lastPathComponent }
     var operation: OngoingOperation? { HistoryDisplay.ongoingOperation(state) }
     var stateTitle: String { HistoryDisplay.stateTitle(state) }
+    /// ウィンドウのタイトル。進行中のあいだは開いたときのまま、終わったら画面内の見出しに合わせる。
+    var windowTitle: String {
+        let heading = hasLoadedState && operation == nil ? stateTitle : "進行中の操作"
+        return "\(heading) — \(repositoryName)"
+    }
     var oursTheirsNote: String? { HistoryDisplay.oursTheirsNote(state) }
 
     // MARK: - 読み込み
@@ -36,6 +43,7 @@ final class ConflictsWindowModel {
         isLoading = true
         do {
             state = try await operations.state()
+            hasLoadedState = true
             paths = try await operations.conflictedPaths()
         } catch {
             errorText = HistoryText.describe(error)
@@ -156,6 +164,8 @@ final class ConflictsWindowModel {
 struct ConflictsWindowView: View {
     @Bindable var model: ConflictsWindowModel
     let onClose: () -> Void
+    /// ウィンドウのタイトルを変える。
+    var onTitleChange: (String) -> Void = { _ in }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -170,6 +180,7 @@ struct ConflictsWindowView: View {
             footer
         }
         .task { await model.load() }
+        .onChange(of: model.windowTitle) { onTitleChange(model.windowTitle) }
     }
 
     private var footer: some View {

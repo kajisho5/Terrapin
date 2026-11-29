@@ -185,8 +185,11 @@ final class GitSettingsModel {
         defer { isSaving = false }
         let runner = GitRunner(gitPath: gitPath, environment: await gitEnvironment())
         let config = GitConfigService(runner: runner)
-        let updated = form.applied(to: base)
         do {
+            // 読み込み後に別の場所で global が書き換えられていても上書きしないよう、保存の直前に読み直す。
+            // 画面で変えた項目（読み込んだ値と違う項目）だけを、読み直した値に重ねて書く。
+            let fresh = try await config.commonSettings(target: .global, in: home)
+            let updated = Self.edits(of: form, since: base).applied(to: fresh)
             try await config.apply(updated, target: .global, in: home)
             let reread = try await config.commonSettings(target: .global, in: home)
             loadedSettings = reread
@@ -195,6 +198,19 @@ final class GitSettingsModel {
         } catch {
             saveMessage = "保存できませんでした: \(Self.describe(error))"
         }
+    }
+
+    /// `form` のうち、`base` を読んだときの入力欄から変えた項目だけを `base` から写した入力欄を返す。
+    /// これを読み直した設定に `applied(to:)` で重ねると、変えていない項目は読み直した値のまま残る。
+    static func edits(of form: GitUserSettingsForm, since base: GitCommonSettings) -> GitUserSettingsForm {
+        let original = GitUserSettingsForm(from: base)
+        var result = original
+        if form.userName != original.userName { result.userName = form.userName }
+        if form.userEmail != original.userEmail { result.userEmail = form.userEmail }
+        if form.defaultBranch != original.defaultBranch { result.defaultBranch = form.defaultBranch }
+        if form.pullRebase != original.pullRebase { result.pullRebase = form.pullRebase }
+        if form.autoCRLF != original.autoCRLF { result.autoCRLF = form.autoCRLF }
+        return result
     }
 
     /// 入力を読み込み直した値に戻す。

@@ -186,7 +186,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .createTag:
             showCreateTag(for: request)
         case .refBrowser:
-            showRefBrowser(for: request) { [weak self] _ in self?.showLog(for: request) }
+            showRefBrowser(for: request) { [weak self] ref in self?.showLog(for: request, ref: ref) }
         case .remotes:
             showRemotes(for: request)
         case .stashSave:
@@ -268,10 +268,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Log.host.notice("diff window opened: \(paths.count, privacy: .public) file(s)")
     }
 
-    func showLog(for request: ActionRequest) {
+    /// - Parameter ref: 最初から絞り込む参照の完全な名前（refs/heads/main など）。nil なら現在のブランチ。
+    func showLog(for request: ActionRequest, ref: String? = nil) {
         guard let context = repositoryContext(for: request) else { return }
         let name = (context.root as NSString).lastPathComponent
-        let model = LogWindowModel(root: context.root, runner: context.runner)
+        let model = LogWindowModel(
+            root: context.root, runner: context.runner, initialScope: ref.map { LogScopeChoice.branch($0) } ?? LogScopeChoice.current
+        )
         let root = context.root
         let runner = context.runner
         model.onAction = { [weak self] action, commit in
@@ -280,7 +283,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         dialogs.show(
-            key: "log:\(context.root)", title: "Log — \(name)",
+            key: ref.map { "log:\(context.root):\($0)" } ?? "log:\(context.root)", title: "Log — \(name)",
             size: NSSize(width: 1000, height: 680), minSize: NSSize(width: 640, height: 420)
         ) { _ in
             LogWindowView(model: model)

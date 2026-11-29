@@ -133,11 +133,14 @@ extension AppDelegate {
     func showConflicts(root: String, runner: GitRunner) {
         let name = (root as NSString).lastPathComponent
         let model = ConflictsWindowModel(root: root, runner: runner, queue: writeQueue)
+        let key = "conflicts:\(root)"
         dialogs.show(
-            key: "conflicts:\(root)", title: "進行中の操作 — \(name)",
+            key: key, title: "進行中の操作 — \(name)",
             size: NSSize(width: 860, height: 520), minSize: NSSize(width: 620, height: 360)
         ) { close in
-            ConflictsWindowView(model: model, onClose: close)
+            ConflictsWindowView(model: model, onClose: close, onTitleChange: { [weak self] title in
+                self?.dialogs.setTitle(key: key, title: title)
+            })
         }
         Log.host.notice("conflicts window opened")
     }

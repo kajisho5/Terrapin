@@ -70,7 +70,10 @@ final class MergeWindowModel {
         HistoryDisplay.mergeProblem(source: source, options: options)
     }
 
-    var canRun: Bool { !isRunning && problem == nil }
+    /// Merge が成功済み。同じマージをやり直せないよう、成功後はボタンを押せなくする。
+    private(set) var hasCompleted = false
+
+    var canRun: Bool { !isLoading && !isRunning && !hasCompleted && problem == nil }
 
     @MainActor
     func load() async {
@@ -105,6 +108,7 @@ final class MergeWindowModel {
             }
             switch result {
             case .completed:
+                hasCompleted = true
                 completedText = options.squash
                     ? "変更を 1 つにまとめて索引に載せました。Commit 画面でコミットしてください。"
                     : "Merge が完了しました。"

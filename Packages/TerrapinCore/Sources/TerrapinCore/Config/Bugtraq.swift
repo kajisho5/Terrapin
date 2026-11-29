@@ -161,6 +161,47 @@ public struct BugtraqConfig: Equatable, Sendable {
         return commitMessage.isEmpty ? line : line + "\n" + commitMessage
     }
 
+    /// Commit 画面に課題番号の入力欄を出すか（`bugtraq.message` に `%BUGID%` があるとき）。
+    public var acceptsIssueInput: Bool { message?.contains(Self.placeholder) == true }
+
+    /// コミットするメッセージ。入力欄の課題番号を `appendingIssue` で足す。
+    /// 番号が空なら元のまま。同じ書式の行（`Issue: 12` など）が既にあれば足さない
+    /// （Amend で直前のメッセージを使うときなどに、二重に付かないように）。
+    /// - Throws: `appendingIssue` と同じ（番号の形が合わない、message が使えない）。
+    public func messageForCommit(issue: String, message commitMessage: String) throws -> String {
+        let id = issue.trimmingCharacters(in: .whitespaces)
+        guard !id.isEmpty else { return commitMessage }
+        let combined = try appendingIssue(id, to: commitMessage)
+        // appendingIssue が通ったので message は %BUGID% を含む。
+        let line = (message ?? "").replacingOccurrences(of: Self.placeholder, with: id)
+        let existing = CommitMessageCleanup.lines(of: commitMessage).map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        if existing.contains(line.trimmingCharacters(in: .whitespaces)) { return commitMessage }
+        return combined
+    }
+
+    /// コミットの前に「課題番号がありません」と確かめるべきか。
+    /// `bugtraq.warnifnoissue` が真で、入力欄が空で、メッセージの中にも課題番号が見つからないとき true。
+    /// - Throws: 正規表現や URL の設定が不正なとき（`detectIssues` と同じ）。
+    public func shouldWarnMissingIssue(issue: String, message commitMessage: String) throws -> Bool {
+        guard warnIfNoIssue, issue.trimmingCharacters(in: .whitespaces).isEmpty else { return false }
+        return try detectIssues(in: commitMessage).isEmpty
+    }
+
+    /// 入力欄の課題番号（カンマ区切りで複数可）を、開く URL つきで返す。空の項目は飛ばす。
+    /// - Throws: `bugtraq.url` が不正なとき（`issueURL` と同じ）。
+    public func issuesFromInput(_ issue: String) throws -> [BugtraqIssueReference] {
+        var references: [BugtraqIssueReference] = []
+        var offset = 0
+        for piece in issue.split(separator: ",", omittingEmptySubsequences: false) {
+            let length = piece.count
+            defer { offset += length + 1 }
+            let id = piece.trimmingCharacters(in: .whitespaces)
+            guard !id.isEmpty else { continue }
+            references.append(BugtraqIssueReference(id: id, range: offset..<(offset + length), url: try issueURL(for: id)))
+        }
+        return references
+    }
+
     // MARK: 内部
 
     /// logregex の 1 行目（または 2 行）から、課題番号の範囲を求める。

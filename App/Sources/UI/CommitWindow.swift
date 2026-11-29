@@ -58,6 +58,22 @@ final class CommitWindowModel {
     var allowEmpty = false
     var noVerify = false
 
+    // メッセージの入力補助（ひな形・課題番号・書式チェック）。中身は Commit/CommitMessageAssist.swift。
+    /// `commit.template` の中身。設定が無ければ nil。
+    private(set) var template: String?
+    /// 入力欄の文面がひな形から書き始めたものか。コミットのときにコメント行を消すかどうかに使う。
+    var messageFromTemplate = false
+    /// コメント行の後始末に関わる git 設定。
+    private(set) var cleanupSettings = CommitMessageCleanup.Settings()
+    /// 課題管理システムとの連携設定。設定が無いリポジトリでは nil。
+    private(set) var bugtraq: BugtraqConfig?
+    /// 課題番号の入力欄。
+    var issueText = ""
+    /// 入力欄のカーソルの位置（UTF-16 単位）。行と桁の表示に使う。
+    var cursorOffset = 0
+    /// Amend にしたときに入れた直前のメッセージ。手を加えずに Amend をやめたら、ひな形に戻すために覚えておく。
+    var amendLoadedMessage: String?
+
     let root: String
     private let runner: GitRunner
     private let operations: RepositoryOperations
@@ -89,6 +105,7 @@ final class CommitWindowModel {
     var canCommit: Bool {
         !isWorking && hookBlockText == nil && !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             && (checkedCount > 0 || amend || allowEmpty)
+            && messageBlockReason == nil && issueInputProblem == nil
     }
 
     /// 「詳細」の指定を `CommitOptions` にしたもの。形の確かめはコミットのときに TerrapinCore が行う。
@@ -174,6 +191,7 @@ final class CommitWindowModel {
         await load()
         guard !startCommitDone else { return }
         startCommitDone = true
+        await loadMessageAssist()
         await runStartCommitHooks()
     }
 
@@ -224,7 +242,7 @@ final class CommitWindowModel {
             }
             let present = Set(files.map(\.id))
             hunkChoices = hunkChoices.filter { present.contains($0.key) }
-            recentMessages = try await operations.recentMessages(limit: 15)
+            recentMessages = try await CommitMessageHistory(runner: runner, root: root).recentMessages()
         } catch {
             errorText = Self.describe(error)
         }
@@ -288,9 +306,18 @@ final class CommitWindowModel {
     @MainActor
     func setAmend(_ value: Bool) async {
         amend = value
-        guard value, message.isEmpty else { return }
+        guard value else {
+            restoreTemplateAfterAmend()
+            return
+        }
+        // 空か、ひな形に手を加えていないときだけ、直前のメッセージに入れ替える（ひな形と二重にしない）。
+        guard message.isEmpty || isUntouchedTemplate else { return }
         do {
-            if let last = try await operations.lastCommitMessage() { message = last }
+            if let last = try await operations.lastCommitMessage() {
+                message = last
+                messageFromTemplate = false
+                amendLoadedMessage = last
+            }
         } catch {
             errorText = Self.describe(error)
         }
@@ -314,8 +341,14 @@ final class CommitWindowModel {
             paths.append(item.id)
             if let original = item.originalPath { paths.append(original) }
         }
+        let text: String
+        do {
+            text = try messageForCommit()
+        } catch {
+            errorText = Self.describe(error)
+            return false
+        }
         let operations = self.operations
-        let text = message
         let amendFlag = amend
         let options = commitOptions
         let wholePaths = paths
@@ -364,6 +397,9 @@ final class CommitWindowModel {
         if notices.isEmpty { return true }
         // コミットは済んでいる。同じ内容を二重にコミットしないよう入力を空にし、一覧を読み直してから知らせる。
         message = ""
+        messageFromTemplate = false
+        issueText = ""
+        amendLoadedMessage = nil
         amend = false
         await load()
         let notice = "コミットしました。ただし、次のフックが失敗したため、画面を閉じずにいます。\n" + notices.joined(separator: "\n\n")
@@ -388,12 +424,175 @@ final class CommitWindowModel {
 
     static func describe(_ error: Error) -> String {
         if let hook = error as? ClientHookGateError { return hook.message }
+        if let config = error as? GitConfigError { return describeConfig(config) }
+        if let cleanup = error as? CommitMessageCleanupError { return cleanup.message }
         if let extras = error as? CommitExtrasError { return extras.message }
         if let hunk = error as? HunkCommitError { return hunk.message }
         if let git = error as? GitError {
             return git.stderr.isEmpty ? "git の実行に失敗しました（終了コード \(git.exitCode)）。" : git.stderr
         }
         return String(describing: error)
+    }
+}
+
+// MARK: - メッセージの入力補助（ひな形・課題番号・書式チェック）
+
+extension CommitWindowModel {
+    /// ひな形・後始末の設定・課題管理の設定を読み、入力欄が空ならひな形を入れる。画面を開いたときに 1 度だけ呼ぶ。
+    /// 読めない設定があっても、コミットはできるようにして理由を知らせる。
+    @MainActor
+    func loadMessageAssist() async {
+        let config = GitConfigService(runner: runner)
+        do {
+            cleanupSettings = CommitMessageCleanup.Settings(entries: try await config.listAll(in: root))
+        } catch {
+            errorText = Self.joined(errorText, "git の設定を読めません。\n" + Self.describe(error))
+        }
+        do {
+            template = try await CommitTemplate.read(using: config, repositoryRoot: root)
+        } catch {
+            errorText = Self.joined(errorText, "コミットメッセージのひな形（commit.template）を読めません。\n" + Self.describe(error))
+        }
+        if let template, !template.isEmpty, message.isEmpty, !amend {
+            message = template
+            messageFromTemplate = true
+        }
+        do {
+            let loaded = try await config.bugtraqConfig(repositoryRoot: root)
+            bugtraq = loaded.isEnabled ? loaded : nil
+        } catch {
+            errorText = Self.joined(errorText, "課題管理システムとの連携設定（bugtraq）を読めません。\n" + Self.describe(error))
+        }
+    }
+
+    /// 「最近のメッセージ」から選んだ文面を入れる。ひな形から書き始めたものではなくなる。
+    func chooseRecentMessage(_ text: String) {
+        message = text
+        messageFromTemplate = false
+        amendLoadedMessage = nil
+    }
+
+    /// Amend をやめたとき: 直前のメッセージに手を加えていなければ、ひな形（無ければ今のまま）に戻す。
+    func restoreTemplateAfterAmend() {
+        defer { amendLoadedMessage = nil }
+        guard let loaded = amendLoadedMessage, message == loaded, let template, !template.isEmpty else { return }
+        message = template
+        messageFromTemplate = true
+    }
+
+    /// 入力欄がひな形のまま（空白の違いだけ）か。git と同じく、このままではコミットしない。
+    var isUntouchedTemplate: Bool {
+        guard messageFromTemplate, let template else { return false }
+        return CommitMessageCleanup.whitespace(message) == CommitMessageCleanup.whitespace(template)
+    }
+
+    /// メッセージのせいでコミットできない理由（ひな形のまま、コメント行しか無い、など）。無ければ nil。
+    /// ひな形を使っていないときは常に nil（今までどおり）。
+    var messageBlockReason: String? {
+        guard messageFromTemplate else { return nil }
+        if isUntouchedTemplate { return "ひな形から書き換えていません。" }
+        do {
+            let prepared = try CommitMessageCleanup.prepareForFileCommit(message, fromTemplate: true, settings: cleanupSettings)
+            if CommitMessageCleanup.whitespace(prepared).isEmpty {
+                return "コメント行はコミットに含まれません。本文を書いてください。"
+            }
+            return nil
+        } catch {
+            return Self.describe(error)
+        }
+    }
+
+    /// 書式の注意（件名の長さ、2 行目の空行）。コミットは止めない。
+    var lintFindings: [CommitMessageLint.Finding] {
+        let prefix = cleanupSettings.removedCommentPrefix(message: message, fromTemplate: messageFromTemplate)
+        return CommitMessageLint.check(message, commentPrefix: prefix)
+    }
+
+    /// カーソルの行と桁（1 から）。
+    var cursorPosition: (line: Int, column: Int) {
+        CommitMessageLint.position(in: message, utf16Offset: cursorOffset)
+    }
+
+    // MARK: 課題番号
+
+    /// 課題番号の入力欄を出すか（`bugtraq.message` に `%BUGID%` があるとき）。
+    var showsIssueField: Bool { bugtraq?.acceptsIssueInput == true }
+
+    /// 入力欄の名前（`bugtraq.label`、無ければ「課題番号」）。
+    var issueLabel: String { bugtraq?.label ?? "課題番号" }
+
+    /// 入力欄の課題番号の形が合わないときの説明。空・入力欄なしなら nil。
+    var issueInputProblem: String? {
+        guard showsIssueField, let bugtraq, !issueText.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
+        do {
+            _ = try bugtraq.messageForCommit(issue: issueText, message: "")
+            return nil
+        } catch GitConfigError.invalidIssueNumber {
+            return bugtraq.number ? "課題番号は数字で入れてください（複数はカンマで区切る）。" : "課題番号に改行は入れられません。"
+        } catch {
+            return Self.describe(error)
+        }
+    }
+
+    /// 「課題を開く」に出す課題（入力欄の番号と、メッセージの中で見つけた番号。開く URL のあるものだけ、重複なし）と、
+    /// 設定の誤りで調べられなかったときの説明。
+    var issueLinks: (references: [BugtraqIssueReference], problem: String?) {
+        guard let bugtraq, bugtraq.url != nil else { return ([], nil) }
+        do {
+            let fromField = showsIssueField ? try bugtraq.issuesFromInput(issueText) : []
+            let found = fromField + (try bugtraq.detectIssues(in: message))
+            var seen = Set<String>()
+            return (found.filter { $0.url != nil && seen.insert($0.id).inserted }, nil)
+        } catch {
+            return ([], Self.describe(error))
+        }
+    }
+
+    /// 課題を既定のブラウザで開く。http / https 以外は開かない（URL は TerrapinCore でも確かめている）。
+    func openIssue(_ reference: BugtraqIssueReference) {
+        guard let url = reference.url, let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" else {
+            errorText = "課題の URL が http / https ではないため開きません。"
+            return
+        }
+        if !NSWorkspace.shared.open(url) {
+            errorText = "課題の URL を開けませんでした: \(url.absoluteString)"
+        }
+    }
+
+    /// コミットの前に「課題番号が入っていません」と確かめるべきか（`bugtraq.warnifnoissue`）。
+    /// 設定の誤りで調べられないときは、理由を出したうえで確かめる側に倒す。
+    func shouldConfirmMissingIssue() -> Bool {
+        guard let bugtraq, bugtraq.warnIfNoIssue else { return false }
+        do {
+            let body = try CommitMessageCleanup.prepareForFileCommit(message, fromTemplate: messageFromTemplate, settings: cleanupSettings)
+            return try bugtraq.shouldWarnMissingIssue(issue: issueText, message: body)
+        } catch {
+            errorText = Self.describe(error)
+            return true
+        }
+    }
+
+    /// 実際にコミットするメッセージ。ひな形から書いたものはコメント行を消し（git の設定が消さない場合）、
+    /// 課題番号があれば `bugtraq.message` の書式で足す（同じ行が既にあれば足さない）。
+    func messageForCommit() throws -> String {
+        let body = try CommitMessageCleanup.prepareForFileCommit(message, fromTemplate: messageFromTemplate, settings: cleanupSettings)
+        guard let bugtraq, bugtraq.acceptsIssueInput else { return body }
+        return try bugtraq.messageForCommit(issue: issueText, message: body)
+    }
+
+    static func describeConfig(_ error: GitConfigError) -> String {
+        switch error {
+        case .invalidKey(let key): return "git の設定のキーが不正です: \(key)"
+        case .invalidValue(let key, let reason): return "git の設定 \(key) の値が不正です: \(reason)"
+        case .malformedOutput(let detail): return "git の出力を読めませんでした: \(detail)"
+        case .unparsableVersion(let text): return "git のバージョンを読めませんでした: \(text)"
+        case .invalidBugtraqRegex(let key, let pattern, let reason): return "\(key) の正規表現が不正です（\(pattern)）: \(reason)"
+        case .invalidBugtraqLogRegexLines(let count): return "bugtraq.logregex は 1 行か 2 行で書きます（\(count) 行あります）。"
+        case .bugtraqMessageUnusable(let detail): return "bugtraq.message を使えません: \(detail)"
+        case .invalidBugtraqURL(let template): return "bugtraq.url が http / https の URL になりません: \(template)"
+        case .invalidIssueNumber(let text): return "課題番号の形が合いません: \(text)"
+        case .templateUnreadable(let path, let reason): return "\(path) を読めません: \(reason)"
+        }
     }
 }
 
@@ -420,6 +619,8 @@ struct CommitWindowView: View {
     }
 
     private func commit(thenPush: Bool) {
+        // bugtraq.warnifnoissue: 課題番号が無ければ、コミットの前に確かめる。
+        if model.shouldConfirmMissingIssue() && !CommitIssueConfirmation.confirm() { return }
         Task {
             guard await model.commit() else { return }
             onClose()
@@ -449,10 +650,11 @@ private struct CommitTopBar: View {
                     Text("まだありません")
                 }
                 ForEach(Array(model.recentMessages.enumerated()), id: \.offset) { _, text in
-                    Button(Self.firstLine(text)) { model.message = text }
+                    Button(Self.firstLine(text)) { model.chooseRecentMessage(text) }
                 }
             }
             .fixedSize()
+            .accessibilityIdentifier("commit-recent-messages")
         }
         .padding(.horizontal, 14)
         .frame(height: 46)
@@ -638,8 +840,14 @@ private struct CommitBottomBar: View {
                 .frame(maxHeight: 72)
             }
             CommitOptionsSection(model: model)
+            if model.showsIssueField {
+                CommitIssueField(model: model)
+            }
             HStack(alignment: .bottom, spacing: 14) {
-                MessageEditor(text: $model.message)
+                VStack(alignment: .leading, spacing: 5) {
+                    MessageEditor(text: $model.message, cursorOffset: $model.cursorOffset)
+                    CommitMessageFooter(model: model)
+                }
                 VStack(spacing: 8) {
                     Button(action: onCommit) {
                         ButtonLabel(title: "Commit", shortcut: "⌘↩")
@@ -680,14 +888,12 @@ private struct ButtonLabel: View {
 
 private struct MessageEditor: View {
     @Binding var text: String
+    @Binding var cursorOffset: Int
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            TextEditor(text: $text)
-                .font(.system(size: 13))
-                .scrollContentBackground(.hidden)
-                .padding(6)
-                .accessibilityIdentifier("commit-message")
+            // 行と桁を出すためにカーソルの位置が要るので、TextEditor ではなく NSTextView を使う（識別子 commit-message）。
+            CommitMessageTextView(text: $text, cursorOffset: $cursorOffset)
             if text.isEmpty {
                 Text("コミットメッセージ")
                     .font(.system(size: 13))

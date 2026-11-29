@@ -115,6 +115,20 @@ pid_after="$(agent_pid)"
 echo "pid: ${pid_before:-なし} -> ${pid_after:-なし}" | tee -a "$OUT/commands.log"
 check "止まっている Host が接続で自動起動する" test "$ping2" -eq 0 -a -n "$pid_after" -a "$pid_after" != "$pid_before"
 
+echo "== 5b. 常駐の場所とバージョン、認証の入力の準備"
+"$BIN" --agent-identity > "$OUT/agent-identity.txt" 2>&1; identity=$?
+cat "$OUT/agent-identity.txt"
+check "動いている常駐が、このアプリと同じ場所・同じバージョンと判定される" grep -q "agent decision: keep (same)" "$OUT/agent-identity.txt"
+check "常駐の確認コマンドが成功で終わる" test "$identity" -eq 0
+askpass_script="$(ls "$HOME/Library/Application Support/Terrapin"/askpass-*.sh 2>/dev/null | head -1)"
+if [ -n "$askpass_script" ]; then
+  ls -l "$askpass_script" >> "$OUT/commands.log" 2>&1
+  check "認証の入力用スクリプトが本人だけ実行できる権限で置かれている" test "$(stat -f %Lp "$askpass_script")" = "700"
+  check "認証の入力用スクリプトがアプリの実行ファイルを指している" grep -q -- "--askpass" "$askpass_script"
+else
+  record FAIL "認証の入力用スクリプトが置かれている"
+fi
+
 echo "== 6. Finder 拡張"
 # ビルド時に自動登録されたコピーが残っていると拡張が二重に起動するので外す。
 pluginkit -r "$APP_SRC/Contents/PlugIns/TerrapinFinderSync.appex" >> "$OUT/commands.log" 2>&1

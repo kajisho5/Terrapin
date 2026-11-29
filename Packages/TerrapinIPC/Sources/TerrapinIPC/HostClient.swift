@@ -20,6 +20,57 @@ public final class HostClient: @unchecked Sendable {
         return proxy as? HostServiceProtocol
     }
 
+    public enum AgentIdentityQueryError: Error, Equatable {
+        /// 時間内に答えが無かった（問い合わせを知らない古い Host など）。
+        case timedOut
+        /// 答えは来たが空だった（Host が自分の場所を分からなかった）。
+        case emptyReply
+        /// 呼び出し用のプロキシを作れなかった。
+        case noProxy
+    }
+
+    /// 動いている Host の場所とバージョンを聞く。`completion` は 1 度だけ、任意のスレッドで呼ばれる。
+    /// 届かなかったときは接続のエラー、時間内に答えが無ければ `.timedOut`、読めない答えならデコードのエラー。
+    public func queryAgentIdentity(timeout: TimeInterval, completion: @escaping (Result<AgentIdentity, Error>) -> Void) {
+        let once = Once(completion)
+        guard let proxy = proxy(onError: { once.call(.failure($0)) }) else {
+            once.call(.failure(AgentIdentityQueryError.noProxy))
+            return
+        }
+        proxy.queryAgentIdentity { data in
+            guard !data.isEmpty else {
+                once.call(.failure(AgentIdentityQueryError.emptyReply))
+                return
+            }
+            do {
+                once.call(.success(try JSONDecoder().decode(AgentIdentity.self, from: data)))
+            } catch {
+                once.call(.failure(error))
+            }
+        }
+        DispatchQueue.global().asyncAfter(deadline: .now() + timeout) {
+            once.call(.failure(AgentIdentityQueryError.timedOut))
+        }
+    }
+
+    /// 答え・エラー・時間切れのうち、最初の 1 つだけを伝える。
+    private final class Once: @unchecked Sendable {
+        private let lock = NSLock()
+        private var completion: ((Result<AgentIdentity, Error>) -> Void)?
+
+        init(_ completion: @escaping (Result<AgentIdentity, Error>) -> Void) {
+            self.completion = completion
+        }
+
+        func call(_ result: Result<AgentIdentity, Error>) {
+            lock.lock()
+            let target = completion
+            completion = nil
+            lock.unlock()
+            target?(result)
+        }
+    }
+
     public func reset() {
         lock.lock()
         let old = connection

@@ -93,7 +93,7 @@ extension GitRunner {
     ///   両者の間の前後は厳密ではない。中で時間のかかる処理をしないこと。
     ///
     /// - Parameters:
-    ///   - interactive: 認証の入力を許すか。false のときは入力待ちで止まらないようにする。
+    ///   - interactive: 認証の入力を許すか（`launchEnvironment(for:interactive:)` を参照）。
     ///   - standardInput: 標準入力に渡す内容。nil のときは何も渡さない。
     /// - Returns: 標準出力・標準エラーの全体。
     /// - Throws: 起動できない、または終了コードが 0 以外のとき、それまでの標準エラーを持った `GitError`。
@@ -103,10 +103,8 @@ extension GitRunner {
         standardInput: Data? = nil, onOutput: @escaping @Sendable (GitOutputLine) -> Void
     ) async throws -> GitCommandResult {
         let full = Self.fullArguments(arguments, readOnly: readOnly)
-        var environment = baseEnvironment
-        if !interactive { environment["GIT_TERMINAL_PROMPT"] = "0" }
+        let launchEnvironment = self.launchEnvironment(for: arguments, interactive: interactive)
         let gitPath = self.gitPath
-        let launchEnvironment = environment
         let session = StreamingSession(onOutput: onOutput)
 
         return try await withTaskCancellationHandler {

@@ -1,4 +1,5 @@
 import AppKit
+import ServiceManagement
 import SwiftUI
 import TerrapinCore
 import TerrapinIPC
@@ -26,6 +27,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let writeQueue = RepositoryQueue()
 
     private var server: XPCServer?
+    /// askpass の質問を 1 つずつ出す。
+    private let askPassPresenter = AskPassPresenter()
     private var statusItem: StatusItemController?
     private var pendingURLs: [URL] = []
     private var isHosting = false
@@ -73,7 +76,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func startHosting(withListener: Bool) {
         isHosting = true
-        statusItem = StatusItemController { [weak self] in self?.settings.show() }
+        statusItem = StatusItemController(
+            onShowSettings: { [weak self] in self?.settings.show() },
+            onAction: { [weak self] in self?.perform($0) }
+        )
         // 常駐側と話せず単独で動く場合も、操作を受けられるよう git の準備は必ず行う。
         configureRepositories()
         if withListener {
@@ -85,7 +91,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 store: store,
                 repositories: repositories,
                 onShowSettings: { [weak self] in self?.settings.show() },
-                onAction: { [weak self] in self?.perform($0) }
+                onAction: { [weak self] in self?.perform($0) },
+                onAskPass: { [weak self] dialog, completion in
+                    guard let self else {
+                        completion(nil)
+                        return
+                    }
+                    self.askPassPresenter.ask(dialog, completion: completion)
+                }
             )
             // 書き込み操作が終わったら、ファイル監視を待たずにすぐ状態を読み直す。
             let repositories = self.repositories
@@ -111,6 +124,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let userGitPath = Preferences.gitPath
         let repositories = self.repositories
         DispatchQueue.global(qos: .userInitiated).async {
+            let askPassScript = Self.installAskPassScript()
             let gitPath = GitBinaryLocator().locate(userPath: userGitPath)
             Task { await repositories.configure(gitPath: gitPath, propagateUntracked: propagate, showIgnoredBadge: showIgnored) }
             // 常駐サービスとして起動すると PATH が最小限になる。ターミナルと同じ結果になるよう、
@@ -119,9 +133,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 let captured = await LoginEnvironment.capture()
                 let environment = LoginEnvironment.merge(current: ProcessInfo.processInfo.environment, captured: captured)
                 Log.host.notice("login environment captured: \(captured != nil, privacy: .public)")
-                let runner = gitPath.map { GitRunner(gitPath: $0, environment: environment) }
+                let runner = gitPath.map { GitRunner(gitPath: $0, environment: environment, askPassScriptPath: askPassScript) }
                 await MainActor.run { self.gitBecameReady(runner) }
             }
+        }
+    }
+
+    /// 認証の質問を受ける askpass のスクリプトを書き出す（起動のたび・設定を変えたとき）。
+    /// 書き出せなければ、認証が要る操作は今までどおり質問されずに失敗する（理由はログに残す）。
+    private static func installAskPassScript() -> String? {
+        guard let executable = Bundle.main.executableURL?.path else {
+            Log.host.error("askpass script not installed: executable path is unknown")
+            return nil
+        }
+        do {
+            let path = try AskPassScript.install(executablePath: executable)
+            Log.host.notice("askpass script ready")
+            return path
+        } catch {
+            Log.host.error("askpass script not installed: \(String(describing: error), privacy: .public)")
+            return nil
         }
     }
 
@@ -246,6 +277,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Log.host.error("not inside a repository; action ignored: \(request.name, privacy: .public)")
             return nil
         }
+        // メニューバーの「最近のリポジトリ」に出す。
+        Preferences.recordRecentRepository(root)
         return (root, runner)
     }
 
@@ -353,30 +386,81 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         var settled = false
-        let runStandalone: () -> Void = { [weak self] in
+        let fallBack: () -> Void = { [weak self] in
             DispatchQueue.main.async {
                 guard let self, !settled else { return }
                 settled = true
-                // 常駐側と話せない。拡張とはつながらないが、設定と原因の表示はできるようにする。
                 Log.host.error("agent is not reachable; running without XPC listener")
-                let hadURLs = !self.pendingURLs.isEmpty
-                self.startHosting(withListener: false)
-                if !hadURLs { self.settings.show() }
+                self.runStandalone()
             }
         }
 
-        guard let client, let proxy = client.proxy(onError: { _ in runStandalone() }) else {
-            runStandalone()
+        guard let client, let proxy = client.proxy(onError: { _ in fallBack() }) else {
+            fallBack()
             return
         }
         proxy.ping { [weak self] _ in
             DispatchQueue.main.async {
                 guard let self, !settled else { return }
                 settled = true
-                self.forwardAndQuit(using: client)
+                self.checkAgentThenForward(using: client)
             }
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { runStandalone() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { fallBack() }
+    }
+
+    /// 常駐側と話せない。拡張とはつながらないが、設定と原因の表示はできるようにする。
+    private func runStandalone() {
+        let hadURLs = !pendingURLs.isEmpty
+        startHosting(withListener: false)
+        if !hadURLs { settings.show() }
+    }
+
+    /// 動いている常駐が、移動前の場所や古いバージョンのままなら登録し直してから用件を渡す（判定は AgentRegistrationPolicy）。
+    private func checkAgentThenForward(using client: HostClient) {
+        AgentRegistrar.checkRunningAgent(client: client) { check in
+            DispatchQueue.main.async {
+                guard case .decided(.reregister(let reason), _) = check else {
+                    switch check {
+                    case .decided(let decision, _):
+                        Log.host.notice("agent check: \(AgentRegistrar.describe(decision), privacy: .public)")
+                    case .undecidable(let detail):
+                        Log.host.error("agent check undecidable; registration left as is: \(detail, privacy: .public)")
+                    }
+                    self.forwardAndQuit(using: client)
+                    return
+                }
+                Log.host.notice("agent check: re-register (\(reason.rawValue, privacy: .public))")
+                AgentRegistrar.reregister { result in
+                    DispatchQueue.main.async { self.finishReregister(result, using: client) }
+                }
+            }
+        }
+    }
+
+    private func finishReregister(_ result: Result<SMAppService.Status, Error>, using client: HostClient) {
+        switch result {
+        case .success(let status) where status == .enabled:
+            Log.host.notice("agent re-registered")
+            // 古い常駐は終了している。次の接続で launchd が新しい登録の常駐を起動する。
+            client.reset()
+            AgentRegistrar.checkRunningAgent(client: client) { check in
+                switch check {
+                case .decided(let decision, _):
+                    Log.host.notice("agent check after re-register: \(AgentRegistrar.describe(decision), privacy: .public)")
+                case .undecidable(let detail):
+                    Log.host.error("agent check after re-register undecidable: \(detail, privacy: .public)")
+                }
+                DispatchQueue.main.async { self.forwardAndQuit(using: client) }
+            }
+        case .success(let status):
+            // 許可待ちなど。常駐は起動できないので、このプロセスで設定画面（許可の案内）を出す。
+            Log.host.error("agent re-registered but not enabled: \(AgentRegistrar.text(status), privacy: .public)")
+            runStandalone()
+        case .failure(let error):
+            Log.host.error("agent re-register failed: \(String(describing: error), privacy: .public)")
+            runStandalone()
+        }
     }
 
     private func forwardAndQuit(using client: HostClient) {

@@ -39,6 +39,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #if DEBUG
         // 画面操作の自動テスト用（配布用ビルドには入らない）。常駐側へ渡さず、このプロセスで画面を開く。
         if CommandLine.arguments.contains("--ui-test") {
+            // ファイル・フォルダを選ぶ対話の答えを、テストから環境変数で受け取る（渡されなければ対話は通常どおり）。
+            PanelChooser.configureForUITest(environment: ProcessInfo.processInfo.environment)
             startHosting(withListener: false)
             if let request = Self.uiTestRequest() { perform(request) }
             return

@@ -120,6 +120,7 @@ private struct CreatePatchForm: View {
                     TextField("開始のコミットのハッシュ（このコミットも含む）", text: $model.commitText)
                         .textFieldStyle(.roundedBorder)
                         .font(Theme.monospaced)
+                        .accessibilityIdentifier("create-patch-commit")
                 }
             }
             CreatePatchDirectorySection(model: model)
@@ -143,19 +144,15 @@ private struct CreatePatchDirectorySection: View {
                     .truncationMode(.middle)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("create-patch-output-directory")
                 Button("選ぶ…") { chooseDirectory() }
+                    .accessibilityIdentifier("create-patch-choose-directory")
             }
         }
     }
 
     private func chooseDirectory() {
-        let panel = NSOpenPanel()
-        panel.canChooseFiles = false
-        panel.canChooseDirectories = true
-        panel.canCreateDirectories = true
-        panel.allowsMultipleSelection = false
-        panel.prompt = "選ぶ"
-        guard panel.runModal() == .OK, let url = panel.url else { return }
+        guard let url = PanelChooser.chooseFolder(prompt: "選ぶ", canCreateDirectories: true) else { return }
         model.setOutputDirectory(url.path)
     }
 }
@@ -167,6 +164,7 @@ private struct CreatePatchResult: View {
         VStack(alignment: .leading, spacing: 6) {
             if case .failed(let text) = model.phase {
                 ToolsErrorBox(text: text)
+                    .accessibilityIdentifier("create-patch-error")
             }
             if let notice = model.noticeText {
                 Text(notice)
@@ -185,6 +183,7 @@ private struct CreatePatchResult: View {
             } else {
                 Text("\(model.createdFiles.count) 件のパッチを作りました")
                     .font(.system(size: 12, weight: .semibold))
+                    .accessibilityIdentifier("create-patch-result-count")
                 ScrollView {
                     VStack(alignment: .leading, spacing: 2) {
                         ForEach(model.createdFiles, id: \.self) { path in
@@ -221,6 +220,7 @@ private struct CreatePatchFooter: View {
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.return, modifiers: .command)
                 .disabled(!model.canCreate)
+                .accessibilityIdentifier("create-patch-run")
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)

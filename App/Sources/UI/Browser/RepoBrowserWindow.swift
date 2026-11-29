@@ -405,14 +405,12 @@ private struct RepoBrowserEntryMenu: View {
 /// 書き出しの保存先を選ぶ。
 enum RepoBrowserExport {
     static func choose(model: RepoBrowserWindowModel, entry: RepoTreeEntry) {
-        let panel = NSSavePanel()
-        panel.title = "書き出し先を選ぶ"
-        panel.message = entry.isFolder
+        let message = entry.isFolder
             ? "フォルダ「\(entry.name)」を、表示中のコミットの中身で書き出します。"
             : "ファイル「\(entry.name)」を、表示中のコミットの中身で書き出します。"
-        panel.nameFieldStringValue = entry.name
-        panel.canCreateDirectories = true
-        guard panel.runModal() == .OK, let url = panel.url else { return }
+        guard let url = PanelChooser.chooseSaveLocation(
+            suggestedName: entry.name, title: "書き出し先を選ぶ", message: message, canCreateDirectories: true
+        ) else { return }
         Task { await model.export(entry, to: url.path) }
     }
 

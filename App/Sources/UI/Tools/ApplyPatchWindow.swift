@@ -216,6 +216,7 @@ private struct ApplyPatchFiles: View {
             HStack(spacing: 12) {
                 Button("パッチを選ぶ…") { choose() }
                     .disabled(model.isBusy || model.isStopped)
+                    .accessibilityIdentifier("apply-patch-choose")
                 Toggle("3-way で適用（食い違いを調べて当てる）", isOn: Binding(
                     get: { model.threeWay },
                     set: { value in Task { await model.setThreeWay(value) } }
@@ -248,13 +249,8 @@ private struct ApplyPatchFiles: View {
     }
 
     private func choose() {
-        let panel = NSOpenPanel()
-        panel.canChooseFiles = true
-        panel.canChooseDirectories = false
-        panel.allowsMultipleSelection = true
-        panel.prompt = "選ぶ"
-        guard panel.runModal() == .OK else { return }
-        let paths = panel.urls.map { $0.path }
+        guard let urls = PanelChooser.chooseFiles(prompt: "選ぶ") else { return }
+        let paths = urls.map { $0.path }
         Task { await model.setFiles(paths) }
     }
 }
@@ -273,12 +269,15 @@ private struct ApplyPatchCheckLabel: View {
                 Label("このパッチはそのまま適用できます。", systemImage: "checkmark.circle.fill")
                     .foregroundStyle(.green)
                     .font(.system(size: 12))
+                    .accessibilityIdentifier("apply-patch-check-ok")
             } else {
                 VStack(alignment: .leading, spacing: 4) {
                     Label("このままでは適用できません。", systemImage: "exclamationmark.triangle.fill")
                         .foregroundStyle(.orange)
                         .font(.system(size: 12))
+                        .accessibilityIdentifier("apply-patch-check-problem")
                     ToolsErrorBox(text: result.message)
+                        .accessibilityIdentifier("apply-patch-check-message")
                 }
             }
         }
@@ -304,12 +303,14 @@ private struct ApplyPatchStatus: View {
                 Label(text, systemImage: "checkmark.circle.fill")
                     .foregroundStyle(.green)
                     .font(.system(size: 12))
+                    .accessibilityIdentifier("apply-patch-applied")
             case .aborted:
                 Label("取り込みを中止して、始める前の状態に戻しました。", systemImage: "stop.circle.fill")
                     .foregroundStyle(.orange)
                     .font(.system(size: 12))
             case .failed(let text):
                 ToolsErrorBox(text: text)
+                    .accessibilityIdentifier("apply-patch-error")
             case .stopped(let stop):
                 ApplyPatchStopped(model: model, stop: stop)
             }
@@ -365,6 +366,7 @@ private struct ApplyPatchFooter: View {
                 .keyboardShortcut(.cancelAction)
             Button("適用") { Task { await model.applyToWorkingTree() } }
                 .disabled(!model.canApplyToWorkingTree)
+                .accessibilityIdentifier("apply-patch-apply")
                 .help("作業ツリーに当てるだけで、コミットは作りません（パッチが 1 つのとき）。")
             Button("コミットとして取り込む") { Task { await model.importAsCommits() } }
                 .buttonStyle(.borderedProminent)

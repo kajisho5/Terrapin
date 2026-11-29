@@ -3,14 +3,33 @@ import TerrapinCore
 
 /// 利用者の設定。
 enum Preferences {
+    /// 設定の保存先。通常は標準の保存先。
+    /// DEBUG ビルドを `--ui-test` で起動したときだけ、テスト専用の保存先を使い、起動のたびに空にする
+    /// （画面操作のテストが、利用者の設定や常駐側の監視フォルダを書き換えないように。テスト同士も影響しない）。
+    static let defaults: UserDefaults = {
+        #if DEBUG
+        if CommandLine.arguments.contains("--ui-test") {
+            let suiteName = (Bundle.main.bundleIdentifier ?? "terrapin") + ".ui-test-preferences"
+            // 名前がアプリ自身の識別子や全体の領域と同じときだけ nil になる（ここでは起きない）。標準の保存先に戻すと利用者の設定を汚すので、止める。
+            guard let isolated = UserDefaults(suiteName: suiteName) else {
+                fatalError("ui-test could not open isolated preferences: \(suiteName)")
+            }
+            isolated.removePersistentDomain(forName: suiteName)
+            Log.host.notice("ui-test uses isolated preferences: \(suiteName, privacy: .public)")
+            return isolated
+        }
+        #endif
+        return .standard
+    }()
+
     private static let propagateUntrackedKey = "propagateUntracked"
 
     /// 画面の明るさ。"system"（Mac の設定に合わせる）/ "light" / "dark"。
     private static let appearanceKey = "appearance"
 
     static var appearance: String {
-        get { UserDefaults.standard.string(forKey: appearanceKey) ?? "system" }
-        set { UserDefaults.standard.set(newValue, forKey: appearanceKey) }
+        get { defaults.string(forKey: appearanceKey) ?? "system" }
+        set { defaults.set(newValue, forKey: appearanceKey) }
     }
 
     private static let showIgnoredBadgeKey = "showIgnoredBadge"
@@ -18,21 +37,21 @@ enum Preferences {
 
     /// 無視されたファイルのバッジを表示するか。既定は表示する。
     static var showIgnoredBadge: Bool {
-        get { UserDefaults.standard.object(forKey: showIgnoredBadgeKey) as? Bool ?? true }
-        set { UserDefaults.standard.set(newValue, forKey: showIgnoredBadgeKey) }
+        get { defaults.object(forKey: showIgnoredBadgeKey) as? Bool ?? true }
+        set { defaults.set(newValue, forKey: showIgnoredBadgeKey) }
     }
 
     /// 利用者が手動で指定した git の場所。nil なら自動で探す。
     static var gitPath: String? {
         get {
-            let value = UserDefaults.standard.string(forKey: gitPathKey)
+            let value = defaults.string(forKey: gitPathKey)
             return (value?.isEmpty ?? true) ? nil : value
         }
         set {
             if let newValue, !newValue.isEmpty {
-                UserDefaults.standard.set(newValue, forKey: gitPathKey)
+                defaults.set(newValue, forKey: gitPathKey)
             } else {
-                UserDefaults.standard.removeObject(forKey: gitPathKey)
+                defaults.removeObject(forKey: gitPathKey)
             }
         }
     }
@@ -41,12 +60,12 @@ enum Preferences {
 
     /// 最近操作したリポジトリの最上位（新しい順）。並べ方と上限は `RecentRepositories` が決める。
     static var recentRepositories: [String] {
-        get { UserDefaults.standard.stringArray(forKey: recentRepositoriesKey) ?? [] }
+        get { defaults.stringArray(forKey: recentRepositoriesKey) ?? [] }
         set {
             if newValue.isEmpty {
-                UserDefaults.standard.removeObject(forKey: recentRepositoriesKey)
+                defaults.removeObject(forKey: recentRepositoriesKey)
             } else {
-                UserDefaults.standard.set(newValue, forKey: recentRepositoriesKey)
+                defaults.set(newValue, forKey: recentRepositoriesKey)
             }
         }
     }
@@ -59,7 +78,7 @@ enum Preferences {
     }
 
     static var propagateUntracked: Bool {
-        get { UserDefaults.standard.object(forKey: propagateUntrackedKey) as? Bool ?? true }
-        set { UserDefaults.standard.set(newValue, forKey: propagateUntrackedKey) }
+        get { defaults.object(forKey: propagateUntrackedKey) as? Bool ?? true }
+        set { defaults.set(newValue, forKey: propagateUntrackedKey) }
     }
 }

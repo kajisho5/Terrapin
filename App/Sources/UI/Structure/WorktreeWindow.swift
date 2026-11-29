@@ -359,7 +359,9 @@ private struct WorktreeCreateForm: View {
                     TextField("親フォルダ", text: $model.parentPath)
                         .textFieldStyle(.roundedBorder)
                         .font(Theme.monospaced)
+                        .accessibilityIdentifier("worktree-parent-path")
                     Button("選択...") { chooseParentFolder() }
+                        .accessibilityIdentifier("worktree-choose-parent")
                 }
             }
             VStack(alignment: .leading, spacing: 4) {
@@ -374,14 +376,12 @@ private struct WorktreeCreateForm: View {
     }
 
     private func chooseParentFolder() {
-        let panel = NSOpenPanel()
-        panel.canChooseFiles = false
-        panel.canChooseDirectories = true
-        panel.canCreateDirectories = true
-        panel.allowsMultipleSelection = false
-        panel.prompt = "選択"
-        panel.directoryURL = URL(fileURLWithPath: model.parentPath, isDirectory: true)
-        if panel.runModal() == .OK, let chosen = panel.url {
+        let chosen = PanelChooser.chooseFolder(
+            prompt: "選択",
+            directoryURL: URL(fileURLWithPath: model.parentPath, isDirectory: true),
+            canCreateDirectories: true
+        )
+        if let chosen {
             model.parentPath = chosen.path
         }
     }

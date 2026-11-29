@@ -218,12 +218,10 @@ private struct PathChooserRow: View {
     }
 
     private func choose() {
-        let panel = NSOpenPanel()
-        panel.canChooseFiles = !chooseDirectory
-        panel.canChooseDirectories = chooseDirectory
-        panel.allowsMultipleSelection = false
-        panel.prompt = prompt
-        guard panel.runModal() == .OK, let url = panel.url else { return }
+        let chosen = chooseDirectory
+            ? PanelChooser.chooseFolder(prompt: prompt)
+            : PanelChooser.chooseFile(prompt: prompt)
+        guard let url = chosen else { return }
         text = url.path
     }
 }

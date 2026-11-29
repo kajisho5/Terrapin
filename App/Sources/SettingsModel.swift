@@ -150,12 +150,7 @@ final class SettingsModel {
     }
 
     func addFolder() {
-        let panel = NSOpenPanel()
-        panel.canChooseDirectories = true
-        panel.canChooseFiles = false
-        panel.allowsMultipleSelection = false
-        panel.prompt = "追加"
-        guard panel.runModal() == .OK, let url = panel.url else { return }
+        guard let url = PanelChooser.chooseFolder(prompt: "追加") else { return }
         switch store.add(url) {
         case .ok:
             message = nil

@@ -25,6 +25,7 @@ private struct GitLocationSection: View {
             LabeledContent("使用中") {
                 if let path = model.effectivePath {
                     Text(path).font(.system(.body, design: .monospaced)).textSelection(.enabled)
+                        .accessibilityIdentifier("settings-git-effective-path")
                 } else {
                     Text(model.pathChecked ? "見つかりません" : "確認中…").foregroundStyle(.secondary)
                 }
@@ -37,8 +38,10 @@ private struct GitLocationSection: View {
             }
             TextField("手動で指定（空欄なら自動）", text: $model.pathInput)
                 .onSubmit { Task { await model.applyPath() } }
+                .accessibilityIdentifier("settings-git-path-input")
             HStack(spacing: 8) {
                 Button("選択…") { Task { await model.chooseGitFile() } }
+                    .accessibilityIdentifier("settings-git-choose")
                 Button("適用") { Task { await model.applyPath() } }
                 Button("自動に戻す") { Task { await model.resetPathToAutomatic() } }
             }
@@ -46,6 +49,7 @@ private struct GitLocationSection: View {
                 Text(problem)
                     .font(.footnote)
                     .foregroundStyle(.orange)
+                    .accessibilityIdentifier("settings-git-path-problem")
             }
         }
     }
@@ -59,6 +63,7 @@ private struct GitVersionSection: View {
             LabeledContent("git") {
                 if let version = model.version {
                     StatusLabel(ok: version.isSupported, text: SettingsSupport.versionText(version))
+                        .accessibilityIdentifier("settings-git-version")
                 } else if let error = model.versionError {
                     Text(error).foregroundStyle(.orange).textSelection(.enabled)
                 } else {

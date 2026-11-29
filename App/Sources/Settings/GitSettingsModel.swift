@@ -151,12 +151,7 @@ final class GitSettingsModel {
 
     @MainActor
     func chooseGitFile() async {
-        let panel = NSOpenPanel()
-        panel.canChooseFiles = true
-        panel.canChooseDirectories = false
-        panel.allowsMultipleSelection = false
-        panel.prompt = "選ぶ"
-        guard panel.runModal() == .OK, let url = panel.url else { return }
+        guard let url = PanelChooser.chooseFile(prompt: "選ぶ") else { return }
         pathInput = url.path
         await applyPath()
     }

@@ -37,6 +37,9 @@ final class CommitWindowModel {
     private(set) var amend = false
     /// 一部のハンクだけを選んだファイル（パス → 選んだハンク）。全部選んだ・何も選んでいないファイルは入らない。
     private(set) var hunkChoices: [String: HunkSelection] = [:]
+    /// 画面を開いたときの start-commit フックが「止める」で失敗した（または登録を読めない）理由。
+    /// あるあいだはコミットできない。
+    private(set) var hookBlockText: String?
     var message = ""
     var filter = ""
     var mode: DiffMode = .unified
@@ -59,13 +62,18 @@ final class CommitWindowModel {
     private let runner: GitRunner
     private let operations: RepositoryOperations
     private let queue: RepositoryQueue
+    /// コミットの前後に実行するクライアント側フック（設定の「フック」タブで登録したもの）。
+    private let hooks: ClientHookGate
     private var diffGeneration = 0
+    private var startCommitDone = false
 
-    init(root: String, runner: GitRunner, queue: RepositoryQueue) {
+    init(root: String, runner: GitRunner, queue: RepositoryQueue, hookStorePath: String = ClientHookGate.defaultStorePath) {
         self.root = root
         self.runner = runner
         self.operations = RepositoryOperations(runner: runner, root: root)
         self.queue = queue
+        // フックは git と同じ環境（ログインシェルから引き継いだ PATH など）で動かす。
+        self.hooks = ClientHookGate(storePath: hookStorePath, environment: runner.baseEnvironment)
     }
 
     var repositoryName: String { (root as NSString).lastPathComponent }
@@ -78,7 +86,7 @@ final class CommitWindowModel {
     }
 
     var canCommit: Bool {
-        !isWorking && !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        !isWorking && hookBlockText == nil && !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             && (checkedCount > 0 || amend || allowEmpty)
     }
 
@@ -145,6 +153,37 @@ final class CommitWindowModel {
     }
 
     // MARK: - 読み込み
+
+    /// 画面を開いたとき: 一覧を読み、そのあと start-commit フックを 1 度だけ実行する。
+    @MainActor
+    func open() async {
+        await load()
+        guard !startCommitDone else { return }
+        startCommitDone = true
+        await runStartCommitHooks()
+    }
+
+    /// start-commit: 対象ファイルは最初にチェックが入っているもの、メッセージは入力欄の内容。
+    @MainActor
+    private func runStartCommitHooks() async {
+        let hooks = self.hooks
+        let root = self.root
+        let checked = files.filter(\.isChecked).map(\.id)
+        let text = message
+        do {
+            let report = try await hooks.run(.startCommit, repositoryRoot: root, files: checked, message: text)
+            if let summary = report.failureSummary {
+                errorText = Self.joined(errorText, "フックが失敗しました（コミットはできます）。\n" + summary)
+            }
+        } catch {
+            hookBlockText = Self.describe(error)
+        }
+    }
+
+    private static func joined(_ first: String?, _ second: String) -> String {
+        guard let first, !first.isEmpty else { return second }
+        return first + "\n\n" + second
+    }
 
     @MainActor
     func load() async {
@@ -267,6 +306,19 @@ final class CommitWindowModel {
         let options = commitOptions
         let wholePaths = paths
         let hunkSelections = selections
+        let hooks = self.hooks
+        let root = self.root
+        let hookFiles = wholePaths + hunkSelections.map(\.diff.path)
+        // フックが「止める」ほどではない失敗をしたときの知らせ。あればコミット後も画面を閉じずに見せる。
+        var notices: [String] = []
+        do {
+            let report = try await hooks.run(.preCommit, repositoryRoot: root, files: hookFiles, message: text)
+            if let summary = report.failureSummary { notices.append(summary) }
+        } catch {
+            // 「止める」フックの失敗、または登録を読めない: コミットしない。
+            errorText = Self.describe(error)
+            return false
+        }
         do {
             if !hunkSelections.isEmpty {
                 // 一部のハンクだけを選んだファイルがある: 索引を整えて（stageHunks）から、索引をそのままコミットする（commitStaged）。
@@ -285,11 +337,24 @@ final class CommitWindowModel {
                 }
             }
             hunkChoices = [:]
-            return true
         } catch {
-            errorText = Self.describe(error)
+            errorText = Self.joined(notices.isEmpty ? nil : notices.joined(separator: "\n\n"), Self.describe(error))
             return false
         }
+        do {
+            let report = try await hooks.run(.postCommit, repositoryRoot: root, files: hookFiles, message: text)
+            if let summary = report.failureSummary { notices.append(summary) }
+        } catch {
+            notices.append(Self.describe(error))
+        }
+        if notices.isEmpty { return true }
+        // コミットは済んでいる。同じ内容を二重にコミットしないよう入力を空にし、一覧を読み直してから知らせる。
+        message = ""
+        amend = false
+        await load()
+        let notice = "コミットしました。ただし、次のフックが失敗したため、画面を閉じずにいます。\n" + notices.joined(separator: "\n\n")
+        errorText = errorText.map { notice + "\n\n" + $0 } ?? notice
+        return false
     }
 
     /// 選んだファイルの変更を捨てる。取り消せないので、呼ぶ前に確認を出すこと。
@@ -308,6 +373,7 @@ final class CommitWindowModel {
     }
 
     static func describe(_ error: Error) -> String {
+        if let hook = error as? ClientHookGateError { return hook.message }
         if let extras = error as? CommitExtrasError { return extras.message }
         if let hunk = error as? HunkCommitError { return hunk.message }
         if let git = error as? GitError {
@@ -336,7 +402,7 @@ struct CommitWindowView: View {
             Divider()
             CommitBottomBar(model: model, onCommit: { commit(thenPush: false) }, onCommitAndPush: { commit(thenPush: true) })
         }
-        .task { await model.load() }
+        .task { await model.open() }
     }
 
     private func commit(thenPush: Bool) {
@@ -530,6 +596,16 @@ private struct CommitBottomBar: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
+            if let blocked = model.hookBlockText {
+                ScrollView {
+                    Text(blocked)
+                        .font(Theme.monospaced)
+                        .foregroundStyle(.red)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .frame(maxHeight: 72)
+            }
             if let errorText = model.errorText {
                 ScrollView {
                     Text(errorText)

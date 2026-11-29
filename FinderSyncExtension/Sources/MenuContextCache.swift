@@ -35,6 +35,13 @@ final class MenuContextCache {
         lock.unlock()
     }
 
+    /// いま開かれているフォルダすべて。
+    func allObservedDirectories() -> Set<String> {
+        lock.lock()
+        defer { lock.unlock() }
+        return observed
+    }
+
     /// あるリポジトリの中（または同じ場所）で、いま開かれているフォルダ。
     func observedDirectories(under root: String) -> [String] {
         lock.lock()

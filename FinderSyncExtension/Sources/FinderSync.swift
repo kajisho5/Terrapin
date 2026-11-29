@@ -21,6 +21,8 @@ final class FinderSync: FIFinderSync {
     /// まだ Host に問い合わせていない項目。
     private var pending: [String: URL] = [:]
     private var flushScheduled = false
+    /// Host が落ちたあとに、見ているフォルダを伝え直す間隔の決まり。
+    private var reconnect = HostReconnectPolicy()
 
     private var folderRetryCount = 0
 
@@ -43,6 +45,8 @@ final class FinderSync: FIFinderSync {
         let center = DistributedNotificationCenter.default()
         center.addObserver(self, selector: #selector(watchedFoldersDidChange), name: IPCConfig.watchedFoldersDidChange, object: nil)
         center.addObserver(self, selector: #selector(repositoryDidChange(_:)), name: IPCConfig.repositoryDidChange, object: nil)
+        center.addObserver(self, selector: #selector(hostWillQuit), name: IPCConfig.hostWillQuit, object: nil)
+        client?.setInterruptionHandler { [weak self] in self?.hostInterrupted() }
         checkConnection()
         refreshWatchedFolders()
     }
@@ -106,6 +110,46 @@ final class FinderSync: FIFinderSync {
             self.folderRetryCount += 1
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) { self.refreshWatchedFolders() }
         }
+    }
+
+    // MARK: - Host が落ちたとき
+
+    /// 使っていた接続の Host が終わった。起動し直した Host は何も覚えていないので、少し待ってから伝え直す。
+    private func hostInterrupted() {
+        queue.async {
+            guard let delay = self.reconnect.interrupted(at: Date()) else {
+                self.log.notice("host quit by the user; not resyncing")
+                return
+            }
+            self.log.notice("host connection interrupted; resyncing in \(Int(delay), privacy: .public) s")
+            self.queue.asyncAfter(deadline: .now() + delay) { self.resyncWithHost() }
+        }
+    }
+
+    @objc private func hostWillQuit() {
+        queue.async { self.reconnect.hostWillQuit(at: Date()) }
+    }
+
+    /// `queue` の上で呼ぶ。開いているフォルダの監視を頼み直し、その中で表示中の項目のバッジを問い合わせ直す。
+    /// 何も開いていなければ何も送らない（送ると launchd が Host を起動するので、要るときまで待つ）。
+    private func resyncWithHost() {
+        guard reconnect.shouldResync(at: Date()) else {
+            log.notice("host quit by the user; resync cancelled")
+            return
+        }
+        let directories = contexts.allObservedDirectories()
+        let items = HostResync.itemsToRequery(known: Array(known.keys), observedDirectories: directories)
+        log.notice("resync with host: \(directories.count, privacy: .public) folders, \(items.count, privacy: .public) items")
+        guard !directories.isEmpty, let client else { return }
+        let proxy = client.proxy { [log] error in
+            log.error("resync failed: \(String(describing: error), privacy: .public)")
+        }
+        for directory in directories {
+            proxy?.beginObserving(directoryPath: directory)
+            refreshMenuContext(for: directory)
+        }
+        for item in items { pending[item] = known[item] }
+        scheduleFlush(after: .milliseconds(0))
     }
 
     // MARK: - バッジ

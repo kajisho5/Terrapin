@@ -67,6 +67,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         // 公開中の Daemon を残さない（終わるまで待ち、間に合わなければ強制終了する）。
         GitDaemonRegistry.shared.stopAll()
+        // 拡張は Host が落ちると見ているフォルダを伝え直す（そのとき launchd が Host を起動し直す）。
+        // 利用者が終了させたときは起動し直さないよう、先に知らせる。強制終了ではここを通らないので伝え直しが動く。
+        if isAgent {
+            DistributedNotificationCenter.default().postNotificationName(
+                IPCConfig.hostWillQuit, object: nil, userInfo: nil, deliverImmediately: true
+            )
+        }
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {

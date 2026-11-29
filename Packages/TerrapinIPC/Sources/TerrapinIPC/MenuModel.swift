@@ -58,6 +58,8 @@ public enum MenuAction: String, CaseIterable, Sendable {
     case submodules
     case worktrees
     case lfs
+    case revisionGraph = "revision-graph"
+    case repoBrowser = "repo-browser"
 
     /// Finder に渡したメニュー項目から操作を引くための番号（Finder はタイトル・タグ・画像しか保持しない）。
     public var tag: Int {
@@ -129,6 +131,8 @@ public enum MenuModel {
             .action(.merge, title: "Merge..."),
             .action(.rebase, title: "Rebase..."),
             .action(.refBrowser, title: "Browse References..."),
+            .action(.revisionGraph, title: "Revision Graph"),
+            .action(.repoBrowser, title: "Repo-browser"),
             .action(.remotes, title: "Remotes..."),
             .separator,
             .action(.stashSave, title: "Stash Save..."),

@@ -229,6 +229,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             showWorktrees(for: request)
         case .lfs:
             showLFS(for: request)
+        case .revisionGraph:
+            showRevisionGraph(for: request)
+        case .repoBrowser:
+            showRepoBrowser(for: request)
         }
     }
 

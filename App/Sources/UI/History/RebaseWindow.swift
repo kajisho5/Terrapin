@@ -260,6 +260,7 @@ struct RebaseWindowView: View {
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.return, modifiers: .command)
                 .disabled(!model.canRun)
+                .accessibilityIdentifier("rebase-run")
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
@@ -287,13 +288,14 @@ private struct RebaseUpstreamBar: View {
         VStack(alignment: .leading, spacing: 8) {
             HistorySectionTitle(text: "載せ替え先（upstream）")
             HStack(spacing: 8) {
-                RefChoiceField(text: $model.upstream, choices: model.choices, placeholder: "ブランチ・タグ・コミット") {
+                RefChoiceField(text: $model.upstream, choices: model.choices, placeholder: "ブランチ・タグ・コミット", identifier: "rebase-upstream") {
                     Task { await model.loadCommits() }
                 }
                 Button("対象を読み込む") {
                     Task { await model.loadCommits() }
                 }
                 .disabled(model.isLoading)
+                .accessibilityIdentifier("rebase-load")
             }
             if model.isUpstreamChanged && model.loadedUpstream != nil {
                 HistoryProblemText(text: "載せ替え先を変えました。「対象を読み込む」で一覧を読み直してください。")
@@ -342,6 +344,8 @@ private struct RebaseRowList: View {
             onMove: { model.move(id, by: $0) },
             message: Binding(get: { model.message(for: id) }, set: { model.setMessage($0, for: id) })
         )
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("rebase-row-\(id)")
     }
 
     private func placeholder(_ text: String) -> some View {
@@ -378,6 +382,7 @@ private struct RebaseRowView: View {
                 .labelsHidden()
                 .frame(width: 104)
                 .help(row.choice.explanation)
+                .accessibilityIdentifier("rebase-choice-\(row.id)")
                 Text(row.shortHash)
                     .font(Theme.monospaced)
                     .foregroundStyle(.secondary)
@@ -393,6 +398,7 @@ private struct RebaseRowView: View {
                 }
                 .help("上へ（先に適用する）")
                 .disabled(!canMoveUp)
+                .accessibilityIdentifier("rebase-move-up-\(row.id)")
                 Button {
                     onMove(1)
                 } label: {
@@ -400,6 +406,7 @@ private struct RebaseRowView: View {
                 }
                 .help("下へ（後に適用する）")
                 .disabled(!canMoveDown)
+                .accessibilityIdentifier("rebase-move-down-\(row.id)")
             }
             if row.choice == .reword {
                 HistoryTextEditor(text: message, placeholder: "新しいメッセージ", height: 72)

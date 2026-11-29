@@ -62,6 +62,7 @@ struct LogToolbar: View {
             .pickerStyle(.menu)
             .labelsHidden()
             .fixedSize()
+            .accessibilityIdentifier("log-scope")
 
             if let pathFilter = model.pathFilter {
                 HStack(spacing: 4) {

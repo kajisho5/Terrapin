@@ -81,6 +81,7 @@ struct ReflogWindowView: View {
                 }
                 .help("読み直す（⌘R）")
                 .keyboardShortcut("r", modifiers: .command)
+                .accessibilityIdentifier("reflog-reload")
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
@@ -104,6 +105,8 @@ struct ReflogWindowView: View {
             List(model.rows) { row in
                 ReflogRowView(row: row)
                     .contextMenu { rowMenu(row) }
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("reflog-row-\(row.selector)")
             }
             .listStyle(.plain)
         }
@@ -139,6 +142,7 @@ private struct ReflogRowView: View {
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .help(row.description)
+                .accessibilityIdentifier("reflog-description-\(row.selector)")
             Spacer(minLength: 0)
         }
         .frame(height: 22)

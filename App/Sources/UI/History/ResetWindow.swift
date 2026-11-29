@@ -120,6 +120,7 @@ struct ResetWindowView: View {
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.return, modifiers: .command)
                 .disabled(model.isRunning || model.completedText != nil)
+                .accessibilityIdentifier("reset-run")
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
@@ -205,5 +206,6 @@ private struct ResetChoiceRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier("reset-choice-\(choice.rawValue)")
     }
 }

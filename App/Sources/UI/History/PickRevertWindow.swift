@@ -166,6 +166,7 @@ struct PickRevertWindowView: View {
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.return, modifiers: .command)
                 .disabled(!model.canRun || model.completedText != nil)
+                .accessibilityIdentifier("pick-revert-run")
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
@@ -234,6 +235,7 @@ private struct PickRevertOptions: View {
         VStack(alignment: .leading, spacing: 8) {
             if model.kind == .cherryPick {
                 Toggle("取り込んだコミットのメッセージに、元のコミットのハッシュを書き足す（-x）", isOn: $model.recordOrigin)
+                    .accessibilityIdentifier("pick-revert-record-origin")
             }
             if !model.mainlineChoices.isEmpty {
                 HStack(spacing: 8) {

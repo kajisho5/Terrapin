@@ -155,6 +155,7 @@ private struct BlameTopBar: View {
         HStack(spacing: 12) {
             Button("戻る") { Task { await model.goBack() } }
                 .disabled(!model.canGoBack)
+                .accessibilityIdentifier("blame-back")
             VStack(alignment: .leading, spacing: 2) {
                 Text(model.target.path)
                     .font(.system(size: 12, weight: .semibold))
@@ -163,6 +164,7 @@ private struct BlameTopBar: View {
                 Text("調べているコミット: \(model.revisionText)")
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("blame-revision")
             }
             Spacer(minLength: 8)
             Toggle("空白の違いを無視", isOn: Binding(
@@ -179,6 +181,7 @@ private struct BlameTopBar: View {
             .disabled(model.isLoading)
             Button("この行のひとつ前のコミットで Blame し直す") { Task { await model.blameParent() } }
                 .disabled(!model.canBlameParent)
+                .accessibilityIdentifier("blame-parent")
         }
         .padding(.horizontal, 14)
         .frame(height: 46)
@@ -267,6 +270,8 @@ private struct BlameRowView: View {
         .contentShape(Rectangle())
         .onTapGesture { onSelect() }
         .help(BlameDisplay.tooltip(line))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("blame-row-\(line.lineNumber)")
     }
 }
 
@@ -282,10 +287,12 @@ private struct BlameGutter: View {
                     .font(Theme.monospaced)
                     .foregroundStyle(line.isUncommitted ? Color.orange : Color.accentColor)
                     .frame(width: BlameStyle.hashWidth, alignment: .leading)
+                    .accessibilityIdentifier("blame-hash-\(line.lineNumber)")
                 Text(BlameDisplay.authorText(line))
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                     .frame(width: BlameStyle.authorWidth, alignment: .leading)
+                    .accessibilityIdentifier("blame-author-\(line.lineNumber)")
                 Text(line.isUncommitted ? "" : BlameDisplay.dateText(line.authorDate))
                     .font(.system(size: 11, design: .monospaced))
                     .foregroundStyle(.secondary)
@@ -334,6 +341,7 @@ private struct BlameSelectionInfo: View {
                 Text(line.isUncommitted ? "未コミット" : line.summary)
                     .font(.system(size: 13, weight: .semibold))
                     .textSelection(.enabled)
+                    .accessibilityIdentifier("blame-selection-summary")
                 if line.isUncommitted {
                     Text("この行はまだコミットされていません（作業ツリーでの変更です）。")
                         .font(.system(size: 12))

@@ -89,8 +89,13 @@ actor RepositoryStore {
     /// git から読み直す。同じリポジトリの読み込みが進行中なら、その結果を待って共有する。
     private func load(_ root: String) async -> (snapshot: RepoSnapshot?, changed: Bool) {
         if let running = entries[root]?.loading {
-            _ = await running.value
-            return (entries[root]?.snapshot, false)
+            // 読み込みを始めた側が結果を保存するより先に、こちらが再開されることがある。
+            // 保存済みの値ではなく、読み込みの結果そのものを使う。
+            switch await running.value {
+            case .loaded(let snapshot): return (snapshot, false)
+            case .gone: return (nil, false)
+            case .failed: return (entries[root]?.snapshot, false)
+            }
         }
         guard let service else { return (entries[root]?.snapshot, false) }
         let task = Task { () -> Outcome in

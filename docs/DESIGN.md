@@ -214,6 +214,11 @@ Phase 0 で解消したもの（詳細は `PHASE0_SPEC.md` 7章）:
 - GitHub Actions のランナーで Finder 拡張を有効化し、画面キャプチャを取れる → **確認済み**
 - 仮署名でも App Group 経由の通信が成立する → **確認済み**（Team ID なしの名前で動作）
 
+Phase 2 で確認したもの（`macos-26` ランナー、仮署名ビルド）:
+- 状態ごとのバッジ（追加・変更・未追跡・無視・変更なし）が Finder に出る（`docs/design/phase2-ci-badges.png`）
+- 保存から状態の読み直し完了まで 529 ミリ秒（目標 1 秒以内）
+- 何も変えない 15 秒間、読み直しは 0 回（空回りなし）
+
 残っているもの:
 1. Developer ID 署名・公証をした状態での動作。仕組みは用意済み（`.github/workflows/release.yml`、`kajisho5/runway` の `mac-notarize.yml` を利用）。runway から Secrets が配られたあとに実行して確かめる。
 2. 右クリックメニューの表示と押下、設定画面の操作（画面操作の自動化が必要）。

@@ -76,7 +76,17 @@ public struct LFSService: Sendable {
     /// `--include` はカンマ区切りで複数を受け取るので、カンマを含むパスは渡せない。
     private func includeArguments(_ paths: [String]) throws -> [String] {
         if let bad = paths.first(where: { $0.contains(",") }) { throw StructureError.unsupportedPath(bad) }
-        return paths.isEmpty ? [] : ["--include=" + paths.joined(separator: ",")]
+        guard !paths.isEmpty else { return [] }
+        // 濁点つきの文字などは、合成済み（NFC）と分離（NFD）で別の文字列になる。
+        // git-lfs がどちらの形で比べるかは環境で違いうるため、両方の形を渡す。
+        var patterns: [String] = []
+        for path in paths {
+            for form in [path.precomposedStringWithCanonicalMapping, path.decomposedStringWithCanonicalMapping]
+            where !patterns.contains(where: { Array($0.unicodeScalars) == Array(form.unicodeScalars) }) {
+                patterns.append(form)
+            }
+        }
+        return ["--include=" + patterns.joined(separator: ",")]
     }
 
     // MARK: ロック

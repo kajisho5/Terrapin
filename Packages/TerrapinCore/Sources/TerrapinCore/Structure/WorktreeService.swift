@@ -1,4 +1,5 @@
 import Foundation
+import TerrapinIPC
 
 /// `git worktree list` の 1 件。
 public struct Worktree: Equatable, Sendable {
@@ -81,7 +82,15 @@ public struct WorktreeService: Sendable {
     }
 
     public func list() async throws -> [Worktree] {
-        WorktreeParser.parse(try await git(["worktree", "list", "--porcelain", "-z"], readOnly: true).stdout)
+        let parsed = WorktreeParser.parse(try await git(["worktree", "list", "--porcelain", "-z"], readOnly: true).stdout)
+        // git は実体のパス（macOS では /private/var/... など）を返す。アプリの他の場所と同じ表記にそろえる。
+        return parsed.map { item in
+            Worktree(
+                path: PathKey.normalize(path: item.path), head: item.head, branch: item.branch, isMain: item.isMain,
+                isDetached: item.isDetached, isBare: item.isBare, isLocked: item.isLocked, lockReason: item.lockReason,
+                isPrunable: item.isPrunable, prunableReason: item.prunableReason
+            )
+        }
     }
 
     /// 既存のブランチを新しいワークツリーに展開する。

@@ -160,10 +160,17 @@ final class GitConfigIntegrationTests: XCTestCase {
         XCTAssertEqual(loaded, settings)
 
         // local には何も無い。effective は global と同じ。
+        // local には、こちらで書いたものは何も無い。ただし大文字小文字を区別しないファイルシステム（macOS の標準）では、
+        // git init がリポジトリの設定に core.ignorecase を書き込むので、その値だけは環境によって入っている。
         let local = try await service.commonSettings(target: .local, in: root)
-        XCTAssertEqual(local, GitCommonSettings())
+        var expectedLocal = GitCommonSettings()
+        expectedLocal.ignoreCase = local.ignoreCase
+        XCTAssertEqual(local, expectedLocal)
+        // effective は global と同じ。local に値がある項目は local が優先される。
         let effective = try await service.commonSettings(in: root)
-        XCTAssertEqual(effective, settings)
+        var expectedEffective = settings
+        if let localIgnoreCase = local.ignoreCase { expectedEffective.ignoreCase = localIgnoreCase }
+        XCTAssertEqual(effective, expectedEffective)
 
         var changed = loaded
         changed.autoCRLF = .enabled

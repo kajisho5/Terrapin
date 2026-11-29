@@ -81,8 +81,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func perform(_ request: ActionRequest) {
-        // Phase 0 は受け取ったことをログに残すだけ。Phase 3 でここから各ダイアログを開く。
         Log.path("action \(request.name) selected=\(request.selectedPaths.count) target:", request.targetPath)
+        guard let action = MenuAction(rawValue: request.name) else {
+            Log.host.error("unknown action: \(request.name, privacy: .public)")
+            return
+        }
+        switch action {
+        case .settings:
+            settings.show()
+        default:
+            // 各操作の画面は順次ここにつなぐ。
+            Log.host.notice("no window yet for action: \(action.rawValue, privacy: .public)")
+        }
     }
 
     // MARK: - 直接起動側

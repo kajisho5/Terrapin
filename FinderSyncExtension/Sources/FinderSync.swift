@@ -10,6 +10,7 @@ final class FinderSync: FIFinderSync {
     private let log = Logger(subsystem: IPCConfig.logSubsystem, category: "extension")
     private let client: HostClient?
     private let cache = BadgeCache()
+    private let contexts = MenuContextCache()
 
     /// 以下は `queue` の上でだけ触る。
     private let queue = DispatchQueue(label: "com.seventh-well.terrapin.findersync.batch")
@@ -100,14 +101,19 @@ final class FinderSync: FIFinderSync {
         let proxy = client?.proxy { [log] error in
             log.error("begin observing failed: \(String(describing: error), privacy: .public)")
         }
-        proxy?.beginObserving(directoryPath: PathKey.normalize(url))
+        let key = PathKey.normalize(url)
+        proxy?.beginObserving(directoryPath: key)
+        contexts.observe(key)
+        refreshMenuContext(for: key)
     }
 
     override func endObservingDirectory(at url: URL) {
         let proxy = client?.proxy { [log] error in
             log.error("end observing failed: \(String(describing: error), privacy: .public)")
         }
-        proxy?.endObserving(directoryPath: PathKey.normalize(url))
+        let key = PathKey.normalize(url)
+        proxy?.endObserving(directoryPath: key)
+        contexts.forget(key)
     }
 
     override func requestBadgeIdentifier(for url: URL) {
@@ -129,6 +135,8 @@ final class FinderSync: FIFinderSync {
     /// Host から「このリポジトリの状態が変わった」と知らされた。表示中の該当項目を問い合わせ直す。
     @objc private func repositoryDidChange(_ notification: Notification) {
         guard let root = notification.object as? String else { return }
+        // ブランチ名や変更の有無が変わったかもしれないので、開いているフォルダの状況も取り直す。
+        for directory in contexts.observedDirectories(under: root) { refreshMenuContext(for: directory) }
         queue.async {
             let prefix = root + "/"
             let affected = self.known.filter { $0.key == root || $0.key.hasPrefix(prefix) }
@@ -167,21 +175,72 @@ final class FinderSync: FIFinderSync {
 
     // MARK: - 右クリックメニュー
 
+    private func refreshMenuContext(for directory: String) {
+        let proxy = client?.proxy { [log] error in
+            log.error("menu context request failed: \(String(describing: error), privacy: .public)")
+        }
+        proxy?.queryMenuContext(directoryPath: directory) { [weak self] data in
+            guard let self else { return }
+            do {
+                let context = try JSONDecoder().decode(MenuContext.self, from: data)
+                self.contexts.set(context, for: directory)
+                self.log.notice("menu context: inside=\(context.isInsideRepository, privacy: .public) branch=\(context.branch ?? "-", privacy: .public) changes=\(context.hasChanges, privacy: .public)")
+            } catch {
+                self.log.error("menu context decoding failed: \(String(describing: error), privacy: .public)")
+            }
+        }
+    }
+
     override func menu(for menuKind: FIMenuKind) -> NSMenu {
+        let controller = FIFinderSyncController.default()
+        var context: MenuContext?
+        if let target = controller.targetedURL() {
+            let key = PathKey.normalize(target)
+            context = contexts.context(for: key)
+            // 覚えていない場所（サイドバーなど）は取りに行く。今回のメニューには間に合わないが、次回から出る。
+            if context == nil { refreshMenuContext(for: key) }
+        }
+        var selection: [BadgeState] = []
+        if menuKind == .contextualMenuForItems {
+            selection = (controller.selectedItemURLs() ?? []).map { url in
+                cache.badge(for: PathKey.normalize(url)).flatMap(BadgeState.init(rawValue:)) ?? .none
+            }
+        }
         let menu = NSMenu(title: "")
-        let item = menu.addItem(withTitle: "Terrapin PoC Action", action: #selector(pocAction(_:)), keyEquivalent: "")
-        item.image = BadgeState.clean.imageName.flatMap { NSImage(named: $0) }
+        append(MenuModel.entries(context: context, selection: selection), to: menu)
         return menu
     }
 
-    @objc private func pocAction(_ sender: AnyObject?) {
+    private func append(_ entries: [MenuEntry], to menu: NSMenu) {
+        for entry in entries {
+            switch entry {
+            case .separator:
+                menu.addItem(.separator())
+            case .action(let action, let title):
+                let item = menu.addItem(withTitle: title, action: #selector(menuAction(_:)), keyEquivalent: "")
+                item.tag = action.tag
+            case .submenu(let title, let children):
+                let item = menu.addItem(withTitle: title, action: nil, keyEquivalent: "")
+                item.image = BadgeState.clean.imageName.flatMap { NSImage(named: $0) }
+                let submenu = NSMenu(title: title)
+                append(children, to: submenu)
+                item.submenu = submenu
+            }
+        }
+    }
+
+    @objc private func menuAction(_ sender: AnyObject?) {
+        guard let item = sender as? NSMenuItem, let action = MenuAction(tag: item.tag) else {
+            log.error("menu action with an unknown tag")
+            return
+        }
         let controller = FIFinderSyncController.default()
         guard let target = controller.targetedURL() else {
             log.error("menu action without a target folder")
             return
         }
         let request = ActionRequest(
-            name: "poc",
+            name: action.rawValue,
             targetPath: PathKey.normalize(target),
             selectedPaths: (controller.selectedItemURLs() ?? []).map { PathKey.normalize($0) }
         )

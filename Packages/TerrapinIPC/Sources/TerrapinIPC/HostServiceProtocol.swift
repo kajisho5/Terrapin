@@ -16,7 +16,10 @@ import Foundation
     /// 正規化済みの絶対パスごとのバッジ ID を返す。バッジなしは空文字。
     func requestStatuses(paths: [String], reply: @escaping ([String: String]) -> Void)
 
-    /// 右クリックメニューが押されたことを伝える。
+    /// フォルダの状況（リポジトリ内か・ブランチ名・変更の有無）を返す。中身は `MenuContext` の JSON。
+    func queryMenuContext(directoryPath: String, reply: @escaping (Data) -> Void)
+
+    /// 右クリックメニューが押されたことを伝える。`name` は `MenuAction` の rawValue。
     func triggerAction(name: String, targetPath: String, selectedPaths: [String])
 
     /// 監視フォルダの一覧（正規化済みの絶対パス）を返す。

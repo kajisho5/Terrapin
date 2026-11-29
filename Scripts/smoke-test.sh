@@ -148,6 +148,11 @@ if wait_for_log 30 "badges applied"; then
 else
   record FAIL "拡張が Host から状態を受け取りバッジを付ける"
 fi
+if wait_for_log 20 "menu context: inside=true branch=main changes=true"; then
+  record PASS "拡張が右クリックメニュー用の状況（リポジトリ内・ブランチ名・変更あり）を受け取る"
+else
+  record FAIL "拡張が右クリックメニュー用の状況（リポジトリ内・ブランチ名・変更あり）を受け取る"
+fi
 sleep 3
 screencapture -x "$OUT/badges-before.png" >> "$OUT/commands.log" 2>&1
 
@@ -180,8 +185,8 @@ check "変更が無いあいだは読み直しが起きない" test "$idle_after
 ps -A -o %cpu,comm | grep -E "Terrapin" >> "$OUT/commands.log" 2>&1
 
 echo "== 7. URL での受け渡し（保険の経路）"
-open "terrapin://action?name=poc-url&target=$WATCHED/sample-shop" >> "$OUT/commands.log" 2>&1
-if wait_for_log 30 "action poc-url"; then
+open "terrapin://action?name=settings&target=$WATCHED/sample-shop" >> "$OUT/commands.log" 2>&1
+if wait_for_log 30 "action settings"; then
   record PASS "URL で渡した操作が Host に届く"
 else
   record FAIL "URL で渡した操作が Host に届く"
@@ -194,6 +199,8 @@ if screencapture -x "$OUT/screen.png" >> "$OUT/commands.log" 2>&1 && [ -s "$OUT/
 else
   record INFO "画面キャプチャは取れなかった"
 fi
+sleep 2
+screencapture -x "$OUT/settings.png" >> "$OUT/commands.log" 2>&1   # 上の URL で設定画面が開いているはず
 record INFO "右クリックメニューの表示と押下は自動では確認していない"
 
 show_log > "$OUT/terrapin.log"

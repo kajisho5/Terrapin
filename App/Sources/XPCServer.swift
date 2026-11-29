@@ -35,6 +35,18 @@ final class HostService: NSObject, HostServiceProtocol {
         }
     }
 
+    func queryMenuContext(directoryPath: String, reply: @escaping (Data) -> Void) {
+        Task {
+            let context = await repositories.menuContext(for: directoryPath)
+            do {
+                reply(try JSONEncoder().encode(context))
+            } catch {
+                Log.host.error("menu context encoding failed: \(String(describing: error), privacy: .public)")
+                reply(Data())
+            }
+        }
+    }
+
     func triggerAction(name: String, targetPath: String, selectedPaths: [String]) {
         let request = ActionRequest(name: name, targetPath: targetPath, selectedPaths: selectedPaths)
         DispatchQueue.main.async { self.onAction(request) }

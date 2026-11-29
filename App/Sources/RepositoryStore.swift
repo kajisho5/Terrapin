@@ -58,6 +58,15 @@ actor RepositoryStore {
         return result
     }
 
+    func menuContext(for directory: String) async -> MenuContext {
+        guard let root = RepositoryLocator.findRoot(for: directory) else { return .outside }
+        let snapshot = await snapshot(for: root)
+        return MenuContext(
+            isInsideRepository: true, repositoryRoot: root,
+            branch: snapshot?.branch, hasChanges: snapshot?.hasChanges ?? false
+        )
+    }
+
     func beginObserving(directory: String) async {
         guard let root = RepositoryLocator.findRoot(for: directory) else { return }
         entries[root, default: Entry()].observers += 1

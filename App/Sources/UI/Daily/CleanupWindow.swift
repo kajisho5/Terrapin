@@ -216,6 +216,7 @@ struct CleanupWindowView: View {
         HStack(spacing: 10) {
             Button("完全に削除する...") { confirmDelete() }
                 .disabled(!model.canRun)
+                .accessibilityIdentifier("cleanup-delete-button")
             Spacer()
             if model.isWorking || model.isLoading { ProgressView().controlSize(.small) }
             Button("閉じる") { onClose() }
@@ -224,6 +225,7 @@ struct CleanupWindowView: View {
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.return, modifiers: .command)
                 .disabled(!model.canRun)
+                .accessibilityIdentifier("cleanup-trash-button")
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)

@@ -133,6 +133,7 @@ struct IgnoreWindowView: View {
                         .font(.system(size: 12))
                         .foregroundStyle(Color.green)
                         .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("ignore-result")
                 }
                 if let errorText = model.errorText {
                     DailyErrorBox(text: errorText)
@@ -149,6 +150,7 @@ struct IgnoreWindowView: View {
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.return, modifiers: .command)
                     .disabled(!model.canAdd)
+                    .accessibilityIdentifier("ignore-add-button")
             }
         }
     }
@@ -180,6 +182,7 @@ private struct IgnoreGroupView: View {
                     }
                 }
                 .toggleStyle(.checkbox)
+                .accessibilityIdentifier("ignore-option-\(option.pattern)")
             }
         }
     }

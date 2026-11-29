@@ -1,0 +1,56 @@
+name: Terrapin
+options:
+  bundleIdPrefix: com.seventh-well
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+configFiles:
+  Debug: Config/Base.xcconfig
+  Release: Config/Base.xcconfig
+packages:
+  TerrapinCore:
+    path: Packages/TerrapinCore
+  TerrapinIPC:
+    path: Packages/TerrapinIPC
+targets:
+  Terrapin:
+    type: application
+    platform: macOS
+    sources:
+      - App/Sources
+    dependencies:
+      - package: TerrapinCore
+      - package: TerrapinIPC
+      - target: TerrapinFinderSync
+        embed: true
+        codeSign: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.seventh-well.terrapin
+        CODE_SIGN_ENTITLEMENTS: App/Resources/Terrapin.entitlements
+        INFOPLIST_FILE: App/Resources/Info.plist
+    postBuildScripts:
+      - name: LaunchAgent の plist を書き出す
+        script: |
+          "${SRCROOT}/Scripts/write-launch-agent.sh"
+        inputFiles:
+          - $(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)
+          - $(SRCROOT)/App/Resources/LaunchAgent.plist.template
+        outputFiles:
+          - $(TARGET_BUILD_DIR)/$(CONTENTS_FOLDER_PATH)/Library/LaunchAgents/com.seventh-well.terrapin.agent.plist
+    scheme: {}
+  TerrapinFinderSync:
+    type: app-extension
+    platform: macOS
+    sources:
+      - FinderSyncExtension/Sources
+      - FinderSyncExtension/Resources/Assets.xcassets
+    dependencies:
+      - package: TerrapinIPC
+      - sdk: FinderSync.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.seventh-well.terrapin.findersync
+        CODE_SIGN_ENTITLEMENTS: FinderSyncExtension/Resources/TerrapinFinderSync.entitlements
+        INFOPLIST_FILE: FinderSyncExtension/Resources/Info.plist
+        SKIP_INSTALL: YES

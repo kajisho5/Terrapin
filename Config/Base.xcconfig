@@ -1,0 +1,22 @@
+// 全ターゲット共通の設定。各自の値は Local.xcconfig に書く（無くてもビルドできる）。
+MARKETING_VERSION = 0.1.0
+CURRENT_PROJECT_VERSION = 1
+SWIFT_VERSION = 5.0
+MACOSX_DEPLOYMENT_TARGET = 14.0
+ENABLE_HARDENED_RUNTIME = YES
+ENABLE_USER_SCRIPT_SANDBOXING = NO
+GENERATE_INFOPLIST_FILE = NO
+
+// 証明書が無い環境では仮署名（ad-hoc）でビルドする。Local.xcconfig で上書きできる。
+CODE_SIGN_STYLE = Manual
+CODE_SIGN_IDENTITY = -
+DEVELOPMENT_TEAM =
+
+// App Group と Mach Service の名前の前に付ける「Team ID + ピリオド」。
+// 仮署名では空。配布用ビルドでは TERRAPIN_TEAM_PREFIX=XXXXXXXXXX. を渡す（Scripts/release-build.sh）。
+// Xcode の TeamIdentifierPrefix は署名方法によって空になることがあるため、自前の設定にしている。
+TERRAPIN_TEAM_PREFIX =
+TERRAPIN_APP_GROUP = $(TERRAPIN_TEAM_PREFIX)com.seventh-well.terrapin.shared
+TERRAPIN_MACH_SERVICE = $(TERRAPIN_APP_GROUP).xpc
+
+#include? "Local.xcconfig"

@@ -1,0 +1,102 @@
+import Foundation
+import TerrapinIPC
+
+/// `git status --porcelain=v2 -z` の 1 件。
+public struct StatusEntry: Equatable, Sendable {
+    /// リポジトリの最上位からの相対パス（末尾の `/` は除いてある）。
+    public let path: String
+    public let state: BadgeState
+    /// 未追跡・無視のフォルダ（git が中身を列挙せずフォルダ 1 行で返したもの）。
+    public let isDirectory: Bool
+    /// 索引側と作業ツリー側の状態を表す 2 文字（未追跡は "??"、無視は "!!"）。
+    public let xy: String
+    /// リネーム・コピーのときの元のパス。
+    public let originalPath: String?
+
+    public init(path: String, state: BadgeState, isDirectory: Bool = false, xy: String, originalPath: String? = nil) {
+        self.path = path
+        self.state = state
+        self.isDirectory = isDirectory
+        self.xy = xy
+        self.originalPath = originalPath
+    }
+}
+
+public struct StatusReport: Equatable, Sendable {
+    /// 現在のブランチ名。ブランチ上にいない（detached）ときは nil。
+    public var branch: String?
+    public var entries: [StatusEntry]
+
+    public init(branch: String? = nil, entries: [StatusEntry] = []) {
+        self.branch = branch
+        self.entries = entries
+    }
+}
+
+public struct StatusParseError: Error, Equatable {
+    public let record: String
+}
+
+public enum StatusParser {
+    /// NUL 区切りの出力を読む。
+    public static func parse(_ data: Data) throws -> StatusReport {
+        var report = StatusReport()
+        let records = data.split(separator: 0, omittingEmptySubsequences: true).map { String(decoding: $0, as: UTF8.self) }
+        var index = 0
+        while index < records.count {
+            let record = records[index]
+            index += 1
+            guard let kind = record.first else { continue }
+            switch kind {
+            case "#":
+                if record.hasPrefix("# branch.head ") {
+                    let name = String(record.dropFirst("# branch.head ".count))
+                    report.branch = name == "(detached)" ? nil : name
+                }
+            case "1":
+                let fields = try split(record, fieldCount: 8)
+                report.entries.append(changed(path: fields.rest, xy: fields.head[1], originalPath: nil))
+            case "2":
+                let fields = try split(record, fieldCount: 9)
+                guard index < records.count else { throw StatusParseError(record: record) }
+                let original = records[index]
+                index += 1
+                report.entries.append(changed(path: fields.rest, xy: fields.head[1], originalPath: normalize(original)))
+            case "u":
+                let fields = try split(record, fieldCount: 10)
+                report.entries.append(StatusEntry(path: normalize(fields.rest), state: .conflict, xy: fields.head[1]))
+            case "?":
+                report.entries.append(listed(record, state: .untracked, xy: "??"))
+            case "!":
+                report.entries.append(listed(record, state: .ignored, xy: "!!"))
+            default:
+                throw StatusParseError(record: record)
+            }
+        }
+        return report
+    }
+
+    /// 先頭の `fieldCount` 個を空白で切り出し、残り全部をパスとして返す（パスに空白があってもよい）。
+    private static func split(_ record: String, fieldCount: Int) throws -> (head: [String], rest: String) {
+        let parts = record.split(separator: " ", maxSplits: fieldCount, omittingEmptySubsequences: false)
+        guard parts.count == fieldCount + 1, parts[1].count == 2 else { throw StatusParseError(record: record) }
+        return (parts.prefix(fieldCount).map(String.init), String(parts[fieldCount]))
+    }
+
+    private static func changed(path: String, xy: String, originalPath: String?) -> StatusEntry {
+        // 新規にステージしたものは「追加」、それ以外の変更・削除・リネームは「変更」。
+        let state: BadgeState = xy.first == "A" ? .added : .modified
+        return StatusEntry(path: normalize(path), state: state, xy: xy, originalPath: originalPath)
+    }
+
+    private static func listed(_ record: String, state: BadgeState, xy: String) -> StatusEntry {
+        var path = String(record.dropFirst(2))
+        let isDirectory = path.hasSuffix("/")
+        if isDirectory { path.removeLast() }
+        return StatusEntry(path: normalize(path), state: state, isDirectory: isDirectory, xy: xy)
+    }
+
+    private static func normalize(_ path: String) -> String {
+        path.precomposedStringWithCanonicalMapping
+    }
+}

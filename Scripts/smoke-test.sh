@@ -1,0 +1,213 @@
+#!/bin/bash
+# ビルドしたアプリを入れて、常駐サービス・通信・Finder 拡張がつながるかを確かめる。
+# 使い方: Scripts/smoke-test.sh <Terrapin.app の場所> [結果の出力先]
+set -uo pipefail
+
+APP_SRC="$(cd "${1:?Terrapin.app の場所を指定してください}" && pwd)"
+OUT="${2:-smoke-output}"
+ID="com.seventh-well.terrapin"
+EXT_ID="$ID.findersync"
+LABEL="$ID.agent"
+APP="$HOME/Applications/Terrapin.app"
+BIN="$APP/Contents/MacOS/Terrapin"
+APPEX="$APP/Contents/PlugIns/TerrapinFinderSync.appex"
+DOMAIN="gui/$(id -u)"
+WATCHED="$HOME/terrapin-smoke"
+LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
+
+mkdir -p "$OUT"
+SUMMARY="$OUT/summary.txt"
+: > "$SUMMARY"
+failures=0
+
+record() { # record <PASS|FAIL|INFO> <説明>
+  echo "$1  $2" | tee -a "$SUMMARY"
+  if [ "$1" = "FAIL" ]; then failures=$((failures + 1)); fi
+}
+check() { # check <説明> <コマンド...>
+  local name="$1"; shift
+  if "$@" >> "$OUT/commands.log" 2>&1; then record PASS "$name"; else record FAIL "$name"; fi
+}
+show_log() {
+  log show --last 15m --info --debug --predicate "subsystem == \"$ID\"" 2>/dev/null
+}
+agent_pid() { # launchd が把握している常駐プロセスの番号（動いていなければ空）
+  launchctl print "$DOMAIN/$LABEL" 2>/dev/null | awk '$1 == "pid" && $2 == "=" { print $3; exit }'
+}
+wait_for_log() { # wait_for_log <秒> <探す文字列>
+  local i=0
+  while [ "$i" -lt "$1" ]; do
+    if show_log | grep -qF "$2"; then return 0; fi
+    sleep 3; i=$((i + 3))
+  done
+  return 1
+}
+
+echo "== 1. インストール"
+mkdir -p "$HOME/Applications"
+rm -rf "$APP"
+ditto "$APP_SRC" "$APP"
+"$LSREGISTER" -f "$APP"
+{
+  echo "--- app";   codesign -dv --entitlements - "$APP" 2>&1
+  echo "--- appex"; codesign -dv --entitlements - "$APPEX" 2>&1
+  echo "--- agent plist"; cat "$APP/Contents/Library/LaunchAgents/$LABEL.plist"
+  echo "--- service name"; /usr/libexec/PlistBuddy -c "Print :XPCMachServiceName" "$APP/Contents/Info.plist"
+} > "$OUT/bundle.txt" 2>&1
+check "アプリ内に常駐サービスの登録用ファイルがある" test -f "$APP/Contents/Library/LaunchAgents/$LABEL.plist"
+check "Finder 拡張がアプリに入っている" test -d "$APPEX"
+
+echo "== 2. 監視フォルダ（架空のサンプルリポジトリ）"
+REPO="$WATCHED/sample-shop"
+rm -rf "$WATCHED"
+mkdir -p "$REPO/ドキュメント" "$REPO/Sources"
+repo_git() { git -C "$REPO" -c user.name="Test User" -c user.email="test@example.invalid" "$@" >> "$OUT/commands.log" 2>&1; }
+repo_git init -b main
+printf 'build/\n' > "$REPO/.gitignore"
+echo "v1" > "$REPO/README.md"
+echo "v1" > "$REPO/CartView.swift"
+echo "v1" > "$REPO/ドキュメント/設計メモ.md"
+echo "v1" > "$REPO/Sources/CartStore.swift"
+repo_git add -A
+repo_git commit -m "first"
+echo "v2" > "$REPO/CartView.swift"                 # 変更
+echo "new" > "$REPO/BadgeLabel.swift"              # 追加（ステージ済み）
+repo_git add BadgeLabel.swift
+echo "memo" > "$REPO/scratch notes.txt"            # 未追跡
+mkdir -p "$REPO/build" && echo "bin" > "$REPO/build/out.o"   # 無視
+defaults write "$ID" watchedFolders -array "$WATCHED"
+
+echo "== 3. 常駐サービスの登録"
+"$BIN" --register-agent > "$OUT/register.txt" 2>&1
+register_status=$?
+cat "$OUT/register.txt"
+if [ "$register_status" -eq 0 ]; then
+  record PASS "SMAppService で常駐サービスを登録できる"
+else
+  record FAIL "SMAppService で常駐サービスを登録できる（終了コード $register_status）"
+  # 以降の通信確認を続けるため、同じ内容を launchctl で直接登録する。
+  MANUAL="$OUT/manual-agent.plist"
+  cp "$APP/Contents/Library/LaunchAgents/$LABEL.plist" "$MANUAL"
+  /usr/libexec/PlistBuddy -c "Delete :BundleProgram" -c "Add :Program string $BIN" "$MANUAL"
+  if launchctl bootstrap "$DOMAIN" "$MANUAL" >> "$OUT/commands.log" 2>&1; then
+    record INFO "代わりに launchctl で直接登録して続行"
+  else
+    record INFO "launchctl での直接登録も失敗"
+  fi
+fi
+launchctl print "$DOMAIN/$LABEL" > "$OUT/launchctl.txt" 2>&1
+check "launchd に常駐サービスが登録されている" grep -q "$LABEL" "$OUT/launchctl.txt"
+
+echo "== 4. 通信（サンドボックス外から）"
+"$BIN" --ping > "$OUT/ping1.txt" 2>&1; ping1=$?
+cat "$OUT/ping1.txt"
+check "Host へ ping すると pong が返る" test "$ping1" -eq 0
+pid_before="$(agent_pid)"
+check "常駐プロセスが動いている" test -n "$pid_before"
+
+echo "== 5. 自動起動（Host を止めてから接続）"
+launchctl kill TERM "$DOMAIN/$LABEL" >> "$OUT/commands.log" 2>&1
+sleep 3
+check "Host が止まった" test -z "$(agent_pid)"
+"$BIN" --ping > "$OUT/ping2.txt" 2>&1; ping2=$?
+cat "$OUT/ping2.txt"
+pid_after="$(agent_pid)"
+echo "pid: ${pid_before:-なし} -> ${pid_after:-なし}" | tee -a "$OUT/commands.log"
+check "止まっている Host が接続で自動起動する" test "$ping2" -eq 0 -a -n "$pid_after" -a "$pid_after" != "$pid_before"
+
+echo "== 6. Finder 拡張"
+# ビルド時に自動登録されたコピーが残っていると拡張が二重に起動するので外す。
+pluginkit -r "$APP_SRC/Contents/PlugIns/TerrapinFinderSync.appex" >> "$OUT/commands.log" 2>&1
+pluginkit -a "$APPEX" >> "$OUT/commands.log" 2>&1
+pluginkit -e use -i "$EXT_ID" >> "$OUT/commands.log" 2>&1
+sleep 2
+pluginkit -m -A -D -v -i "$EXT_ID" > "$OUT/pluginkit.txt" 2>&1
+cat "$OUT/pluginkit.txt"
+check "拡張が登録され、有効になっている" grep -q "^+.*$EXT_ID" "$OUT/pluginkit.txt"
+
+open "$WATCHED/sample-shop"
+if wait_for_log 60 "extension launched"; then
+  record PASS "Finder が拡張を起動した"
+else
+  record FAIL "Finder が拡張を起動した"
+  killall Finder >> "$OUT/commands.log" 2>&1; sleep 5; open "$WATCHED/sample-shop"
+  if wait_for_log 45 "extension launched"; then record INFO "Finder の再起動後に拡張が起動した"; fi
+fi
+if wait_for_log 30 "extension] ping -> pong"; then
+  record PASS "拡張（サンドボックス内）→ Host の ping が pong を返す"
+else
+  record FAIL "拡張（サンドボックス内）→ Host の ping が pong を返す"
+fi
+if wait_for_log 30 "watched folders applied: 1"; then
+  record PASS "監視フォルダが拡張に反映される"
+else
+  record FAIL "監視フォルダが拡張に反映される"
+fi
+if wait_for_log 30 "badges applied"; then
+  record PASS "拡張が Host から状態を受け取りバッジを付ける"
+else
+  record FAIL "拡張が Host から状態を受け取りバッジを付ける"
+fi
+if wait_for_log 20 "menu context: inside=true branch=main changes=true"; then
+  record PASS "拡張が右クリックメニュー用の状況（リポジトリ内・ブランチ名・変更あり）を受け取る"
+else
+  record FAIL "拡張が右クリックメニュー用の状況（リポジトリ内・ブランチ名・変更あり）を受け取る"
+fi
+sleep 3
+screencapture -x "$OUT/badges-before.png" >> "$OUT/commands.log" 2>&1
+
+echo "== 6b. 保存からバッジ更新まで"
+count_refresh() { show_log | grep -c "refreshed in" || true; }
+before_count="$(count_refresh)"
+echo "v2" > "$REPO/README.md"                      # 変更なし → 変更
+latency=""
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+  sleep 2
+  line="$(show_log | grep "refreshed in" | grep "changed: true" | tail -n 1)"
+  if [ "$(count_refresh)" -gt "$before_count" ] && [ -n "$line" ]; then
+    latency="$(echo "$line" | sed -E 's/.*refreshed in ([0-9]+) ms.*/\1/')"
+    break
+  fi
+done
+echo "更新までの時間: ${latency:-不明} ms" | tee -a "$OUT/commands.log"
+check "ファイルを保存すると状態が読み直される" test -n "$latency"
+check "保存から読み直し完了まで 1 秒以内" test -n "$latency" -a "${latency:-99999}" -lt 1000
+sleep 3
+screencapture -x "$OUT/badges-after.png" >> "$OUT/commands.log" 2>&1
+
+echo "== 6c. 空回りしない（何も変えずに 15 秒）"
+sleep 3
+idle_before="$(count_refresh)"
+sleep 15
+idle_after="$(count_refresh)"
+echo "読み直し回数: $idle_before -> $idle_after" | tee -a "$OUT/commands.log"
+check "変更が無いあいだは読み直しが起きない" test "$idle_after" -eq "$idle_before"
+ps -A -o %cpu,comm | grep -E "Terrapin" >> "$OUT/commands.log" 2>&1
+
+echo "== 7. URL での受け渡し（保険の経路）"
+open "terrapin://action?name=settings&target=$WATCHED/sample-shop" >> "$OUT/commands.log" 2>&1
+if wait_for_log 30 "action settings"; then
+  record PASS "URL で渡した操作が Host に届く"
+else
+  record FAIL "URL で渡した操作が Host に届く"
+fi
+
+echo "== 8. 画面キャプチャ（取れた場合のみ）"
+sleep 2
+if screencapture -x "$OUT/screen.png" >> "$OUT/commands.log" 2>&1 && [ -s "$OUT/screen.png" ]; then
+  record INFO "画面キャプチャを保存した"
+else
+  record INFO "画面キャプチャは取れなかった"
+fi
+sleep 2
+screencapture -x "$OUT/settings.png" >> "$OUT/commands.log" 2>&1   # 上の URL で設定画面が開いているはず
+record INFO "右クリックメニューの表示と押下は自動では確認していない"
+
+show_log > "$OUT/terrapin.log"
+log show --last 15m --predicate 'process == "pkd" OR process == "FinderSyncExtensionHost" OR eventMessage CONTAINS[c] "terrapin"' 2>/dev/null | tail -n 400 > "$OUT/system.log"
+
+echo
+echo "===== 結果 ====="
+cat "$SUMMARY"
+echo "失敗: $failures 件"
+exit "$failures"

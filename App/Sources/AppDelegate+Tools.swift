@@ -19,9 +19,8 @@ extension AppDelegate {
             key: "blame:\(root):\(path)", title: "Blame — \(name)/\(path)",
             size: NSSize(width: 900, height: 620), minSize: NSSize(width: 640, height: 400)
         ) { _ in
-            BlameWindowView(model: model, onShowCommit: { hash in
-                // 差分画面への受け渡しは、つなぎ込みの担当が行う。
-                Log.host.notice("blame: show commit requested \(String(hash.prefix(8)), privacy: .public)")
+            BlameWindowView(model: model, onShowCommit: { [weak self] hash in
+                self?.showCommitDiff(root: context.root, runner: context.runner, commit: hash)
             })
         }
         Log.host.notice("blame window opened")
@@ -36,8 +35,8 @@ extension AppDelegate {
             key: "bisect:\(root)", title: "Bisect — \(name)",
             size: NSSize(width: 640, height: 520), minSize: NSSize(width: 480, height: 380)
         ) { _ in
-            BisectWindowView(model: model, onShowCommit: { hash in
-                Log.host.notice("bisect: show commit requested \(String(hash.prefix(8)), privacy: .public)")
+            BisectWindowView(model: model, onShowCommit: { [weak self] hash in
+                self?.showCommitDiff(root: context.root, runner: context.runner, commit: hash)
             })
         }
         Log.host.notice("bisect window opened")

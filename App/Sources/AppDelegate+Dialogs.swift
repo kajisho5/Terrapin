@@ -21,6 +21,19 @@ extension AppDelegate {
         Log.host.notice("commit window opened")
     }
 
+    /// コミット 1 件の差分画面を開く（Blame や Bisect から）。
+    func showCommitDiff(root: String, runner: GitRunner, commit: String) {
+        let name = (root as NSString).lastPathComponent
+        let model = DiffWindowModel(root: root, commit: commit, runner: runner)
+        dialogs.show(
+            key: "commit-diff:\(root):\(commit)", title: "Diff \(String(commit.prefix(8))) — \(name)",
+            size: NSSize(width: 900, height: 600), minSize: NSSize(width: 520, height: 320)
+        ) { _ in
+            DiffWindowView(model: model)
+        }
+        Log.host.notice("commit diff window opened")
+    }
+
     func showOperation(_ kind: OperationKind, for request: ActionRequest) {
         guard let context = repositoryContext(for: request) else { return }
         showOperation(kind, root: context.root, runner: context.runner)

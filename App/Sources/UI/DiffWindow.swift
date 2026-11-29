@@ -21,9 +21,22 @@ final class DiffWindowModel {
     private let relativePaths: [String]
     private let service: DiffService
 
+    /// 見せるコミット。nil のときは、作業ツリーと HEAD の差分を見せる。
+    private let commit: String?
+
+    /// 選んだファイルについて、作業ツリーと HEAD の差分を見せる。
     init(root: String, relativePaths: [String], runner: GitRunner) {
         self.root = root
         self.relativePaths = relativePaths
+        self.commit = nil
+        self.service = DiffService(runner: runner)
+    }
+
+    /// コミット 1 件で変わった内容を見せる。
+    init(root: String, commit: String, runner: GitRunner) {
+        self.root = root
+        self.relativePaths = []
+        self.commit = commit
         self.service = DiffService(runner: runner)
     }
 
@@ -37,6 +50,13 @@ final class DiffWindowModel {
         errorText = nil
         var loaded: [Item] = []
         do {
+            if let commit {
+                loaded = try await service.commitDiff(root: root, commit: commit).map { Item(id: $0.path, diff: $0) }
+                items = loaded
+                if selection == nil || !loaded.contains(where: { $0.id == selection }) { selection = loaded.first?.id }
+                isLoading = false
+                return
+            }
             // どのファイルが未追跡かを先に調べる（未追跡は git の差分に出ないため、直接読んで見せる）。
             let snapshot = try await StatusService(runner: service.runner).snapshot(root: root)
             for path in relativePaths {

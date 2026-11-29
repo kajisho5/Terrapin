@@ -16,6 +16,7 @@ final class DialogWindowManager: NSObject, NSWindowDelegate {
             bringToFront(existing)
             return
         }
+        let size = Self.fitted(size, minimum: minSize)
         let window = EscapeClosableWindow(
             contentRect: NSRect(origin: .zero, size: size),
             styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false
@@ -31,6 +32,21 @@ final class DialogWindowManager: NSObject, NSWindowDelegate {
         window.center()
         windows[key] = window
         bringToFront(window)
+    }
+
+    /// 画面（メニューバーと Dock を除いた範囲）からはみ出さない大きさにする。
+    /// 小さい画面では、決めておいた大きさより縮める（ただし最小の大きさは下回らない）。
+    static func fitted(_ size: NSSize, minimum: NSSize?) -> NSSize {
+        guard let visible = (NSScreen.main ?? NSScreen.screens.first)?.visibleFrame.size else { return size }
+        // タイトルバーの分と、画面の端に少し余白を残す分。
+        let margin: CGFloat = 48
+        var width = min(size.width, visible.width - margin)
+        var height = min(size.height, visible.height - margin)
+        if let minimum {
+            width = max(width, min(minimum.width, visible.width))
+            height = max(height, min(minimum.height, visible.height))
+        }
+        return NSSize(width: width, height: height)
     }
 
     func close(key: String) {

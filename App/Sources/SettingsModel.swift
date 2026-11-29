@@ -16,6 +16,15 @@ final class SettingsModel {
     /// 未追跡ファイルがあるとき、親フォルダにも「未追跡」を出すか。
     private(set) var propagateUntracked = Preferences.propagateUntracked
 
+    private(set) var appearance = Preferences.appearance
+
+    func setAppearance(_ value: String) {
+        guard value != appearance else { return }
+        appearance = value
+        Preferences.appearance = value
+        AppAppearance.apply()
+    }
+
     func setPropagateUntracked(_ value: Bool) {
         guard value != propagateUntracked else { return }
         propagateUntracked = value

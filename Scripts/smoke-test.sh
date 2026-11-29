@@ -290,6 +290,26 @@ fi
 sleep 2
 screencapture -x "$OUT/window-clone.png" >> "$OUT/commands.log" 2>&1
 
+echo "== 7f. ダーク表示"
+defaults write "$ID" appearance dark
+launchctl kill TERM "$DOMAIN/$LABEL" >> "$OUT/commands.log" 2>&1
+sleep 3
+for spec in "commit|commit" "log|log" "merge|merge"; do
+  IFS='|' read -r action logname <<< "$spec"
+  before="$(show_log | grep -c "$logname window opened" || true)"
+  open "terrapin://action?name=$action&target=$REPO" >> "$OUT/commands.log" 2>&1
+  opened=""
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    sleep 2
+    if [ "$(show_log | grep -c "$logname window opened" || true)" -gt "$before" ]; then opened=1; break; fi
+  done
+  if [ -n "$opened" ]; then record PASS "ダーク表示で $logname 画面が開く"; else record FAIL "ダーク表示で $logname 画面が開く"; fi
+  sleep 3
+  screencapture -x "$OUT/dark-$logname.png" >> "$OUT/commands.log" 2>&1
+done
+defaults delete "$ID" appearance >> "$OUT/commands.log" 2>&1
+record INFO "Mac 付属の git: $(/usr/bin/git --version 2>&1 | head -n 1)"
+
 echo "== 8. 画面キャプチャ（取れた場合のみ）"
 sleep 2
 if screencapture -x "$OUT/screen.png" >> "$OUT/commands.log" 2>&1 && [ -s "$OUT/screen.png" ]; then

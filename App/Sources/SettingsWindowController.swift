@@ -14,7 +14,10 @@ final class SettingsWindowController: NSObject {
     func show() {
         model.refresh()
         if window == nil {
-            let new = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(model: model)))
+            // 項目が増えて縦に長いので、小さい画面では中をスクロールできるようにする。
+            let content = ScrollView { SettingsView(model: model) }
+            let new = NSWindow(contentViewController: NSHostingController(rootView: content))
+            new.setContentSize(DialogWindowManager.fitted(NSSize(width: 520, height: 720), minimum: nil))
             new.title = "Terrapin 設定"
             new.styleMask = [.titled, .closable, .miniaturizable]
             new.isReleasedWhenClosed = false

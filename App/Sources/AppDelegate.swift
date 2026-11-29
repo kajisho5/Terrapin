@@ -27,6 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var isHosting = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        AppAppearance.apply()
         if isAgent {
             startHosting(withListener: true)
         } else {

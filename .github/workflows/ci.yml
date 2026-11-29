@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  packages:
+    name: パッケージのテスト
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+      - name: バージョン確認
+        run: |
+          sw_vers
+          xcodebuild -version
+          swift --version
+      - name: TerrapinCore
+        run: swift test --package-path Packages/TerrapinCore
+      - name: TerrapinIPC
+        run: swift test --package-path Packages/TerrapinIPC
+
+  app:
+    name: アプリのビルドと疎通確認
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+      - name: XcodeGen を入れる
+        run: |
+          brew install xcodegen
+          xcodegen --version
+      - name: プロジェクト生成
+        run: ./Scripts/generate.sh
+      - name: ビルド
+        run: ./Scripts/build.sh
+      - name: 疎通確認
+        run: ./Scripts/smoke-test.sh build/Build/Products/Debug/Terrapin.app smoke-output
+      - name: 確認結果を保存
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: smoke-output
+          path: smoke-output
+          if-no-files-found: warn

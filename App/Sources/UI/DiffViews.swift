@@ -55,6 +55,7 @@ struct DiffContentView: View {
                     }
                 }
                 .background(Color(nsColor: .textBackgroundColor))
+                .accessibilityIdentifier("diff-content")
             }
         } else {
             placeholder("ファイルを選ぶと、ここに差分が表示されます。")
@@ -66,6 +67,7 @@ struct DiffContentView: View {
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color(nsColor: .textBackgroundColor))
+            .accessibilityIdentifier("diff-placeholder")
     }
 }
 

@@ -103,6 +103,8 @@ struct LogStatsView: View {
                             label: author.name, help: author.email.isEmpty ? author.name : author.name + " <" + author.email + ">",
                             count: author.count, maximum: model.maxAuthorCount
                         )
+                        .accessibilityElement(children: .contain)
+                        .accessibilityIdentifier("log-stats-author-\(author.name)")
                     }
                 }
                 .accessibilityIdentifier("log-stats-authors")

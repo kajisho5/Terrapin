@@ -207,6 +207,7 @@ struct DiffWindowView: View {
                                 .font(Theme.monospaced)
                                 .lineLimit(1)
                                 .truncationMode(.middle)
+                                .accessibilityIdentifier("diff-file-\(item.id)")
                         }
                         .frame(width: 260)
                         Divider()

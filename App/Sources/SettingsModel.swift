@@ -1,6 +1,7 @@
 import AppKit
 import FinderSync
 import Observation
+import ServiceManagement
 import TerrapinCore
 
 @Observable
@@ -9,9 +10,24 @@ final class SettingsModel {
     private(set) var extensionEnabled = false
     private(set) var agentStatus = ""
     private(set) var agentRunning = false
-    private(set) var gitPath: String?
-    private(set) var gitChecked = false
+    /// 常駐サービスが、システム設定での許可を待っているか。
+    private(set) var agentNeedsApproval = false
     private(set) var message: String?
+
+    /// 「Git」タブの状態。
+    let git: GitSettingsModel
+    /// 「フック」タブの状態。
+    let hooks = HooksModel()
+
+    /// 無視されたファイルのバッジを表示するか。
+    private(set) var showIgnoredBadge = Preferences.showIgnoredBadge
+
+    func setShowIgnoredBadge(_ value: Bool) {
+        guard value != showIgnoredBadge else { return }
+        showIgnoredBadge = value
+        Preferences.showIgnoredBadge = value
+        onPreferencesChanged()
+    }
 
     /// 未追跡ファイルがあるとき、親フォルダにも「未追跡」を出すか。
     private(set) var propagateUntracked = Preferences.propagateUntracked
@@ -38,6 +54,7 @@ final class SettingsModel {
     init(store: WatchedFolderStore, onPreferencesChanged: @escaping () -> Void) {
         self.store = store
         self.onPreferencesChanged = onPreferencesChanged
+        self.git = GitSettingsModel(onPreferencesChanged: onPreferencesChanged)
     }
 
     func refresh() {
@@ -46,15 +63,11 @@ final class SettingsModel {
         let status = AgentRegistrar.service.status
         agentStatus = AgentRegistrar.localizedText(status)
         agentRunning = status == .enabled
-        if !gitChecked {
-            DispatchQueue.global(qos: .utility).async {
-                let path = GitBinaryLocator().locate()
-                DispatchQueue.main.async {
-                    self.gitPath = path
-                    self.gitChecked = true
-                }
-            }
-        }
+        agentNeedsApproval = status == .requiresApproval
+    }
+
+    func openLoginItemsSettings() {
+        SMAppService.openSystemSettingsLoginItems()
     }
 
     func openExtensionSettings() {

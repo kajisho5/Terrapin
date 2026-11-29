@@ -33,8 +33,12 @@ actor RepositoryStore {
     private var service: StatusService?
     /// 追跡ファイルの一覧は大きくなりうるので、索引が変わったときだけ取り直す。
     private let trackedFileCache = TrackedFileCache()
+    /// 無視されたファイルのバッジを拡張へ返すか（設定）。
+    private var showsIgnoredBadge = true
 
-    func configure(gitPath: String?, propagateUntracked: Bool) async {
+    func configure(gitPath: String?, propagateUntracked: Bool, showIgnoredBadge: Bool) async {
+        let ignoredBadgeChanged = showsIgnoredBadge != showIgnoredBadge
+        showsIgnoredBadge = showIgnoredBadge
         guard let gitPath else {
             service = nil
             Log.host.error("git was not found; badges are disabled")
@@ -45,6 +49,14 @@ actor RepositoryStore {
         )
         Log.host.notice("git: \(gitPath, privacy: .public)")
         for root in entries.keys { await refresh(root, since: Date()) }
+        // 状態が同じままでも、返すバッジが変わるので、表示中のバッジを更新させる。
+        if ignoredBadgeChanged {
+            for root in entries.keys {
+                DistributedNotificationCenter.default().postNotificationName(
+                    IPCConfig.repositoryDidChange, object: root, userInfo: nil, deliverImmediately: true
+                )
+            }
+        }
     }
 
     // MARK: - 拡張からの問い合わせ
@@ -57,7 +69,9 @@ actor RepositoryStore {
                 continue
             }
             let snapshot = await snapshot(for: root)
-            result[path] = (snapshot?.badge(forAbsolutePath: path) ?? .none).badgeIdentifier
+            var badge = snapshot?.badge(forAbsolutePath: path) ?? .none
+            if badge == .ignored && !showsIgnoredBadge { badge = .none }
+            result[path] = badge.badgeIdentifier
         }
         return result
     }

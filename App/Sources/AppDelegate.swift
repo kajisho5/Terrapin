@@ -106,10 +106,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// git の場所と設定を読み、状態の読み取りを有効にする（設定を変えたときも呼ぶ）。
     private func configureRepositories() {
         let propagate = Preferences.propagateUntracked
+        let showIgnored = Preferences.showIgnoredBadge
+        let userGitPath = Preferences.gitPath
         let repositories = self.repositories
         DispatchQueue.global(qos: .userInitiated).async {
-            let gitPath = GitBinaryLocator().locate()
-            Task { await repositories.configure(gitPath: gitPath, propagateUntracked: propagate) }
+            let gitPath = GitBinaryLocator().locate(userPath: userGitPath)
+            Task { await repositories.configure(gitPath: gitPath, propagateUntracked: propagate, showIgnoredBadge: showIgnored) }
             // 常駐サービスとして起動すると PATH が最小限になる。ターミナルと同じ結果になるよう、
             // ログインシェルの PATH と SSH の設定を引き継いだ環境で git を動かす。
             Task {

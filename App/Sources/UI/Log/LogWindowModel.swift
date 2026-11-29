@@ -116,7 +116,7 @@ final class LogWindowModel {
     /// 「参照へ移動」の選択肢（ブランチとタグ）。
     private(set) var jumpTargets: [LogJumpTarget] = []
     /// 隠している列。UserDefaults に保存する。
-    private(set) var columns = LogColumnVisibility(storedValue: UserDefaults.standard.string(forKey: LogWindowModel.hiddenColumnsKey))
+    private(set) var columns = LogColumnVisibility(storedValue: Preferences.defaults.string(forKey: LogWindowModel.hiddenColumnsKey))
     /// 課題管理システムとの連携設定。設定が無いリポジトリでは nil（課題番号の列を出さない）。
     private(set) var bugtraq: BugtraqConfig?
     /// bugtraq の設定を読めなかった・正規表現が不正だったときの理由。
@@ -306,7 +306,7 @@ final class LogWindowModel {
     func setColumn(_ column: LogColumn, shown: Bool) {
         guard columns.isShown(column) != shown else { return }
         columns.set(column, shown: shown)
-        UserDefaults.standard.set(columns.storedValue, forKey: Self.hiddenColumnsKey)
+        Preferences.defaults.set(columns.storedValue, forKey: Self.hiddenColumnsKey)
     }
 
     /// 「参照へ移動」。その参照の指すコミットの行まで読み進めて選ぶ。

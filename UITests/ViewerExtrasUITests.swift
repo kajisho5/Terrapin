@@ -12,8 +12,13 @@ final class ViewerExtrasUITests: TerrapinUITestCase {
     }
 
     /// 履歴画面を開き、`hashes` の行がすべて出るまで待つ。
-    private func openHistory(expecting hashes: [String]) -> (app: XCUIApplication, window: XCUIElement) {
-        let app = launch(action: "log")
+    /// - Parameter keepingPreferences: true なら、前の起動で保存した設定を空にせずに開く（開き直しても残ることを確かめるため）。
+    private func openHistory(
+        expecting hashes: [String], keepingPreferences: Bool = false
+    ) -> (app: XCUIApplication, window: XCUIElement) {
+        let app = keepingPreferences
+            ? launch(action: "log", extraEnvironment: ["TERRAPIN_UITEST_KEEP_PREFERENCES": "1"])
+            : launch(action: "log")
         let window = waitForWindow(app, title: "Log — sample-shop")
         for hash in hashes {
             XCTAssertTrue(historyRow(hash, in: window).waitForExistence(timeout: 30), "コミット \(hash.prefix(7)) の行が出ない")
@@ -219,11 +224,11 @@ final class ViewerExtrasUITests: TerrapinUITestCase {
         XCTAssertTrue(anyElement("log-column-hash", in: window).exists, "ほかの列まで消えた")
         app.terminate()
 
-        (app, window) = openHistory(expecting: [first])
+        (app, window) = openHistory(expecting: [first], keepingPreferences: true)
         XCTAssertTrue(anyElement("log-column-date", in: window).waitForExistence(timeout: 10))
         XCTAssertFalse(anyElement("log-column-author", in: window).exists, "隠した列の設定が残っていない")
 
-        // 元に戻しておく（ほかのテストに設定を残さない）。
+        // 元に戻せることも確かめる（設定はテスト専用の保存先にあり、次の起動で空になる）。
         chooseFromMenu("log-columns-menu", item: "作者の列", in: window, app: app)
         XCTAssertTrue(anyElement("log-column-author", in: window).waitForExistence(timeout: 10), "作者の列が戻らない")
         app.terminate()

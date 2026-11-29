@@ -14,7 +14,10 @@ enum Preferences {
             guard let isolated = UserDefaults(suiteName: suiteName) else {
                 fatalError("ui-test could not open isolated preferences: \(suiteName)")
             }
-            isolated.removePersistentDomain(forName: suiteName)
+            // 「アプリを開き直しても設定が残る」ことを確かめるテストだけは、2 回目の起動で空にしない。
+            if ProcessInfo.processInfo.environment["TERRAPIN_UITEST_KEEP_PREFERENCES"] != "1" {
+                isolated.removePersistentDomain(forName: suiteName)
+            }
             Log.host.notice("ui-test uses isolated preferences: \(suiteName, privacy: .public)")
             return isolated
         }

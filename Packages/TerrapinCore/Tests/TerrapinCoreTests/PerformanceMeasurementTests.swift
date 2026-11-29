@@ -85,6 +85,11 @@ final class PerformanceMeasurementTests: XCTestCase {
         Self.emit("parse_tracked", size, seconds: parseTracked.seconds, extra: "tracked=\(tracked.count) bytes=\(trackedOutput.count)")
         Self.emit("rollup", size, seconds: rollUp.seconds, extra: "badges=\(rollUp.value.badges.count)")
         Self.emit("parse_total", size, seconds: parse.seconds + parseTracked.seconds + rollUp.seconds)
+        // 2 層の内訳: 土台を作る（索引が変わったときだけ）と、差分を重ねる（毎回）。
+        let cleanBase = median { RollUp.CleanBase(tracked: tracked) }
+        let overlay = median { RollUp.overlay(on: cleanBase.value, entries: entries, propagateUntracked: true) }
+        Self.emit("rollup_base", size, seconds: cleanBase.seconds, extra: "paths=\(cleanBase.value.count)")
+        Self.emit("rollup_overlay", size, seconds: overlay.seconds, extra: "overlay=\(overlay.value.overlay.count)")
 
         // 4. 状態 1 件の引き当て（スナップショットからパス 1,000 件）。
         let snapshot = changed.value

@@ -220,6 +220,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             showRemove(for: request)
         case .rename:
             showRename(for: request)
+        case .status:
+            showStatus(for: request)
         }
     }
 

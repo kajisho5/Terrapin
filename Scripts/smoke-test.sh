@@ -3,7 +3,7 @@
 # 使い方: Scripts/smoke-test.sh <Terrapin.app の場所> [結果の出力先]
 set -uo pipefail
 
-APP_SRC="${1:?Terrapin.app の場所を指定してください}"
+APP_SRC="$(cd "${1:?Terrapin.app の場所を指定してください}" && pwd)"
 OUT="${2:-smoke-output}"
 ID="com.seventh-well.terrapin"
 EXT_ID="$ID.findersync"
@@ -30,6 +30,9 @@ check() { # check <説明> <コマンド...>
 }
 show_log() {
   log show --last 15m --info --debug --predicate "subsystem == \"$ID\"" 2>/dev/null
+}
+agent_pid() { # launchd が把握している常駐プロセスの番号（動いていなければ空）
+  launchctl print "$DOMAIN/$LABEL" 2>/dev/null | awk '$1 == "pid" && $2 == "=" { print $3; exit }'
 }
 wait_for_log() { # wait_for_log <秒> <探す文字列>
   local i=0
@@ -86,17 +89,22 @@ echo "== 4. 通信（サンドボックス外から）"
 "$BIN" --ping > "$OUT/ping1.txt" 2>&1; ping1=$?
 cat "$OUT/ping1.txt"
 check "Host へ ping すると pong が返る" test "$ping1" -eq 0
-check "常駐プロセスが動いている" pgrep -f "$BIN"
+pid_before="$(agent_pid)"
+check "常駐プロセスが動いている" test -n "$pid_before"
 
 echo "== 5. 自動起動（Host を止めてから接続）"
 launchctl kill TERM "$DOMAIN/$LABEL" >> "$OUT/commands.log" 2>&1
 sleep 3
-if pgrep -f "$BIN" > /dev/null; then record INFO "Host を止められなかった（自動起動の確認は不正確）"; fi
+check "Host が止まった" test -z "$(agent_pid)"
 "$BIN" --ping > "$OUT/ping2.txt" 2>&1; ping2=$?
 cat "$OUT/ping2.txt"
-check "止まっている Host が接続で自動起動する" test "$ping2" -eq 0
+pid_after="$(agent_pid)"
+echo "pid: ${pid_before:-なし} -> ${pid_after:-なし}" | tee -a "$OUT/commands.log"
+check "止まっている Host が接続で自動起動する" test "$ping2" -eq 0 -a -n "$pid_after" -a "$pid_after" != "$pid_before"
 
 echo "== 6. Finder 拡張"
+# ビルド時に自動登録されたコピーが残っていると拡張が二重に起動するので外す。
+pluginkit -r "$APP_SRC/Contents/PlugIns/TerrapinFinderSync.appex" >> "$OUT/commands.log" 2>&1
 pluginkit -a "$APPEX" >> "$OUT/commands.log" 2>&1
 pluginkit -e use -i "$EXT_ID" >> "$OUT/commands.log" 2>&1
 sleep 2

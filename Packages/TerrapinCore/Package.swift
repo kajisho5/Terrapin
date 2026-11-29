@@ -5,8 +5,9 @@ let package = Package(
     name: "TerrapinCore",
     platforms: [.macOS(.v14)],
     products: [.library(name: "TerrapinCore", targets: ["TerrapinCore"])],
+    dependencies: [.package(path: "../TerrapinIPC")],
     targets: [
-        .target(name: "TerrapinCore"),
+        .target(name: "TerrapinCore", dependencies: ["TerrapinIPC"]),
         .testTarget(name: "TerrapinCoreTests", dependencies: ["TerrapinCore"]),
     ]
 )

@@ -1,3 +1,4 @@
+#if canImport(ObjectiveC)
 import Foundation
 
 /// Finder 拡張（および直接起動されたアプリ）から、常駐している Host へ送る呼び出し。
@@ -18,3 +19,4 @@ import Foundation
     /// 設定画面を前面に出す。
     func showSettings()
 }
+#endif

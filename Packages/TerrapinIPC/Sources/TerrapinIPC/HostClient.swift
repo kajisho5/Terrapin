@@ -1,3 +1,4 @@
+#if canImport(ObjectiveC)
 import Foundation
 
 /// Host の Mach Service へつなぐ側。切れたら接続を捨て、次の呼び出しでつなぎ直す。
@@ -49,3 +50,4 @@ public final class HostClient: @unchecked Sendable {
         if matches { reset() }
     }
 }
+#endif

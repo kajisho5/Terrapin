@@ -1,0 +1,288 @@
+import Foundation
+
+/// 履歴の取り方の指定。
+public struct LogQuery: Equatable, Sendable {
+    public enum Scope: Equatable, Sendable {
+        /// 現在のブランチ（HEAD）から辿れる履歴。
+        case head
+        /// すべてのブランチ・タグから辿れる履歴（`--all`）。
+        case all
+        /// 指定した参照（ブランチ名、タグ名、ハッシュ）から辿れる履歴。
+        case ref(String)
+    }
+
+    public var scope: Scope
+    /// 返す件数の上限（`--max-count`）。nil は上限なし。
+    public var maxCount: Int?
+    /// 先頭から読み飛ばす件数（`--skip`）。
+    public var skip: Int
+    /// メッセージの検索語（`--grep`）。大文字小文字を区別せず、記号も文字どおりに探す。nil と空文字は絞り込みなし。
+    public var messageSearch: String?
+    /// 作者の検索語（`--author`）。名前とメールアドレスが対象。扱いは `messageSearch` と同じ。
+    public var authorSearch: String?
+    /// このファイルの履歴だけに絞る（`--follow`）。リポジトリの最上位からの相対パス。リネーム前まで辿る。
+    public var path: String?
+
+    public init(
+        scope: Scope = .head, maxCount: Int? = nil, skip: Int = 0,
+        messageSearch: String? = nil, authorSearch: String? = nil, path: String? = nil
+    ) {
+        self.scope = scope
+        self.maxCount = maxCount
+        self.skip = skip
+        self.messageSearch = messageSearch
+        self.authorSearch = authorSearch
+        self.path = path
+    }
+}
+
+/// コミット 1 件で変更されたファイルの 1 件。
+public struct ChangedFile: Equatable, Sendable {
+    public enum Status: Equatable, Sendable {
+        case added
+        case modified
+        case deleted
+        case renamed
+        case copied
+        /// ファイルの種類が変わった（通常のファイル ⇄ シンボリックリンクなど）。
+        case typeChanged
+    }
+
+    /// リポジトリの最上位からの相対パス（リネーム・コピーのときは新しい名前）。
+    public let path: String
+    public let status: Status
+    /// リネーム・コピーのときの元のパス。
+    public let originalPath: String?
+
+    public init(path: String, status: Status, originalPath: String? = nil) {
+        self.path = path
+        self.status = status
+        self.originalPath = originalPath
+    }
+}
+
+public struct Branch: Equatable, Sendable {
+    /// 表示用の短い名前（`main`、`origin/main`）。
+    public let name: String
+    /// 完全な名前（`refs/heads/main`、`refs/remotes/origin/main`）。
+    public let fullName: String
+    public let isRemote: Bool
+    /// 先端のコミットの完全なハッシュ。
+    public let commitHash: String
+    /// 追跡先（上流）の短い名前（`origin/main`）。設定されていなければ nil。
+    public let upstream: String?
+    public let isCurrent: Bool
+
+    public init(
+        name: String, fullName: String, isRemote: Bool, commitHash: String, upstream: String? = nil, isCurrent: Bool = false
+    ) {
+        self.name = name
+        self.fullName = fullName
+        self.isRemote = isRemote
+        self.commitHash = commitHash
+        self.upstream = upstream
+        self.isCurrent = isCurrent
+    }
+}
+
+public struct BranchList: Equatable, Sendable {
+    /// 現在のブランチ名。ブランチ上にいない（detached）ときは nil。
+    /// コミットがまだ無いリポジトリでは名前だけがあり、`local` には現れない。
+    public var current: String?
+    public var local: [Branch]
+    /// リモートのブランチ。`origin/HEAD` のような別名は含めない。
+    public var remote: [Branch]
+
+    public init(current: String? = nil, local: [Branch] = [], remote: [Branch] = []) {
+        self.current = current
+        self.local = local
+        self.remote = remote
+    }
+}
+
+/// コミット履歴・変更ファイル・ブランチ一覧を git から読み取る。
+public struct LogService: Sendable {
+    public static let changedFilesArguments = [
+        "diff-tree", "--no-commit-id", "--name-status", "-r", "-z", "-M", "--root", "--diff-merges=first-parent",
+    ]
+    public static let branchFormat = "%(refname)%00%(objectname)%00%(upstream)%00%(symref)"
+    public static let branchArguments = ["for-each-ref", "--format=" + branchFormat, "refs/heads", "refs/remotes"]
+    public static let currentBranchArguments = ["symbolic-ref", "-q", "HEAD"]
+    static let headExistsArguments = ["rev-parse", "--verify", "-q", "HEAD"]
+    static let anyRefArguments = ["for-each-ref", "--count=1", "--format=%(refname)"]
+
+    public let runner: GitRunner
+
+    public init(runner: GitRunner) {
+        self.runner = runner
+    }
+
+    /// `git log` に渡す引数の並び。
+    public static func logArguments(_ query: LogQuery) -> [String] {
+        // 子より先に親が出ない順にする（枝分かれ図の計算がこの順を前提にしている）。
+        var arguments = ["log"] + LogParser.outputArguments + ["--date-order"]
+        if let maxCount = query.maxCount { arguments.append("--max-count=\(maxCount)") }
+        if query.skip > 0 { arguments.append("--skip=\(query.skip)") }
+
+        let message = query.messageSearch.flatMap { $0.isEmpty ? nil : $0 }
+        let author = query.authorSearch.flatMap { $0.isEmpty ? nil : $0 }
+        if message != nil || author != nil {
+            // 入力された文字をそのまま探す（正規表現として解釈させない）。
+            arguments += ["--regexp-ignore-case", "--fixed-strings"]
+            if let message { arguments.append("--grep=" + message) }
+            if let author { arguments.append("--author=" + author) }
+        }
+        let path = query.path.flatMap { $0.isEmpty ? nil : $0 }
+        if path != nil { arguments.append("--follow") }
+
+        switch query.scope {
+        case .head:
+            break
+        case .all:
+            arguments.append("--all")
+        case .ref(let name):
+            // `-` で始まる名前をオプションと取り違えさせない。
+            arguments += ["--end-of-options", name]
+        }
+        if let path {
+            // `[` や `*` を含むファイル名を、パターンではなく名前そのものとして扱わせる。
+            arguments += ["--", ":(literal)" + path]
+        }
+        return arguments
+    }
+
+    /// 履歴を新しい順に返す。
+    ///
+    /// コミットがまだ 1 件も無いとき（init 直後）は、エラーにせず空の配列を返す。
+    /// - Parameter root: リポジトリの最上位（正規化済みの絶対パス）。
+    /// - Throws: それ以外の失敗（参照が存在しない、リポジトリではない、など）は `GitError`。
+    public func commits(root: String, query: LogQuery = LogQuery()) async throws -> [Commit] {
+        let result: GitCommandResult
+        do {
+            result = try await runner.run(Self.logArguments(query), in: root, readOnly: true)
+        } catch let error as GitError {
+            if await hasNoCommits(root: root, scope: query.scope) { return [] }
+            throw error
+        }
+        return try LogParser.parse(result.stdout)
+    }
+
+    /// コミット 1 件で変更されたファイルの一覧。
+    ///
+    /// マージコミットは 1 番目の親（取り込み先のブランチ）との差、つまりマージで入ってきた変更を返す。最初のコミットは全ファイルが追加になる。
+    /// - Parameter commit: コミットのハッシュ、または参照の名前。
+    public func changedFiles(root: String, commit: String) async throws -> [ChangedFile] {
+        // 注釈つきタグを渡されてもコミットとして扱う。
+        let arguments = Self.changedFilesArguments + ["--end-of-options", commit + "^{commit}"]
+        let result = try await runner.run(arguments, in: root, readOnly: true)
+        return try Self.parseChangedFiles(result.stdout)
+    }
+
+    /// ローカル・リモートのブランチ一覧と現在のブランチ。
+    public func branches(root: String) async throws -> BranchList {
+        let current = try await currentBranch(root: root)
+        let result = try await runner.run(Self.branchArguments, in: root, readOnly: true)
+        return try Self.parseBranches(result.stdout, current: current)
+    }
+
+    /// 現在のブランチ名。ブランチ上にいない（detached）ときは nil。
+    public func currentBranch(root: String) async throws -> String? {
+        do {
+            let result = try await runner.run(Self.currentBranchArguments, in: root, readOnly: true)
+            let name = String(decoding: result.stdout, as: UTF8.self).trimmingCharacters(in: .newlines)
+            return name.hasPrefix("refs/heads/") ? String(name.dropFirst("refs/heads/".count)) : name
+        } catch let error as GitError where error.exitCode == 1 && error.kind != .launchFailed {
+            // `-q` つきの symbolic-ref は、HEAD がブランチを指していないときだけ終了コード 1 を返す
+            // （それ以外の失敗は 128）。文面ではなく終了コードで見分けるので、表示言語に左右されない。
+            return nil
+        }
+    }
+
+    /// 「履歴の取得に失敗したのは、まだコミットが無いからか」を、エラーの文面に頼らずに確かめる。
+    /// 確かめる途中で別の失敗が起きたら false を返し、呼び出し側が元のエラーを投げる。
+    private func hasNoCommits(root: String, scope: LogQuery.Scope) async -> Bool {
+        if scope == .all { return false }   // `--all` はコミットが無くても成功するので、失敗は別の原因。
+        do {
+            try await runner.run(Self.headExistsArguments, in: root, readOnly: true)
+            return false   // HEAD にコミットがある。
+        } catch let error as GitError {
+            // `--verify -q` は、HEAD がまだコミットを指していないときだけ何も言わずに終了コード 1 を返す。
+            guard error.exitCode == 1, error.kind != .launchFailed else { return false }
+        } catch {
+            return false
+        }
+        if scope == .head { return true }
+        // 参照を指定された場合は、リポジトリに参照が 1 つも無いときだけ「0 件」とみなす
+        // （他にブランチがあるのに存在しない名前を指定されたのなら、それは本当のエラー）。
+        do {
+            let result = try await runner.run(Self.anyRefArguments, in: root, readOnly: true)
+            return result.stdout.isEmpty
+        } catch {
+            return false
+        }
+    }
+
+    /// `--name-status -z` の出力を読む。
+    /// 1 件は「状態 NUL パス NUL」、リネームとコピーは「状態 NUL 元のパス NUL 新しいパス NUL」。
+    static func parseChangedFiles(_ data: Data) throws -> [ChangedFile] {
+        let tokens = data.split(separator: 0, omittingEmptySubsequences: true).map { String(decoding: $0, as: UTF8.self) }
+        var files: [ChangedFile] = []
+        var index = 0
+        func nextPath(after record: String) throws -> String {
+            guard index < tokens.count else { throw LogParseError(record: record) }
+            defer { index += 1 }
+            return tokens[index].precomposedStringWithCanonicalMapping
+        }
+        while index < tokens.count {
+            let code = tokens[index]
+            index += 1
+            switch code.first {
+            case "A": files.append(ChangedFile(path: try nextPath(after: code), status: .added))
+            case "M": files.append(ChangedFile(path: try nextPath(after: code), status: .modified))
+            case "D": files.append(ChangedFile(path: try nextPath(after: code), status: .deleted))
+            case "T": files.append(ChangedFile(path: try nextPath(after: code), status: .typeChanged))
+            case "R", "C":
+                let original = try nextPath(after: code)
+                let path = try nextPath(after: code)
+                files.append(ChangedFile(path: path, status: code.first == "R" ? .renamed : .copied, originalPath: original))
+            default:
+                throw LogParseError(record: code)
+            }
+        }
+        return files
+    }
+
+    /// `for-each-ref --format=<branchFormat>` の出力を読む。1 行が 1 件で、項目は NUL 区切り
+    /// （参照の名前に改行と NUL は使えない）。
+    static func parseBranches(_ data: Data, current: String?) throws -> BranchList {
+        var list = BranchList(current: current)
+        for line in data.split(separator: 0x0A, omittingEmptySubsequences: true) {
+            let fields = line.split(separator: 0, omittingEmptySubsequences: false).map { String(decoding: $0, as: UTF8.self) }
+            guard fields.count == 4 else { throw LogParseError(record: String(decoding: line, as: UTF8.self)) }
+            let fullName = fields[0]
+            let upstream = fields[2].isEmpty ? nil : shortName(fields[2])
+            if fullName.hasPrefix("refs/heads/") {
+                let name = shortName(fullName)
+                list.local.append(Branch(
+                    name: name, fullName: fullName, isRemote: false, commitHash: fields[1],
+                    upstream: upstream, isCurrent: name == current
+                ))
+            } else if fullName.hasPrefix("refs/remotes/") {
+                if !fields[3].isEmpty { continue }   // `origin/HEAD` のような別名（他の参照を指すだけのもの）
+                list.remote.append(Branch(
+                    name: shortName(fullName), fullName: fullName, isRemote: true, commitHash: fields[1], upstream: upstream
+                ))
+            } else {
+                throw LogParseError(record: String(decoding: line, as: UTF8.self))
+            }
+        }
+        return list
+    }
+
+    private static func shortName(_ fullName: String) -> String {
+        for prefix in ["refs/heads/", "refs/remotes/"] where fullName.hasPrefix(prefix) {
+            return String(fullName.dropFirst(prefix.count))
+        }
+        return fullName
+    }
+}

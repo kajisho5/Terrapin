@@ -370,4 +370,78 @@ final class MenuModelTests: XCTestCase {
             OlderContext(isInsideRepository: true, repositoryRoot: "/Users/sample/Dev/sample-shop", branch: "feature/payment", hasChanges: true, ahead: 1, behind: 0)
         )
     }
+
+    // MARK: - Resolve Conflicts... は 1 回だけ
+
+    /// 下位メニューも含めた、Resolve Conflicts... の数と、出ている場所（"top"・"ongoing"・"submenu"）。
+    private func resolvePlaces(_ entries: [MenuEntry]) -> [String] {
+        var places: [String] = []
+        var inOngoing = false
+        for entry in entries {
+            switch entry {
+            case .info: inOngoing = true
+            case .separator: inOngoing = false
+            case .action(.conflicts, "Resolve Conflicts..."): places.append(inOngoing ? "ongoing" : "top")
+            case .action: break
+            case .submenu(_, let children):
+                for child in children {
+                    if case .action(.conflicts, "Resolve Conflicts...") = child { places.append("submenu") }
+                }
+            }
+        }
+        return places
+    }
+
+    private func repository(ongoing operation: MenuOngoingOperation? = nil, conflicts: Bool) -> MenuContext {
+        MenuContext(
+            isInsideRepository: true, repositoryRoot: "/Users/sample/Dev/sample-shop", branch: "feature/payment",
+            hasChanges: conflicts, ongoingOperation: operation, hasConflicts: conflicts
+        )
+    }
+
+    func testResolveIsHiddenWithoutConflictsOrOngoingOperation() {
+        XCTAssertEqual(resolvePlaces(MenuModel.entries(context: clean, selection: [])), [])
+        XCTAssertEqual(resolvePlaces(MenuModel.entries(context: dirty, selection: [.modified])), [])
+        XCTAssertEqual(resolvePlaces(MenuModel.entries(context: repository(conflicts: false), selection: [])), [])
+    }
+
+    func testResolveInSubmenuWhenOnlyConflictedFilesRemain() {
+        // stash pop の競合など: 途中の操作は無く、競合したファイルも選んでいない。
+        XCTAssertEqual(resolvePlaces(MenuModel.entries(context: repository(conflicts: true), selection: [])), ["submenu"])
+        XCTAssertEqual(resolvePlaces(MenuModel.entries(context: repository(conflicts: true), selection: [.modified])), ["submenu"])
+    }
+
+    func testResolveAtTopOnlyWhenConflictedFileIsSelected() {
+        XCTAssertEqual(resolvePlaces(MenuModel.entries(context: repository(conflicts: true), selection: [.conflict])), ["top"])
+        // 古い Host（競合の有無を送らない）でも、競合したファイルを選べば出る。
+        XCTAssertEqual(resolvePlaces(MenuModel.entries(context: dirty, selection: [.conflict])), ["top"])
+    }
+
+    func testResolveOnlyInOngoingSectionDuringResumableOperation() {
+        for operation in MenuOngoingOperation.allCases where operation.isResumableInConflictsWindow {
+            for conflicts in [false, true] {
+                for selection in [[], [BadgeState.conflict], [.modified]] {
+                    XCTAssertEqual(
+                        resolvePlaces(MenuModel.entries(context: repository(ongoing: operation, conflicts: conflicts), selection: selection)),
+                        ["ongoing"], "\(operation.rawValue) conflicts=\(conflicts) selection=\(selection)"
+                    )
+                }
+            }
+        }
+    }
+
+    func testResolveDuringNonResumableOperation() {
+        for operation in [MenuOngoingOperation.bisect, .applyingPatches] {
+            XCTAssertEqual(resolvePlaces(MenuModel.entries(context: repository(ongoing: operation, conflicts: false), selection: [])), [], operation.rawValue)
+            XCTAssertEqual(resolvePlaces(MenuModel.entries(context: repository(ongoing: operation, conflicts: true), selection: [])), ["submenu"], operation.rawValue)
+            XCTAssertEqual(resolvePlaces(MenuModel.entries(context: repository(ongoing: operation, conflicts: true), selection: [.conflict])), ["top"], operation.rawValue)
+        }
+    }
+
+    func testContextWithConflictsSurvivesEncodingAndOlderHostReadsAsNoConflicts() throws {
+        let context = repository(conflicts: true)
+        XCTAssertEqual(try JSONDecoder().decode(MenuContext.self, from: JSONEncoder().encode(context)), context)
+        let json = #"{"isInsideRepository":true,"repositoryRoot":"/repo","branch":"main","hasChanges":true}"#
+        XCTAssertFalse(try JSONDecoder().decode(MenuContext.self, from: Data(json.utf8)).hasConflicts)
+    }
 }

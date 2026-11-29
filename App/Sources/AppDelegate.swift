@@ -37,6 +37,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: StatusItemController?
     private var pendingURLs: [URL] = []
     private var isHosting = false
+    /// git を動かす環境（ログインシェルの PATH と SSH の設定を引き継いだもの）。起動後に初めて要るときに 1 回だけ取り、
+    /// 設定を変えたとき（`configureRepositories`）も使い回す。取った値は git の場所の設定によらない
+    /// （ログインシェルの起動に git の場所は使わない）ので、git の場所を変えても取り直す必要は無い。
+    /// シェルの設定ファイル（.zprofile など）を書き換えたときは、アプリを起動し直すまで反映されない。
+    private lazy var loginEnvironment = Task.detached(priority: .userInitiated) { () -> [String: String] in
+        let captured = await LoginEnvironment.capture()
+        Log.host.notice("login environment captured: \(captured != nil, privacy: .public)")
+        return LoginEnvironment.merge(current: ProcessInfo.processInfo.environment, captured: captured)
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         AppAppearance.apply()
@@ -151,16 +160,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let showIgnored = Preferences.showIgnoredBadge
         let userGitPath = Preferences.gitPath
         let repositories = self.repositories
+        let loginEnvironment = self.loginEnvironment
         DispatchQueue.global(qos: .userInitiated).async {
             let askPassScript = Self.installAskPassScript()
             let gitPath = GitBinaryLocator().locate(userPath: userGitPath)
             Task { await repositories.configure(gitPath: gitPath, propagateUntracked: propagate, showIgnoredBadge: showIgnored) }
             // 常駐サービスとして起動すると PATH が最小限になる。ターミナルと同じ結果になるよう、
-            // ログインシェルの PATH と SSH の設定を引き継いだ環境で git を動かす。
+            // ログインシェルの PATH と SSH の設定を引き継いだ環境で git を動かす（取得は起動後の 1 回だけ）。
             Task {
-                let captured = await LoginEnvironment.capture()
-                let environment = LoginEnvironment.merge(current: ProcessInfo.processInfo.environment, captured: captured)
-                Log.host.notice("login environment captured: \(captured != nil, privacy: .public)")
+                let environment = await loginEnvironment.value
                 let runner = gitPath.map { GitRunner(gitPath: $0, environment: environment, askPassScriptPath: askPassScript) }
                 await MainActor.run { self.gitBecameReady(runner) }
             }

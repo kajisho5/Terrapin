@@ -22,6 +22,8 @@ final class RebaseWindowModel {
     private(set) var completedText: String?
     private(set) var errorText: String?
     private(set) var hasOngoingOperation = false
+    /// pre-rebase フックが「止める」ほどではない失敗をしたときの知らせ（Rebase は実行した）。
+    private(set) var hookNotice: String?
     var upstream = ""
     /// `fixup!` / `squash!` で始まるコミットを、対象のコミットの後ろへ並べ替えてまとめる（git の --autosquash と同じ規則）。
     private(set) var autosquash = false
@@ -33,6 +35,8 @@ final class RebaseWindowModel {
     private let logService: LogService
     private let operations: HistoryOperations
     private let queue: RepositoryQueue
+    /// Rebase を始める前に実行するクライアント側フック（設定の「フック」タブで登録した pre-rebase）。
+    private let hooks: ClientHookGate
     /// 現在のブランチの上流（例: origin/main）。
     private var trackingBranch: String?
     private var loadGeneration = 0
@@ -40,12 +44,18 @@ final class RebaseWindowModel {
     private var preset: LogRebasePreset?
 
     /// - Parameter preset: 履歴画面の右クリック（Squash・Reword）から開くときの初めの指示。nil なら今までどおり。
-    init(root: String, runner: GitRunner, queue: RepositoryQueue, preset: LogRebasePreset? = nil) {
+    /// - Parameter hookStorePath: フックの登録の保存先（Commit・Push と同じ。画面テストでは専用の場所）。
+    init(
+        root: String, runner: GitRunner, queue: RepositoryQueue, preset: LogRebasePreset? = nil,
+        hookStorePath: String = HooksModel.storePath
+    ) {
         self.root = root
         self.runner = runner
         self.logService = LogService(runner: runner)
         self.operations = HistoryOperations(root: root, runner: runner)
         self.queue = queue
+        // フックは git と同じ環境（ログインシェルから引き継いだ PATH など）で動かす。
+        self.hooks = ClientHookGate(storePath: hookStorePath, environment: runner.baseEnvironment)
         self.preset = preset
         if let preset { upstream = preset.upstream }
     }
@@ -242,6 +252,20 @@ final class RebaseWindowModel {
         errorText = nil
         completedText = nil
         hasOngoingOperation = false
+        hookNotice = nil
+        // pre-rebase フック（TortoiseGit と同じく、Rebase を始める前に 1 回）。載せ替え先と載せ替えるブランチは
+        // メッセージのファイルに 1 行ずつ書いて渡す（ClientHookRebase）。「止める」フックが失敗したら、Rebase を始めない。
+        do {
+            let report = try await hooks.run(
+                .preRebase, repositoryRoot: root, files: [],
+                message: ClientHookRebase.message(upstream: target, branch: currentBranch)
+            )
+            hookNotice = report.failureSummary
+        } catch {
+            errorText = HistoryText.describe(error)
+            isRunning = false
+            return false
+        }
         let operations = self.operations
         let plan: RebasePlan? = usesPlan ? RebaseEditor.plan(rows, upstream: target) : nil
         var needsConflictWindow = false
@@ -520,8 +544,13 @@ private struct RebaseMessages: View {
             if let completed = model.completedText {
                 HistoryDoneText(text: completed)
             }
+            if let hookNotice = model.hookNotice {
+                HistoryProblemText(text: hookNotice)
+                    .accessibilityIdentifier("rebase-hook-notice")
+            }
             if let errorText = model.errorText {
                 HistoryErrorBox(text: errorText)
+                    .accessibilityIdentifier("rebase-error")
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

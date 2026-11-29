@@ -305,6 +305,38 @@ final class TrackedFileCacheTests: StructureIntegrationTestCase {
         XCTAssertEqual(count, 2, "索引ができたら取り直す")
     }
 
+    func testInvalidatedRepositoryIsReadAgainAndOthersAreKept() async throws {
+        let other = try await makeRepository("other-shop", files: ["a.txt": "a\n"])
+        _ = try await snapshot()
+        _ = try await snapshot(root: other)
+        let both = await cache.refreshCount
+        XCTAssertEqual(both, 2)
+
+        await cache.invalidate(root: shop)
+        let remaining = await cache.cachedRepositoryCount
+        XCTAssertEqual(remaining, 1, "捨てたリポジトリの一覧は残らない")
+        let again = try await snapshot()
+        XCTAssertEqual(again.badge(forRelativePath: "src/main.txt"), .clean)
+        let afterShop = await cache.refreshCount
+        XCTAssertEqual(afterShop, 3, "捨てたあとは読み直す")
+        _ = try await snapshot(root: other)
+        let afterOther = await cache.refreshCount
+        XCTAssertEqual(afterOther, 3, "ほかのリポジトリの一覧は捨てない")
+    }
+
+    func testInvalidateAllReadsEveryRepositoryAgain() async throws {
+        let other = try await makeRepository("other-shop", files: ["a.txt": "a\n"])
+        _ = try await snapshot()
+        _ = try await snapshot(root: other)
+        await cache.invalidateAll()
+        let remaining = await cache.cachedRepositoryCount
+        XCTAssertEqual(remaining, 0)
+        _ = try await snapshot()
+        _ = try await snapshot(root: other)
+        let count = await cache.refreshCount
+        XCTAssertEqual(count, 4, "すべて読み直す")
+    }
+
     func testRepositoriesAreCachedSeparately() async throws {
         let other = try await makeRepository("other-shop", files: ["a.txt": "a\n"])
         _ = try await snapshot()

@@ -26,6 +26,8 @@ public actor TrackedFileCache {
 
     private var indexPaths: [String: String] = [:]
     private var entries: [String: Entry] = [:]
+    /// 捨てた回数。git を待っている間に捨てられた一覧を、待ち終わってから覚え直さないために使う。
+    private var invalidationCount = 0
 
     /// 追跡ファイル一覧を git から取り直した回数（テストと診断用）。
     public private(set) var refreshCount = 0
@@ -57,25 +59,35 @@ public actor TrackedFileCache {
         let signature = try Self.signature(ofFileAt: indexPath)
         if let entry = entries[root], entry.signature == signature { return entry }
 
+        let invalidationsBefore = invalidationCount
         let result = try await runner.run(StatusService.trackedArguments, in: root, readOnly: true)
         let files = StatusService.parseTrackedFiles(result.stdout)
         refreshCount += 1
         let entry = Entry(signature: signature, files: files, cleanBase: nil, generation: refreshCount)
-        entries[root] = entry
+        // 待っている間に捨てられていたら、今回の結果は返すが覚えない（手放したリポジトリの一覧が残り続けないように）。
+        if invalidationCount == invalidationsBefore {
+            entries[root] = entry
+        }
         return entry
     }
 
     /// そのリポジトリについて覚えているものを捨てる（索引の場所も含む）。
+    /// 状態を覚えるリポジトリを手放したとき・リポジトリでなくなったときに呼ぶ（`RepositoryStore`）。
     public func invalidate(root: String) {
         entries[root] = nil
         indexPaths[root] = nil
+        invalidationCount += 1
     }
 
     /// 覚えているものをすべて捨てる。
     public func invalidateAll() {
         entries.removeAll()
         indexPaths.removeAll()
+        invalidationCount += 1
     }
+
+    /// 一覧を覚えているリポジトリの数（テストと診断用）。
+    public var cachedRepositoryCount: Int { entries.count }
 
     /// 索引ファイルの場所。ワークツリーやサブモジュールでも `git rev-parse --git-path index` が正しい場所を返す。
     private func resolveIndexPath(root: String, runner: GitRunner) async throws -> String {

@@ -52,10 +52,13 @@ public struct MenuContext: Codable, Equatable, Sendable {
     /// 途中になっている操作。無ければ nil。
     /// JSON に無い（この項目を知らない古い Host）ときと、知らない名前（新しい Host が足した操作）のときも nil として読む。
     public let ongoingOperation: MenuOngoingOperation?
+    /// 競合したファイル（`git status` の unmerged）が残っているか。途中の操作が無くても残ることがある（stash pop の競合など）。
+    /// JSON に無い（この項目を知らない古い Host）ときは false として読む。
+    public let hasConflicts: Bool
 
     public init(
         isInsideRepository: Bool, repositoryRoot: String?, branch: String?, hasChanges: Bool,
-        ahead: Int? = nil, behind: Int? = nil, ongoingOperation: MenuOngoingOperation? = nil
+        ahead: Int? = nil, behind: Int? = nil, ongoingOperation: MenuOngoingOperation? = nil, hasConflicts: Bool = false
     ) {
         self.isInsideRepository = isInsideRepository
         self.repositoryRoot = repositoryRoot
@@ -64,10 +67,11 @@ public struct MenuContext: Codable, Equatable, Sendable {
         self.ahead = ahead
         self.behind = behind
         self.ongoingOperation = ongoingOperation
+        self.hasConflicts = hasConflicts
     }
 
     private enum CodingKeys: String, CodingKey {
-        case isInsideRepository, repositoryRoot, branch, hasChanges, ahead, behind, ongoingOperation
+        case isInsideRepository, repositoryRoot, branch, hasChanges, ahead, behind, ongoingOperation, hasConflicts
     }
 
     public init(from decoder: Decoder) throws {
@@ -81,6 +85,7 @@ public struct MenuContext: Codable, Equatable, Sendable {
         // 名前は文字列のまま読み、知らない名前は nil にする（列挙型として読むと、知らない名前で全体が読めなくなるため）。
         ongoingOperation = try container.decodeIfPresent(String.self, forKey: .ongoingOperation)
             .flatMap(MenuOngoingOperation.init(rawValue:))
+        hasConflicts = try container.decodeIfPresent(Bool.self, forKey: .hasConflicts) ?? false
     }
 
     public static let outside = MenuContext(isInsideRepository: false, repositoryRoot: nil, branch: nil, hasChanges: false)
@@ -186,8 +191,13 @@ public enum MenuModel {
             .action(.sync, title: "Git Sync (Pull / Push)..."),
         ]
         if hasChangedSelection { top.append(.action(.diff, title: "Diff")) }
-        // 途中の操作の欄に Resolve Conflicts... が出ているときは重ねて出さない。
-        if hasConflictSelection && context.ongoingOperation?.isResumableInConflictsWindow != true {
+        // Resolve Conflicts... はメニュー全体で 1 回だけ出す。出す場所は、途中の操作の欄 → 最上位（競合したファイルを選んだとき）
+        // → 下位メニュー（途中の操作は無いが競合したファイルが残っているとき。stash pop の競合など）の順に決める。
+        // 競合も途中の操作も無いときは出さない（開いても「途中の操作はありません」と出るだけのため）。
+        let resolveInOngoing = context.ongoingOperation?.isResumableInConflictsWindow == true
+        let resolveAtTop = !resolveInOngoing && hasConflictSelection
+        let resolveInSubmenu = !resolveInOngoing && !resolveAtTop && context.hasConflicts
+        if resolveAtTop {
             top.append(.action(.conflicts, title: "Resolve Conflicts..."))
         }
 
@@ -227,9 +237,9 @@ public enum MenuModel {
                 .action(.remove, title: "Delete..."),
             ]
         }
+        sub.append(.separator)
+        if resolveInSubmenu { sub.append(.action(.conflicts, title: "Resolve Conflicts...")) }
         sub += [
-            .separator,
-            .action(.conflicts, title: "Resolve Conflicts..."),
             .action(.bisect, title: "Bisect..."),
             .action(.cleanup, title: "Clean up..."),
             .action(.createPatch, title: "Create Patch..."),

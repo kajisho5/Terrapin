@@ -295,7 +295,8 @@ for spec in "switch|switch|" "branch|create-branch|" "tag|create-tag|" "refs|ref
             "blame|blame|README.md" "bisect|bisect|" "export|export|" "create-patch|create-patch|" "apply-patch|apply-patch|" \
             "status|status|" "submodules|submodules|" "worktrees|worktrees|" "lfs|lfs|" \
             "revision-graph|revision-graph|" "repo-browser|repo-browser|" \
-            "request-pull|request-pull|" "svn|svn|"; do
+            "request-pull|request-pull|" "svn|svn|" \
+            "move|move|README.md" "info|info|README.md"; do
   IFS='|' read -r action logname selected <<< "$spec"
   url="terrapin://action?name=$action&target=$REPO"
   if [ -n "$selected" ]; then url="$url&selected=$REPO/$selected"; fi

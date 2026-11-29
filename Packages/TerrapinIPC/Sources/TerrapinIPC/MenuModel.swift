@@ -72,6 +72,8 @@ public enum MenuAction: String, CaseIterable, Sendable {
     case requestPull = "request-pull"
     case daemon
     case svn
+    case move
+    case info
 
     /// Finder に渡したメニュー項目から操作を引くための番号（Finder はタイトル・タグ・画像しか保持しない）。
     public var tag: Int {
@@ -136,6 +138,7 @@ public enum MenuModel {
             .action(.reflog, title: "Show Reflog"),
         ]
         if hasSingleTrackedSelection { sub.append(.action(.blame, title: "Blame")) }
+        if selection.count == 1 { sub.append(.action(.info, title: "Properties...")) }
         if context.hasChanges { sub.append(.action(.revert, title: "Revert...")) }
         sub += [
             .separator,
@@ -156,7 +159,10 @@ public enum MenuModel {
             sub += [.separator, .action(.add, title: "Add"), .action(.ignore, title: "Add to .gitignore...")]
         }
         if hasTrackedSelection {
-            sub += [.separator, .action(.rename, title: "Rename..."), .action(.remove, title: "Delete...")]
+            sub += [
+                .separator, .action(.rename, title: "Rename..."), .action(.move, title: "Move..."),
+                .action(.remove, title: "Delete..."),
+            ]
         }
         sub += [
             .separator,

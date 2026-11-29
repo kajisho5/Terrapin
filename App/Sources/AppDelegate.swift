@@ -275,6 +275,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             showDaemon(for: request)
         case .svn:
             showSVN(for: request)
+        case .move:
+            showMove(for: request)
+        case .info:
+            showInfo(for: request)
         }
     }
 

@@ -36,7 +36,10 @@ final class CommitFlowUITests: XCTestCase {
     @discardableResult
     private func git(_ arguments: [String]) throws -> String {
         let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/git")
+        // Mac 付属の git は Xcode 経由の起動役で、環境によっては使えないため、Homebrew のものがあれば優先する。
+        let candidates = ["/opt/homebrew/bin/git", "/usr/local/bin/git", "/usr/bin/git"]
+        let gitPath = candidates.first { FileManager.default.isExecutableFile(atPath: $0) } ?? "/usr/bin/git"
+        process.executableURL = URL(fileURLWithPath: gitPath)
         process.arguments = arguments
         process.currentDirectoryURL = repo
         process.environment = ProcessInfo.processInfo.environment.merging(gitEnvironment) { _, new in new }

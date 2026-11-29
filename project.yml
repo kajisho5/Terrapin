@@ -52,6 +52,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.seventh-well.terrapin.uitests
         GENERATE_INFOPLIST_FILE: YES
+        # テストの中で git を実行して確認用のリポジトリを作るので、テストの実行役はサンドボックスに入れない。
+        ENABLE_APP_SANDBOX: NO
         TEST_TARGET_NAME: Terrapin
   TerrapinFinderSync:
     type: app-extension

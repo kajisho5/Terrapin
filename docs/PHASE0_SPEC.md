@@ -141,4 +141,4 @@ CI では上記を自動実行し、`log show` の結果に疎通ログ（`ping 
 - `SMAppService.agent` で公開した Mach Service に、サンドボックス内の Finder 拡張から App Group 名だけで接続できた（例外の権限は不要）。
 - 仮署名（Team ID なし）でも Phase 0 の範囲は動く。Developer ID 署名での確認は Phase 4 で行う。
 - launchd から起動したプロセスは引数が相対パス（`Contents/MacOS/Terrapin`）になる。プロセスの有無は `launchctl print` で調べる。
-- ビルドしただけで拡張が OS に自動登録される。インストール版と二重にならないよう、確認前にビルド側の登録を外す。
+- ビルドしただけで拡張が OS に自動登録される。インストール済みのものと二重にならないよう、確認前にビルド側の登録を外す。

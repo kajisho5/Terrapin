@@ -15,6 +15,9 @@ permissions:
 jobs:
   packages:
     name: パッケージのテスト
+    # 同じ内容はマージ前のプルリクエストで確かめ済みなので、main への push では繰り返さない
+    # （実行機の順番待ちを減らす。main では下限に近い OS の確認だけを行う）。
+    if: github.event_name == 'pull_request'
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v7
@@ -43,6 +46,9 @@ jobs:
 
   app:
     name: アプリのビルドと疎通確認
+    # 同じ内容はマージ前のプルリクエストで確かめ済みなので、main への push では繰り返さない
+    # （実行機の順番待ちを減らす。main では下限に近い OS の確認だけを行う）。
+    if: github.event_name == 'pull_request'
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v7
@@ -80,6 +86,9 @@ jobs:
   # 画面操作のテストは時間がかかるので行わない。最初は失敗しても全体を赤にしない。
   oldest-os:
     name: 下限に近い OS でのテストと疎通確認（macos-15）
+    # main に入ったあとで確かめる。プルリクエストのたびに動かすと、macOS の実行機の順番待ちが長くなり、
+    # 本来の確認（macos-26）の結果が出るのが遅れるため。
+    if: github.event_name == 'push'
     runs-on: macos-15
     continue-on-error: true
     steps:

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 32 32"><g transform="translate(16,16.5)">
+  <defs><mask id="k3" maskUnits="userSpaceOnUse" x="-4000" y="-4000" width="8000" height="8000">
+    <rect x="-4000" y="-4000" width="8000" height="8000" fill="#fff"/><circle cx="0" cy="7" r="3.6" fill="#000"/><circle cx="0" cy="-7" r="4" fill="#000"/></mask></defs>
+  <g mask="url(#k3)" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M-11,0 A11,13.5 0 0 1 11,0 A11,12.5 0 0 1 -11,0 Z"/><path d="M0,-7 L6.06,-3.5 L6.06,3.5 L0,7 L-6.06,3.5 L-6.06,-3.5 Z"/><path d="M0,-7 L0,-13.5"/><path d="M0,7 L0,12.5"/><path d="M6.06,-3.5 L9.95,-5.75"/><path d="M6.06,3.5 L9.81,5.66"/><path d="M-6.06,3.5 L-9.81,5.66"/><path d="M-6.06,-3.5 L-9.95,-5.75"/></g>
+  <circle cx="0" cy="7" r="2.6" fill="#000"/><circle cx="0" cy="-7" r="3" fill="#000"/></g></svg>

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 32 32"><g transform="translate(16,16)"><path d="M-0.89,-12.55 A2,2 0 0 1 0.89,-12.55 L11.89,-7.05 A2,2 0 0 1 13,-5.26 L13,5.26 A2,2 0 0 1 11.89,7.05 L0.89,12.55 A2,2 0 0 1 -0.89,12.55 L-11.89,7.05 A2,2 0 0 1 -13,5.26 L-13,-5.26 A2,2 0 0 1 -11.89,-7.05 Z" fill="none"/>
+  <defs><mask id="k15" maskUnits="userSpaceOnUse" x="-4000" y="-4000" width="8000" height="8000">
+    <rect x="-4000" y="-4000" width="8000" height="8000" fill="#fff"/><circle cx="0" cy="5" r="3.6" fill="#000"/><circle cx="0" cy="-5" r="4" fill="#000"/></mask></defs>
+  <g mask="url(#k15)" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M-0.89,-12.55 A2,2 0 0 1 0.89,-12.55 L11.89,-7.05 A2,2 0 0 1 13,-5.26 L13,5.26 A2,2 0 0 1 11.89,7.05 L0.89,12.55 A2,2 0 0 1 -0.89,12.55 L-11.89,7.05 A2,2 0 0 1 -13,5.26 L-13,-5.26 A2,2 0 0 1 -11.89,-7.05 Z"/><path d="M0,-12.76 L0,-5"/><path d="M0,12.76 L0,5"/><path d="M0,-5 L5,-2.5 L5,2.5 L0,5 L-5,2.5 L-5,-2.5 Z"/></g>
+  <circle cx="0" cy="5" r="2.6" fill="#000"/><circle cx="0" cy="-5" r="3" fill="#000"/></g></svg>

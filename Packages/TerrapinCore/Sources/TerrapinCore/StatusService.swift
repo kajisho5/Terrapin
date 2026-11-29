@@ -23,7 +23,7 @@ public struct StatusService: Sendable {
         let report = try StatusParser.parse(try await statusResult.stdout)
         // 土台（追跡ファイルと親フォルダを「変更なし」で埋めたもの）は索引が変わらない間は共有し、毎回は差分だけを作る。
         let layered = RollUp.overlay(on: try await cleanBase, entries: report.entries, propagateUntracked: propagateUntracked)
-        return RepoSnapshot(root: root, branch: report.branch, layered: layered)
+        return RepoSnapshot(root: root, branch: report.branch, layered: layered, ahead: report.ahead, behind: report.behind)
     }
 
     private func fetchCleanBase(root: String) async throws -> RollUp.CleanBase {

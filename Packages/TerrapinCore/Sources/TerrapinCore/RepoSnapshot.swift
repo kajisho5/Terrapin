@@ -10,6 +10,10 @@ public struct RepoSnapshot: Equatable, Sendable {
     /// リポジトリの最上位（正規化済みの絶対パス）。
     public let root: String
     public let branch: String?
+    /// 上流との差（送っていないコミット数・取り込んでいないコミット数）。上流が無ければ nil。
+    /// `git status --branch` の `# branch.ab` から取るので、取り込んでいない数は最後に取得（fetch）した時点のもの。
+    public let ahead: Int?
+    public let behind: Int?
     /// 未追跡・無視のフォルダ。配下のパスはこの状態を引き継ぐ。
     public let inheritedDirectories: [String: BadgeState]
 
@@ -18,21 +22,35 @@ public struct RepoSnapshot: Equatable, Sendable {
     /// 土台と違う値、または土台に無いパスだけ。土台にあって「変更なし」のものは入れない（比較を差分だけで済ませるため）。
     let overlay: [String: BadgeState]
 
-    public init(root: String, branch: String?, badges: [String: BadgeState], inheritedDirectories: [String: BadgeState]) {
+    public init(
+        root: String, branch: String?, badges: [String: BadgeState], inheritedDirectories: [String: BadgeState],
+        ahead: Int? = nil, behind: Int? = nil
+    ) {
         // 外から辞書で渡されたときは、何も持たない土台に載せ、全部を差分として持つ。
-        self.init(root: root, branch: branch, base: .vacant, overlay: badges, inheritedDirectories: inheritedDirectories)
+        self.init(
+            root: root, branch: branch, base: .vacant, overlay: badges, inheritedDirectories: inheritedDirectories,
+            ahead: ahead, behind: behind
+        )
     }
 
-    init(root: String, branch: String?, base: RollUp.CleanBase, overlay: [String: BadgeState], inheritedDirectories: [String: BadgeState]) {
+    init(
+        root: String, branch: String?, base: RollUp.CleanBase, overlay: [String: BadgeState], inheritedDirectories: [String: BadgeState],
+        ahead: Int? = nil, behind: Int? = nil
+    ) {
         self.root = root
         self.branch = branch
+        self.ahead = ahead
+        self.behind = behind
         self.base = base
         self.overlay = Self.normalized(overlay, on: base)
         self.inheritedDirectories = inheritedDirectories
     }
 
-    init(root: String, branch: String?, layered: RollUp.Layered) {
-        self.init(root: root, branch: branch, base: layered.base, overlay: layered.overlay, inheritedDirectories: layered.inheritedDirectories)
+    init(root: String, branch: String?, layered: RollUp.Layered, ahead: Int? = nil, behind: Int? = nil) {
+        self.init(
+            root: root, branch: branch, base: layered.base, overlay: layered.overlay, inheritedDirectories: layered.inheritedDirectories,
+            ahead: ahead, behind: behind
+        )
     }
 
     /// 相対パス → バッジ。最上位は空文字。
@@ -79,9 +97,10 @@ public struct RepoSnapshot: Equatable, Sendable {
         (storedBadge("") ?? .none) <= .added
     }
 
-    /// 中身（各パスのバッジ）が同じなら等しい。土台が同じものなら差分だけを比べる。
+    /// 中身（各パスのバッジ・ブランチ名・上流との差）が同じなら等しい。土台が同じものなら差分だけを比べる。
     public static func == (lhs: RepoSnapshot, rhs: RepoSnapshot) -> Bool {
-        guard lhs.root == rhs.root, lhs.branch == rhs.branch, lhs.inheritedDirectories == rhs.inheritedDirectories else {
+        guard lhs.root == rhs.root, lhs.branch == rhs.branch, lhs.ahead == rhs.ahead, lhs.behind == rhs.behind,
+              lhs.inheritedDirectories == rhs.inheritedDirectories else {
             return false
         }
         // 差分は「土台と違うものだけ」にそろえてあるので、土台が同じなら差分の一致が中身の一致と同じ。

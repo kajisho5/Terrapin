@@ -32,10 +32,15 @@ public struct StatusReport: Equatable, Sendable {
     /// 現在のブランチ名。ブランチ上にいない（detached）ときは nil。
     public var branch: String?
     public var entries: [StatusEntry]
+    /// 上流との差（`# branch.ab +<ahead> -<behind>`）。上流が無い・見つからないときは git がこの行を出さないので nil。
+    public var ahead: Int?
+    public var behind: Int?
 
-    public init(branch: String? = nil, entries: [StatusEntry] = []) {
+    public init(branch: String? = nil, entries: [StatusEntry] = [], ahead: Int? = nil, behind: Int? = nil) {
         self.branch = branch
         self.entries = entries
+        self.ahead = ahead
+        self.behind = behind
     }
 }
 
@@ -58,6 +63,10 @@ public enum StatusParser {
                 if record.hasPrefix("# branch.head ") {
                     let name = String(record.dropFirst("# branch.head ".count))
                     report.branch = name == "(detached)" ? nil : name
+                } else if record.hasPrefix("# branch.ab ") {
+                    let counts = try aheadBehind(record)
+                    report.ahead = counts.ahead
+                    report.behind = counts.behind
                 }
             case "1":
                 let fields = try split(record, fieldCount: 8)
@@ -84,6 +93,15 @@ public enum StatusParser {
             }
         }
         return report
+    }
+
+    /// `# branch.ab +2 -1` を読む。
+    private static func aheadBehind(_ record: String) throws -> (ahead: Int, behind: Int) {
+        let parts = record.dropFirst("# branch.ab ".count).split(separator: " ")
+        guard parts.count == 2, parts[0].hasPrefix("+"), parts[1].hasPrefix("-"),
+              let ahead = Int(parts[0].dropFirst()), let behind = Int(parts[1].dropFirst()), ahead >= 0, behind >= 0
+        else { throw StatusParseError(record: record) }
+        return (ahead, behind)
     }
 
     /// 先頭の `fieldCount` 個を空白で切り出し、残り全部をパスとして返す（パスに空白があってもよい）。

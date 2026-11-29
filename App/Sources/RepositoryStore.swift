@@ -81,7 +81,8 @@ actor RepositoryStore {
         let snapshot = await snapshot(for: root)
         return MenuContext(
             isInsideRepository: true, repositoryRoot: root,
-            branch: snapshot?.branch, hasChanges: snapshot?.hasChanges ?? false
+            branch: snapshot?.branch, hasChanges: snapshot?.hasChanges ?? false,
+            ahead: snapshot?.ahead, behind: snapshot?.behind
         )
     }
 

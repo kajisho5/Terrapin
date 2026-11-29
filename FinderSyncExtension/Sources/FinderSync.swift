@@ -3,9 +3,11 @@ import FinderSync
 import os
 import TerrapinIPC
 
-/// Finder 拡張の本体。バッジ表示と右クリックメニューだけを受け持ち、重い処理はすべて Host に任せる。
+/// Finder 拡張の本体。バッジ表示・右クリックメニュー・ツールバー項目だけを受け持ち、重い処理はすべて Host に任せる。
 final class FinderSync: FIFinderSync {
     private static let maxKnownItems = 20_000
+    /// ツールバー項目の画像（`Assets.xcassets` のテンプレート画像。`Scripts/make-toolbar-icon.py` で作る）。
+    private static let toolbarImageName = "toolbar-terrapin"
 
     private let log = Logger(subsystem: IPCConfig.logSubsystem, category: "extension")
     private let client: HostClient?
@@ -21,6 +23,17 @@ final class FinderSync: FIFinderSync {
     private var flushScheduled = false
 
     private var folderRetryCount = 0
+
+    /// ツールバー項目の画像。Finder が何度も尋ねてくるので一度だけ読む。
+    private lazy var toolbarImage: NSImage = {
+        guard let image = NSImage(named: Self.toolbarImageName) else {
+            self.log.error("toolbar image is missing: \(Self.toolbarImageName, privacy: .public)")
+            return NSImage(size: NSSize(width: 16, height: 16))
+        }
+        // Asset の指定に加えて、ここでもテンプレートとして扱わせる（ライト・ダークで色を変えてもらうため）。
+        image.isTemplate = true
+        return image
+    }()
 
     override init() {
         client = IPCConfig.machServiceName().map { HostClient(serviceName: $0) }
@@ -173,6 +186,14 @@ final class FinderSync: FIFinderSync {
         }
     }
 
+    // MARK: - ツールバー項目
+
+    override var toolbarItemName: String { MenuModel.toolbarItemName }
+
+    override var toolbarItemToolTip: String { MenuModel.toolbarToolTip }
+
+    override var toolbarItemImage: NSImage { toolbarImage }
+
     // MARK: - 右クリックメニュー
 
     private func refreshMenuContext(for directory: String) {
@@ -185,6 +206,8 @@ final class FinderSync: FIFinderSync {
                 let context = try JSONDecoder().decode(MenuContext.self, from: data)
                 self.contexts.set(context, for: directory)
                 self.log.notice("menu context: inside=\(context.isInsideRepository, privacy: .public) branch=\(context.branch ?? "-", privacy: .public) changes=\(context.hasChanges, privacy: .public)")
+                // 上の行は疎通確認が文字列で探しているので変えない。上流との差は別の行に出す。
+                self.log.notice("menu context upstream: \(MenuModel.upstreamText(ahead: context.ahead, behind: context.behind) ?? "none", privacy: .public)")
             } catch {
                 self.log.error("menu context decoding failed: \(String(describing: error), privacy: .public)")
             }
@@ -199,6 +222,13 @@ final class FinderSync: FIFinderSync {
             context = contexts.context(for: key)
             // 覚えていない場所（サイドバーなど）は取りに行く。今回のメニューには間に合わないが、次回から出る。
             if context == nil { refreshMenuContext(for: key) }
+        }
+        if menuKind == .toolbarItemMenu {
+            // 監視フォルダの外では対象が無い（targetedURL が nil）。そのときと、状況がまだ届いていないときは設定だけ。
+            log.notice("toolbar menu: context=\(context != nil, privacy: .public) inside=\(context?.isInsideRepository ?? false, privacy: .public)")
+            let menu = NSMenu(title: "")
+            append(MenuModel.toolbarEntries(context: context), to: menu)
+            return menu
         }
         var selection: [BadgeState] = []
         if menuKind == .contextualMenuForItems {
@@ -225,6 +255,10 @@ final class FinderSync: FIFinderSync {
                 let submenu = NSMenu(title: title)
                 append(children, to: submenu)
                 item.submenu = submenu
+            case .info(let title):
+                // 押せない行。action を付けず、無効にしておく。
+                let item = menu.addItem(withTitle: title, action: nil, keyEquivalent: "")
+                item.isEnabled = false
             }
         }
     }
@@ -235,13 +269,19 @@ final class FinderSync: FIFinderSync {
             return
         }
         let controller = FIFinderSyncController.default()
-        guard let target = controller.targetedURL() else {
+        let targetPath: String
+        if let target = controller.targetedURL() {
+            targetPath = PathKey.normalize(target)
+        } else if action == .settings {
+            // ツールバーから監視フォルダの外で押されたときは対象が無い。設定画面は対象を使わないので空のまま送る。
+            targetPath = ""
+        } else {
             log.error("menu action without a target folder")
             return
         }
         let request = ActionRequest(
             name: action.rawValue,
-            targetPath: PathKey.normalize(target),
+            targetPath: targetPath,
             selectedPaths: (controller.selectedItemURLs() ?? []).map { PathKey.normalize($0) }
         )
         log.notice("menu action: \(request.name, privacy: .public)")

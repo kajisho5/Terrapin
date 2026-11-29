@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>TortoiseMac デザイン案</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1600px;height:1000px;overflow:hidden}
+body{font-family:"Inter","Noto Sans CJK JP",sans-serif;font-size:13px;color:var(--fg);background:var(--board);-webkit-font-smoothing:antialiased}
+.mono{font-family:"JetBrains Mono","Noto Sans Mono CJK JP",monospace}
+
+/* ---------- 案ごとの色 ---------- */
+body.a{--board:#3a3d45;--win:#1f1f21;--panel:#28282b;--panel2:#2f2f33;--line:#3b3b40;--fg:#e9e9ec;--dim:#98989f;--accent:#0a84ff;--accentfg:#fff;--sel:#0a4fa8;--add:#12351f;--addfg:#7ee2a0;--del:#40191b;--delfg:#ff9a9a;--r:8px;--rs:6px}
+body.b{--board:#23262b;--win:#0f1113;--panel:#15181b;--panel2:#1b1f23;--line:#2a2f35;--fg:#d7dce2;--dim:#7d8791;--accent:#c5e84f;--accentfg:#10130a;--sel:#27300f;--add:#122a17;--addfg:#8fe39c;--del:#35161a;--delfg:#f79aa0;--r:3px;--rs:2px}
+body.c{--board:#3b382f;--win:#1d1b17;--panel:#262420;--panel2:#2e2b26;--line:#3d3a33;--fg:#ece7dc;--dim:#a39c8c;--accent:#63b97f;--accentfg:#0d1a11;--sel:#2a3d2f;--add:#1a3222;--addfg:#93dba6;--del:#40201b;--delfg:#f3a08e;--r:10px;--rs:7px}
+
+.title{position:absolute;left:40px;top:26px;font-size:22px;font-weight:700;letter-spacing:.01em;color:#fff}
+.title small{font-size:13px;font-weight:500;color:rgba(255,255,255,.7);margin-left:14px}
+
+/* ---------- ウィンドウ ---------- */
+.win{position:absolute;left:40px;top:76px;width:1060px;height:884px;background:var(--win);border-radius:12px;border:1px solid rgba(255,255,255,.14);box-shadow:0 30px 70px rgba(0,0,0,.5);display:flex;flex-direction:column;overflow:hidden}
+.tbar{height:40px;flex:none;display:flex;align-items:center;padding:0 14px;gap:8px;background:var(--panel);border-bottom:1px solid var(--line)}
+.tl{width:12px;height:12px;border-radius:50%}
+.tbar .name{flex:1;text-align:center;font-weight:600;color:var(--fg);margin-right:52px}
+.pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:var(--rs);background:var(--panel2);border:1px solid var(--line);font-size:12px;white-space:nowrap}
+.pill.br{color:var(--accent);font-weight:600}
+.btn{height:30px;padding:0 16px;border-radius:var(--rs);border:1px solid var(--line);background:var(--panel2);color:var(--fg);font:inherit;font-weight:600;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accentfg)}
+.kbd{font-size:11px;opacity:.75;font-weight:500}
+.sw{width:30px;height:18px;border-radius:9px;background:var(--line);position:relative;flex:none}
+.sw::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#d0d0d4}
+.lbl{font-size:11px;color:var(--dim);letter-spacing:.04em}
+.search{height:26px;border-radius:var(--rs);background:var(--win);border:1px solid var(--line);color:var(--dim);display:flex;align-items:center;padding:0 9px;font-size:12px}
+.msg{background:var(--win);border:1px solid var(--line);border-radius:var(--rs);padding:10px 12px;line-height:1.6;color:var(--fg)}
+.msg .sub{color:var(--dim)}
+.caret{display:inline-block;width:1.5px;height:15px;background:var(--accent);vertical-align:-3px;margin-left:1px}
+
+/* ファイル一覧 */
+.files{overflow:hidden}
+.frow{display:flex;align-items:center;gap:9px;height:30px;padding:0 12px;white-space:nowrap}
+.frow.sel{background:var(--sel)}
+.frow .p{flex:1;overflow:hidden;text-overflow:ellipsis}
+.frow .dir{color:var(--dim)}
+.frow .num{font-size:11px;color:var(--dim)}
+.frow .num b{font-weight:500;color:var(--addfg)} .frow .num i{font-style:normal;color:var(--delfg)}
+.cb{width:15px;height:15px;border-radius:4px;border:1.5px solid var(--dim);flex:none;display:flex;align-items:center;justify-content:center}
+.cb.on{background:var(--accent);border-color:var(--accent)}
+.cb.on::after{content:"";width:8px;height:4px;border-left:2px solid var(--accentfg);border-bottom:2px solid var(--accentfg);transform:rotate(-45deg) translateY(-1px)}
+.bd{width:16px;height:16px;flex:none}
+
+/* Diff */
+.diff{flex:1;overflow:hidden;font-size:12px;line-height:21px}
+.dhead{height:32px;flex:none;display:flex;align-items:center;gap:10px;padding:0 12px;border-bottom:1px solid var(--line);background:var(--panel);white-space:nowrap}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--rs);overflow:hidden;font-size:11px}
+.seg span{padding:3px 9px;color:var(--dim)} .seg span.on{background:var(--panel2);color:var(--fg);font-weight:600}
+.dl{display:flex;white-space:pre}
+.dl .n{width:38px;flex:none;text-align:right;padding-right:8px;color:var(--dim);opacity:.7;user-select:none}
+.dl .t{flex:1;padding-left:8px;overflow:hidden}
+.dl.add{background:var(--add)} .dl.add .t{color:var(--addfg)}
+.dl.del{background:var(--del)} .dl.del .t{color:var(--delfg)}
+.dl.hunk{color:var(--dim);background:var(--panel)}
+.dl mark{background:rgba(255,255,255,.2);color:inherit;border-radius:2px}
+.dl.blank{background:repeating-linear-gradient(135deg,transparent 0 5px,rgba(255,255,255,.03) 5px 10px)}
+
+/* ---------- 右カラム ---------- */
+.side{position:absolute;left:1132px;top:76px;width:428px;display:flex;flex-direction:column;gap:12px}
+.card{border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,.14)}
+.card h3{font-size:11px;font-weight:600;letter-spacing:.06em;padding:10px 14px 0}
+.finder{padding:8px 10px 12px}
+.finder.light{background:#f5f5f7;color:#1d1d1f} .finder.dark{background:#1e1e20;color:#e9e9ec}
+.finder.light h3{color:#6e6e73} .finder.dark h3{color:#98989f}
+.fi{display:flex;align-items:center;gap:10px;height:34px;padding:0 6px;border-radius:6px;font-size:13px;white-space:nowrap}
+.finder.light .fi:nth-child(odd){background:rgba(0,0,0,.04)} .finder.dark .fi:nth-child(odd){background:rgba(255,255,255,.05)}
+.ico{position:relative;width:26px;height:26px;flex:none}
+.ico svg.b{position:absolute;right:-5px;bottom:-4px;width:16px;height:16px}
+.fi .st{margin-left:auto;font-size:11px;opacity:.6}
+.legend{background:var(--win);padding:4px 0 14px}
+.legend h3{color:var(--dim)}
+.lg{display:grid;grid-template-columns:repeat(6,1fr);padding:12px 8px 0;text-align:center;font-size:11px;color:var(--dim)}
+.lg svg{width:40px;height:40px;display:block;margin:0 auto 6px}
+.menu{background:rgba(44,44,48,.98);padding:5px;font-size:13px;color:#eee}
+.mi{height:26px;display:flex;align-items:center;gap:9px;padding:0 9px;border-radius:5px;white-space:nowrap}
+.mi.hi{background:var(--accent);color:var(--accentfg)}
+.mi.off{color:#8a8a90}
+.mi .arr{margin-left:auto;opacity:.6}
+.sep{height:1px;background:rgba(255,255,255,.13);margin:5px 9px}
+.mi svg{width:15px;height:15px;flex:none}
+
+/* ---------- 案B: 密度優先 ---------- */
+body.b{font-size:12px}
+body.b .frow{height:25px}
+body.b .statusbar{height:26px;flex:none;display:flex;align-items:center;gap:18px;padding:0 12px;border-top:1px solid var(--line);background:var(--panel);font-size:11px;color:var(--dim);white-space:nowrap}
+body.b .statusbar b{color:var(--accent);font-weight:600}
+body.b .th{display:flex;gap:9px;height:24px;align-items:center;padding:0 12px;font-size:10px;letter-spacing:.08em;color:var(--dim);border-bottom:1px solid var(--line);background:var(--panel)}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const v=(new URLSearchParams(location.search).get('v')||'a');
+document.body.className=v;
+
+/* ---------- バッジ（白フチ付き 16x16） ---------- */
+const BC={conflict:'#e5484d',modified:'#f08a24',added:'#2f81f7',untracked:'#8b93a1',clean:'#2fa84f',ignored:'#6f6f76'};
+const GLYPH={
+ conflict:'<path d="M8 4.2v4.6" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/><circle cx="8" cy="11.4" r="1.1" fill="#fff"/>',
+ modified:'<path d="M5.1 10.9l.5-2 4-4 1.5 1.5-4 4z" fill="#fff"/><path d="M5 11h6" stroke="#fff" stroke-width="0" />',
+ added:'<path d="M8 4.8v6.4M4.8 8h6.4" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/>',
+ untracked:'<path d="M6.1 6.4a1.9 1.9 0 1 1 2.9 1.6c-.6.4-1 .8-1 1.5" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="8" cy="11.6" r="1" fill="#fff"/>',
+ clean:'<path d="M4.9 8.2l2.1 2.1 4.1-4.4" stroke="#fff" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+ ignored:'<path d="M5 8h6" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/>'
+};
+function shape(c){
+ if(v==='b')return `<rect x="1" y="1" width="14" height="14" rx="3.2" fill="${c}" stroke="#fff" stroke-width="1.5"/>`;
+ if(v==='c')return `<path d="M8 .9l6.2 3.55v7.1L8 15.1l-6.2-3.55v-7.1z" fill="${c}" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/>`;
+ return `<circle cx="8" cy="8" r="7" fill="${c}" stroke="#fff" stroke-width="1.5"/>`;
+}
+const badge=(k,cls='bd')=>`<svg class="${cls}" viewBox="0 0 16 16">${shape(BC[k])}${GLYPH[k]}</svg>`;
+
+/* ---------- 架空データ ---------- */
+const FILES=[
+ ['modified','Sources/Cart/','CartView.swift',1,12,4,1],
+ ['modified','Sources/Cart/','CartStore.swift',1,8,2],
+ ['added','Sources/Cart/','BadgeLabel.swift',1,41,0],
+ ['modified','Sources/Legacy/','OldCart.swift',1,0,96],
+ ['modified','ドキュメント/','設計メモ.md',1,6,1],
+ ['conflict','','Package.resolved',0,3,3],
+ ['untracked','Tests/CartTests/','BadgeLabelTests.swift',0,28,0],
+ ['untracked','','scratch notes.txt',0,5,0],
+];
+const frow=f=>`<div class="frow${f[6]?' sel':''}"><span class="cb${f[3]?' on':''}"></span>${badge(f[0])}<span class="p mono"><span class="dir">${f[1]}</span>${f[2]}</span><span class="num mono"><b>+${f[4]}</b> <i>−${f[5]}</i></span></div>`;
+const files=()=>FILES.map(frow).join('');
+
+const DIFF=[
+ ['hunk','','','@@ -18,9 +18,13 @@ struct CartView: View {'],
+ ['',18,18,'    var body: some View {'],
+ ['',19,19,'        HStack(spacing: 8) {'],
+ ['',20,20,'            Image(systemName: "cart")'],
+ ['del',21,'','            Text("\\(store.<mark>items.count</mark>)")'],
+ ['add','',21,'            BadgeLabel(count: store.<mark>totalQuantity</mark>)'],
+ ['add','',22,'                .accessibilityLabel("カート内 \\(store.totalQuantity) 点")'],
+ ['',22,23,'        }'],
+ ['del',23,'','        .padding(4)'],
+ ['add','',24,'        .padding(.horizontal, 10)'],
+ ['add','',25,'        .padding(.vertical, 6)'],
+ ['',24,26,'        .onTapGesture { store.open() }'],
+ ['',25,27,'    }'],
+ ['hunk','','','@@ -40,6 +44,10 @@ struct CartView: View {'],
+ ['',40,44,'    private func refresh() {'],
+ ['',41,45,'        store.reload()'],
+ ['add','',46,'        if store.totalQuantity == 0 {'],
+ ['add','',47,'            store.clearBadge()'],
+ ['add','',48,'        }'],
+ ['',42,49,'    }'],
+ ['',43,50,'}'],
+];
+const uni=()=>DIFF.map(d=>d[0]==='hunk'?`<div class="dl hunk"><span class="n"></span><span class="n"></span><span class="t">${d[3]}</span></div>`:
+ `<div class="dl ${d[0]}"><span class="n">${d[1]}</span><span class="n">${d[2]}</span><span class="t">${d[0]==='add'?'+':d[0]==='del'?'−':' '}${d[3]}</span></div>`).join('');
+function sbs(){ // 左右並び
+ const L=[],R=[];let i=0;
+ while(i<DIFF.length){const d=DIFF[i];
+  if(d[0]==='hunk'||d[0]===''){L.push(d);R.push(d);i++;continue}
+  const del=[],add=[];while(i<DIFF.length&&DIFF[i][0]==='del')del.push(DIFF[i++]);while(i<DIFF.length&&DIFF[i][0]==='add')add.push(DIFF[i++]);
+  for(let k=0;k<Math.max(del.length,add.length);k++){L.push(del[k]||['blank','','','']);R.push(add[k]||['blank','','','']);}
+ }
+ const col=(a,side)=>a.map(d=>d[0]==='hunk'?`<div class="dl hunk"><span class="n"></span><span class="t">${side?'':d[3]}</span></div>`:
+  `<div class="dl ${d[0]}"><span class="n">${side?d[2]:d[1]}</span><span class="t">${d[3]||' '}</span></div>`).join('');
+ return `<div style="display:flex;height:100%"><div style="flex:1;min-width:0;border-right:1px solid var(--line)">${col(L,0)}</div><div style="flex:1;min-width:0">${col(R,1)}</div></div>`;
+}
+const lights=`<span class="tl" style="background:#ff5f57"></span><span class="tl" style="background:#febc2e"></span><span class="tl" style="background:#28c840"></span>`;
+const brIcon=`<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="4" cy="3.5" r="1.8"/><circle cx="4" cy="12.5" r="1.8"/><circle cx="12" cy="5.5" r="1.8"/><path d="M4 5.3v5.4M12 7.3c0 2.5-3 2.6-8 3.2"/></svg>`;
+const MSG=`カートのバッジ表示を数量合計に変更<br><span class="sub"><br>- 件数ではなく数量の合計を表示<br>- 0 点のときはバッジを消す</span><span class="caret"></span>`;
+
+/* ---------- 案A: macOS標準 ---------- */
+function winA(){return `
+<div class="tbar">${lights}<div class="name">Commit — sample-shop</div></div>
+<div style="height:46px;flex:none;display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid var(--line)">
+ <span class="pill br">${brIcon} feature/cart-badge</span>
+ <span class="lbl">5 / 8 ファイルを選択</span>
+ <span style="flex:1"></span>
+ <span class="sw"></span><span>Amend last commit</span>
+ <span class="pill">最近のメッセージ ▾</span>
+</div>
+<div style="flex:1;display:flex;min-height:0">
+ <div style="width:372px;flex:none;border-right:1px solid var(--line);display:flex;flex-direction:column;background:var(--panel)">
+  <div style="padding:10px 12px"><div class="search">⌕  ファイルを絞り込み</div></div>
+  <div class="files">${files()}</div>
+ </div>
+ <div style="flex:1;display:flex;flex-direction:column;min-width:0">
+  <div class="dhead"><span class="mono" style="font-size:12px">Sources/Cart/CartView.swift</span><span style="flex:1"></span><div class="seg"><span class="on">Unified</span><span>Side by Side</span></div></div>
+  <div class="diff mono" style="padding-top:4px">${uni()}</div>
+ </div>
+</div>
+<div style="flex:none;border-top:1px solid var(--line);background:var(--panel);padding:12px 14px;display:flex;gap:14px;align-items:flex-end">
+ <div class="msg" style="flex:1;height:112px">${MSG}</div>
+ <div style="display:flex;flex-direction:column;gap:8px;width:190px">
+  <button class="btn pri" style="justify-content:space-between">Commit <span class="kbd">⌘↩</span></button>
+  <button class="btn" style="justify-content:space-between">Commit &amp; Push <span class="kbd">⇧⌘↩</span></button>
+ </div>
+</div>`}
+
+/* ---------- 案B: 密度優先（TortoiseGit直系） ---------- */
+function winB(){return `
+<div class="tbar" style="height:34px">${lights}<div class="name mono" style="font-size:12px">sample-shop  ⟩  feature/cart-badge  ⟩  commit</div></div>
+<div style="flex:none;padding:10px 12px;border-bottom:1px solid var(--line);display:flex;gap:10px">
+ <div style="flex:1"><div class="lbl" style="margin-bottom:5px">MESSAGE</div><div class="msg mono" style="height:92px;font-size:12px">${MSG}</div></div>
+ <div style="width:214px;display:flex;flex-direction:column;gap:6px;padding-top:19px">
+  <button class="btn pri mono" style="justify-content:space-between;height:28px">Commit <span class="kbd">⌘↩</span></button>
+  <button class="btn mono" style="justify-content:space-between;height:28px">Commit &amp; Push <span class="kbd">⇧⌘↩</span></button>
+  <div style="display:flex;align-items:center;gap:8px;margin-top:4px;color:var(--dim);font-size:11px"><span class="sw"></span>Amend last commit</div>
+ </div>
+</div>
+<div style="flex:none;display:flex;flex-direction:column;height:264px;border-bottom:1px solid var(--line)">
+ <div style="display:flex;align-items:center;gap:10px;padding:7px 12px"><div class="search mono" style="flex:1;height:24px">/ filter</div><span class="pill mono" style="height:22px;font-size:11px">最近のメッセージ ▾</span></div>
+ <div class="th mono"><span style="width:15px"></span><span style="width:16px"></span><span style="flex:1">PATH</span><span>+ / −</span></div>
+ <div class="files">${files()}</div>
+</div>
+<div class="dhead" style="height:28px"><span class="mono" style="font-size:11px">Sources/Cart/CartView.swift</span><span style="flex:1"></span><div class="seg mono"><span>Unified</span><span class="on">Side by Side</span></div></div>
+<div class="diff mono" style="font-size:11px;line-height:19px">${sbs()}</div>
+<div class="statusbar mono"><span><b>5</b>/8 selected</span><span>+67 −103</span><span style="flex:1"></span><span>Space 選択切替</span><span>⌘↩ Commit</span><span>Esc 閉じる</span></div>`}
+
+/* ---------- 案C: Terrapin（作業の流れ重視） ---------- */
+function winC(){return `
+<div class="tbar" style="background:var(--win);border:0">${lights}<div class="name">Commit</div></div>
+<div style="flex:1;display:flex;min-height:0;padding:0 14px 14px;gap:14px">
+ <div style="width:330px;flex:none;display:flex;flex-direction:column;gap:12px">
+  <div style="background:var(--panel);border-radius:var(--r);padding:14px 16px">
+   <div class="lbl">REPOSITORY</div>
+   <div style="font-size:18px;font-weight:700;margin:4px 0 10px">sample-shop</div>
+   <span class="pill br">${brIcon} feature/cart-badge</span>
+  </div>
+  <div style="background:var(--panel);border-radius:var(--r);padding:14px 16px;flex:1;display:flex;flex-direction:column;gap:10px">
+   <div style="display:flex;align-items:center"><span class="lbl">MESSAGE</span><span style="flex:1"></span><span class="pill" style="height:22px;font-size:11px">最近のメッセージ ▾</span></div>
+   <div class="msg" style="flex:1">${MSG}</div>
+   <div style="display:flex;align-items:center;gap:9px;color:var(--dim)"><span class="sw"></span>Amend last commit</div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:8px">
+   <button class="btn pri" style="height:40px;justify-content:space-between;font-size:14px">5 ファイルを Commit <span class="kbd">⌘↩</span></button>
+   <button class="btn" style="height:34px;justify-content:space-between">Commit &amp; Push <span class="kbd">⇧⌘↩</span></button>
+  </div>
+ </div>
+ <div style="flex:1;display:flex;flex-direction:column;gap:12px;min-width:0">
+  <div style="background:var(--panel);border-radius:var(--r);overflow:hidden;flex:none">
+   <div style="display:flex;align-items:center;gap:10px;padding:10px 12px"><span class="lbl">CHANGES  5 / 8</span><span style="flex:1"></span><div class="search" style="width:220px">⌕  ファイルを絞り込み</div></div>
+   <div class="files" style="padding-bottom:6px">${files()}</div>
+  </div>
+  <div style="background:var(--panel);border-radius:var(--r);overflow:hidden;flex:1;display:flex;flex-direction:column;min-height:0">
+   <div class="dhead" style="background:transparent"><span class="mono" style="font-size:12px">Sources/Cart/CartView.swift</span><span style="flex:1"></span><div class="seg"><span class="on">Unified</span><span>Side by Side</span></div></div>
+   <div class="diff mono" style="padding-top:4px">${uni()}</div>
+  </div>
+ </div>
+</div>`}
+
+/* ---------- Finder表示・右クリックメニュー ---------- */
+const folder=c=>`<svg viewBox="0 0 26 26" width="26" height="26"><path d="M2 6.5A2.5 2.5 0 0 1 4.5 4h5l2.4 2.6h9.6A2.5 2.5 0 0 1 24 9.1v10.4a2.5 2.5 0 0 1-2.5 2.5h-17A2.5 2.5 0 0 1 2 19.5z" fill="${c}"/></svg>`;
+const doc=d=>`<svg viewBox="0 0 26 26" width="26" height="26"><path d="M6 2.5h9.5L21 8v15.5H6z" fill="${d?'#d5d5da':'#fff'}" stroke="${d?'#8a8a90':'#b9b9bf'}"/><path d="M15.5 2.5V8H21" fill="none" stroke="${d?'#8a8a90':'#b9b9bf'}"/></svg>`;
+const ROWS=[['f','sample-shop','modified','変更あり'],['f','Sources','modified','変更あり'],['d','BadgeLabel.swift','added','追加'],['d','Package.resolved','conflict','競合'],['d','README.md','clean','変更なし'],['d','scratch notes.txt','untracked','未追跡'],['f','build','ignored','無視']];
+const finder=mode=>`<div class="card"><div class="finder ${mode}"><h3 style="padding:4px 6px 8px">FINDER — ${mode==='light'?'ライト':'ダーク'}</h3>${ROWS.map(r=>`<div class="fi"><span class="ico">${r[0]==='f'?folder(mode==='light'?'#5ab0f2':'#3f97dc'):doc(mode==='dark')}${badge(r[2],'b')}</span>${r[1]}<span class="st">${r[3]}</span></div>`).join('')}</div></div>`;
+const legend=()=>`<div class="card"><div class="legend"><h3>バッジ 6 種（拡大）</h3><div class="lg">${[['conflict','競合'],['modified','変更'],['added','追加'],['untracked','未追跡'],['clean','変更なし'],['ignored','無視']].map(b=>`<div>${badge(b[0],'')}${b[1]}</div>`).join('')}</div></div></div>`;
+const menu=()=>`<div class="card"><div class="menu">
+ <div class="mi off">開く</div><div class="mi off">情報を見る</div><div class="sep"></div>
+ <div class="mi hi">${badge('clean','')}Git Commit → "feature/cart-badge"…</div>
+ <div class="mi">${badge('added','')}Git Sync (Pull / Push)…</div>
+ <div class="mi">${badge('modified','')}Diff</div>
+ <div class="mi">${badge('ignored','')}TortoiseMac<span class="arr">▸</span></div>
+</div></div>`;
+
+const NAMES={a:['A案　macOS標準','Xcode・システム設定と同じ見た目。左に一覧、右に差分'],b:['B案　密度優先','TortoiseGit直系。等幅フォントで1画面の情報量を最大化'],c:['C案　Terrapin','亀の甲羅モチーフ。左で書く→右で確かめる、の流れ重視']};
+document.getElementById('root').innerHTML=`
+<div class="title">${NAMES[v][0]}<small>${NAMES[v][1]}</small></div>
+<div class="win">${v==='b'?winB():v==='c'?winC():winA()}</div>
+<div class="side">${legend()}${finder('light')}${finder('dark')}${menu()}</div>`;
+</script>
+</body>
+</html>

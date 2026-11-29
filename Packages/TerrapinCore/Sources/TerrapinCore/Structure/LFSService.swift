@@ -65,20 +65,24 @@ public struct LFSService: Sendable {
 
     /// 未取得の実体を取得して作業ツリーに反映する。`paths` が空なら全部。
     public func pull(paths: [String] = []) async throws {
-        try await git(["lfs", "pull"] + (try includeArguments(paths)))
+        try await runner(including: paths).run(extraGitArguments + ["lfs", "pull"], in: root)
     }
 
     /// 実体を LFS の保管場所へ取得するだけで、作業ツリーは変えない。
     public func fetch(paths: [String] = []) async throws {
-        try await git(["lfs", "fetch"] + (try includeArguments(paths)))
+        try await runner(including: paths).run(extraGitArguments + ["lfs", "fetch"], in: root)
     }
 
-    /// `--include` はカンマ区切りで複数を受け取るので、カンマを含むパスは渡せない。
-    private func includeArguments(_ paths: [String]) throws -> [String] {
+    /// 対象のパスを `lfs.fetchinclude` の設定として持たせた実行役を返す。
+    ///
+    /// パスをコマンドの引数（`--include=`）で渡すと、macOS では引数の文字列が濁点を分離した形（NFD）に
+    /// 変換される。git 本体は受け取った引数を合成済みの形（NFC）に戻すが、git-lfs は戻さないため、
+    /// 「ゴ」のような文字を含むパスが一致しなくなる。環境変数なら変換されないので、設定として環境変数で渡す。
+    /// 値はカンマ区切りなので、カンマを含むパスは渡せない。
+    func runner(including paths: [String]) throws -> GitRunner {
         if let bad = paths.first(where: { $0.contains(",") }) { throw StructureError.unsupportedPath(bad) }
-        guard !paths.isEmpty else { return [] }
-        // 濁点つきの文字などは、合成済み（NFC）と分離（NFD）で別の文字列になる。
-        // git-lfs がどちらの形で比べるかは環境で違いうるため、両方の形を渡す。
+        guard !paths.isEmpty else { return runner }
+        // リポジトリに記録された名前がどちらの形でも一致するよう、両方の形を入れる。
         var patterns: [String] = []
         for path in paths {
             for form in [path.precomposedStringWithCanonicalMapping, path.decomposedStringWithCanonicalMapping]
@@ -86,7 +90,13 @@ public struct LFSService: Sendable {
                 patterns.append(form)
             }
         }
-        return ["--include=" + patterns.joined(separator: ",")]
+        var environment = runner.baseEnvironment
+        // GIT_CONFIG_COUNT / KEY_n / VALUE_n は、環境変数で設定を足す git の仕組み（git 2.31 以上）。
+        let index = Int(environment["GIT_CONFIG_COUNT"] ?? "") ?? 0
+        environment["GIT_CONFIG_KEY_\(index)"] = "lfs.fetchinclude"
+        environment["GIT_CONFIG_VALUE_\(index)"] = patterns.joined(separator: ",")
+        environment["GIT_CONFIG_COUNT"] = String(index + 1)
+        return GitRunner(gitPath: runner.gitPath, environment: environment)
     }
 
     // MARK: ロック

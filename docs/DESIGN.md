@@ -208,7 +208,13 @@ Terrapin/
 - Git の `stderr` は必ず構造化エラーとしてログビューに出す。
 - 仕様の曖昧さや SDK の変更を見つけたら、推測で回避せず設計書との差分を報告する。
 
-## 12. 未確認事項（Phase 0 で検証する）
-1. `SMAppService.agent` で公開した Mach Service に、Finder Sync 拡張から App Group 名だけで接続できるか。
-2. GitHub Actions のランナー上で Finder 拡張を有効化し、画面キャプチャを取れるか。
-3. Developer ID 証明書なし（仮署名）で App Group と Team ID の前置きが成立するか。成立しない場合、Phase 0 の疎通確認には証明書が必要。
+## 12. 未確認事項
+Phase 0 で解消したもの（詳細は `PHASE0_SPEC.md` 7章）:
+- `SMAppService.agent` の Mach Service に Finder 拡張から接続できる → **確認済み**
+- GitHub Actions のランナーで Finder 拡張を有効化し、画面キャプチャを取れる → **確認済み**
+- 仮署名でも App Group 経由の通信が成立する → **確認済み**（Team ID なしの名前で動作）
+
+残っているもの:
+1. Developer ID 署名・公証をした状態での動作（Phase 4）。
+2. 右クリックメニューの表示と押下、設定画面の操作（画面操作の自動化が必要）。
+3. アプリを移動・更新したときの常駐サービスの再登録（Phase 4）。

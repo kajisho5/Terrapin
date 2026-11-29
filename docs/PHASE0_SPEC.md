@@ -120,15 +120,25 @@ killall Finder
 ```
 CI では上記を自動実行し、`log show` の結果に疎通ログ（`ping -> pong`、メニュー押下のパス）が出ることを合格判定にする。画面キャプチャは取れた場合に成果物として保存する。
 
-## 7. Phase 0 完了条件
-- [ ] `Scripts/generate.sh` がエラーなく終わる。
-- [ ] 2 ターゲットがビルド・署名できる。
-- [ ] `swift test`（`TerrapinIPC`）が通る。
-- [ ] `pluginkit` で拡張の登録を確認できる。
-- [ ] `launchctl print` で agent と Mach Service 名を確認できる。
-- [ ] 拡張 → Host の `ping` が `pong` を返したログが出る。
-- [ ] Host を終了した状態から拡張が接続すると、Host が自動起動する。
-- [ ] 設定画面からテストフォルダを監視対象に追加でき、拡張の `directoryURLs` に反映されたログが出る。
-- [ ] （目視・取れた場合）Dock 非表示、ダミーバッジ表示、`Terrapin PoC Action` メニュー表示の画面キャプチャ。
+## 7. Phase 0 完了条件と結果
 
-目視の 3 項目は Mac 実機が無いため必須にしない。ログ判定を一次とする。
+確認方法: GitHub Actions の `macos-26` ランナーで `Scripts/smoke-test.sh` を実行（仮署名のビルド）。
+
+- [x] `Scripts/generate.sh` がエラーなく終わる。
+- [x] 2 ターゲットがビルド・署名（仮署名）できる。
+- [x] `swift test`（`TerrapinCore` / `TerrapinIPC`）が通る。
+- [x] `pluginkit` で拡張の登録と有効化を確認できる。
+- [x] `SMAppService` で常駐サービスを登録でき、`launchctl print` で確認できる。
+- [x] 拡張（サンドボックス内）→ Host の `ping` が `pong` を返したログが出る。
+- [x] Host を止めた状態から接続すると、Host が自動起動する（プロセス番号が変わることで判定）。
+- [x] 監視フォルダが拡張の `directoryURLs` に反映されたログが出る。
+- [x] URL スキーム（保険の経路）で渡した操作が Host に届く。
+- [x] 画面キャプチャで、Dock 非表示・メニューバーアイコン・バッジ表示を確認（`docs/design/phase0-ci-finder.png`）。
+- [ ] 右クリックで `Terrapin PoC Action` が表示され、押すと Host にログが出る。**未確認**（画面操作の自動化には OS の許可が必要なため、ランナーでは試していない）。
+- [ ] 設定画面からのフォルダ追加。**未確認**（同上。保存先への書き込みと拡張への反映はコマンド経由で確認済み）。
+
+### 分かったこと
+- `SMAppService.agent` で公開した Mach Service に、サンドボックス内の Finder 拡張から App Group 名だけで接続できた（例外の権限は不要）。
+- 仮署名（Team ID なし）でも Phase 0 の範囲は動く。Developer ID 署名での確認は Phase 4 で行う。
+- launchd から起動したプロセスは引数が相対パス（`Contents/MacOS/Terrapin`）になる。プロセスの有無は `launchctl print` で調べる。
+- ビルドしただけで拡張が OS に自動登録される。インストール版と二重にならないよう、確認前にビルド側の登録を外す。

@@ -6,8 +6,8 @@ final class FileToolsUITests: TerrapinUITestCase {
 
     /// 追跡中の CartView.swift と、移動先にする Sources フォルダ（追跡中の OrderView.swift を含む）を用意する。
     private func makeFilesForMove() throws {
-        try commitFile("v1\n", to: "CartView.swift", message: "Add cart view")
-        try commitFile("v1\n", to: "Sources/OrderView.swift", message: "Add order view")
+        try commitWorkingFile("v1\n", to: "CartView.swift", message: "Add cart view")
+        try commitWorkingFile("v1\n", to: "Sources/OrderView.swift", message: "Add order view")
     }
 
     /// 一覧から移動先のフォルダを選んで「移動」を押すと、git がリネームとして扱う。
@@ -43,7 +43,7 @@ final class FileToolsUITests: TerrapinUITestCase {
     /// 移動先に同じ名前のファイルがあるときは、問題が表示され、「移動」を押せない。何も変わらない。
     func testMoveRefusedWhenSameNameExistsInDestination() throws {
         try makeFilesForMove()
-        try commitFile("other\n", to: "Sources/CartView.swift", message: "Add another cart view")
+        try commitWorkingFile("other\n", to: "Sources/CartView.swift", message: "Add another cart view")
 
         let app = launch(action: "move", selecting: ["CartView.swift"])
         defer { app.terminate() }
@@ -66,8 +66,8 @@ final class FileToolsUITests: TerrapinUITestCase {
 
     /// パス・状態・最後のコミットの件名が出る。
     func testInfoShowsPathStateAndLastCommit() throws {
-        try commitFile("v1\n", to: "CartView.swift", message: "Add cart view")
-        try commitFile("v1\n", to: "Sources/OrderView.swift", message: "Add order view")
+        try commitWorkingFile("v1\n", to: "CartView.swift", message: "Add cart view")
+        try commitWorkingFile("v1\n", to: "Sources/OrderView.swift", message: "Add order view")
 
         let app = launch(action: "info", selecting: ["CartView.swift"])
         defer { app.terminate() }
@@ -85,7 +85,7 @@ final class FileToolsUITests: TerrapinUITestCase {
     /// 「変更されていないものとして扱う（assume-unchanged）」を入れると `git ls-files -v` が小文字の h になり、
     /// 変更が一覧に出なくなる。外すと H に戻り、変更が出る。
     func testInfoTogglesAssumeUnchanged() throws {
-        try commitFile("v1\n", to: "CartView.swift", message: "Add cart view")
+        try commitWorkingFile("v1\n", to: "CartView.swift", message: "Add cart view")
         XCTAssertEqual(try gitLine(["ls-files", "-v", "--", "CartView.swift"]), "H CartView.swift", "事前準備: 印は無い")
 
         let app = launch(action: "info", selecting: ["CartView.swift"])

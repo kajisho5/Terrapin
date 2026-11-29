@@ -15,7 +15,7 @@ extension TerrapinUITestCase {
     }
 
     /// フォルダを作りながらファイルを書き、そのファイルだけをコミットする。
-    func commitFile(_ text: String, to relativePath: String, message: String) throws {
+    func commitWorkingFile(_ text: String, to relativePath: String, message: String) throws {
         let url = repo.appendingPathComponent(relativePath)
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try write(text, to: relativePath)
@@ -50,7 +50,7 @@ final class WorkingTreeUITests: TerrapinUITestCase {
 
     /// README.md の変更を stash し、そのあと CartView.swift だけを変えた状態にする（stash に入っていない変更が 1 つある）。
     private func makeStashAndOtherChange() throws {
-        try commitFile("v1\n", to: "CartView.swift", message: "Add cart view")
+        try commitWorkingFile("v1\n", to: "CartView.swift", message: "Add cart view")
         try write("v2\n", to: "README.md")
         try git(["stash", "push", "-m", "wip cart"])
         try write("v2\n", to: "CartView.swift")
@@ -127,7 +127,7 @@ final class WorkingTreeUITests: TerrapinUITestCase {
 
     /// .gitignore（*.log を無視）をコミットし、未追跡の build-output.tmp と無視される debug.log を置く。
     private func makeCleanupFiles() throws {
-        try commitFile("*.log\n", to: ".gitignore", message: "Ignore logs")
+        try commitWorkingFile("*.log\n", to: ".gitignore", message: "Ignore logs")
         try write("temporary\n", to: "build-output.tmp")
         try write("debug output\n", to: "debug.log")
         let status = try git(["status", "--porcelain", "--ignored"]).split(separator: "\n").map(String.init).sorted()
@@ -210,7 +210,7 @@ final class WorkingTreeUITests: TerrapinUITestCase {
 
     /// 「手元のファイルは残す」（既定で on）のまま実行すると、ファイルは残り、索引からだけ消える。
     func testRemoveKeepingWorkingCopyUntracksFile() throws {
-        try commitFile("v1\n", to: "CartView.swift", message: "Add cart view")
+        try commitWorkingFile("v1\n", to: "CartView.swift", message: "Add cart view")
 
         let app = launch(action: "remove", selecting: ["CartView.swift"])
         defer { app.terminate() }

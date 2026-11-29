@@ -134,7 +134,7 @@ final class RemoteRefsUITests: TerrapinUITestCase {
     /// 「強制的に削除」を押すと消える。
     func testRefBrowserAsksBeforeForceDeletingUnmergedBranch() throws {
         try git(["switch", "-c", "feature/payment"])
-        try commitFile("struct PaymentView {}\n", to: "PaymentView.swift", message: "Add payment view")
+        try commitWorkingFile("struct PaymentView {}\n", to: "PaymentView.swift", message: "Add payment view")
         try git(["switch", "main"])
 
         let (app, window) = openRefBrowser()

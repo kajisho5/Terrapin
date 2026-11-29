@@ -281,11 +281,12 @@ final class GitConfigUnitTests: XCTestCase {
         XCTAssertNil(AskPassEnvironment.environment(askPassPath: "/a", base: [:], fallbackDisplay: nil)["DISPLAY"])
     }
 
-    func testAskPassPathWithSpacesIsQuotedOnlyForGit() {
-        let path = "/Applications/Terrapin Beta.app/it's/askpass"
+    func testAskPassPathWithSpacesIsNotQuoted() {
+        // git も ssh もシェルを通さずパスをそのまま実行する（AskPassGitIntegrationTests で git の動きを確かめている）。
+        let path = "/Users/sample/Library/Application Support/Terrapin/it's/askpass.sh"
         let env = AskPassEnvironment.environment(askPassPath: path, base: [:])
-        XCTAssertEqual(env["GIT_ASKPASS"], "'/Applications/Terrapin Beta.app/it'\\''s/askpass'")   // git はシェル経由で起動する
-        XCTAssertEqual(env["SSH_ASKPASS"], path)                                                   // ssh は直接実行する
+        XCTAssertEqual(env["GIT_ASKPASS"], path)
+        XCTAssertEqual(env["SSH_ASKPASS"], path)
     }
 
     // MARK: フック

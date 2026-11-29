@@ -3,6 +3,7 @@ import FinderSync
 import Observation
 import ServiceManagement
 import TerrapinCore
+import TerrapinIPC
 
 @Observable
 final class SettingsModel {
@@ -12,6 +13,15 @@ final class SettingsModel {
     private(set) var agentRunning = false
     /// 常駐サービスが、システム設定での許可を待っているか。
     private(set) var agentNeedsApproval = false
+    /// 動いている常駐サービスのバージョン（分からないときは理由）。
+    private(set) var runningAgentVersion = ""
+    /// 動いている常駐サービスのアプリの場所（分からないときは空）。
+    private(set) var runningAgentLocation = ""
+    /// 常駐サービスのアプリが、記録されている場所にもう無いか。
+    private(set) var runningAgentBundleMissing = false
+    /// 「登録し直す」を押してから、結果が分かるまで。
+    private(set) var isReregisteringAgent = false
+    private(set) var agentMessage: String?
     private(set) var message: String?
 
     /// 「Git」タブの状態。
@@ -50,6 +60,9 @@ final class SettingsModel {
 
     private let store: WatchedFolderStore
     private let onPreferencesChanged: () -> Void
+    /// 常駐側に場所とバージョンを聞くための接続（このプロセスが常駐側のときは使わない）。
+    private let client = IPCConfig.machServiceName().map { HostClient(serviceName: $0) }
+    private let isAgent = ProcessInfo.processInfo.environment[IPCConfig.agentEnvironmentKey] == "1"
 
     init(store: WatchedFolderStore, onPreferencesChanged: @escaping () -> Void) {
         self.store = store
@@ -64,6 +77,68 @@ final class SettingsModel {
         agentStatus = AgentRegistrar.localizedText(status)
         agentRunning = status == .enabled
         agentNeedsApproval = status == .requiresApproval
+        loadRunningAgent()
+    }
+
+    /// 動いている常駐のバージョンと場所を読む。このプロセスが常駐なら自分の情報、そうでなければ常駐に聞く。
+    private func loadRunningAgent() {
+        if isAgent {
+            if let identity = AgentIdentity.current() {
+                showRunningAgent(.success(identity))
+            } else {
+                showRunningAgent(.failure(HostClient.AgentIdentityQueryError.emptyReply))
+            }
+            return
+        }
+        guard agentRunning, let client else {
+            runningAgentVersion = "動いていません"
+            runningAgentLocation = ""
+            runningAgentBundleMissing = false
+            return
+        }
+        runningAgentVersion = "確認中…"
+        client.queryAgentIdentity(timeout: 3) { [weak self] result in
+            DispatchQueue.main.async { self?.showRunningAgent(result) }
+        }
+    }
+
+    private func showRunningAgent(_ result: Result<AgentIdentity, Error>) {
+        switch result {
+        case .success(let identity):
+            runningAgentVersion = identity.versionText
+            runningAgentLocation = identity.bundlePath
+            runningAgentBundleMissing = !FileManager.default.fileExists(atPath: identity.bundlePath)
+        case .failure(let error):
+            Log.host.error("running agent identity unavailable: \(String(describing: error), privacy: .public)")
+            runningAgentVersion = error as? HostClient.AgentIdentityQueryError == .timedOut
+                ? "答えがありません（古いバージョンの常駐の可能性があります）"
+                : "確認できません"
+            runningAgentLocation = ""
+            runningAgentBundleMissing = false
+        }
+    }
+
+    /// 常駐サービスの登録を解除して登録し直す。常駐が自分自身だと解除の途中で終了させられるので、
+    /// 別のプロセスとしてアプリを起動して任せる。登録し直した常駐が設定画面を開き直す。
+    func reregisterAgent() {
+        guard !isReregisteringAgent else { return }
+        isReregisteringAgent = true
+        agentMessage = "登録し直しています…"
+        AgentRegistrar.launchReregistration { [weak self] result in
+            guard let self else { return }
+            self.isReregisteringAgent = false
+            switch result {
+            case .success:
+                Log.host.notice("agent re-registration launched from settings")
+                self.agentMessage = "登録し直しを始めました。常駐サービスが入れ替わると、設定画面が開き直します。"
+            case .failure(.bundleMissing):
+                Log.host.error("agent re-registration not launched: this app is no longer at its location")
+                self.agentMessage = "動いている Terrapin が元の場所にありません。移動した先の Terrapin を開くと、自動で登録し直します。"
+            case .failure(.openFailed(let detail)):
+                Log.host.error("agent re-registration launch failed: \(detail, privacy: .public)")
+                self.agentMessage = "登録し直しを始められませんでした（\(detail)）。"
+            }
+        }
     }
 
     func openLoginItemsSettings() {

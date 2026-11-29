@@ -18,6 +18,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let dialogs = DialogWindowManager()
     /// git を実行する道具。git の場所が分かるまでは nil。
     var gitRunner: GitRunner?
+    /// git の場所と実行環境を調べ終えたか（見つからなかった場合も true）。
+    private var gitResolved = false
+    /// git の準備が終わる前に届いた操作。準備が終わったら順に実行する。
+    private var waitingRequests: [ActionRequest] = []
     /// 同じリポジトリへの書き込み操作を 1 つずつ順番に実行するための順番待ち。
     let writeQueue = RepositoryQueue()
 
@@ -49,12 +53,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func startHosting(withListener: Bool) {
         isHosting = true
         statusItem = StatusItemController { [weak self] in self?.settings.show() }
+        // 常駐側と話せず単独で動く場合も、操作を受けられるよう git の準備は必ず行う。
+        configureRepositories()
         if withListener {
             guard let name = IPCConfig.machServiceName() else {
                 Log.host.error("XPCMachServiceName is missing in Info.plist; listener not started")
                 return
             }
-            configureRepositories()
             let service = HostService(
                 store: store,
                 repositories: repositories,
@@ -92,7 +97,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 let environment = LoginEnvironment.merge(current: ProcessInfo.processInfo.environment, captured: captured)
                 Log.host.notice("login environment captured: \(captured != nil, privacy: .public)")
                 let runner = gitPath.map { GitRunner(gitPath: $0, environment: environment) }
-                await MainActor.run { self.gitRunner = runner }
+                await MainActor.run { self.gitBecameReady(runner) }
             }
         }
     }
@@ -105,7 +110,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         perform(request)
     }
 
+    /// git の準備が終わった。待たせていた操作を順に実行する。
+    private func gitBecameReady(_ runner: GitRunner?) {
+        gitRunner = runner
+        gitResolved = true
+        let waiting = waitingRequests
+        waitingRequests = []
+        Log.host.notice("git ready: \(runner != nil, privacy: .public), waiting actions: \(waiting.count, privacy: .public)")
+        waiting.forEach(perform)
+    }
+
     private func perform(_ request: ActionRequest) {
+        // 起動直後は git の準備（場所と実行環境の確認）が終わっていないことがある。
+        // その間に届いた操作は捨てずに待たせる（設定画面だけは git が要らないのですぐ開く）。
+        if !gitResolved, request.name != MenuAction.settings.rawValue {
+            waitingRequests.append(request)
+            Log.host.notice("action queued until git is ready: \(request.name, privacy: .public)")
+            return
+        }
         Log.path("action \(request.name) selected=\(request.selectedPaths.count) target:", request.targetPath)
         guard let action = MenuAction(rawValue: request.name) else {
             Log.host.error("unknown action: \(request.name, privacy: .public)")

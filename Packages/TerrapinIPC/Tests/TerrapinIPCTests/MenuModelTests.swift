@@ -243,4 +243,131 @@ final class MenuModelTests: XCTestCase {
             OlderContext(isInsideRepository: true, repositoryRoot: "/repo", branch: "main", hasChanges: true)
         )
     }
+
+    // MARK: - 途中の操作
+
+    private func ongoing(_ operation: MenuOngoingOperation?, changes: Bool = true) -> MenuContext {
+        MenuContext(
+            isInsideRepository: true, repositoryRoot: "/Users/sample/Dev/sample-shop", branch: "feature/payment",
+            hasChanges: changes, ahead: 1, behind: 0, ongoingOperation: operation
+        )
+    }
+
+    func testOngoingEntriesForEachOperation() {
+        XCTAssertEqual(MenuModel.ongoingEntries(nil), [])
+        XCTAssertEqual(topTitles(MenuModel.ongoingEntries(.merge)), [
+            "[Merge の途中です]", "Resolve Conflicts...", "Continue Merge...", "Abort Merge...", "-",
+        ])
+        XCTAssertEqual(topTitles(MenuModel.ongoingEntries(.rebase)), [
+            "[Rebase の途中です]", "Resolve Conflicts...", "Continue Rebase...", "Skip Current Commit...", "Abort Rebase...", "-",
+        ])
+        XCTAssertEqual(topTitles(MenuModel.ongoingEntries(.cherryPick)), [
+            "[Cherry-pick の途中です]", "Resolve Conflicts...", "Continue Cherry-pick...", "Skip Current Commit...",
+            "Abort Cherry-pick...", "-",
+        ])
+        XCTAssertEqual(topTitles(MenuModel.ongoingEntries(.revert)), [
+            "[Revert の途中です]", "Resolve Conflicts...", "Continue Revert...", "Abort Revert...", "-",
+        ])
+        XCTAssertEqual(topTitles(MenuModel.ongoingEntries(.bisect)), ["[Bisect の途中です]", "Bisect...", "-"])
+        XCTAssertEqual(topTitles(MenuModel.ongoingEntries(.applyingPatches)), ["[git am の途中です]", "-"])
+    }
+
+    func testContinueSkipAbortOpenConflictsWindow() {
+        // 画面なしで直接実行しない。どれも「進行中の操作」の画面を開く。
+        for operation in [MenuOngoingOperation.merge, .rebase, .cherryPick, .revert] {
+            XCTAssertEqual(Set(actions(MenuModel.ongoingEntries(operation))), [.conflicts], operation.rawValue)
+        }
+        XCTAssertEqual(actions(MenuModel.ongoingEntries(.bisect)), [.bisect])
+        XCTAssertEqual(actions(MenuModel.ongoingEntries(.applyingPatches)), [])
+    }
+
+    func testContextMenuStartsWithOngoingOperation() {
+        let entries = MenuModel.entries(context: ongoing(.rebase), selection: [.conflict])
+        XCTAssertEqual(Array(topTitles(entries).prefix(8)), [
+            "[Rebase の途中です]", "Resolve Conflicts...", "Continue Rebase...", "Skip Current Commit...", "Abort Rebase...", "-",
+            "Git Commit -> \"feature/payment\"...", "Git Sync (Pull / Push)...",
+        ])
+        XCTAssertEqual(topTitles(entries).filter { $0 == "Resolve Conflicts..." }.count, 1, "競合したファイルを選んでいても、上の階層に重ねて出さない")
+        // 下の階層は今まで通り。
+        let all = actions(entries)
+        XCTAssertEqual(all.last, .settings)
+        XCTAssertTrue(all.contains(.bisect))
+    }
+
+    func testContextMenuDuringBisectShowsBisectFirst() {
+        let entries = MenuModel.entries(context: ongoing(.bisect, changes: false), selection: [.conflict])
+        XCTAssertEqual(Array(topTitles(entries).prefix(4)), ["[Bisect の途中です]", "Bisect...", "-", "Git Commit -> \"feature/payment\"..."])
+        XCTAssertTrue(topTitles(entries).contains("Resolve Conflicts..."), "Bisect の欄には無いので、競合を選んだときの項目は今まで通り")
+    }
+
+    func testMenusWithoutOngoingOperationAreUnchanged() {
+        let plain = MenuContext(
+            isInsideRepository: true, repositoryRoot: "/Users/sample/Dev/sample-shop", branch: "feature/payment",
+            hasChanges: true, ahead: 1, behind: 0
+        )
+        XCTAssertEqual(MenuModel.entries(context: ongoing(nil), selection: [.conflict]), MenuModel.entries(context: plain, selection: [.conflict]))
+        XCTAssertEqual(MenuModel.toolbarEntries(context: ongoing(nil)), MenuModel.toolbarEntries(context: plain))
+    }
+
+    func testToolbarStartsWithOngoingOperation() {
+        let entries = MenuModel.toolbarEntries(context: ongoing(.merge))
+        XCTAssertEqual(Array(topTitles(entries).prefix(9)), [
+            "[Merge の途中です]", "Resolve Conflicts...", "Continue Merge...", "Abort Merge...", "-",
+            "[ブランチ: feature/payment]", "[上流との差: ↑1]", "[変更あり]", "-",
+        ])
+        XCTAssertEqual(Array(topTitles(MenuModel.toolbarEntries(context: ongoing(.bisect))).prefix(3)), ["[Bisect の途中です]", "Bisect...", "-"])
+        XCTAssertEqual(actions(MenuModel.toolbarEntries(context: ongoing(.merge))).last, .settings)
+    }
+
+    func testContextWithOngoingOperationSurvivesEncoding() throws {
+        for operation in MenuOngoingOperation.allCases {
+            let context = ongoing(operation)
+            let data = try JSONEncoder().encode(context)
+            XCTAssertEqual(try JSONDecoder().decode(MenuContext.self, from: data), context, operation.rawValue)
+        }
+    }
+
+    func testOngoingOperationWireNames() throws {
+        // 拡張と Host のあいだの名前。変えると古い相手と食い違う。
+        XCTAssertEqual(MenuOngoingOperation.allCases.map(\.rawValue), ["merge", "rebase", "cherry-pick", "revert", "bisect", "am"])
+        let data = try JSONEncoder().encode(ongoing(.cherryPick))
+        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        XCTAssertEqual(object["ongoingOperation"] as? String, "cherry-pick")
+    }
+
+    func testContextFromOlderHostWithoutOngoingOperationDecodes() throws {
+        let json = #"{"isInsideRepository":true,"repositoryRoot":"/repo","branch":"main","hasChanges":true,"ahead":1,"behind":0}"#
+        let context = try JSONDecoder().decode(MenuContext.self, from: Data(json.utf8))
+        XCTAssertNil(context.ongoingOperation)
+        XCTAssertEqual(context, MenuContext(isInsideRepository: true, repositoryRoot: "/repo", branch: "main", hasChanges: true, ahead: 1, behind: 0))
+    }
+
+    func testContextWithUnknownOngoingOperationStillDecodes() throws {
+        // 新しい Host が足した操作の名前でも、全体は読めて、途中の操作は無しとして扱う。
+        let json = #"{"isInsideRepository":true,"repositoryRoot":"/repo","branch":"main","hasChanges":false,"ongoingOperation":"future-operation"}"#
+        let context = try JSONDecoder().decode(MenuContext.self, from: Data(json.utf8))
+        XCTAssertNil(context.ongoingOperation)
+        XCTAssertEqual(context.branch, "main")
+    }
+
+    func testContextWithMissingRequiredFieldStillFails() {
+        let json = #"{"repositoryRoot":"/repo","hasChanges":false}"#
+        XCTAssertThrowsError(try JSONDecoder().decode(MenuContext.self, from: Data(json.utf8)))
+    }
+
+    func testNewContextWithOngoingOperationDecodesWithOlderShape() throws {
+        struct OlderContext: Decodable, Equatable {
+            let isInsideRepository: Bool
+            let repositoryRoot: String?
+            let branch: String?
+            let hasChanges: Bool
+            let ahead: Int?
+            let behind: Int?
+        }
+        let data = try JSONEncoder().encode(ongoing(.rebase))
+        XCTAssertEqual(
+            try JSONDecoder().decode(OlderContext.self, from: data),
+            OlderContext(isInsideRepository: true, repositoryRoot: "/Users/sample/Dev/sample-shop", branch: "feature/payment", hasChanges: true, ahead: 1, behind: 0)
+        )
+    }
 }

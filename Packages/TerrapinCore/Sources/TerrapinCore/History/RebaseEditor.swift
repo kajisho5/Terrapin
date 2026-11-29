@@ -158,6 +158,79 @@ public enum RebaseEditor {
         return RebasePlan(upstream: upstream, onto: onto, steps: steps)
     }
 
+    // MARK: - autosquash
+
+    /// git の `--autosquash` と同じ規則で、`fixup! ` / `squash! ` で始まるコミットを対象のコミットの
+    /// すぐ後ろへ動かし、扱いを Fixup / Squash にした並び。対象が見つからない行と、Pick 以外の行はそのまま。
+    ///
+    /// 規則（git-rebase の `--autosquash` の説明と、git の sequencer.c の `todo_list_rearrange_squash` に合わせる）:
+    /// - 件名が `fixup! `・`squash! `・`amend! ` で始まれば、その後ろ（同じ印が続けば全部飛ばした残り）が対象の指定。
+    ///   扱いは最初の印で決まる（`fixup!` → Fixup、`squash!` → Squash）。
+    /// - 対象は自分より前の行から探す。件名が指定と完全に一致する行（同じ件名が複数あれば最初の行。
+    ///   まとめられる側になった行の件名は数えない）→ 指定がハッシュならそのハッシュの行 → 件名が指定で始まる最初の行、の順。
+    /// - 同じ対象への行は、元の並び順で対象の後ろに続ける。
+    ///
+    /// git と違う点: `amend! ` は git では `fixup -C`（メッセージを置き換えてまとめる）になるが、この画面の扱いには
+    /// 無いため動かさない。指定のハッシュは一覧の行のハッシュ（4 文字以上の先頭一致）だけを見て、ブランチ名などは解かない。
+    public static func autosquashed(_ rows: [RebaseEditorRow]) -> [RebaseEditorRow] {
+        let count = rows.count
+        var next = Array(repeating: -1, count: count)
+        var tail = Array(repeating: -1, count: count)
+        var attached = Array(repeating: false, count: count)
+        var result = rows
+        var firstBySubject: [String: Int] = [:]
+
+        for index in 0..<count {
+            let subject = rows[index].subject
+            let marker = rows[index].choice == .pick ? autosquashMarker(subject) : nil
+            guard let marker, let choice = marker.choice,
+                  let target = autosquashTarget(marker.specifier, in: rows, before: index, firstBySubject: firstBySubject)
+            else {
+                if firstBySubject[subject] == nil { firstBySubject[subject] = index }
+                continue
+            }
+            result[index].choice = choice
+            attached[index] = true
+            let after = tail[target] < 0 ? target : tail[target]
+            next[index] = next[after]
+            next[after] = index
+            tail[target] = index
+        }
+
+        var ordered: [RebaseEditorRow] = []
+        for index in 0..<count where !attached[index] {
+            var current = index
+            while current >= 0 {
+                ordered.append(result[current])
+                current = next[current]
+            }
+        }
+        return ordered
+    }
+
+    /// 件名の印。`choice` が nil の印（`amend!`）は動かさない。
+    static func autosquashMarker(_ subject: String) -> (choice: RebaseChoice?, specifier: String)? {
+        let prefixes: [(String, RebaseChoice?)] = [("fixup! ", .fixup), ("amend! ", nil), ("squash! ", .squash)]
+        guard let first = prefixes.first(where: { subject.hasPrefix($0.0) }) else { return nil }
+        var rest = Substring(subject).dropFirst(first.0.count)
+        while let again = prefixes.first(where: { rest.hasPrefix($0.0) }) {
+            rest = rest.dropFirst(again.0.count)
+        }
+        return (first.1, String(rest))
+    }
+
+    private static func autosquashTarget(
+        _ specifier: String, in rows: [RebaseEditorRow], before index: Int, firstBySubject: [String: Int]
+    ) -> Int? {
+        if let exact = firstBySubject[specifier] { return exact }
+        let isHash = specifier.count >= 4 && specifier.allSatisfy(\.isHexDigit)
+        if isHash, let hashed = rows[..<index].firstIndex(where: { $0.id.lowercased().hasPrefix(specifier.lowercased()) }) {
+            return hashed
+        }
+        guard !specifier.isEmpty else { return nil }
+        return rows[..<index].firstIndex { $0.subject.hasPrefix(specifier) }
+    }
+
     /// 選んだ扱いの件数のまとめ（例: 「Pick 3・Squash 1・Drop 1」）。0 件の扱いは出さない。
     public static func summary(_ rows: [RebaseEditorRow]) -> String {
         RebaseChoice.allCases.compactMap { choice -> String? in

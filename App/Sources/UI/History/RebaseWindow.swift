@@ -23,6 +23,10 @@ final class RebaseWindowModel {
     private(set) var errorText: String?
     private(set) var hasOngoingOperation = false
     var upstream = ""
+    /// `fixup!` / `squash!` で始まるコミットを、対象のコミットの後ろへ並べ替えてまとめる（git の --autosquash と同じ規則）。
+    private(set) var autosquash = false
+    /// autosquash を入れる前の行（切ったときに戻す）。
+    private var rowsBeforeAutosquash: [RebaseEditorRow]?
 
     let root: String
     private let runner: GitRunner
@@ -103,6 +107,11 @@ final class RebaseWindowModel {
             guard generation == loadGeneration else { return }
             rows = RebaseEditor.rows(newestFirst: commits)
             originalOrder = rows.map(\.id)
+            rowsBeforeAutosquash = nil
+            if autosquash {
+                rowsBeforeAutosquash = rows
+                rows = RebaseEditor.autosquashed(rows)
+            }
             mergeCount = RebaseEditor.mergeCount(newestFirst: commits)
             pushedCount = pushed
             loadedUpstream = target
@@ -151,8 +160,31 @@ final class RebaseWindowModel {
         rows = RebaseEditor.moved(rows, id: id, by: offset)
     }
 
+    /// autosquash を入れる・切る。入れると、いまの行に git の --autosquash と同じ並べ替えをする。
+    /// 切ると、入れる前の行（並びと扱い）に戻す。
+    func setAutosquash(_ enabled: Bool) {
+        guard enabled != autosquash else { return }
+        autosquash = enabled
+        if enabled {
+            rowsBeforeAutosquash = rows
+            rows = RebaseEditor.autosquashed(rows)
+        } else if let before = rowsBeforeAutosquash {
+            rows = before
+            rowsBeforeAutosquash = nil
+        }
+    }
+
+    /// autosquash で並びか扱いが変わった行の数。
+    var autosquashedCount: Int {
+        guard autosquash, let before = rowsBeforeAutosquash else { return 0 }
+        let byID = Dictionary(uniqueKeysWithValues: before.map { ($0.id, $0.choice) })
+        return rows.filter { byID[$0.id] != $0.choice }.count
+    }
+
     /// 並びと扱いを読み込んだときに戻す。
     func resetEdits() {
+        autosquash = false
+        rowsBeforeAutosquash = nil
         let byID = Dictionary(uniqueKeysWithValues: rows.map { ($0.id, $0) })
         rows = originalOrder.compactMap { id in
             guard let row = byID[id] else { return nil }
@@ -235,6 +267,8 @@ struct RebaseWindowView: View {
             Divider()
             RebaseUpstreamBar(model: model)
             Divider()
+            RebaseAutosquashBar(model: model)
+            Divider()
             RebaseRowList(model: model)
             Divider()
             RebaseMessages(model: model)
@@ -303,6 +337,31 @@ private struct RebaseUpstreamBar: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
+    }
+}
+
+/// autosquash の切り替え。
+private struct RebaseAutosquashBar: View {
+    @Bindable var model: RebaseWindowModel
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Toggle(
+                "autosquash（「fixup! 」「squash! 」で始まるコミットを、対象のコミットの後ろへ並べ替えてまとめる）",
+                isOn: Binding(get: { model.autosquash }, set: { model.setAutosquash($0) })
+            )
+            .disabled(model.isRunning || model.isLoading)
+            .accessibilityIdentifier("rebase-autosquash")
+            Spacer(minLength: 8)
+            if model.autosquash {
+                Text(model.autosquashedCount == 0 ? "まとめるコミットはありません" : "\(model.autosquashedCount) 件をまとめます")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("rebase-autosquash-count")
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
     }
 }
 

@@ -150,6 +150,16 @@ public enum HistoryDisplay {
         return nil
     }
 
+    /// 古い順（適用する順）に並んだ Cherry-pick の対象へ、コミットを 1 つ足す位置。
+    ///
+    /// 足すコミットの子孫のうち最初のものの前に入れる（子孫が無ければ末尾）。並びが古い順を保っていれば、
+    /// 足すコミットの祖先はすべてその子孫より前にあるので、足した後も古い順のまま。祖先・子孫の関係が無い
+    /// コミットどうしは、足した順のまま。
+    /// - Parameter isAncestorOfExisting: 足すコミットが、一覧の i 番目のコミットの祖先か。
+    public static func oldestFirstInsertionIndex(isAncestorOfExisting: [Bool]) -> Int {
+        isAncestorOfExisting.firstIndex(of: true) ?? isAncestorOfExisting.count
+    }
+
     /// `HistoryError` を画面に出す文にする。
     public static func message(for error: HistoryError) -> String {
         switch error {

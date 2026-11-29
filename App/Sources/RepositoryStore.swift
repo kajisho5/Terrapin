@@ -14,6 +14,8 @@ actor RepositoryStore {
 
     private struct Entry {
         var snapshot: RepoSnapshot?
+        /// 途中の操作（メニューの先頭に出す）。状態を読み直すたびに、`.git` の中の目印のファイルから決める。
+        var ongoingOperation: MenuOngoingOperation?
         var observers = 0
         var lastAccess = Date()
         var monitor: FSEventsMonitor?
@@ -82,7 +84,8 @@ actor RepositoryStore {
         return MenuContext(
             isInsideRepository: true, repositoryRoot: root,
             branch: snapshot?.branch, hasChanges: snapshot?.hasChanges ?? false,
-            ahead: snapshot?.ahead, behind: snapshot?.behind
+            ahead: snapshot?.ahead, behind: snapshot?.behind,
+            ongoingOperation: entries[root]?.ongoingOperation
         )
     }
 
@@ -134,14 +137,32 @@ actor RepositoryStore {
         switch outcome {
         case .loaded(let new):
             entries[root]?.snapshot = new
+            // 目印のファイルを見るだけなので git は起動しない。途中の操作だけが変わったときも、
+            // 拡張にメニューの状況を取り直させるため「変わった」として扱う。
+            let oldOperation = entries[root]?.ongoingOperation
+            let newOperation = Self.menuOperation(RepositoryState.detect(root: root))
+            entries[root]?.ongoingOperation = newOperation
             startMonitor(for: root)
             evictIfNeeded(keeping: root)
-            return (new, new != old)
+            return (new, new != old || newOperation != oldOperation)
         case .gone:
             entries[root]?.snapshot = nil
             return (nil, old != nil)
         case .failed:
             return (old, false)
+        }
+    }
+
+    /// 中核の状態を、拡張へ渡すメニューの欄の値にする。
+    private static func menuOperation(_ state: RepositoryState) -> MenuOngoingOperation? {
+        switch state {
+        case .normal: return nil
+        case .merging: return .merge
+        case .rebasing: return .rebase
+        case .applyingPatches: return .applyingPatches
+        case .cherryPicking: return .cherryPick
+        case .reverting: return .revert
+        case .bisecting: return .bisect
         }
     }
 

@@ -320,6 +320,73 @@ final class HistoryIntegrationTests: XCTestCase {
         XCTAssertEqual(try read("badge.txt"), "v2\n")
     }
 
+    /// 画面の autosquash（`RebaseEditor.autosquashed` で作った指示）が、git の `--autosquash` と同じ履歴になる。
+    func testAutosquashedPlanMatchesGitAutosquash() async throws {
+        try write("cart.txt", "base\n")
+        try await commitAll("base")
+        _ = try await git(["checkout", "-q", "-b", "feature/cart-badge"])
+        try write("badge.txt", "v1\n")
+        try await commitAll("バッジを追加")
+        try write("label.txt", "label\n")
+        try await commitAll("ラベルを追加")
+        try write("badge.txt", "v2\n")
+        try await commitAll("fixup! バッジを追加")
+        try write("label.txt", "label 2\n")
+        try await commitAll("squash! ラベル")
+        try write("badge.txt", "v3\n")
+        try await commitAll("fixup! fixup! バッジを追加")
+        _ = try await git(["branch", "-q", "compare/git-autosquash"])
+
+        let rows = RebaseEditor.rows(newestFirst: try await history("main..HEAD"))
+        let plan = RebaseEditor.plan(RebaseEditor.autosquashed(rows), upstream: "main")
+        let planned = try await ops().rebase(plan: plan)
+        XCTAssertEqual(planned, .completed)
+        let ours = try await git(["log", "--format=%B%x00", "main..HEAD"])
+        let oursTree = try await hash("HEAD^{tree}")
+
+        _ = try await git(["checkout", "-q", "compare/git-autosquash"])
+        let byGit = try await ops().rebase(upstream: "main", options: .init(autosquash: true))
+        XCTAssertEqual(byGit, .completed)
+        let theirs = try await git(["log", "--format=%B%x00", "main..HEAD"])
+        XCTAssertEqual(ours, theirs, "メッセージと並びが git の --autosquash と違う")
+        let theirsTree = try await hash("HEAD^{tree}")
+        XCTAssertEqual(oursTree, theirsTree)
+        let log = try await subjects("main..HEAD")
+        XCTAssertEqual(log, ["ラベルを追加", "バッジを追加"])
+    }
+
+    func testIsAncestor() async throws {
+        try write("cart.txt", "base\n")
+        try await commitAll("base")
+        let first = try await hash("HEAD")
+        try write("cart.txt", "next\n")
+        try await commitAll("next")
+        let isAncestor = try await sut.isAncestor(first, of: "HEAD")
+        XCTAssertTrue(isAncestor)
+        let reversed = try await sut.isAncestor("HEAD", of: first)
+        XCTAssertFalse(reversed)
+        let same = try await sut.isAncestor("HEAD", of: "HEAD")
+        XCTAssertTrue(same, "同じコミットは祖先に含める")
+        do {
+            _ = try await sut.isAncestor("no-such-branch", of: "HEAD")
+            XCTFail("解決できない名前は失敗にすること")
+        } catch is GitError {}
+    }
+
+    func testDetectFromRootMatchesStateInLinkedWorktree() async throws {
+        try await makeDivergedBranches()
+        let other = base + "/sample-shop-worktree"
+        _ = try await git(["worktree", "add", "-q", "-b", "hotfix/cart", other, "main~1"])
+        try write("cart.txt", "hotfix\n", in: other)
+        try await commitAll("hotfix", in: other)
+        let worktreeOps = ops(in: other)
+        _ = try await worktreeOps.merge(ref: "main")
+        XCTAssertEqual(RepositoryState.detect(root: other), .merging)
+        XCTAssertEqual(RepositoryState.detect(root: root), .normal)
+        try await worktreeOps.mergeAbort()
+        XCTAssertEqual(RepositoryState.detect(root: other), .normal)
+    }
+
     func testRebaseMergesKeepsMergeCommit() async throws {
         try write("cart.txt", "base\n")
         try await commitAll("base")

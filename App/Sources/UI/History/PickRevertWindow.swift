@@ -39,6 +39,11 @@ final class PickRevertWindowModel {
     var recordOrigin = false
     /// 基準にする親の番号。0 は未指定。
     var mainline = 0
+    /// 足すコミットの入力欄（Cherry-pick のみ。ハッシュか参照の名前）。
+    var newCommit = ""
+    private(set) var isAdding = false
+    /// コミットを足せなかった理由。
+    private(set) var addProblem: String?
 
     private let hashes: [String]
     private let logService: LogService
@@ -72,7 +77,52 @@ final class PickRevertWindowModel {
         return HistoryDisplay.mainlineProblem(parentCounts: parentCounts, mainline: mainlineValue)
     }
 
-    var canRun: Bool { !isRunning && !isLoading && problem == nil }
+    var canRun: Bool { !isRunning && !isLoading && !isAdding && problem == nil }
+
+    /// コミットを足せるのは Cherry-pick だけ（Revert Commit は履歴画面で選んだものを打ち消す）。
+    var canAddCommits: Bool { kind == .cherryPick }
+
+    var canAdd: Bool {
+        canAddCommits && !isAdding && !isRunning && !isLoading && completedText == nil
+            && !newCommit.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// 入力欄のコミットを対象に足す。古い順（先に適用する順）を保つ位置に入れる。
+    @MainActor
+    func addCommit() async {
+        let name = newCommit.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard canAdd else { return }
+        isAdding = true
+        addProblem = nil
+        defer { isAdding = false }
+        do {
+            let found = try await logService.commits(root: root, query: LogQuery(scope: .ref(name), maxCount: 1))
+            guard let commit = found.first else {
+                addProblem = "「\(name)」に当たるコミットが見つかりません。"
+                return
+            }
+            if items.contains(where: { $0.id == commit.hash }) {
+                addProblem = "\(commit.shortHash) はすでに対象に入っています。"
+                return
+            }
+            var isAncestorOfExisting: [Bool] = []
+            for item in items {
+                isAncestorOfExisting.append(try await operations.isAncestor(commit.hash, of: item.id))
+            }
+            let index = HistoryDisplay.oldestFirstInsertionIndex(isAncestorOfExisting: isAncestorOfExisting)
+            items.insert(
+                Item(id: commit.hash, shortHash: commit.shortHash, subject: commit.subject, parentCount: commit.parents.count),
+                at: index
+            )
+            newCommit = ""
+        } catch {
+            addProblem = HistoryText.describe(error)
+        }
+    }
+
+    func removeItem(_ id: String) {
+        items.removeAll { $0.id == id }
+    }
 
     @MainActor
     func load() async {
@@ -193,11 +243,20 @@ private struct PickRevertItemList: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
+            if model.canAddCommits {
+                PickRevertAddBar(model: model)
+            }
             if model.isLoading {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 List(model.items) { item in
-                    PickRevertItemRow(item: item)
+                    PickRevertItemRow(
+                        item: item,
+                        onRemove: model.canAddCommits && model.completedText == nil && !model.isRunning
+                            ? { model.removeItem(item.id) } : nil
+                    )
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("pick-revert-row-\(item.id)")
                 }
                 .listStyle(.plain)
             }
@@ -206,8 +265,42 @@ private struct PickRevertItemList: View {
     }
 }
 
+/// 対象にコミットを足す欄（Cherry-pick のみ）。
+private struct PickRevertAddBar: View {
+    @Bindable var model: PickRevertWindowModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                TextField("足すコミット（ハッシュ・ブランチ・タグ）", text: $model.newCommit)
+                    .textFieldStyle(.roundedBorder)
+                    .font(Theme.monospaced)
+                    .onSubmit { Task { await model.addCommit() } }
+                    .accessibilityIdentifier("pick-revert-add-field")
+                Button("追加") { Task { await model.addCommit() } }
+                    .disabled(!model.canAdd)
+                    .accessibilityIdentifier("pick-revert-add")
+                if model.isAdding {
+                    ProgressView().controlSize(.small)
+                }
+            }
+            Text("足したコミットは、古いもの（先に作られたもの）から順に取り込むよう並べます。")
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+            if let problem = model.addProblem {
+                HistoryProblemText(text: problem)
+                    .accessibilityIdentifier("pick-revert-add-problem")
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.bottom, 8)
+    }
+}
+
 private struct PickRevertItemRow: View {
     let item: PickRevertWindowModel.Item
+    /// nil なら「外す」を出さない。
+    let onRemove: (() -> Void)?
 
     var body: some View {
         HStack(spacing: 8) {
@@ -222,6 +315,16 @@ private struct PickRevertItemRow: View {
                 Text("マージ（親 \(item.parentCount) 個）")
                     .font(.system(size: 11))
                     .foregroundStyle(.orange)
+            }
+            if let onRemove {
+                Button {
+                    onRemove()
+                } label: {
+                    Image(systemName: "minus.circle")
+                }
+                .buttonStyle(.borderless)
+                .help("対象から外す")
+                .accessibilityIdentifier("pick-revert-remove-\(item.id)")
             }
         }
         .frame(height: 22)

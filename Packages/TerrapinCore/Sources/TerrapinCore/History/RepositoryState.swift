@@ -80,4 +80,47 @@ public enum RepositoryState: Equatable, Sendable {
         if exists("BISECT_LOG") { return .bisecting }
         return .normal
     }
+
+    // MARK: - git を起動しない判定（常駐側で、状態の読み直しのたびに使う）
+
+    /// 作業ツリーの最上位から、その作業ツリーの git ディレクトリを求める。git は起動しない。
+    ///
+    /// `.git` がフォルダならそれ。linked worktree や submodule のように `.git` がファイルなら、
+    /// 中の `gitdir: <パス>` を読む（相対パスは最上位からの相対として解く）。どちらでもなければ nil。
+    /// 判定に使う目印（`markerNames`）はどれも作業ツリーごとの git ディレクトリの直下にできるので
+    /// （`git rev-parse --git-path` もそこを返す）、共通の git ディレクトリまで辿る必要はない。
+    public static func gitDirectory(forRoot root: String) -> String? {
+        let dotGit = (root as NSString).appendingPathComponent(".git")
+        var isDirectory: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: dotGit, isDirectory: &isDirectory) else { return nil }
+        if isDirectory.boolValue { return dotGit }
+        guard let text = try? String(contentsOfFile: dotGit, encoding: .utf8) else { return nil }
+        return gitDirectory(fromDotGitFile: text, root: root)
+    }
+
+    /// `.git` ファイルの中身（`gitdir: <パス>`）から git ディレクトリを求める。形が違えば nil。
+    static func gitDirectory(fromDotGitFile text: String, root: String) -> String? {
+        let prefix = "gitdir:"
+        guard let line = text.split(whereSeparator: \.isNewline).first, line.hasPrefix(prefix) else { return nil }
+        let path = line.dropFirst(prefix.count).trimmingCharacters(in: .whitespaces)
+        guard !path.isEmpty else { return nil }
+        if path.hasPrefix("/") { return (path as NSString).standardizingPath }
+        return ((root as NSString).appendingPathComponent(path) as NSString).standardizingPath
+    }
+
+    /// git ディレクトリの中の目印の場所（`detect(markers:)` に渡す形）。
+    static func markers(inGitDirectory directory: String) -> [String: String] {
+        var markers: [String: String] = [:]
+        for name in markerNames { markers[name] = (directory as NSString).appendingPathComponent(name) }
+        return markers
+    }
+
+    /// git を起動せずに、`.git` の中の目印のファイルだけで状態を決める。git ディレクトリが分からなければ `.normal`。
+    ///
+    /// `HistoryOperations.state()` と同じ判定（`detect(markers:)`）で、目印の場所を git に尋ねる代わりに
+    /// `gitDirectory(forRoot:)` から求める。`GIT_DIR` などの環境変数で場所を変えている場合は分からない。
+    public static func detect(root: String) -> RepositoryState {
+        guard let directory = gitDirectory(forRoot: root) else { return .normal }
+        return detect(markers: markers(inGitDirectory: directory))
+    }
 }

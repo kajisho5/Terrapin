@@ -262,6 +262,34 @@ fi
 sleep 3
 screencapture -x "$OUT/log.png" >> "$OUT/commands.log" 2>&1
 
+echo "== 7e. そのほかの画面（開けることと見た目の記録）"
+# 操作名|ログに出る名前|選択するファイル（無ければ空）
+for spec in "switch|switch|" "branch|create-branch|" "tag|create-tag|" "refs|ref-browser|" "remotes|remotes|" \
+            "merge|merge|" "rebase|rebase|" "reflog|reflog|" "conflicts|conflicts|" \
+            "stash-save|stash-save|" "stash-pop|stash-list|" "revert|revert|" "cleanup|cleanup|" \
+            "ignore|ignore|scratch%20notes.txt" "rename|rename|README.md" "remove|remove|README.md" \
+            "blame|blame|README.md" "bisect|bisect|" "export|export|" "create-patch|create-patch|" "apply-patch|apply-patch|"; do
+  IFS='|' read -r action logname selected <<< "$spec"
+  url="terrapin://action?name=$action&target=$REPO"
+  if [ -n "$selected" ]; then url="$url&selected=$REPO/$selected"; fi
+  open "$url" >> "$OUT/commands.log" 2>&1
+  if wait_for_log 20 "$logname window opened"; then
+    record PASS "$logname 画面が開く"
+  else
+    record FAIL "$logname 画面が開く"
+  fi
+  sleep 2
+  screencapture -x "$OUT/window-$logname.png" >> "$OUT/commands.log" 2>&1
+done
+open "terrapin://action?name=clone&target=$WATCHED" >> "$OUT/commands.log" 2>&1
+if wait_for_log 20 "clone window opened"; then
+  record PASS "clone 画面が開く"
+else
+  record FAIL "clone 画面が開く"
+fi
+sleep 2
+screencapture -x "$OUT/window-clone.png" >> "$OUT/commands.log" 2>&1
+
 echo "== 8. 画面キャプチャ（取れた場合のみ）"
 sleep 2
 if screencapture -x "$OUT/screen.png" >> "$OUT/commands.log" 2>&1 && [ -s "$OUT/screen.png" ]; then

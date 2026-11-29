@@ -66,6 +66,43 @@ final class MenuModelTests: XCTestCase {
         XCTAssertFalse(without.contains(.ignore))
     }
 
+    func testEarlyActionsKeepTheirTags() {
+        // Finder に渡した番号から操作を引くので、既存の操作の番号は変えてはいけない。
+        XCTAssertEqual(MenuAction.clone.tag, 1)
+        XCTAssertEqual(MenuAction.commit.tag, 3)
+        XCTAssertEqual(MenuAction.settings.tag, 17)
+        XCTAssertEqual(MenuAction.merge.tag, 18)
+    }
+
+    func testBlameOnlyForSingleTrackedFile() {
+        XCTAssertTrue(actions(MenuModel.entries(context: clean, selection: [.clean])).contains(.blame))
+        XCTAssertFalse(actions(MenuModel.entries(context: clean, selection: [.clean, .modified])).contains(.blame))
+        XCTAssertFalse(actions(MenuModel.entries(context: clean, selection: [.untracked])).contains(.blame))
+        XCTAssertFalse(actions(MenuModel.entries(context: clean, selection: [])).contains(.blame))
+    }
+
+    func testRenameAndDeleteOnlyForTrackedSelection() {
+        let tracked = actions(MenuModel.entries(context: clean, selection: [.modified]))
+        XCTAssertTrue(tracked.contains(.rename))
+        XCTAssertTrue(tracked.contains(.remove))
+        let untracked = actions(MenuModel.entries(context: clean, selection: [.untracked, .ignored]))
+        XCTAssertFalse(untracked.contains(.rename))
+        XCTAssertFalse(untracked.contains(.remove))
+    }
+
+    func testConflictSelectionOffersResolveAtTopLevel() {
+        let entries = MenuModel.entries(context: dirty, selection: [.conflict])
+        XCTAssertTrue(topTitles(entries).contains("Resolve Conflicts..."))
+        XCTAssertFalse(topTitles(MenuModel.entries(context: dirty, selection: [.modified])).contains("Resolve Conflicts..."))
+    }
+
+    func testRepositoryWideActionsAreAlwaysInSubmenu() {
+        let all = actions(MenuModel.entries(context: clean, selection: []))
+        for action in [MenuAction.merge, .rebase, .reflog, .createTag, .refBrowser, .remotes, .bisect, .cleanup, .createPatch, .applyPatch, .export] {
+            XCTAssertTrue(all.contains(action), action.rawValue)
+        }
+    }
+
     func testDetachedHeadTitle() {
         let detached = MenuContext(isInsideRepository: true, repositoryRoot: "/repo", branch: nil, hasChanges: false)
         XCTAssertEqual(topTitles(MenuModel.entries(context: detached, selection: [])).first, "Git Commit...")

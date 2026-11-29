@@ -127,9 +127,54 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             showOperation(.sync, for: request)
         case .log:
             showLog(for: request)
-        default:
-            // 各操作の画面は順次ここにつなぐ。
-            Log.host.notice("no window yet for action: \(action.rawValue, privacy: .public)")
+        case .clone:
+            showClone(for: request)
+        case .initRepository:
+            performInit(for: request)
+        case .revert:
+            showRevert(for: request)
+        case .switchBranch:
+            showSwitch(for: request)
+        case .createBranch:
+            showCreateBranch(for: request)
+        case .createTag:
+            showCreateTag(for: request)
+        case .refBrowser:
+            showRefBrowser(for: request) { [weak self] _ in self?.showLog(for: request) }
+        case .remotes:
+            showRemotes(for: request)
+        case .stashSave:
+            showStashSave(for: request)
+        case .stashPop:
+            showStashList(for: request)
+        case .add:
+            performAdd(for: request)
+        case .ignore:
+            showIgnore(for: request)
+        case .merge:
+            showMerge(for: request)
+        case .rebase:
+            showRebase(for: request)
+        case .reflog:
+            showReflog(for: request)
+        case .conflicts:
+            showConflicts(for: request)
+        case .blame:
+            showBlame(for: request)
+        case .bisect:
+            showBisect(for: request)
+        case .export:
+            showExport(for: request)
+        case .createPatch:
+            showCreatePatch(for: request)
+        case .applyPatch:
+            showApplyPatch(for: request)
+        case .cleanup:
+            showCleanup(for: request)
+        case .remove:
+            showRemove(for: request)
+        case .rename:
+            showRename(for: request)
         }
     }
 
@@ -169,13 +214,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Log.host.notice("diff window opened: \(paths.count, privacy: .public) file(s)")
     }
 
-    private func showLog(for request: ActionRequest) {
+    func showLog(for request: ActionRequest) {
         guard let context = repositoryContext(for: request) else { return }
         let name = (context.root as NSString).lastPathComponent
         let model = LogWindowModel(root: context.root, runner: context.runner)
-        model.onAction = { action, commit in
-            // 各操作（Checkout・Revert など）の中身は順次ここにつなぐ。
-            Log.host.notice("log action requested: \(action.rawValue, privacy: .public) \(commit.shortHash, privacy: .public)")
+        let root = context.root
+        let runner = context.runner
+        model.onAction = { [weak self] action, commit in
+            self?.handleLogAction(action, commit: commit, root: root, runner: runner) { [weak self] _ in
+                self?.showCreateBranch(for: request)
+            }
         }
         dialogs.show(
             key: "log:\(context.root)", title: "Log — \(name)",

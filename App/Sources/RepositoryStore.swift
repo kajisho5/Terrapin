@@ -31,6 +31,8 @@ actor RepositoryStore {
 
     private var entries: [String: Entry] = [:]
     private var service: StatusService?
+    /// 追跡ファイルの一覧は大きくなりうるので、索引が変わったときだけ取り直す。
+    private let trackedFileCache = TrackedFileCache()
 
     func configure(gitPath: String?, propagateUntracked: Bool) async {
         guard let gitPath else {
@@ -38,7 +40,9 @@ actor RepositoryStore {
             Log.host.error("git was not found; badges are disabled")
             return
         }
-        service = StatusService(runner: GitRunner(gitPath: gitPath), propagateUntracked: propagateUntracked)
+        service = StatusService(
+            runner: GitRunner(gitPath: gitPath), propagateUntracked: propagateUntracked, trackedFileCache: trackedFileCache
+        )
         Log.host.notice("git: \(gitPath, privacy: .public)")
         for root in entries.keys { await refresh(root, since: Date()) }
     }

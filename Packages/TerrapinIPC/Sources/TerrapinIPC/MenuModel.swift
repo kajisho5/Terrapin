@@ -38,6 +38,22 @@ public enum MenuAction: String, CaseIterable, Sendable {
     case add
     case ignore
     case settings
+    // ここから下は後から足した操作。番号（tag）がずれないよう、必ず末尾に足すこと。
+    case merge
+    case rebase
+    case reflog
+    case conflicts
+    case createTag = "tag"
+    case refBrowser = "refs"
+    case remotes
+    case blame
+    case bisect
+    case export
+    case createPatch = "create-patch"
+    case applyPatch = "apply-patch"
+    case cleanup
+    case remove
+    case rename
 
     /// Finder に渡したメニュー項目から操作を引くための番号（Finder はタイトル・タグ・画像しか保持しない）。
     public var tag: Int {
@@ -77,12 +93,18 @@ public enum MenuModel {
 
         let hasChangedSelection = selection.contains { $0 == .conflict || $0 == .modified || $0 == .added }
         let hasUntrackedSelection = selection.contains(.untracked)
+        let hasConflictSelection = selection.contains(.conflict)
+        /// 追跡中の項目（変更なし・変更・追加・競合）を選んでいるか。
+        let hasTrackedSelection = selection.contains { $0 == .clean || $0 == .modified || $0 == .added || $0 == .conflict }
+        /// ファイル 1 つだけを選んでいるか（行ごとの履歴を見る Blame 用）。
+        let hasSingleTrackedSelection = selection.count == 1 && hasTrackedSelection
 
         var top: [MenuEntry] = [
             .action(.commit, title: context.branch.map { "Git Commit -> \"\($0)\"..." } ?? "Git Commit..."),
             .action(.sync, title: "Git Sync (Pull / Push)..."),
         ]
         if hasChangedSelection { top.append(.action(.diff, title: "Diff")) }
+        if hasConflictSelection { top.append(.action(.conflicts, title: "Resolve Conflicts...")) }
 
         var sub: [MenuEntry] = [
             .action(.pull, title: "Pull..."),
@@ -90,19 +112,40 @@ public enum MenuModel {
             .action(.fetch, title: "Fetch..."),
             .separator,
             .action(.log, title: "Show Log"),
+            .action(.reflog, title: "Show Reflog"),
         ]
+        if hasSingleTrackedSelection { sub.append(.action(.blame, title: "Blame")) }
         if context.hasChanges { sub.append(.action(.revert, title: "Revert...")) }
         sub += [
             .separator,
             .action(.switchBranch, title: "Switch / Checkout..."),
             .action(.createBranch, title: "Create Branch..."),
+            .action(.createTag, title: "Create Tag..."),
+            .action(.merge, title: "Merge..."),
+            .action(.rebase, title: "Rebase..."),
+            .action(.refBrowser, title: "Browse References..."),
+            .action(.remotes, title: "Remotes..."),
+            .separator,
             .action(.stashSave, title: "Stash Save..."),
-            .action(.stashPop, title: "Stash Pop..."),
+            .action(.stashPop, title: "Stash List / Pop..."),
         ]
         if hasUntrackedSelection {
-            sub += [.separator, .action(.add, title: "Add"), .action(.ignore, title: "Add to .gitignore")]
+            sub += [.separator, .action(.add, title: "Add"), .action(.ignore, title: "Add to .gitignore...")]
         }
-        sub += [.separator, .action(.settings, title: "Settings...")]
+        if hasTrackedSelection {
+            sub += [.separator, .action(.rename, title: "Rename..."), .action(.remove, title: "Delete...")]
+        }
+        sub += [
+            .separator,
+            .action(.conflicts, title: "Resolve Conflicts..."),
+            .action(.bisect, title: "Bisect..."),
+            .action(.cleanup, title: "Clean up..."),
+            .action(.createPatch, title: "Create Patch..."),
+            .action(.applyPatch, title: "Apply Patch..."),
+            .action(.export, title: "Export..."),
+            .separator,
+            .action(.settings, title: "Settings..."),
+        ]
 
         top.append(.submenu(title: submenuTitle, entries: sub))
         return top

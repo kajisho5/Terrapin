@@ -55,6 +55,9 @@ public enum MenuAction: String, CaseIterable, Sendable {
     case remove
     case rename
     case status
+    case submodules
+    case worktrees
+    case lfs
 
     /// Finder に渡したメニュー項目から操作を引くための番号（Finder はタイトル・タグ・画像しか保持しない）。
     public var tag: Int {
@@ -145,6 +148,10 @@ public enum MenuModel {
             .action(.createPatch, title: "Create Patch..."),
             .action(.applyPatch, title: "Apply Patch..."),
             .action(.export, title: "Export..."),
+            .separator,
+            .action(.submodules, title: "Submodules..."),
+            .action(.worktrees, title: "Worktrees..."),
+            .action(.lfs, title: "Git LFS..."),
             .separator,
             .action(.settings, title: "Settings..."),
         ]

@@ -269,7 +269,7 @@ for spec in "switch|switch|" "branch|create-branch|" "tag|create-tag|" "refs|ref
             "stash-save|stash-save|" "stash-pop|stash-list|" "revert|revert|" "cleanup|cleanup|" \
             "ignore|ignore|scratch%20notes.txt" "rename|rename|README.md" "remove|remove|README.md" \
             "blame|blame|README.md" "bisect|bisect|" "export|export|" "create-patch|create-patch|" "apply-patch|apply-patch|" \
-            "status|status|"; do
+            "status|status|" "submodules|submodules|" "worktrees|worktrees|" "lfs|lfs|"; do
   IFS='|' read -r action logname selected <<< "$spec"
   url="terrapin://action?name=$action&target=$REPO"
   if [ -n "$selected" ]; then url="$url&selected=$REPO/$selected"; fi

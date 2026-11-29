@@ -222,6 +222,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             showRename(for: request)
         case .status:
             showStatus(for: request)
+        case .submodules:
+            showSubmodules(for: request)
+        case .worktrees:
+            showWorktrees(for: request)
+        case .lfs:
+            showLFS(for: request)
         }
     }
 

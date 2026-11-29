@@ -4,22 +4,42 @@ import SwiftUI
 import TerrapinCore
 
 /// 履歴の行の右クリックから選べる操作。中身の実行は `LogWindowModel.onAction` を受け取った側が行う。
+/// （ハッシュ・メッセージのコピーと、2 つ選んでの比較は `LogWindowModel` が自分で扱う。）
 enum LogAction: String, CaseIterable, Identifiable {
+    /// このコミットへ Switch（Switch / Checkout 画面にコミットを入れて開く）。
     case checkout
     case revert
     case reset
     case cherryPick
     case createBranch
+    case createTag
+    case compareWithWorkingTree
+    case compareWithParent
+    case browse
+    case exportPatch
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .checkout: return "Checkout"
+        case .checkout: return "このコミットへ Switch..."
         case .revert: return "Revert Commit"
-        case .reset: return "Reset..."
+        case .reset: return "このコミットに Reset..."
         case .cherryPick: return "Cherry-pick"
         case .createBranch: return "このコミットからブランチを作成..."
+        case .createTag: return "このコミットにタグを作成..."
+        case .compareWithWorkingTree: return "作業ツリーと比較"
+        case .compareWithParent: return "ひとつ前と比較"
+        case .browse: return "Repo-browser で開く"
+        case .exportPatch: return "パッチとして書き出す..."
+        }
+    }
+
+    /// そのコミットで使えるか。ひとつ前との比較は、親の無い最初のコミットでは使えない。
+    func isAvailable(for commit: Commit) -> Bool {
+        switch self {
+        case .compareWithParent: return !commit.parents.isEmpty
+        default: return true
         }
     }
 }
@@ -42,12 +62,17 @@ struct LogRow: Identifiable {
 @Observable
 final class LogWindowModel {
     static let pageSize = 200
+    /// 親へ移るとき、見つかるまで続きを読むページ数の上限。
+    static let maxJumpPages = 10
 
     let root: String
+    let runner: GitRunner
     /// 履歴を絞るファイルまたはフォルダ。nil はリポジトリ全体。開いたあとは変えない。
     let pathFilter: LogPathFilter?
     /// 右クリックの操作が選ばれたときに呼ばれる。
     @ObservationIgnored var onAction: (LogAction, Commit) -> Void = { _, _ in }
+    /// 2 つのコミットを比べるときに呼ばれる。base が古い側（一覧の下）、target が新しい側。どちらも完全なハッシュ。
+    @ObservationIgnored var onCompare: (_ base: String, _ target: String) -> Void = { _, _ in }
 
     // MARK: 履歴
 
@@ -67,8 +92,16 @@ final class LogWindowModel {
     /// 検索欄の文字。変えるときは `updateSearchText(_:)` を使う。
     private(set) var searchText = ""
     private(set) var searchField: LogSearchField = .message
-    /// 今出している結果が検索で絞り込んだものか（入力途中の文字ではなく、実際に使った条件で決める）。
+    /// 今出している結果が絞り込んだものか（入力途中の文字ではなく、実際に使った条件で決める）。
     private(set) var isShowingFilteredResults = false
+    /// 作者・期間・マージ・最初の親の絞り込み。変えるときは `updateFilterAuthor(_:)` などを使う。
+    private(set) var filter = LogFilter()
+    /// 絞り込みの帯を出しているか。
+    var isFilterBarShown = false
+    /// 統計の画面を出しているか。
+    var isStatsShown = false
+    /// 統計の画面の中身。開くたびに、そのときの条件で作り直す。
+    private(set) var statsModel: LogStatsModel?
 
     // MARK: 選択中のコミット
 
@@ -80,6 +113,23 @@ final class LogWindowModel {
     private(set) var detailErrorText: String?
     var selectedFilePath: String?
     var diffMode: DiffMode = .unified
+    /// コミッターとメッセージ全文（選んでから読む）。
+    private(set) var commitDetail: CommitDetail?
+    /// 選んだコミットを含むブランチとタグ。重いので、求められたときだけ読む（`loadContainment()`）。
+    private(set) var containment: CommitContainment?
+    private(set) var isLoadingContainment = false
+    private(set) var containmentErrorText: String?
+    /// 親へ移るときなど、一覧をそこまで動かしてほしいコミット。画面が動かしたら `scrollTargetHandled()` で消す。
+    private(set) var scrollTarget: String?
+    /// 親を探して続きを読んでいる途中か。
+    private(set) var isJumping = false
+    /// 親へ移れなかった理由（今の条件の一覧に無い、など）。
+    private(set) var jumpNotice: String?
+
+    // MARK: 2 つ選んで比べる
+
+    /// ⌘ クリックで選んだ、比べる相手のコミット。選択中のコミットと組にして比べる。
+    private(set) var markedHash: String?
 
     private let logService: LogService
     private let diffService: DiffService
@@ -93,6 +143,8 @@ final class LogWindowModel {
     @ObservationIgnored private var appliedQuery = LogQuery()
     @ObservationIgnored private var searchTask: Task<Void, Never>?
     @ObservationIgnored private var detailTask: Task<Void, Never>?
+    @ObservationIgnored private var containmentTask: Task<Void, Never>?
+    @ObservationIgnored private var jumpTask: Task<Void, Never>?
 
     /// - Parameters:
     ///   - initialScope: 最初に出す表示範囲。参照ブラウザから開くときは、選んだ参照（refs/heads/main など）を渡す。
@@ -100,6 +152,7 @@ final class LogWindowModel {
     ///   - pathFilter: 履歴を絞るファイルまたはフォルダ。nil はリポジトリ全体。
     init(root: String, runner: GitRunner, initialScope: LogScopeChoice = .current, pathFilter: LogPathFilter? = nil) {
         self.root = root
+        self.runner = runner
         self.scope = initialScope
         self.pathFilter = pathFilter
         self.logService = LogService(runner: runner)
@@ -116,6 +169,28 @@ final class LogWindowModel {
     /// 図を出すか。
     var showsGraph: Bool {
         !isShowingFilteredResults
+    }
+
+    /// 検索欄の文字が今の検索の対象に使えない理由（ハッシュに 16 進数以外の文字がある、など）。
+    var searchProblem: String? {
+        LogDisplay.searchProblem(searchText, field: searchField)
+    }
+
+    /// 今出している結果の条件（統計の画面で同じ範囲を数えるのに使う）。件数の上限と読み飛ばしは外してある。
+    var statisticsQuery: LogQuery {
+        var query = appliedQuery
+        query.maxCount = nil
+        query.skip = 0
+        return query
+    }
+
+    /// 比べる 2 つ（選択中と、⌘ クリックで選んだもの）がそろっていれば、古い側と新しい側。
+    var markedComparison: (base: String, target: String)? {
+        guard let selected = selectedHash, let marked = markedHash, selected != marked,
+              let selectedIndex = rows.firstIndex(where: { $0.id == selected }),
+              let markedIndex = rows.firstIndex(where: { $0.id == marked })
+        else { return nil }
+        return LogDisplay.comparisonOrder((selected, selectedIndex), (marked, markedIndex))
     }
 
     // MARK: - 操作（画面から呼ぶ）
@@ -143,28 +218,77 @@ final class LogWindowModel {
     func updateSearchText(_ text: String) {
         guard text != searchText else { return }
         searchText = text
-        searchTask?.cancel()
-        searchTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(nanoseconds: 300_000_000)
-            guard !Task.isCancelled, let self else { return }
-            self.reload()
-        }
+        reloadAfterTyping()
+    }
+
+    /// 絞り込みの作者の入力。検索欄と同じく、打ち終わるのを待ってから読み直す。
+    func updateFilterAuthor(_ text: String) {
+        guard text != filter.author else { return }
+        filter.author = text
+        reloadAfterTyping()
+    }
+
+    /// 期間の開始日。nil で絞り込みをやめる。
+    func setStartDay(_ day: Date?) {
+        guard day != filter.startDay else { return }
+        filter.startDay = day
+        reload()
+    }
+
+    /// 期間の終了日。nil で絞り込みをやめる。
+    func setEndDay(_ day: Date?) {
+        guard day != filter.endDay else { return }
+        filter.endDay = day
+        reload()
+    }
+
+    func setHidesMerges(_ value: Bool) {
+        guard value != filter.hidesMerges else { return }
+        filter.hidesMerges = value
+        reload()
+    }
+
+    func setFirstParentOnly(_ value: Bool) {
+        guard value != filter.firstParentOnly else { return }
+        filter.firstParentOnly = value
+        reload()
+    }
+
+    /// 絞り込みをすべてやめる（検索欄はそのまま）。
+    func clearFilter() {
+        guard filter != LogFilter() else { return }
+        filter = LogFilter()
+        reload()
     }
 
     /// 履歴を最初から読み直す。
     func reload() {
         searchTask?.cancel()
+        jumpTask?.cancel()
         historyGeneration += 1
         let generation = historyGeneration
         let query = LogDisplay.query(
             scope: scope, searchText: searchText, searchField: searchField, pageSize: Self.pageSize, skip: 0,
-            pathFilter: pathFilter
+            pathFilter: pathFilter, filter: filter
         )
-        // パスで絞った履歴も親が抜けるので、検索と同じく図を出さない。
-        let filtering = LogDisplay.isFiltering(searchText: searchText) || pathFilter != nil
+        // パスで絞った履歴も、作者・期間などで絞った履歴も親が抜けるので、検索と同じく図を出さない。
+        let filtering = LogDisplay.isFiltering(searchText: searchText) || pathFilter != nil || filter.isActive
         isLoading = true
         isLoadingMore = false
+        isJumping = false
+        jumpNotice = nil
         errorText = nil
+
+        if let problem = searchProblem {
+            // git に渡しても失敗するだけの文字は渡さず、理由を見せる。
+            isShowingFilteredResults = true
+            errorText = problem
+            applyCommits([])
+            hasMore = false
+            select(hash: nil)
+            isLoading = false
+            return
+        }
 
         Task { @MainActor [weak self] in
             guard let self else { return }
@@ -218,34 +342,178 @@ final class LogWindowModel {
     }
 
     func copyHash(of commit: Commit) {
-        let pasteboard = NSPasteboard.general
-        pasteboard.clearContents()
-        pasteboard.setString(commit.hash, forType: .string)
+        copyToPasteboard(commit.hash)
+    }
+
+    /// メッセージ全文をコピーする。詳細を読み込み済みなら git が持っているとおりの全文、まだなら件名と本文。
+    func copyMessage(of commit: Commit) {
+        if let detail = commitDetail, selectedHash == commit.hash {
+            copyToPasteboard(detail.message)
+        } else {
+            copyToPasteboard(LogDisplay.fullMessage(commit))
+        }
+    }
+
+    /// 統計の画面を、今出している一覧と同じ範囲・条件で開く。
+    func showStatistics() {
+        statsModel = LogStatsModel(root: root, runner: runner, query: statisticsQuery, conditionText: conditionText)
+        isStatsShown = true
+    }
+
+    /// 統計の画面に出す、数えている範囲の説明。
+    private var conditionText: String {
+        var parts: [String]
+        switch scope {
+        case .current: parts = ["現在のブランチ"]
+        case .all: parts = ["すべてのブランチ"]
+        case .branch(let name): parts = [LogDisplay.shortRevision(name)]
+        }
+        if let pathFilter { parts.append(pathFilter.path) }
+        if isShowingFilteredResults && (LogDisplay.isFiltering(searchText: searchText) || filter.isActive) {
+            parts.append("絞り込みあり")
+        }
+        return parts.joined(separator: "、")
+    }
+
+    // MARK: - 2 つ選んで比べる
+
+    /// ⌘ クリック。比べる相手として印を付ける・外す。選択中のコミットには付けない。
+    func toggleMark(hash: String) {
+        if markedHash == hash {
+            markedHash = nil
+        } else if hash != selectedHash {
+            markedHash = hash
+        }
+    }
+
+    /// 右クリックの「比較の相手に選ぶ」。
+    func mark(hash: String) {
+        markedHash = hash == selectedHash ? nil : hash
+    }
+
+    func clearMark() {
+        markedHash = nil
+    }
+
+    func compareMarked() {
+        guard let pair = markedComparison else { return }
+        onCompare(pair.base, pair.target)
+    }
+
+    // MARK: - 親への移動
+
+    /// そのコミットへ移る。まだ読み込んでいなければ、見つかるまで（最大 `maxJumpPages` ページ）続きを読む。
+    func jump(to hash: String) {
+        jumpNotice = nil
+        if commits.contains(where: { $0.hash == hash }) {
+            select(hash: hash)
+            scrollTarget = hash
+            return
+        }
+        guard hasMore else {
+            jumpNotice = "このコミットは、今の表示範囲と条件の一覧にはありません。"
+            return
+        }
+        jumpTask?.cancel()
+        isJumping = true
+        let generation = historyGeneration
+        jumpTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            var pages = 0
+            while !Task.isCancelled, generation == self.historyGeneration, self.hasMore, pages < Self.maxJumpPages,
+                  !self.commits.contains(where: { $0.hash == hash }) {
+                if self.isLoadingMore {
+                    // スクロールで始まった続きの読み込みが終わるのを待つ。
+                    try? await Task.sleep(nanoseconds: 50_000_000)
+                    continue
+                }
+                pages += 1
+                guard await self.loadNextPage(generation: generation) else { break }
+            }
+            guard !Task.isCancelled, generation == self.historyGeneration else { return }
+            self.isJumping = false
+            if self.commits.contains(where: { $0.hash == hash }) {
+                self.select(hash: hash)
+                self.scrollTarget = hash
+            } else if self.errorText == nil {
+                self.jumpNotice = "このコミットは、読み込んだ範囲（\(self.commits.count) 件）には見つかりませんでした。"
+            }
+        }
+    }
+
+    func scrollTargetHandled() {
+        scrollTarget = nil
+    }
+
+    // MARK: - 含まれるブランチとタグ
+
+    func loadContainment() {
+        guard let hash = selectedHash else { return }
+        containmentTask?.cancel()
+        isLoadingContainment = true
+        containmentErrorText = nil
+        let generation = detailGeneration
+        containmentTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            do {
+                let found = try await self.logService.containment(root: self.root, commit: hash)
+                guard generation == self.detailGeneration else { return }
+                self.containment = found
+            } catch {
+                guard generation == self.detailGeneration else { return }
+                self.containmentErrorText = Self.message(for: error)
+            }
+            self.isLoadingContainment = false
+        }
     }
 
     // MARK: - 内部
 
+    private func reloadAfterTyping() {
+        searchTask?.cancel()
+        searchTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 300_000_000)
+            guard !Task.isCancelled, let self else { return }
+            self.reload()
+        }
+    }
+
+    private func copyToPasteboard(_ text: String) {
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.setString(text, forType: .string)
+    }
+
     private func loadMore() {
-        guard hasMore, !isLoading, !isLoadingMore else { return }
+        guard hasMore, !isLoading, !isLoadingMore, !isJumping else { return }
         let generation = historyGeneration
+        Task { @MainActor [weak self] in
+            _ = await self?.loadNextPage(generation: generation)
+        }
+    }
+
+    /// 続きのページを 1 つ読む。
+    /// - Returns: 読めたら true。失敗したとき・途中で読み直しが始まったときは false。
+    @MainActor
+    private func loadNextPage(generation: Int) async -> Bool {
+        guard hasMore, !isLoading, !isLoadingMore else { return false }
         var query = appliedQuery
         query.skip = fetchedCount
         isLoadingMore = true
-
-        Task { @MainActor [weak self] in
-            guard let self else { return }
-            do {
-                let page = try await self.logService.commits(root: self.root, query: query)
-                guard generation == self.historyGeneration else { return }
-                self.fetchedCount += page.count
-                self.hasMore = page.count >= Self.pageSize
-                self.applyCommits(LogDisplay.appendingPage(self.commits, page))
-            } catch {
-                guard generation == self.historyGeneration else { return }
-                self.errorText = Self.message(for: error)
-                self.hasMore = false
-            }
-            self.isLoadingMore = false
+        do {
+            let page = try await logService.commits(root: root, query: query)
+            guard generation == historyGeneration else { return false }
+            fetchedCount += page.count
+            hasMore = page.count >= Self.pageSize
+            applyCommits(LogDisplay.appendingPage(commits, page))
+            isLoadingMore = false
+            return true
+        } catch {
+            guard generation == historyGeneration else { return false }
+            errorText = Self.message(for: error)
+            hasMore = false
+            isLoadingMore = false
+            return false
         }
     }
 
@@ -268,7 +536,9 @@ final class LogWindowModel {
     }
 
     /// 読み直したあと、選んでいたコミットがまだあれば選んだまま、無ければ先頭を選ぶ。
+    /// 比べる相手の印も、一覧から消えていたら外す。
     private func keepOrResetSelection() {
+        if let marked = markedHash, !commits.contains(where: { $0.hash == marked }) { markedHash = nil }
         if let hash = selectedHash, let commit = commits.first(where: { $0.hash == hash }) {
             selectedCommit = commit
             return
@@ -278,12 +548,19 @@ final class LogWindowModel {
 
     private func loadDetail() {
         detailTask?.cancel()
+        containmentTask?.cancel()
         detailGeneration += 1
         let generation = detailGeneration
         changedFiles = []
         fileDiffs = []
         selectedFilePath = nil
         detailErrorText = nil
+        commitDetail = nil
+        containment = nil
+        containmentErrorText = nil
+        isLoadingContainment = false
+        jumpNotice = nil
+        if markedHash != nil, markedHash == selectedHash { markedHash = nil }
         guard let hash = selectedHash else {
             isLoadingDetail = false
             return
@@ -293,6 +570,9 @@ final class LogWindowModel {
         detailTask = Task { @MainActor [weak self] in
             guard let self else { return }
             do {
+                let detail = try await self.logService.commitDetail(root: self.root, commit: hash)
+                guard generation == self.detailGeneration else { return }
+                self.commitDetail = detail
                 let files = try await self.logService.changedFiles(root: self.root, commit: hash)
                 let diffs = try await self.diffService.commitDiff(root: self.root, commit: hash)
                 guard generation == self.detailGeneration else { return }
@@ -307,7 +587,7 @@ final class LogWindowModel {
         }
     }
 
-    private static func message(for error: Error) -> String {
+    static func message(for error: Error) -> String {
         if let error = error as? GitError {
             return error.stderr.isEmpty ? "git の実行に失敗しました（終了コード \(error.exitCode)）。" : error.stderr
         }

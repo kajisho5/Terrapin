@@ -10,6 +10,10 @@ struct LogWindowView: View {
         VStack(spacing: 0) {
             LogToolbar(model: model)
             Divider()
+            if model.isFilterBarShown {
+                LogFilterBar(model: model)
+                Divider()
+            }
             VSplitView {
                 LogHistoryPane(model: model)
                     .frame(minHeight: 140, idealHeight: 340)
@@ -18,6 +22,11 @@ struct LogWindowView: View {
             }
         }
         .onAppear { model.startIfNeeded() }
+        .sheet(isPresented: $model.isStatsShown) {
+            if let stats = model.statsModel {
+                LogStatsView(model: stats, onClose: { model.isStatsShown = false })
+            }
+        }
     }
 }
 
@@ -72,14 +81,38 @@ struct LogToolbar: View {
             Picker("検索の対象", selection: searchFieldBinding) {
                 Text("メッセージ").tag(LogSearchField.message)
                 Text("作者").tag(LogSearchField.author)
+                Text("ハッシュ").tag(LogSearchField.hash)
+                // パスで絞った履歴では、変更パスの検索は使えない（パスの指定を「両方に当たる」で組み合わせられないため）。
+                if model.pathFilter == nil {
+                    Text("変更パス").tag(LogSearchField.path)
+                }
             }
             .pickerStyle(.menu)
             .labelsHidden()
             .fixedSize()
+            .accessibilityIdentifier("log-search-field")
 
-            TextField("履歴を検索", text: searchTextBinding)
+            TextField(searchPlaceholder, text: searchTextBinding)
                 .textFieldStyle(.roundedBorder)
                 .frame(width: 220)
+                .accessibilityIdentifier("log-search")
+
+            Button {
+                model.isFilterBarShown.toggle()
+            } label: {
+                Image(systemName: model.filter.isActive
+                    ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+            }
+            .help(model.filter.isActive ? "絞り込み（使用中）" : "絞り込み（作者・期間・マージ・最初の親）")
+            .accessibilityIdentifier("log-filter-toggle")
+
+            Button {
+                model.showStatistics()
+            } label: {
+                Image(systemName: "chart.bar.xaxis")
+            }
+            .help("統計（作者ごと・週ごとのコミット数）")
+            .accessibilityIdentifier("log-stats-button")
 
             Button {
                 model.reload()
@@ -96,6 +129,15 @@ struct LogToolbar: View {
 
     private var scopeBinding: Binding<LogScopeChoice> {
         Binding(get: { model.scope }, set: { model.changeScope($0) })
+    }
+
+    private var searchPlaceholder: String {
+        switch model.searchField {
+        case .message: return "メッセージを検索"
+        case .author: return "作者を検索"
+        case .hash: return "ハッシュ（4 文字以上）"
+        case .path: return "変更したパスの一部"
+        }
     }
 
     private var searchFieldBinding: Binding<LogSearchField> {
@@ -177,13 +219,28 @@ struct LogTable: View {
                 moveSelection(by: 1, proxy: proxy)
             }
             .onAppear { isFocused = true }
+            .onChange(of: model.scrollTarget) {
+                // 親へ移ったときなど、選んだ行が見えるところまで動かす。
+                guard let target = model.scrollTarget else { return }
+                proxy.scrollTo(target, anchor: .center)
+                model.scrollTargetHandled()
+            }
         }
+        .accessibilityIdentifier("log-table")
     }
 
     private func rowView(_ row: LogRow) -> some View {
-        LogRowView(row: row, graphWidth: graphWidth, isSelected: row.id == model.selectedHash, isFocused: isFocused)
+        LogRowView(
+            row: row, graphWidth: graphWidth, isSelected: row.id == model.selectedHash, isFocused: isFocused,
+            isMarked: row.id == model.markedHash
+        )
             .onTapGesture {
-                model.select(hash: row.id)
+                // ⌘ を押しながらのクリックは、比べる相手に選ぶ（選択中のコミットと 2 つで比べるため）。
+                if NSEvent.modifierFlags.contains(.command) {
+                    model.toggleMark(hash: row.id)
+                } else {
+                    model.select(hash: row.id)
+                }
                 isFocused = true
             }
             .onAppear { model.rowAppeared(at: row.index) }
@@ -207,18 +264,121 @@ struct LogRowContextMenu: View {
 
     var body: some View {
         Button("ハッシュをコピー") { model.copyHash(of: commit) }
+            .accessibilityIdentifier("log-menu-copy-hash")
+        Button("メッセージをコピー") { model.copyMessage(of: commit) }
+            .accessibilityIdentifier("log-menu-copy-message")
+        Divider()
+        actionButton(.compareWithParent)
+        actionButton(.compareWithWorkingTree)
+        compareButtons
+        Divider()
+        actionButton(.browse)
+        actionButton(.exportPatch)
         Divider()
         actionButton(.checkout)
+        actionButton(.createBranch)
+        actionButton(.createTag)
         Divider()
         actionButton(.revert)
-        actionButton(.reset)
         actionButton(.cherryPick)
-        Divider()
-        actionButton(.createBranch)
+        actionButton(.reset)
+    }
+
+    /// 2 つ選んで比べる。右クリックした行が選択中か印の行なら、その 2 つを、そうでなければ選択中の行と比べる。
+    @ViewBuilder
+    private var compareButtons: some View {
+        let pair = pairForComparison
+        Button("選んだ 2 つを比較") {
+            if let pair { model.onCompare(pair.base, pair.target) }
+        }
+        .disabled(pair == nil)
+        .help("1 つを選び、もう 1 つを ⌘ クリックで選ぶと比べられます。")
+        .accessibilityIdentifier("log-menu-compare-two")
+        if model.markedHash == commit.hash {
+            Button("比較の相手から外す") { model.clearMark() }
+                .accessibilityIdentifier("log-menu-unmark")
+        } else if model.selectedHash != commit.hash {
+            Button("比較の相手に選ぶ") { model.mark(hash: commit.hash) }
+                .accessibilityIdentifier("log-menu-mark")
+        }
+    }
+
+    private var pairForComparison: (base: String, target: String)? {
+        if commit.hash == model.selectedHash || commit.hash == model.markedHash {
+            return model.markedComparison
+        }
+        // 選択中でも印でもない行を右クリックしたときは、選択中の行と比べる。
+        guard let selected = model.selectedHash,
+              let selectedIndex = model.rows.firstIndex(where: { $0.id == selected }),
+              let index = model.rows.firstIndex(where: { $0.id == commit.hash })
+        else { return nil }
+        return LogDisplay.comparisonOrder((selected, selectedIndex), (commit.hash, index))
     }
 
     private func actionButton(_ action: LogAction) -> some View {
         Button(action.title) { model.perform(action, on: commit) }
+            .disabled(!action.isAvailable(for: commit))
+            .accessibilityIdentifier("log-menu-" + action.rawValue)
+    }
+}
+
+/// 絞り込みの帯: 作者、期間、マージを隠す、最初の親だけ。
+struct LogFilterBar: View {
+    @Bindable var model: LogWindowModel
+
+    var body: some View {
+        HStack(spacing: 14) {
+            HStack(spacing: 6) {
+                Text("作者")
+                    .foregroundStyle(.secondary)
+                TextField("名前かメールアドレス", text: authorBinding)
+                    .textFieldStyle(.roundedBorder)
+                    .frame(width: 160)
+                    .accessibilityIdentifier("log-filter-author")
+            }
+
+            dayField(title: "開始日", day: model.filter.startDay, identifier: "log-filter-start") { model.setStartDay($0) }
+            dayField(title: "終了日", day: model.filter.endDay, identifier: "log-filter-end") { model.setEndDay($0) }
+
+            Toggle("マージを隠す", isOn: Binding(get: { model.filter.hidesMerges }, set: { model.setHidesMerges($0) }))
+                .toggleStyle(.checkbox)
+                .help("マージコミットを一覧に出しません（--no-merges）。")
+                .accessibilityIdentifier("log-filter-hide-merges")
+            Toggle("最初の親だけ", isOn: Binding(get: { model.filter.firstParentOnly }, set: { model.setFirstParentOnly($0) }))
+                .toggleStyle(.checkbox)
+                .help("マージで取り込んだブランチ側のコミットを辿りません（--first-parent）。")
+                .accessibilityIdentifier("log-filter-first-parent")
+
+            Spacer(minLength: 8)
+
+            Button("条件をクリア") { model.clearFilter() }
+                .disabled(!model.filter.isActive)
+                .accessibilityIdentifier("log-filter-clear")
+        }
+        .font(.system(size: 12))
+        .padding(.horizontal, 12)
+        .frame(height: 36)
+        .background(Theme.panel)
+    }
+
+    private var authorBinding: Binding<String> {
+        Binding(get: { model.filter.author }, set: { model.updateFilterAuthor($0) })
+    }
+
+    /// 日付の欄。チェックを外しているあいだは絞り込まない。
+    private func dayField(
+        title: String, day: Date?, identifier: String, set: @escaping (Date?) -> Void
+    ) -> some View {
+        HStack(spacing: 4) {
+            Toggle(title, isOn: Binding(get: { day != nil }, set: { set($0 ? Date() : nil) }))
+                .toggleStyle(.checkbox)
+                .accessibilityIdentifier(identifier + "-toggle")
+            DatePicker(title, selection: Binding(get: { day ?? Date() }, set: { set($0) }), displayedComponents: [.date])
+                .labelsHidden()
+                .fixedSize()
+                .disabled(day == nil)
+                .accessibilityIdentifier(identifier)
+        }
     }
 }
 

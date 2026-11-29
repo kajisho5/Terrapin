@@ -65,11 +65,17 @@ extension AppDelegate {
         Log.host.notice("export window opened")
     }
 
-    func showCreatePatch(for request: ActionRequest) {
+    /// - Parameter fromCommit: 「このコミットから HEAD まで」の起点として最初から入れておくコミット（履歴画面から開くとき）。
+    ///   nil なら画面の既定（直近の N 件）のまま。
+    func showCreatePatch(for request: ActionRequest, fromCommit: String? = nil) {
         guard let context = repositoryContext(for: request) else { return }
         let root = context.root
         let name = (root as NSString).lastPathComponent
         let model = CreatePatchWindowModel(root: root, runner: context.runner)
+        if let fromCommit {
+            model.kind = .fromCommit
+            model.commitText = fromCommit
+        }
         dialogs.show(
             key: "create-patch:\(root)", title: "Create Patch — \(name)",
             size: NSSize(width: 600, height: 520), minSize: NSSize(width: 480, height: 400)

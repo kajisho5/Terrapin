@@ -35,6 +35,39 @@ public struct LogPathFilter: Hashable, Sendable {
 public enum LogSearchField: String, CaseIterable, Hashable, Sendable {
     case message
     case author
+    /// コミットのハッシュ（短くてもよい）。そのコミット 1 件だけを出す。
+    case hash
+    /// 変更したファイルのパスの一部。
+    case path
+}
+
+/// 履歴画面の絞り込み（検索欄とは別に、組み合わせて使う）。
+public struct LogFilter: Hashable, Sendable {
+    /// 作者の名前かメールアドレスの一部。空なら絞り込まない。
+    public var author: String
+    /// この日（0 時から）以降。nil は絞り込みなし。
+    public var startDay: Date?
+    /// この日（23:59:59 まで）以前。nil は絞り込みなし。
+    public var endDay: Date?
+    public var hidesMerges: Bool
+    public var firstParentOnly: Bool
+
+    public init(
+        author: String = "", startDay: Date? = nil, endDay: Date? = nil, hidesMerges: Bool = false,
+        firstParentOnly: Bool = false
+    ) {
+        self.author = author
+        self.startDay = startDay
+        self.endDay = endDay
+        self.hidesMerges = hidesMerges
+        self.firstParentOnly = firstParentOnly
+    }
+
+    /// 何か 1 つでも絞り込んでいるか。
+    public var isActive: Bool {
+        !author.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || startDay != nil || endDay != nil
+            || hidesMerges || firstParentOnly
+    }
 }
 
 /// 参照ラベルの見た目の種類（色分け用）。
@@ -72,6 +105,11 @@ public enum LogDisplay {
     public static func fullDate(_ date: Date, locale: Locale = .current, timeZone: TimeZone = .current) -> String {
         format(date, template: "yMMMd", locale: locale, timeZone: timeZone) + " "
             + fixedFormat(date, pattern: "HH:mm:ss", timeZone: timeZone)
+    }
+
+    /// 日付だけ（年月日）。統計の週の見出しなどに使う。
+    public static func dayText(_ date: Date, locale: Locale = .current, timeZone: TimeZone = .current) -> String {
+        format(date, template: "yMMMd", locale: locale, timeZone: timeZone)
     }
 
     /// ロケールに左右されない書式（時刻はどのロケールでも 2 桁の 24 時間制にそろえる）。
@@ -158,10 +196,14 @@ public enum LogDisplay {
     // MARK: - 問い合わせ
 
     /// 画面の状態から `LogQuery` を作る。検索語は前後の空白を除き、空なら絞り込まない。
-    /// - Parameter pathFilter: 履歴を絞るファイルまたはフォルダ。nil はリポジトリ全体。
+    /// - Parameters:
+    ///   - pathFilter: 履歴を絞るファイルまたはフォルダ。nil はリポジトリ全体。指定しているときは
+    ///     「変更パス」の検索をしない（git にはパスの指定を両方とも満たすものに絞る方法が無いため。画面でも選ばせない）。
+    ///   - filter: 作者・期間・マージ・最初の親の絞り込み。
+    ///   - calendar: 期間の「日」の区切りを決める（テストで固定できるように引数で受け取る）。
     public static func query(
         scope: LogScopeChoice, searchText: String, searchField: LogSearchField, pageSize: Int, skip: Int,
-        pathFilter: LogPathFilter? = nil
+        pathFilter: LogPathFilter? = nil, filter: LogFilter = LogFilter(), calendar: Calendar = .current
     ) -> LogQuery {
         let trimmed = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         var query = LogQuery(scope: scope.queryScope, maxCount: pageSize, skip: skip)
@@ -169,13 +211,71 @@ public enum LogDisplay {
             query.path = pathFilter.path
             query.followsRenames = !pathFilter.isFolder
         }
+        let author = filter.author.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !author.isEmpty { query.authorSearch = author }
+        let range = dayRange(start: filter.startDay, end: filter.endDay, calendar: calendar)
+        query.since = range.since
+        query.until = range.until
+        query.excludesMerges = filter.hidesMerges
+        query.firstParentOnly = filter.firstParentOnly
         if !trimmed.isEmpty {
             switch searchField {
-            case .message: query.messageSearch = trimmed
-            case .author: query.authorSearch = trimmed
+            case .message:
+                query.messageSearch = trimmed
+            case .author:
+                // 絞り込みの作者と両方あるときは、検索欄の文字を使う（git の --author は 1 つだけ渡す）。
+                query.authorSearch = trimmed
+            case .hash:
+                // そのコミットを起点に、そのコミットだけを出す。表示範囲は使わない。
+                query.scope = .ref(trimmed)
+                query.noWalk = true
+                // 履歴が動いても 1 件しか無いので、続きは読まない。
+                query.skip = 0
+            case .path:
+                if pathFilter == nil { query.pathSearch = trimmed }
             }
         }
         return query
+    }
+
+    /// 期間の開始日・終了日を、git に渡す日時にする。開始日はその日の 0 時、終了日はその日の最後の秒。
+    /// 開始日が終了日より後なら、入れ替えずにそのまま渡す（git は何も返さない）。
+    public static func dayRange(start: Date?, end: Date?, calendar: Calendar = .current) -> (since: Date?, until: Date?) {
+        let since = start.map { calendar.startOfDay(for: $0) }
+        let until = end.flatMap { day -> Date? in
+            let startOfDay = calendar.startOfDay(for: day)
+            return calendar.date(byAdding: .day, value: 1, to: startOfDay).map { $0.addingTimeInterval(-1) }
+        }
+        return (since, until)
+    }
+
+    /// 検索欄の文字が、検索の対象に対して使えない理由。使えるなら nil。
+    public static func searchProblem(_ searchText: String, field: LogSearchField) -> String? {
+        let trimmed = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard field == .hash, !trimmed.isEmpty else { return nil }
+        if trimmed.count < 4 { return "ハッシュは 4 文字以上で入力してください。" }
+        if !trimmed.allSatisfy({ $0.isHexDigit }) { return "ハッシュは 0〜9 と a〜f の文字で入力してください。" }
+        return nil
+    }
+
+    /// 作者とコミッターが別の人か（名前かメールアドレスが違う）。
+    public static func committerDiffers(_ commit: Commit, _ detail: CommitDetail) -> Bool {
+        commit.authorName != detail.committerName || commit.authorEmail != detail.committerEmail
+    }
+
+    /// 作者の日時とコミットの日時が違うか（rebase や cherry-pick で作り直したコミットなど）。秒の単位で比べる。
+    public static func commitDateDiffers(_ commit: Commit, _ detail: CommitDetail) -> Bool {
+        Int64(commit.authorDate.timeIntervalSince1970) != Int64(detail.committerDate.timeIntervalSince1970)
+    }
+
+    /// 2 つ選んだコミットの比べ方。一覧の下にある（古い）ほうを元、上にある（新しい）ほうを先にする。
+    /// - Parameters:
+    ///   - first: 1 つ目のハッシュと、一覧での位置。
+    ///   - second: 2 つ目のハッシュと、一覧での位置。
+    public static func comparisonOrder(
+        _ first: (hash: String, index: Int), _ second: (hash: String, index: Int)
+    ) -> (base: String, target: String) {
+        first.index > second.index ? (first.hash, second.hash) : (second.hash, first.hash)
     }
 
     /// 表示範囲の選択肢（現在のブランチ・すべて・ブランチ一覧）に無い参照で開いたときの、選択肢に足す名前。

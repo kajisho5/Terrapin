@@ -84,6 +84,8 @@ struct LogRowView: View {
     let isSelected: Bool
     /// 一覧にキーボードの焦点があるか（選択の色を強くする）。
     let isFocused: Bool
+    /// ⌘ クリックで、比べる相手に選んだ行か（選択より弱い色で示す）。
+    var isMarked = false
 
     var body: some View {
         HStack(spacing: 0) {
@@ -99,11 +101,20 @@ struct LogRowView: View {
                 .foregroundStyle(secondaryColor)
                 .lineLimit(1)
                 .frame(width: LogLayout.dateWidth, alignment: .leading)
-            Text(row.commit.shortHash)
-                .font(Theme.monospaced)
-                .foregroundStyle(secondaryColor)
-                .lineLimit(1)
-                .frame(width: LogLayout.hashWidth, alignment: .leading)
+            HStack(spacing: 3) {
+                Text(row.commit.shortHash)
+                    .font(Theme.monospaced)
+                    .foregroundStyle(secondaryColor)
+                    .lineLimit(1)
+                if isMarked {
+                    Image(systemName: "arrow.left.arrow.right")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(secondaryColor)
+                        .help("比較の相手に選んでいます")
+                        .accessibilityIdentifier("log-row-marked")
+                }
+            }
+            .frame(width: LogLayout.hashWidth, alignment: .leading)
         }
         .font(.system(size: 12))
         .frame(height: LogLayout.rowHeight)
@@ -131,7 +142,9 @@ struct LogRowView: View {
     }
 
     private var background: Color {
-        if !isSelected { return Color.clear }
+        if !isSelected {
+            return isMarked ? Color(nsColor: .unemphasizedSelectedContentBackgroundColor) : Color.clear
+        }
         return isFocused
             ? Color(nsColor: .selectedContentBackgroundColor)
             : Color(nsColor: .unemphasizedSelectedContentBackgroundColor)

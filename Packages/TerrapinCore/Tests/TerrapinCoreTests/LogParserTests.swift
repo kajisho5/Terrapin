@@ -239,4 +239,87 @@ final class LogParserTests: XCTestCase {
             ["log"] + LogParser.outputArguments + ["--date-order", "--all"]
         )
     }
+    func testLogArgumentsWithFilters() {
+        let since = Date(timeIntervalSince1970: 1_700_000_000)
+        let until = Date(timeIntervalSince1970: 1_700_086_399.5)
+        XCTAssertEqual(
+            LogService.logArguments(LogQuery(
+                scope: .all, maxCount: 200, authorSearch: "dev", since: since, until: until, excludesMerges: true,
+                firstParentOnly: true
+            )),
+            ["log"] + LogParser.outputArguments + [
+                "--date-order", "--max-count=200", "--regexp-ignore-case", "--fixed-strings", "--author=dev",
+                "--no-merges", "--first-parent", "--since=@1700000000 +0000", "--until=@1700086399 +0000", "--all",
+            ]
+        )
+        // 変更パスの検索。記号は文字どおりにする。
+        XCTAssertEqual(
+            LogService.logArguments(LogQuery(pathSearch: "pages/[id]*?\\x")),
+            ["log"] + LogParser.outputArguments + ["--date-order", "--", ":(icase)*pages/\\[id\\]\\*\\?\\\\x*"]
+        )
+        // パスで絞っているときは、変更パスの検索を使わない。
+        XCTAssertEqual(
+            LogService.logArguments(LogQuery(path: "README.md", followsRenames: false, pathSearch: "cart")),
+            ["log"] + LogParser.outputArguments + ["--date-order", "--", ":(literal)README.md"]
+        )
+        // ハッシュで探すときは、そのコミットだけ。
+        XCTAssertEqual(
+            LogService.logArguments(LogQuery(scope: .ref("1a2b3c4"), maxCount: 200, noWalk: true)),
+            ["log"] + LogParser.outputArguments + ["--date-order", "--max-count=200", "--no-walk", "--end-of-options", "1a2b3c4"]
+        )
+    }
+
+    func testShortlogAndTimestampArguments() {
+        XCTAssertEqual(LogService.shortlogArguments(LogQuery()), ["shortlog", "-sne", "HEAD"])
+        XCTAssertEqual(
+            LogService.shortlogArguments(LogQuery(scope: .ref("main"), maxCount: 10, skip: 5, excludesMerges: true)),
+            ["shortlog", "-sne", "--no-merges", "--end-of-options", "main"],
+            "件数の上限と読み飛ばしは数えるときに使わない"
+        )
+        XCTAssertEqual(
+            LogService.shortlogArguments(LogQuery(scope: .all, path: "Sources")),
+            ["shortlog", "-sne", "--all", "--", ":(literal)Sources"]
+        )
+        XCTAssertEqual(LogService.timestampArguments(LogQuery()), ["log", "--format=%at"])
+        XCTAssertEqual(
+            LogService.timestampArguments(LogQuery(scope: .all, messageSearch: "fix")),
+            ["log", "--format=%at", "--regexp-ignore-case", "--fixed-strings", "--grep=fix", "--all"]
+        )
+    }
+
+    func testCommitDetailAndContainmentArguments() {
+        XCTAssertEqual(
+            LogService.commitDetailArguments("abc"),
+            ["show", "-s", "--no-show-signature", "--format=%cn%x00%ce%x00%ct%x00%B", "--end-of-options", "abc^{commit}"]
+        )
+        XCTAssertEqual(
+            LogService.containmentArguments("-x"),
+            ["for-each-ref", "--format=%(refname)%00%(symref)", "--contains=-x", "refs/heads", "refs/remotes", "refs/tags"]
+        )
+    }
+
+    func testParseCommitDetail() throws {
+        let data = Data("Sample Dev\0dev@example.invalid\01700000060\0件名\n\n本文\0っぽい\n\n".utf8)
+        let detail = try LogService.parseCommitDetail(data)
+        XCTAssertEqual(detail, CommitDetail(
+            committerName: "Sample Dev", committerEmail: "dev@example.invalid",
+            committerDate: Date(timeIntervalSince1970: 1_700_000_060), message: "件名\n\n本文\0っぽい"
+        ))
+        XCTAssertThrowsError(try LogService.parseCommitDetail(Data("a\0b\0not-a-number\0msg".utf8)))
+        XCTAssertThrowsError(try LogService.parseCommitDetail(Data("a\0b".utf8)))
+    }
+
+    func testParseContainment() throws {
+        let data = Data((
+            "refs/heads/main\0\nrefs/heads/feature/cart-badge\0\nrefs/remotes/origin/HEAD\0refs/remotes/origin/main\n"
+                + "refs/remotes/origin/main\0\nrefs/tags/v0.1.0\0\n"
+        ).utf8)
+        XCTAssertEqual(try LogService.parseContainment(data), CommitContainment(
+            localBranches: ["main", "feature/cart-badge"], remoteBranches: ["origin/main"], tags: ["v0.1.0"]
+        ))
+        XCTAssertEqual(try LogService.parseContainment(Data()), CommitContainment())
+        XCTAssertTrue(CommitContainment().isEmpty)
+        XCTAssertThrowsError(try LogService.parseContainment(Data("refs/stash\0\n".utf8)))
+        XCTAssertThrowsError(try LogService.parseContainment(Data("refs/heads/main\n".utf8)))
+    }
 }

@@ -459,4 +459,139 @@ final class LogIntegrationTests: XCTestCase {
         let firstPage = try await service.commits(root: root, query: LogQuery(scope: .all, maxCount: 2))
         XCTAssertEqual(GraphLayout.compute(firstPage).rows, Array(layout.rows.prefix(2)))
     }
+    // MARK: - 絞り込み（期間・マージ・最初の親・変更パス・ハッシュ）
+
+    func testDateRangeFilter() async throws {
+        let sample = try await makeSampleHistory()
+        func at(_ minute: Int) -> Date { Date(timeIntervalSince1970: TimeInterval(baseTime + minute * 60)) }
+        func history(since: Date? = nil, until: Date? = nil) async throws -> [String] {
+            try await service.commits(root: root, query: LogQuery(since: since, until: until)).map(\.hash)
+        }
+        let fromSecond = try await history(since: at(2))
+        XCTAssertEqual(fromSecond, [sample.merge, sample.rename], "境目ちょうどのコミットは含む")
+        let untilFirst = try await history(until: at(1))
+        XCTAssertEqual(untilFirst, [sample.badge, sample.first], "境目ちょうどのコミットは含む")
+        let between = try await history(since: at(1), until: at(2))
+        XCTAssertEqual(between, [sample.rename, sample.badge])
+        let none = try await history(since: at(10))
+        XCTAssertEqual(none, [])
+    }
+
+    func testMergeAndFirstParentFilters() async throws {
+        let sample = try await makeSampleHistory()
+        let noMerges = try await service.commits(root: root, query: LogQuery(excludesMerges: true)).map(\.hash)
+        XCTAssertEqual(noMerges, [sample.rename, sample.badge, sample.first])
+        let firstParent = try await service.commits(root: root, query: LogQuery(firstParentOnly: true)).map(\.hash)
+        XCTAssertEqual(firstParent, [sample.merge, sample.rename, sample.first])
+        let both = try await service.commits(root: root, query: LogQuery(excludesMerges: true, firstParentOnly: true)).map(\.hash)
+        XCTAssertEqual(both, [sample.rename, sample.first])
+        // 作者の絞り込みと組み合わせる。
+        let byAuthor = try await service.commits(
+            root: root, query: LogQuery(authorSearch: "test user", excludesMerges: true)
+        ).map(\.hash)
+        XCTAssertEqual(byAuthor, [sample.rename, sample.first])
+    }
+
+    func testPathSearch() async throws {
+        let sample = try await makeSampleHistory()
+        func search(_ text: String, scope: LogQuery.Scope = .head) async throws -> [String] {
+            try await service.commits(root: root, query: LogQuery(scope: scope, pathSearch: text)).map(\.hash)
+        }
+        // 大文字小文字を区別せず、パスの途中の文字でも当たる。
+        let screen = try await search("cartscreen")
+        XCTAssertEqual(screen, [sample.rename])
+        let folder = try await search("LEGACY/")
+        XCTAssertEqual(folder, [sample.rename, sample.first])
+        // `[` はパターンではなく文字どおり。
+        let bracket = try await search("[id")
+        XCTAssertEqual(bracket, [sample.rename, sample.first])
+        let star = try await search("*")
+        XCTAssertEqual(star, [], "`*` という文字を含むパスは無い")
+        let badge = try await search("badgelabel", scope: .all)
+        XCTAssertEqual(badge, [sample.badge])
+    }
+
+    func testHashSearchShowsOnlyThatCommit() async throws {
+        let sample = try await makeSampleHistory()
+        let short = String(sample.badge.prefix(7))
+        let found = try await service.commits(root: root, query: LogQuery(scope: .ref(short), noWalk: true)).map(\.hash)
+        XCTAssertEqual(found, [sample.badge])
+        do {
+            _ = try await service.commits(root: root, query: LogQuery(scope: .ref("0000000"), noWalk: true))
+            XCTFail("無いハッシュでは失敗するはず")
+        } catch let error as GitError {
+            XCTAssertFalse(error.stderr.isEmpty)
+        }
+    }
+
+    // MARK: - 統計
+
+    func testStatistics() async throws {
+        let sample = try await makeSampleHistory()
+        let authors = try await service.authorCounts(root: root)
+        XCTAssertEqual(authors, [
+            AuthorCommitCount(name: "Test User", email: "test@example.invalid", count: 3),
+            AuthorCommitCount(name: "Sample Dev", email: "dev@example.invalid", count: 1),
+        ])
+        let noMerges = try await service.authorCounts(root: root, query: LogQuery(excludesMerges: true))
+        XCTAssertEqual(noMerges.map(\.count), [2, 1])
+        let feature = try await service.authorCounts(root: root, query: LogQuery(scope: .ref("feature/cart-badge")))
+        XCTAssertEqual(feature.map(\.count).reduce(0, +), 2)
+        let readme = try await service.authorCounts(root: root, query: LogQuery(path: "README.md", followsRenames: false))
+        XCTAssertEqual(readme.map(\.count).reduce(0, +), 2, "最初のコミットと badge")
+
+        let dates = try await service.commitDates(root: root)
+        XCTAssertEqual(dates, (0..<4).reversed().map { Date(timeIntervalSince1970: TimeInterval(baseTime + $0 * 60)) })
+        let all = try await service.commitDates(root: root, query: LogQuery(scope: .all, since: Date(timeIntervalSince1970: TimeInterval(baseTime + 120))))
+        XCTAssertEqual(all.count, 2)
+        _ = sample
+    }
+
+    func testStatisticsWithoutCommits() async throws {
+        let authors = try await service.authorCounts(root: root)
+        XCTAssertEqual(authors, [])
+        let dates = try await service.commitDates(root: root)
+        XCTAssertEqual(dates, [])
+    }
+
+    // MARK: - コミットの詳細
+
+    func testCommitDetailAndContainment() async throws {
+        let sample = try await makeSampleHistory()
+        let badge = try await service.commitDetail(root: root, commit: sample.badge)
+        XCTAssertEqual(badge.committerName, "Test User")
+        XCTAssertEqual(badge.committerEmail, "test@example.invalid")
+        XCTAssertEqual(badge.committerDate, Date(timeIntervalSince1970: TimeInterval(baseTime + 60)))
+        XCTAssertEqual(badge.message, "Add cart badge [WIP]\n\nバッジに数を表示する。\n2 行目\tタブつき。\n\n- 99 を超えたら 99+ と表示\n- 絵文字 🛒 も使える")
+        let commits = try await service.commits(root: root)
+        XCTAssertTrue(LogDisplay.committerDiffers(commits[2], badge))
+        XCTAssertFalse(LogDisplay.commitDateDiffers(commits[2], badge))
+        let first = try await service.commitDetail(root: root, commit: "v0.1.0")
+        XCTAssertFalse(LogDisplay.committerDiffers(commits[3], first))
+        XCTAssertEqual(first.message, "最初のコミット")
+
+        let containsBadge = try await service.containment(root: root, commit: sample.badge)
+        XCTAssertEqual(containsBadge, CommitContainment(localBranches: ["feature/cart-badge", "main"], remoteBranches: [], tags: ["v0.2.0"]))
+        let containsFirst = try await service.containment(root: root, commit: sample.first)
+        XCTAssertEqual(containsFirst, CommitContainment(
+            localBranches: ["feature/cart-badge", "main"], remoteBranches: ["origin/main"], tags: ["v0.1.0", "v0.2.0"]
+        ))
+        do {
+            _ = try await service.commitDetail(root: root, commit: "no-such-commit")
+            XCTFail("無いコミットでは失敗するはず")
+        } catch is GitError {}
+    }
+
+    func testWorkingTreeDiff() async throws {
+        let sample = try await makeSampleHistory()
+        let clean = try await service.workingTreeDiff(root: root, commit: sample.merge)
+        XCTAssertEqual(clean, [])
+        try write("README.md", "sample-shop\n\n手元で書き換えた。\n")
+        let changed = try await service.workingTreeDiff(root: root, commit: sample.merge)
+        XCTAssertEqual(changed.map(\.path), ["README.md"])
+        // 古いコミットとの比較は、その後のコミットの変更も含む。
+        let fromFirst = try await service.workingTreeDiff(root: root, commit: sample.first)
+        XCTAssertTrue(fromFirst.contains { $0.path == "Sources/Cart/BadgeLabel.swift" })
+        XCTAssertTrue(fromFirst.contains { $0.path == "README.md" })
+    }
 }

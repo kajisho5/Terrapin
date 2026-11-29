@@ -3,8 +3,10 @@ import TerrapinCore
 import TerrapinIPC
 
 /// メニューバーのアイコン。最近操作したリポジトリと、そのよく使う操作を並べる。
+/// 新しいバージョンが見つかっていれば、先頭にその知らせを出す（窓は出さない）。
 final class StatusItemController: NSObject, NSMenuDelegate {
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+    private let updates: UpdateNotifier
     private let onShowSettings: () -> Void
     private let onAction: (ActionRequest) -> Void
 
@@ -16,7 +18,8 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         (.status, "Check for Modifications"),
     ]
 
-    init(onShowSettings: @escaping () -> Void, onAction: @escaping (ActionRequest) -> Void) {
+    init(updates: UpdateNotifier, onShowSettings: @escaping () -> Void, onAction: @escaping (ActionRequest) -> Void) {
+        self.updates = updates
         self.onShowSettings = onShowSettings
         self.onAction = onAction
         super.init()
@@ -35,6 +38,18 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
     private func rebuild(_ menu: NSMenu) {
         menu.removeAllItems()
+        if let update = updates.available {
+            let notice = menu.addItem(
+                withTitle: "新しいバージョン \(update.version) があります", action: #selector(openReleasePage), keyEquivalent: ""
+            )
+            notice.target = self
+            notice.toolTip = update.pageURL.absoluteString
+            notice.identifier = NSUserInterfaceItemIdentifier("status-update-available")
+            let ignore = menu.addItem(withTitle: "このバージョンは知らせない", action: #selector(ignoreUpdate), keyEquivalent: "")
+            ignore.target = self
+            ignore.identifier = NSUserInterfaceItemIdentifier("status-update-ignore")
+            menu.addItem(.separator())
+        }
         let recent = RecentRepositories(paths: Preferences.recentRepositories)
         let roots = recent.available { FileManager.default.fileExists(atPath: $0 + "/.git") }
         if !roots.isEmpty {
@@ -117,6 +132,14 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     @objc private func clearRecent() {
         Preferences.recentRepositories = []
         Log.host.notice("recent repositories cleared")
+    }
+
+    @objc private func openReleasePage() {
+        updates.openReleasePage()
+    }
+
+    @objc private func ignoreUpdate() {
+        updates.ignoreAvailableVersion()
     }
 
     @objc private func showSettings() {

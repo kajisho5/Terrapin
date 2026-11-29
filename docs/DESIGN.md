@@ -20,6 +20,7 @@ Finder 上のアイコンバッジ（状態表示）と右クリックメニュ�
 ### 1.2 設計原則
 - **完全ネイティブ**（Swift / SwiftUI / AppKit）: Web 技術は使わず、起動速度と低メモリ消費を最優先する。
 - **ローカルファースト・外部依存ゼロ**: クラウド連携・テレメトリ・外部 API キーは持たない。課題管理システムの連携（bugtraq）も、リンクの URL を作るだけで通信はしない。
+  - アプリが自分から通信するのは、新しいバージョンの確認（8.5）だけ。GitHub Releases の公開情報を GET で読むだけで、利用者やリポジトリの情報は送らない。
 - **本家 Git CLI 完全準拠**: `libgit2` は採用せず、システムの `git` を非同期実行する。SSH 鍵、Credential Helper、Git LFS、Git フックの挙動を本家と一致させる。
 - **AI 実装耐性**: プロジェクト構成は XcodeGen（`project.yml`）で宣言的に管理し、コアロジックはローカル Swift Package として `swift test` できるようにする。
 
@@ -486,6 +487,18 @@ struct GitError: Error { let arguments: [String]; let exitCode: Int32; let stder
 - **バッジ**: 未追跡を親フォルダに伝えるか、無視されたファイルのバッジを表示するか。
 - **Git**: git の場所（自動 / 手動指定）、git のバージョン、利用者の設定（global）の編集。`pull.rebase`、`core.autocrlf` などを選べる。空欄で保存すると、その項目は設定から削除される。
 - **フック**: クライアント側フックの登録（16 章）。
+- 「一般」には、新しいバージョンの確認（8.5）の「新しいバージョンを自動で確認する」（既定はオン）と「今すぐ確認」もある。
+
+### 8.5 新しいバージョンの通知
+`UpdateCheck`（`TerrapinCore/Update/`）と `UpdateNotifier`（`App/Sources/`）。自前の通知だけで、ダウンロードや入れ替えはしない（`RELEASE_PLAN.md` 1 章の A）。
+- 確認先: `https://api.github.com/repos/kajisho5/Terrapin/releases/latest`。下書きと試験的なリリースは含まれない（https://docs.github.com/en/rest/releases/releases#get-the-latest-release ）。
+- 送るもの: 普通の GET。見出しは `User-Agent: Terrapin/<バージョン>`、`Accept: application/vnd.github+json`、`Accept-Language: en`（OS が利用者の言語を付けないよう固定）だけ。クッキーとキャッシュは使わない（`URLSessionConfiguration.ephemeral`）。
+- 頻度: 自動の確認は常駐だけが行う。起動の 1 分後と 1 時間ごとに「最後の確認から 1 日たったか」を見て、たっていれば確認する。確認した時刻は結果によらず保存するので、1 日 1 回までになる。ログインなしの上限は 1 時間に 60 回（https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api ）。
+- 比べ方: `v` の有無は問わない。数字を前から比べる（`0.10.0 > 0.9.0`）。ハイフン付きのタグ・prerelease・下書きは知らせない。
+- 見つけたら: メニューバーのメニューの先頭に「新しいバージョン X があります」（押すとリリースのページをブラウザで開く）と「このバージョンは知らせない」。見つけたバージョンは保存し、起動し直しても出す（自分が追いついたら消す）。
+- 失敗（オフライン・回数の上限・404 = まだ公開リリースが無い）: 自動の確認ではログに残して次回へ回す（仕様）。「今すぐ確認」では理由を文で出す。「今すぐ確認」で見つけたバージョンは、知らせない設定にしていても知らせる（設定は解く）。
+- 権限: 常駐はサンドボックスの外なので、`com.apple.security.network.client`（サンドボックスのアプリの外向きの通信の許可）は要らない（https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.security.network.client ）。拡張は通信しない。
+- 画面操作のテストでは通信しない（18.5）。
 
 ## 9. リポジトリ構成
 ```
@@ -732,6 +745,7 @@ TortoiseGit の Client Side Hook Scripts に相当する。git 標準の `.git/h
 画面操作のテストが、利用者の設定を書き換えないように、DEBUG ビルドを `--ui-test` で起動したときだけ、保存先を切り替える。配布用には入らない。
 - 設定（`Preferences`）: 専用の `UserDefaults`（`<Bundle ID>.ui-test-preferences`）を使い、起動のたびに空にする。監視フォルダも同じ保存先なので、常駐側の設定も汚さない。「開き直しても設定が残る」ことを確かめるテストだけは、環境変数 `TERRAPIN_UITEST_KEEP_PREFERENCES=1` で空にしない。
 - クライアント側フックの登録: 環境変数 `TERRAPIN_UITEST_HOOKS_PATH` が指す場所。
+- 新しいバージョンの確認: 本物の通信をしない。環境変数 `TERRAPIN_UITEST_UPDATE_RESPONSE` が指すファイルを応答（HTTP 200）の本文として読む。無ければ通信せずに失敗にする。自動の確認は始めない。
 - Commit 画面の保存（下書きなど）: 一時フォルダの `terrapin-ui-test-state/` の下に、対象のリポジトリごとに分ける。
 - 履歴の列の設定も、テスト時は専用の保存先を使う。
 
@@ -756,8 +770,8 @@ TortoiseGit の Client Side Hook Scripts に相当する。git 標準の `.git/h
 | ライセンス | 決定（Apache-2.0） | `LICENSE`・`NOTICE`・`docs/THIRD_PARTY.md` |
 | アプリアイコン | 案を作成中 | 案の画像は `docs/design/icon-option-*.png` |
 | 最初の公開バージョン | 決定（0.1.0） | `Config/Base.xcconfig` の `MARKETING_VERSION`。ビルド番号の付け方は従来どおり |
-| 自動アップデートの方式 | 未決定 | コードに仕組みは無い |
-| Homebrew Cask での配布 | 未決定 | 1.3 の元の方針。リポジトリに Cask の定義は無い |
+| 自動アップデートの方式 | 決定（自前の通知だけ） | 8.5。入れ替えはしない |
+| Homebrew Cask での配布 | 決定（自前の tap。未着手） | 1.3 の元の方針。リポジトリに Cask の定義は無い |
 | 「大きなリポジトリを速くする」切り替え | 実装中 | 下記 |
 
 「大きなリポジトリを速くする」切り替え:

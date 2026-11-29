@@ -84,4 +84,43 @@ enum Preferences {
         get { defaults.object(forKey: propagateUntrackedKey) as? Bool ?? true }
         set { defaults.set(newValue, forKey: propagateUntrackedKey) }
     }
+
+    // MARK: - 新しいバージョンの確認
+
+    private static let checkForUpdatesKey = "checkForUpdatesAutomatically"
+    private static let lastUpdateCheckKey = "lastUpdateCheck"
+    private static let ignoredUpdateVersionKey = "ignoredUpdateVersion"
+    private static let availableUpdateVersionKey = "availableUpdateVersion"
+    private static let availableUpdatePageKey = "availableUpdatePage"
+
+    /// 新しいバージョンを自動で確認するか。既定は確認する。
+    static var checkForUpdatesAutomatically: Bool {
+        get { defaults.object(forKey: checkForUpdatesKey) as? Bool ?? true }
+        set { defaults.set(newValue, forKey: checkForUpdatesKey) }
+    }
+
+    /// 最後に確認した時刻（自動・手動のどちらでも、結果によらず記録する）。
+    static var lastUpdateCheck: Date? {
+        get { defaults.object(forKey: lastUpdateCheckKey) as? Date }
+        set { defaults.set(newValue, forKey: lastUpdateCheckKey) }
+    }
+
+    /// 「このバージョンは知らせない」にしたバージョン。
+    static var ignoredUpdateVersion: String? {
+        get { defaults.string(forKey: ignoredUpdateVersionKey) }
+        set { defaults.set(newValue, forKey: ignoredUpdateVersionKey) }
+    }
+
+    /// 見つけた新しいバージョンとそのページ（起動し直してもメニューに出すため。起動のたびに通信しない）。
+    static var availableUpdate: (version: String, page: String)? {
+        get {
+            guard let version = defaults.string(forKey: availableUpdateVersionKey),
+                  let page = defaults.string(forKey: availableUpdatePageKey) else { return nil }
+            return (version, page)
+        }
+        set {
+            defaults.set(newValue?.version, forKey: availableUpdateVersionKey)
+            defaults.set(newValue?.page, forKey: availableUpdatePageKey)
+        }
+    }
 }

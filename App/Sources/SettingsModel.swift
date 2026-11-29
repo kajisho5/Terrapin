@@ -30,6 +30,8 @@ final class SettingsModel {
     let hooks = HooksModel()
     /// 「高速化」タブの状態。
     let fsMonitor: FSMonitorSettingsModel
+    /// 「一般」タブの「新しいバージョン」の状態（メニューバーのメニューと共有する）。
+    let updates: UpdateNotifier
 
     /// 無視されたファイルのバッジを表示するか。
     private(set) var showIgnoredBadge = Preferences.showIgnoredBadge
@@ -67,10 +69,11 @@ final class SettingsModel {
     private let isAgent = ProcessInfo.processInfo.environment[IPCConfig.agentEnvironmentKey] == "1"
 
     init(
-        store: WatchedFolderStore, repositories: RepositoryStore, writeQueue: RepositoryQueue,
+        store: WatchedFolderStore, repositories: RepositoryStore, writeQueue: RepositoryQueue, updates: UpdateNotifier,
         onPreferencesChanged: @escaping () -> Void
     ) {
         self.store = store
+        self.updates = updates
         self.onPreferencesChanged = onPreferencesChanged
         self.git = GitSettingsModel(onPreferencesChanged: onPreferencesChanged)
         self.fsMonitor = FSMonitorSettingsModel(store: store, repositories: repositories, queue: writeQueue)

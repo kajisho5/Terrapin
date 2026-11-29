@@ -148,9 +148,13 @@ final class RemotesWindowModel {
                 if fetchURL != original.fetchURL {
                     try await history.setRemoteURL(name: original.id, url: fetchURL)
                 }
-                let wantedPush = pushURL.isEmpty ? fetchURL : pushURL
-                if wantedPush != original.pushURL || (pushURL.isEmpty && original.pushURL != original.fetchURL) {
-                    try await history.setRemoteURL(name: original.id, url: wantedPush, push: true)
+                // 送信用の欄が空（または取得用と同じ）なら「取得用と同じ」の意味なので、送信用の指定は書き込まない。
+                // 書き込むと、あとで取得用の URL だけを変えたときに送信先が古いまま残ってしまう。
+                let hadExplicitPush = original.pushURL != original.fetchURL
+                if pushURL.isEmpty || pushURL == fetchURL {
+                    if hadExplicitPush { try await history.clearRemotePushURL(name: original.id) }
+                } else if pushURL != original.pushURL {
+                    try await history.setRemoteURL(name: original.id, url: pushURL, push: true)
                 }
                 if name != original.id {
                     try await history.renameRemote(original.id, to: name)

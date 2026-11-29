@@ -771,6 +771,14 @@ final class HistoryIntegrationTests: XCTestCase {
         XCTAssertEqual(remotes[0].fetchURL, "https://git.example.invalid/sample-shop-fetch.git")
         XCTAssertEqual(remotes[0].pushURL, "https://git.example.invalid/sample-shop-push.git")
 
+        // 送信用の指定を消すと、送信にも取得用の URL を使う状態に戻る。
+        try await sut.clearRemotePushURL(name: "origin")
+        remotes = try await sut.remotes()
+        XCTAssertEqual(remotes[0].pushURL, "https://git.example.invalid/sample-shop-fetch.git")
+        try await sut.setRemoteURL(name: "origin", url: "https://git.example.invalid/sample-shop-moved.git")
+        remotes = try await sut.remotes()
+        XCTAssertEqual(remotes[0].pushURL, "https://git.example.invalid/sample-shop-moved.git", "取得用を変えたら送信用も付いてくること")
+
         try await sut.removeRemote("origin")
         remotes = try await sut.remotes()
         XCTAssertEqual(remotes.map(\.name), ["backup"])

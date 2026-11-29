@@ -7,6 +7,12 @@ import Darwin
 #endif
 
 /// プルリクエストの依頼文・Daemon・git svn を、一時フォルダの本物のリポジトリで確かめるテスト。名前はすべて架空。
+/// ソケットを番号に結び付ける（OS の bind）。
+/// テストのクラスの中から `bind` と書くと、macOS では XCTestCase が持つ同名のメソッドと取り違えられるため、クラスの外に置く。
+private func systemBind(_ descriptor: Int32, _ address: UnsafePointer<sockaddr>, _ length: socklen_t) -> Int32 {
+    bind(descriptor, address, length)
+}
+
 final class AdvancedIntegrationTests: XCTestCase {
     private var sandbox: GitSandbox!
 
@@ -122,7 +128,7 @@ final class AdvancedIntegrationTests: XCTestCase {
         address.sin_port = 0
         address.sin_addr.s_addr = inet_addr("127.0.0.1")
         let bound = withUnsafePointer(to: &address) {
-            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { bind(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) }
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { systemBind(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) }
         }
         XCTAssertEqual(bound, 0)
         var length = socklen_t(MemoryLayout<sockaddr_in>.size)

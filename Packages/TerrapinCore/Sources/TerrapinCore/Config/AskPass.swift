@@ -64,29 +64,35 @@ public enum AskPassPrompt: Equatable, Sendable {
 
 /// askpass を使わせるための環境変数。
 public enum AskPassEnvironment {
+    /// askpass として起動されたプロセスに、`credential.helper` の設定を調べるための git の場所を伝える変数。
+    /// 値は git の実行ファイルのパスだけで、秘密は入らない。
+    public static let gitPathKey = "TERRAPIN_ASKPASS_GIT"
+
     /// - Parameters:
-    ///   - askPassPath: アプリが同梱する askpass プログラムの絶対パス。
+    ///   - askPassPath: askpass プログラム（`AskPassScript` が書き出すスクリプト）の絶対パス。
     ///   - base: 元の環境変数。
     ///   - fallbackDisplay: `DISPLAY` が無いときに入れる値。不要なら nil。下の説明を参照。
     /// - Returns: `base` に askpass 用の変数を足した環境変数。
     ///
-    /// - `GIT_ASKPASS`: git は askpass を**シェル経由**で起動するので、空白や記号を含むパス
-    ///   （`/Applications/My App.app/...` など）は引用符で囲む。
-    /// - `SSH_ASKPASS`: ssh は**シェルを通さず**そのまま実行するので、引用符で囲まずパスをそのまま渡す。
-    /// - `SSH_ASKPASS_REQUIRE=force`: 端末があっても askpass を使わせる（OpenSSH 8.4 以降）。
+    /// - `GIT_ASKPASS`: git は askpass を**シェルを通さず**、パスをそのまま実行する（第 1 引数が質問文）。
+    ///   そのため空白や引用符を含むパスも引用符で囲まずに渡す（囲むと引用符ごとファイル名として扱われ、起動できない）。
+    ///   引数つきのコマンドは書けない。git 2.43 で確かめた（`AskPassGitIntegrationTests`）。
+    /// - `SSH_ASKPASS`: ssh もシェルを通さず `execlp` で実行するので、同じくパスをそのまま渡す。
+    /// - `SSH_ASKPASS_REQUIRE=force`: 端末や `DISPLAY` の有無にかかわらず askpass を使わせる（OpenSSH 8.4 以降）。
     /// - `DISPLAY`: OpenSSH 8.4 より前は、askpass を使う条件に「`DISPLAY` が設定されていること」が
     ///   含まれていた。8.4 以降は `SSH_ASKPASS_REQUIRE=force` でこの条件が外れる（macOS 14 が同梱する
     ///   OpenSSH は 9 系）。ただしこの環境には ssh が無く、挙動は手元で確かめていない。古い ssh を使う利用者への
     ///   保険として、`DISPLAY` が未設定のときだけ中身のない値を入れる（`fallbackDisplay`）。
     ///   値は askpass の起動可否にしか使われない。X11 転送を設定している利用者への影響を避けたいときは nil にする。
-    /// - `GIT_TERMINAL_PROMPT=0`: git が端末で直接質問しないようにする（askpass が先に使われる）。
+    /// - `GIT_TERMINAL_PROMPT=0`: askpass が答えなかったとき、git が端末で直接質問しないようにする
+    ///   （git は askpass を先に使い、答えが得られなかったときだけ端末を使う）。
     public static func environment(
         askPassPath: String,
         base: [String: String] = ProcessInfo.processInfo.environment,
         fallbackDisplay: String? = "terrapin-askpass"
     ) -> [String: String] {
         var environment = base
-        environment["GIT_ASKPASS"] = shellQuotedIfNeeded(askPassPath)
+        environment["GIT_ASKPASS"] = askPassPath
         environment["SSH_ASKPASS"] = askPassPath
         environment["SSH_ASKPASS_REQUIRE"] = "force"
         if let fallbackDisplay, (environment["DISPLAY"] ?? "").isEmpty {
@@ -96,7 +102,7 @@ public enum AskPassEnvironment {
         return environment
     }
 
-    /// シェルが特別扱いする文字を含むときだけ、単一引用符で囲む。
+    /// シェルが特別扱いする文字を含むときだけ、単一引用符で囲む。スクリプトの中にパスを書くときに使う。
     static func shellQuotedIfNeeded(_ path: String) -> String {
         let safe = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_@%+=:,./-")
         if !path.isEmpty, path.unicodeScalars.allSatisfy(safe.contains) { return path }

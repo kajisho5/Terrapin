@@ -4,6 +4,17 @@ import TerrapinIPC
 
 /// 動作確認用の起動オプション。結果を標準出力と終了コードで返す。
 enum CommandLineTools {
+    /// git / ssh から askpass として起動されたか（`askpass-*.sh` が `--askpass "<質問文>"` を付けて起動する）。
+    /// 最初の引数だけを見る（質問文に `--askpass` という文字が含まれていても取り違えない）。
+    static func isAskPass(_ arguments: [String]) -> Bool {
+        arguments.count >= 2 && arguments[1] == AskPassScript.argument
+    }
+
+    /// askpass として質問に答え、終了コードを返す（0 は答えた、1 はキャンセル）。NSApplication を起動する前に呼ぶ。
+    static func askPass(arguments: [String]) -> Int32 {
+        AskPassCommand.run(arguments: arguments)
+    }
+
     static func registerAgent() -> Int32 {
         switch AgentRegistrar.registerIfNeeded() {
         case .success(let status):

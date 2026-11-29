@@ -125,6 +125,8 @@ final class OperationWindowModel {
 
     private(set) var lines: [Line] = []
     private(set) var phase: Phase = .idle
+    /// 認証で失敗したときの、次にすることの案内。それ以外の失敗や成功のときは nil。
+    private(set) var authenticationAdvice: String?
 
     private let runner: GitRunner
     private let operations: RepositoryOperations
@@ -323,6 +325,7 @@ final class OperationWindowModel {
         guard !isRunning, optionsProblem == nil else { return }
         lines = []
         lastLineIndex = [:]
+        authenticationAdvice = nil
         phase = .running
         task = Task { await self.run() }
     }
@@ -383,6 +386,7 @@ final class OperationWindowModel {
             if failure is CancellationError {
                 phase = .cancelled
             } else {
+                authenticationAdvice = AuthenticationAdvice.text(for: failure)
                 phase = .failed(Self.describe(failure))
             }
         } else {
@@ -439,6 +443,17 @@ struct OperationWindowView: View {
                 TransferPlanView(model: model)
             } else {
                 OperationLogView(lines: model.lines)
+            }
+            if case .failed = model.phase, let advice = model.authenticationAdvice {
+                Divider()
+                Label(advice, systemImage: "key.fill")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.orange)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .accessibilityIdentifier("operation-auth-advice")
             }
             Divider()
             footer

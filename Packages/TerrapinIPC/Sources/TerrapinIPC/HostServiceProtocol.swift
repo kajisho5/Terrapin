@@ -33,5 +33,18 @@ import Foundation
     /// Finder 拡張は呼ばない（古い拡張が残っていても影響しない）。
     /// これを知らない古い Host に送ると答えが返らないので、呼ぶ側は時間を区切って待つ。
     func queryAgentIdentity(reply: @escaping (Data) -> Void)
+    /// git / ssh の認証の質問（askpass）を常駐側の入力欄で聞く。
+    /// アプリ本体を `--askpass` で起動したプロセスだけが呼ぶ。Finder 拡張は呼ばない
+    /// （常駐側は呼び出し元が自分と同じ実行ファイルかを確かめ、違えば答えずに `refused` を返す）。
+    /// - Parameters:
+    ///   - prompt: git / ssh が出した質問文そのまま。
+    ///   - mode: `SSH_ASKPASS_PROMPT` に当たる種類（`input` / `confirm` / `notify`）。
+    ///   - credentialHelperState: `AskPassHelperState` の rawValue。
+    ///   - reply: `status` は `AskPassReplyStatus` の rawValue。`answer` は `answered` のときだけ意味を持つ
+    ///     （パスワードなど。ログに出さないこと）。
+    func askPass(
+        prompt: String, mode: String, credentialHelperState: String,
+        reply: @escaping (_ status: String, _ answer: String) -> Void
+    )
 }
 #endif

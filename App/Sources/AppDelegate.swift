@@ -27,6 +27,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let writeQueue = RepositoryQueue()
 
     private var server: XPCServer?
+    /// askpass の質問を 1 つずつ出す。
+    private let askPassPresenter = AskPassPresenter()
     private var statusItem: StatusItemController?
     private var pendingURLs: [URL] = []
     private var isHosting = false
@@ -89,7 +91,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 store: store,
                 repositories: repositories,
                 onShowSettings: { [weak self] in self?.settings.show() },
-                onAction: { [weak self] in self?.perform($0) }
+                onAction: { [weak self] in self?.perform($0) },
+                onAskPass: { [weak self] dialog, completion in
+                    guard let self else {
+                        completion(nil)
+                        return
+                    }
+                    self.askPassPresenter.ask(dialog, completion: completion)
+                }
             )
             // 書き込み操作が終わったら、ファイル監視を待たずにすぐ状態を読み直す。
             let repositories = self.repositories
@@ -115,6 +124,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let userGitPath = Preferences.gitPath
         let repositories = self.repositories
         DispatchQueue.global(qos: .userInitiated).async {
+            let askPassScript = Self.installAskPassScript()
             let gitPath = GitBinaryLocator().locate(userPath: userGitPath)
             Task { await repositories.configure(gitPath: gitPath, propagateUntracked: propagate, showIgnoredBadge: showIgnored) }
             // 常駐サービスとして起動すると PATH が最小限になる。ターミナルと同じ結果になるよう、
@@ -123,9 +133,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 let captured = await LoginEnvironment.capture()
                 let environment = LoginEnvironment.merge(current: ProcessInfo.processInfo.environment, captured: captured)
                 Log.host.notice("login environment captured: \(captured != nil, privacy: .public)")
-                let runner = gitPath.map { GitRunner(gitPath: $0, environment: environment) }
+                let runner = gitPath.map { GitRunner(gitPath: $0, environment: environment, askPassScriptPath: askPassScript) }
                 await MainActor.run { self.gitBecameReady(runner) }
             }
+        }
+    }
+
+    /// 認証の質問を受ける askpass のスクリプトを書き出す（起動のたび・設定を変えたとき）。
+    /// 書き出せなければ、認証が要る操作は今までどおり質問されずに失敗する（理由はログに残す）。
+    private static func installAskPassScript() -> String? {
+        guard let executable = Bundle.main.executableURL?.path else {
+            Log.host.error("askpass script not installed: executable path is unknown")
+            return nil
+        }
+        do {
+            let path = try AskPassScript.install(executablePath: executable)
+            Log.host.notice("askpass script ready")
+            return path
+        } catch {
+            Log.host.error("askpass script not installed: \(String(describing: error), privacy: .public)")
+            return nil
         }
     }
 

@@ -62,3 +62,21 @@ final class PathKeyTests: XCTestCase {
         XCTAssertEqual(PathKey.normalize(path: "/usr/bin/../lib/./x"), "/usr/lib/x")
     }
 }
+
+final class AskPassHelperStateTests: XCTestCase {
+    func testRoundTrip() {
+        for state in AskPassHelperState.allCases {
+            XCTAssertEqual(AskPassHelperState(wireValue: state.rawValue), state)
+            XCTAssertEqual(AskPassHelperState(configured: state.configured), state)
+        }
+        XCTAssertEqual(AskPassHelperState(wireValue: "something"), .unknown)
+        XCTAssertNil(AskPassHelperState(wireValue: "").configured)
+    }
+
+    func testReplyStatusUnknownIsRefused() {
+        for status in AskPassReplyStatus.allCases {
+            XCTAssertEqual(AskPassReplyStatus(wireValue: status.rawValue), status)
+        }
+        XCTAssertEqual(AskPassReplyStatus(wireValue: "yes"), .refused)
+    }
+}

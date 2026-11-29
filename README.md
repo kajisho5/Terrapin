@@ -30,6 +30,18 @@ swift test --package-path Packages/TerrapinCore
 swift test --package-path Packages/TerrapinIPC
 ```
 
+## 動作を確認した環境
+GitHub Actions の Mac の実行機で確認しています（2026-11-29）。持ち主は Mac を持っていません。
+
+| 環境 | 確認できたこと | 備考 |
+|---|---|---|
+| macOS 26.7.2 / Xcode 26.6 / Swift 6.3.3 | テスト・ビルド・疎通確認・画面操作 | git 2.56.1。TerrapinCore 837 件、TerrapinIPC 34 件、画面操作 68 本が成功 |
+| macOS 15.8.2 / Xcode 16.4 / Swift 6.1.2 | テスト・ビルド・疎通確認 | 付属の git 2.39.5 (Apple Git-154) |
+| macOS 14 | **未確認** | GitHub の実行機が 2026-11-02 に提供終了 |
+
+- 何をどこまで確かめたか、確かめられていないことは [docs/VERIFICATION.md](docs/VERIFICATION.md) にあります。
+- Mac の実機で人が確かめる手順は [docs/MANUAL_CHECK.md](docs/MANUAL_CHECK.md) にあります（20 分ほど）。
+
 ## アプリを移動・更新したとき
 メニューバーに常駐する部分（常駐サービス）は、登録したときのアプリの場所から起動されます。アプリを移動したり新しいバージョンに置き換えたりした後は、新しい Terrapin を一度開いてください。動いている常駐サービスの場所とバージョンを確かめ、違っていれば自動で登録し直します。設定画面の「一般」→「常駐サービス」→「登録し直す」でも同じことができます。
 

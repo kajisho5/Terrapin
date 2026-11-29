@@ -152,7 +152,26 @@ echo "== 1. 常駐の強制終了からの立ち直り（5 回）"
 # 伝え直しが拡張の古いプロセスからか新しいプロセスからかは問わない（どちらでも利用者には同じ）。
 RESYNC_WAIT=45
 NOTE="$REPO/recover-note.txt"
+# 伝え直すのは動いている拡張なので、落とす前に拡張が動いていることを確かめる。動いていなければ起こしてから始める。
+# （2 回目の実機の結果: 疎通確認の最後に画面を開いたあと、21:10:03 に拡張のプロセスが常駐との接続を閉じて終わり、
+# このスクリプトを始めた時点で拡張が 1 つも動いていなかった。そのため 1 回目は伝え直す拡張がいなかった）
+ensure_extension() { # ensure_extension <何回目>
+  local pid
+  pid="$(extension_pid)"
+  if [ -n "$pid" ]; then
+    echo "[$1] 落とす前の拡張の pid: $pid" >> "$CMDLOG"
+    return 0
+  fi
+  WAIT_BASE="$(count_log "extension launched")"
+  if wake_extension "$REPO"; then
+    sleep 3   # 起動した拡張が常駐とつながり、開いているフォルダを伝えるのを待つ
+    record INFO "[$1 回目] 落とす前に Finder 拡張が動いていなかったので起こした（${EXT_HOW}、pid $(extension_pid)）"
+  else
+    record FAIL "[$1 回目] 落とす前に Finder 拡張が動いている"
+  fi
+}
 for round in 1 2 3 4 5; do
+  ensure_extension "$round"
   old="$(agent_pid)"
   if [ -z "$old" ]; then
     record FAIL "[$round 回目] 落とす前に常駐が動いている"

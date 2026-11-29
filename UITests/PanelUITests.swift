@@ -231,7 +231,7 @@ final class PanelUITests: TerrapinUITestCase {
         )
         defer { app.terminate() }
         let window = waitForWindow(app, title: "Terrapin 設定")
-        chooseSegment("フォルダ", in: window)
+        chooseSettingsTab("フォルダ", in: window)
 
         let add = window.buttons["settings-folders-add"]
         XCTAssertTrue(add.waitForExistence(timeout: 15), "「フォルダを追加…」が見つからない")
@@ -277,7 +277,7 @@ final class PanelUITests: TerrapinUITestCase {
         let app = launchAnsweringPanels(action: "settings", panelAnswers: [notGit.path, gitPath])
         defer { app.terminate() }
         let window = waitForWindow(app, title: "Terrapin 設定")
-        chooseSegment("Git", in: window)
+        chooseSettingsTab("Git", in: window)
 
         let effective = anyElement("settings-git-effective-path", in: window)
         XCTAssertTrue(effective.waitForExistence(timeout: 30), "使用中の git が出ない")

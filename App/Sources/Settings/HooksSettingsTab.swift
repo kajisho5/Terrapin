@@ -183,10 +183,8 @@ private struct HookEditSheet: View {
                     }
                 }
                 Section("引数（1行に1つ）") {
-                    TextEditor(text: $argumentsText)
-                        .font(.system(.body, design: .monospaced))
+                    HookArgumentsEditor(text: $argumentsText, identifier: "settings-hook-arguments")
                         .frame(height: 70)
-                        .accessibilityIdentifier("settings-hook-arguments")
                     Text("この後ろに、対象ファイル一覧のファイル、メッセージのファイル、作業フォルダが自動で付きます。")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
@@ -248,5 +246,52 @@ private struct PathChooserRow: View {
             : PanelChooser.chooseFile(prompt: prompt)
         guard let url = chosen else { return }
         text = url.path
+    }
+}
+
+/// 引数の入力欄。`--strict` のような引数が「—strict」に変わらないよう、引用符やダッシュの自動置き換え・自動修正を切る
+/// （SwiftUI の TextEditor は Mac の「スマート引用符とスマートダッシュ」の設定に従って置き換えてしまう）。
+/// 識別子は中のテキスト欄に付ける。
+private struct HookArgumentsEditor: NSViewRepresentable {
+    @Binding var text: String
+    let identifier: String
+
+    func makeCoordinator() -> Coordinator { Coordinator(text: $text) }
+
+    func makeNSView(context: Context) -> NSScrollView {
+        let scroll = NSTextView.scrollableTextView()
+        scroll.borderType = .bezelBorder
+        if let textView = scroll.documentView as? NSTextView {
+            textView.isRichText = false
+            textView.allowsUndo = true
+            textView.isAutomaticQuoteSubstitutionEnabled = false
+            textView.isAutomaticDashSubstitutionEnabled = false
+            textView.isAutomaticTextReplacementEnabled = false
+            textView.isAutomaticSpellingCorrectionEnabled = false
+            textView.isContinuousSpellCheckingEnabled = false
+            textView.font = NSFont.monospacedSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
+            textView.string = text
+            textView.delegate = context.coordinator
+            textView.setAccessibilityIdentifier(identifier)
+        }
+        return scroll
+    }
+
+    func updateNSView(_ scroll: NSScrollView, context: Context) {
+        guard let textView = scroll.documentView as? NSTextView, textView.string != text else { return }
+        textView.string = text
+    }
+
+    final class Coordinator: NSObject, NSTextViewDelegate {
+        private let text: Binding<String>
+
+        init(text: Binding<String>) {
+            self.text = text
+        }
+
+        func textDidChange(_ notification: Notification) {
+            guard let textView = notification.object as? NSTextView else { return }
+            text.wrappedValue = textView.string
+        }
     }
 }

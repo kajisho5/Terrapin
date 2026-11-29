@@ -1,11 +1,22 @@
 import XCTest
 
+/// 利用者の本当のホームフォルダ。画面テストの実行役はサンドボックスの中で動く（実行役の権限に
+/// `com.apple.security.app-sandbox` と、`/` を読むだけの例外が付く）ため、`NSHomeDirectory()` は実行役の
+/// コンテナを指す。アプリ（サンドボックスの外）の設定ファイルを読むには、利用者のデータベースから本当の場所を引く。
+/// XCTestCase の中から libc の関数を直接呼ばないよう、クラスの外に置く。
+private let settingsUITestUserHome: String = {
+    guard let entry = getpwuid(getuid()), let directory = entry.pointee.pw_dir else { return NSHomeDirectory() }
+    return String(cString: directory)
+}()
+
 /// 設定画面（タブの切り替え・バッジ・画面の明るさ・Git の利用者設定・フック）と、
 /// 登録したフックが Commit で実際に動くことを、画面を操作して確かめるテスト。名前はすべて架空。
 ///
 /// 実機の設定を汚さないための決まり:
 /// - バッジと画面の明るさは、`--ui-test` のときはテスト専用の保存先（`Preferences.defaults`。起動のたびに空になる）に
-///   保存される。テストはその保存先を `defaults` で読んで確かめる。念のため、終わったら元の値へ戻す。
+///   保存される。テストはその保存先のファイル（`~/Library/Preferences/<名前>.plist`）を直接読んで確かめる。
+///   実行役はサンドボックスの中にいるため、`defaults` コマンドを子プロセスで動かしても実行役のコンテナの設定しか読めず、
+///   書くこともできない（`/` は読むだけ）。保存先はアプリが起動のたびに空にするので、元へ戻す必要は無い。
 /// - Git の利用者設定は、`GIT_CONFIG_GLOBAL` で一時ファイルを global の設定として使わせる（git 2.32 以降）。
 ///   アプリは起動時の環境変数をそのまま git に渡す（`LoginEnvironment.merge` が差し替えるのは PATH と SSH_AUTH_SOCK だけ）。
 /// - フックの登録は、`TERRAPIN_UITEST_HOOKS_PATH`（`HooksModel.uiTestStorePathKey`）で一時ファイルに保存させる。
@@ -19,21 +30,6 @@ final class SettingsUITests: TerrapinUITestCase {
     private func openSettings(extraEnvironment: [String: String] = [:]) -> (app: XCUIApplication, window: XCUIElement) {
         let app = launch(action: "settings", extraEnvironment: extraEnvironment)
         return (app, waitForWindow(app, title: windowTitle))
-    }
-
-    /// 設定画面のタブを選ぶ。macOS のタブは radioButton として見えることが多いので、順に探す。
-    private func selectSettingsTab(_ title: String, in window: XCUIElement) {
-        let candidates = [
-            window.tabGroups.firstMatch.radioButtons[title],
-            window.radioButtons[title],
-            window.tabs[title],
-            window.buttons[title],
-        ]
-        for candidate in candidates where candidate.waitForExistence(timeout: 3) {
-            candidate.click()
-            return
-        }
-        XCTFail("設定画面のタブ「\(title)」が見つからない")
     }
 
     /// 識別子の付いたスイッチ・チェックボックス（Form の中の Toggle は環境で種類が変わる）。
@@ -61,58 +57,28 @@ final class SettingsUITests: TerrapinUITestCase {
         item.click()
     }
 
-    /// `/usr/bin/defaults` を実行する（アプリの設定はアプリとは別のプロセスから読み書きする）。
-    @discardableResult
-    private func runDefaults(_ arguments: [String]) -> (status: Int32, output: String) {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/defaults")
-        process.arguments = arguments
-        let output = Pipe()
-        process.standardOutput = output
-        process.standardError = Pipe()
-        do {
-            try process.run()
-        } catch {
-            XCTFail("defaults を起動できない: \(error)")
-            return (-1, "")
-        }
-        let data = output.fileHandleForReading.readDataToEndOfFile()
-        process.waitUntilExit()
-        return (process.terminationStatus, String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines))
+    /// アプリがテスト専用の保存先に書いた設定ファイル。cfprefsd がアプリの書き込みをこのファイルへ書き出す。
+    private var defaultsFile: URL {
+        URL(fileURLWithPath: settingsUITestUserHome)
+            .appendingPathComponent("Library/Preferences/\(defaultsDomain).plist")
     }
 
-    /// 保存されている値。無ければ nil。
+    /// 保存されている値。ファイルか項目が無ければ nil。
+    private func storedValue(_ key: String) -> Any? {
+        guard let data = try? Data(contentsOf: defaultsFile),
+              let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]
+        else { return nil }
+        return plist[key]
+    }
+
+    /// 保存されている文字列。無ければ nil。
     private func storedDefault(_ key: String) -> String? {
-        let result = runDefaults(["read", defaultsDomain, key])
-        return result.status == 0 ? result.output : nil
+        storedValue(key) as? String
     }
 
-    /// 真偽値の設定。`defaults read` は 1 / 0 で出す。無ければ nil。
+    /// 保存されている真偽値。無ければ nil。
     private func storedBool(_ key: String) -> Bool? {
-        storedDefault(key).map { $0 == "1" }
-    }
-
-    private enum DefaultsType { case bool, string }
-
-    /// いまの設定を控え、テストの終わり（アプリを閉じた後）に元へ戻す。無かった項目は消す。
-    private func preserveDefaults(_ keys: [(String, DefaultsType)]) {
-        let saved = keys.map { (key: $0.0, kind: $0.1, value: storedDefault($0.0)) }
-        addTeardownBlock { [weak self] in
-            guard let self else { return }
-            for item in saved {
-                guard let value = item.value else {
-                    self.runDefaults(["delete", self.defaultsDomain, item.key])
-                    continue
-                }
-                switch item.kind {
-                case .bool:
-                    self.runDefaults(["write", self.defaultsDomain, item.key, "-bool", value == "1" ? "YES" : "NO"])
-                case .string:
-                    self.runDefaults(["write", self.defaultsDomain, item.key, "-string", value])
-                }
-                XCTAssertEqual(self.storedDefault(item.key), value, "設定 \(item.key) を元に戻せなかった")
-            }
-        }
+        storedValue(key) as? Bool
     }
 
     // MARK: - タブ
@@ -130,7 +96,7 @@ final class SettingsUITests: TerrapinUITestCase {
             ("一般", "settings-appearance"),
         ]
         for item in expectations {
-            selectSettingsTab(item.tab, in: window)
+            chooseSettingsTab(item.tab, in: window)
             XCTAssertTrue(anyElement(item.identifier, in: window).waitForExistence(timeout: 15), "「\(item.tab)」タブの中身（\(item.identifier)）が出ない")
         }
     }
@@ -139,10 +105,9 @@ final class SettingsUITests: TerrapinUITestCase {
 
     /// 「未追跡を親フォルダに伝える」「無視されたファイルのバッジ」を切り替えると、そのたびに設定へ保存される。
     func testBadgeTogglesAreSaved() throws {
-        preserveDefaults([("propagateUntracked", .bool), ("showIgnoredBadge", .bool)])
         let (app, window) = openSettings()
         defer { app.terminate() }
-        selectSettingsTab("バッジ", in: window)
+        chooseSettingsTab("バッジ", in: window)
 
         for (identifier, key) in [("settings-propagate-untracked", "propagateUntracked"), ("settings-show-ignored-badge", "showIgnoredBadge")] {
             // 保存されていなければ既定は on（Preferences の既定）。
@@ -159,10 +124,9 @@ final class SettingsUITests: TerrapinUITestCase {
 
     /// 画面の明るさを ダーク → ライト → Mac に合わせる と選ぶと、そのたびに設定へ保存される。
     func testAppearanceChoiceIsSaved() throws {
-        preserveDefaults([("appearance", .string)])
         let (app, window) = openSettings()
         defer { app.terminate() }
-        selectSettingsTab("一般", in: window)
+        chooseSettingsTab("一般", in: window)
 
         for (title, value) in [("ダーク", "dark"), ("ライト", "light"), ("Mac の設定に合わせる", "system")] {
             pickMenuItem(title, from: "settings-appearance", in: window, app: app)
@@ -195,7 +159,7 @@ final class SettingsUITests: TerrapinUITestCase {
 
         let (app, window) = openSettings(extraEnvironment: ["GIT_CONFIG_GLOBAL": config.path])
         defer { app.terminate() }
-        selectSettingsTab("Git", in: window)
+        chooseSettingsTab("Git", in: window)
 
         let name = window.textFields["settings-git-user-name"]
         waitForText(name, equals: "Test User")
@@ -262,7 +226,7 @@ final class SettingsUITests: TerrapinUITestCase {
         let script = try writeHookScript("check.sh", body: "exit 0")
         let (app, window) = openSettings(extraEnvironment: ["TERRAPIN_UITEST_HOOKS_PATH": hookStore.path])
         defer { app.terminate() }
-        selectSettingsTab("フック", in: window)
+        chooseSettingsTab("フック", in: window)
         waitForText(identifier: "settings-hook-store-path", containing: hookStore.path, in: window, timeout: 15)
 
         // 追加。入力が足りないあいだは理由が出て、保存を押せない。
@@ -332,10 +296,15 @@ final class SettingsUITests: TerrapinUITestCase {
     private static let commitHookSkipReason = "Commit 画面がフックの保存先をテスト用に切り替えられない（AppDelegate+Dialogs.swift で hookStorePath を渡す必要がある）ため"
 
     /// フックの登録を直接書く（画面での登録は testHooksAddEditToggleAndDelete で確かめている）。
-    private func storeHook(kind: String, executable: URL, arguments: [String], abortsOnFailure: Bool) throws {
+    ///
+    /// 実行役はサンドボックスの中にいるので、実行役が書いたスクリプトには隔離の印（com.apple.quarantine）が付き、
+    /// アプリがそのファイルを直接実行することはできない。そこで実行ファイルは `/bin/sh` にし、スクリプトは最初の引数として
+    /// 読ませる。スクリプトの中の `$@` には、スクリプトの名前を除いた引数（登録した引数 + 自動で付く 3 つ）が入る。
+    private func storeHook(kind: String, script: URL, arguments: [String], abortsOnFailure: Bool) throws {
         let hook: [String: Any] = [
-            "id": UUID().uuidString, "kind": kind, "repositoryPath": repo.path, "executable": executable.path,
-            "arguments": arguments, "waitsForCompletion": true, "abortsOnFailure": abortsOnFailure, "isEnabled": true,
+            "id": UUID().uuidString, "kind": kind, "repositoryPath": repo.path, "executable": "/bin/sh",
+            "arguments": [script.path] + arguments, "waitsForCompletion": true, "abortsOnFailure": abortsOnFailure,
+            "isEnabled": true,
         ]
         let data = try JSONSerialization.data(withJSONObject: ["version": 1, "hooks": [hook]])
         try data.write(to: hookStore)
@@ -358,7 +327,7 @@ final class SettingsUITests: TerrapinUITestCase {
     func testFailingPreCommitHookStopsCommitAndShowsReason() throws {
         try XCTSkipUnless(Self.commitWindowReadsTestHookStore, Self.commitHookSkipReason)
         let script = try writeHookScript("reject.sh", body: "echo 'payment check failed' >&2\nexit 3")
-        try storeHook(kind: "pre-commit", executable: script, arguments: [], abortsOnFailure: true)
+        try storeHook(kind: "pre-commit", script: script, arguments: [], abortsOnFailure: true)
         try write("v2\n", to: "README.md")
         let head = try gitLine(["rev-parse", "HEAD"])
 
@@ -387,7 +356,7 @@ final class SettingsUITests: TerrapinUITestCase {
         cat "$2" > '\(files.path)'
         cat "$3" > '\(message.path)'
         """)
-        try storeHook(kind: "pre-commit", executable: script, arguments: ["--strict"], abortsOnFailure: true)
+        try storeHook(kind: "pre-commit", script: script, arguments: ["--strict"], abortsOnFailure: true)
         try write("v2\n", to: "README.md")
 
         let app = launch(action: "commit", extraEnvironment: ["TERRAPIN_UITEST_HOOKS_PATH": hookStore.path])

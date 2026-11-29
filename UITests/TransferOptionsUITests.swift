@@ -156,6 +156,8 @@ final class TransferOptionsUITests: TerrapinUITestCase {
 
     /// 「中止」は実行中だけ出て押せ、終わると消える（代わりに「もう一度実行」が出る）。
     /// ローカルの取得はすぐ終わるので、取得の相手（upload-pack）を数秒待ってから動くスクリプトに差し替えて、実行中を作る。
+    /// 実行役（サンドボックスの中）が書いたスクリプトには隔離の印が付き、アプリから動く git はそれを直接実行できない。
+    /// git は uploadpack の設定をシェルで実行するので、`/bin/sh` にスクリプトを読ませる形で指定する。
     func testCancelButtonOnlyWhileRunning() throws {
         try makeTrackedOrigin()
         let candidates = ["/opt/homebrew/bin/git", "/usr/local/bin/git", "/usr/bin/git"]
@@ -163,7 +165,7 @@ final class TransferOptionsUITests: TerrapinUITestCase {
         let slow = siblingURL("slow-upload-pack.sh")
         try "#!/bin/sh\nsleep 4\nexec '\(gitPath)' upload-pack \"$@\"\n".write(to: slow, atomically: true, encoding: .utf8)
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: slow.path)
-        try git(["config", "remote.origin.uploadpack", slow.path])
+        try git(["config", "remote.origin.uploadpack", "/bin/sh '\(slow.path)'"])
 
         let app = launch(action: "fetch")
         defer { app.terminate() }

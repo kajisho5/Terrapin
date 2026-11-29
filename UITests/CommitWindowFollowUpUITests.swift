@@ -106,7 +106,7 @@ final class CommitWindowFollowUpUITests: TerrapinUITestCase {
         keepOpen.click()
 
         // CartView.swift のチェックを外して、README.md だけをコミットする。
-        let cartRow = window.staticTexts["CartView.swift"]
+        let cartRow = window.staticTexts["commit-path-CartView.swift"]
         XCTAssertTrue(cartRow.waitForExistence(timeout: 30))
         chooseContextMenu(app, on: cartRow, item: "コミットの対象から外す（変更は残す）")
         message.click()
@@ -120,7 +120,7 @@ final class CommitWindowFollowUpUITests: TerrapinUITestCase {
 
         // 続けて、残った CartView.swift をコミットする。
         let secondHead = try gitLine(["rev-parse", "HEAD"])
-        chooseContextMenu(app, on: window.staticTexts["CartView.swift"], item: "コミットの対象に戻す")
+        chooseContextMenu(app, on: window.staticTexts["commit-path-CartView.swift"], item: "コミットの対象に戻す")
         message.click()
         message.typeText("Update cart view")
         clickCommitAndWaitForNewHead(window, previousHead: secondHead)
@@ -140,7 +140,7 @@ final class CommitWindowFollowUpUITests: TerrapinUITestCase {
         let previousHead = try gitLine(["rev-parse", "HEAD"])
 
         var (app, window, message) = openCommitScreen()
-        let cartRow = window.staticTexts["CartView.swift"]
+        let cartRow = window.staticTexts["commit-path-CartView.swift"]
         XCTAssertTrue(cartRow.waitForExistence(timeout: 30))
         chooseContextMenu(app, on: cartRow, item: "コミットの対象から外す（変更は残す）")
         XCTAssertTrue(anyElement("commit-excluded-mark-CartView.swift", in: window).waitForExistence(timeout: 10), "印が出ない")

@@ -80,6 +80,13 @@ extension TerrapinUITestCase {
         button.click()
     }
 
+    /// 設定画面のタブを選ぶ。macOS 26 の実行機では、設定画面のタブは Tab として見えた（radioButton では見つからなかった）。
+    func chooseSettingsTab(_ title: String, in window: XCUIElement) {
+        let tab = window.tabs[title].firstMatch
+        XCTAssertTrue(tab.waitForExistence(timeout: 10), "設定画面のタブ「\(title)」が見つからない")
+        tab.click()
+    }
+
     /// リポジトリの中のファイルを読む。
     func read(_ relativePath: String) throws -> String {
         try String(contentsOf: repo.appendingPathComponent(relativePath), encoding: .utf8)

@@ -917,6 +917,7 @@ private struct CommitFileRow: View {
                 .lineLimit(1)
                 .truncationMode(.middle)
                 .help(item.id)
+                .accessibilityIdentifier("commit-path-\(item.id)")
             Spacer(minLength: 6)
             if isExcluded {
                 Text("対象外")

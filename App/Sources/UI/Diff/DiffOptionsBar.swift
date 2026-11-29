@@ -1,0 +1,40 @@
+import SwiftUI
+import TerrapinCore
+
+/// 差分画面の、空白の扱いと文脈の行数の切り替え。
+///
+/// Commit 画面には出さない（空白を無視した差分ではハンクを選んでもパッチが合わないため）。
+struct DiffOptionsBar: View {
+    @Binding var options: DiffOptions
+
+    var body: some View {
+        HStack(spacing: 16) {
+            Picker("空白", selection: $options.whitespace) {
+                ForEach(DiffWhitespace.allCases, id: \.self) { choice in
+                    Text(choice.title).tag(choice)
+                }
+            }
+            .fixedSize()
+            .help("空白の違いをどこまで変更として扱うか")
+            .accessibilityIdentifier("diff-whitespace-picker")
+
+            Picker("前後の文脈", selection: $options.contextLines) {
+                Text("既定").tag(Int?.none)
+                ForEach(DiffOptions.contextLineChoices, id: \.self) { count in
+                    Text("\(count) 行").tag(Int?.some(count))
+                }
+            }
+            .fixedSize()
+            .help("変更の前後に何行まで表示するか。「既定」は git の設定に従います（通常は 3 行）。")
+            .accessibilityIdentifier("diff-context-picker")
+
+            Spacer(minLength: 0)
+        }
+        .controlSize(.small)
+        .padding(.horizontal, 12)
+        .frame(height: 30)
+        .background(Theme.panel)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("diff-options-bar")
+    }
+}

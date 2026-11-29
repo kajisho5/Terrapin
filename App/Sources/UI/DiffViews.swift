@@ -32,13 +32,15 @@ struct DiffContentView: View {
     let mode: DiffMode
     /// 渡したときだけ、ハンクの見出しにチェックを出す。
     var hunkChecks: DiffHunkChecks? = nil
+    /// ハンクが 1 つも無いときの文言。
+    var emptyText: String = "内容の変更はありません。"
 
     var body: some View {
         if let file {
             if file.kind == .binary {
                 placeholder("テキストではないファイルのため、差分を表示できません。")
             } else if file.hunks.isEmpty {
-                placeholder("内容の変更はありません。")
+                placeholder(emptyText)
             } else {
                 GeometryReader { geometry in
                     ScrollView([.vertical, .horizontal]) {

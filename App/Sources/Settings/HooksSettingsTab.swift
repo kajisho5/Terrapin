@@ -35,11 +35,13 @@ struct HooksSettingsTab: View {
                         hook: ClientHook(kind: .preCommit, repositoryPath: "", executable: ""), isNew: true
                     )
                 }
+                .accessibilityIdentifier("settings-hook-add")
                 if let error = model.errorText {
                     Text(error)
                         .font(.footnote)
                         .foregroundStyle(.orange)
                         .textSelection(.enabled)
+                        .accessibilityIdentifier("settings-hook-error")
                 }
             }
             Section {
@@ -50,6 +52,7 @@ struct HooksSettingsTab: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .textSelection(.enabled)
+                    .accessibilityIdentifier("settings-hook-store-path")
             }
         }
         .formStyle(.grouped)
@@ -84,16 +87,21 @@ private struct HookRow: View {
     let onEdit: () -> Void
     let onDelete: () -> Void
 
+    /// 識別子に使う名前（実行ファイルの名前）。
+    private var name: String { (hook.executable as NSString).lastPathComponent }
+
     var body: some View {
         HStack(spacing: 8) {
             Toggle("有効", isOn: Binding(get: { hook.isEnabled }, set: { onToggle($0) }))
                 .labelsHidden()
                 .toggleStyle(.switch)
                 .controlSize(.small)
+                .accessibilityIdentifier("settings-hook-enabled-\(name)")
             VStack(alignment: .leading, spacing: 2) {
                 Text("\(hook.kind.rawValue)　\(SettingsSupport.executableSummary(hook))")
                     .lineLimit(1)
                     .truncationMode(.middle)
+                    .accessibilityIdentifier("settings-hook-row-\(name)")
                 Text("\(hook.repositoryPath)　\(SettingsSupport.behaviorSummary(hook))")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
@@ -103,6 +111,7 @@ private struct HookRow: View {
             .help("\(hook.executable)\n\(hook.repositoryPath)")
             Spacer(minLength: 8)
             Button("編集…", action: onEdit)
+                .accessibilityIdentifier("settings-hook-edit-\(name)")
             Button {
                 onDelete()
             } label: {
@@ -110,6 +119,7 @@ private struct HookRow: View {
             }
             .buttonStyle(.borderless)
             .help("このフックを削除")
+            .accessibilityIdentifier("settings-hook-delete-\(name)")
         }
     }
 }
@@ -160,31 +170,41 @@ private struct HookEditSheet: View {
                             Text(SettingsSupport.label(for: value)).tag(value)
                         }
                     }
+                    .accessibilityIdentifier("settings-hook-kind")
                     LabeledContent("対象フォルダ") {
-                        PathChooserRow(text: $repositoryPath, chooseDirectory: true, prompt: "選ぶ")
+                        PathChooserRow(
+                            text: $repositoryPath, chooseDirectory: true, prompt: "選ぶ", identifier: "settings-hook-repository"
+                        )
                     }
                     LabeledContent("実行ファイル") {
-                        PathChooserRow(text: $executable, chooseDirectory: false, prompt: "選ぶ")
+                        PathChooserRow(
+                            text: $executable, chooseDirectory: false, prompt: "選ぶ", identifier: "settings-hook-executable"
+                        )
                     }
                 }
                 Section("引数（1行に1つ）") {
                     TextEditor(text: $argumentsText)
                         .font(.system(.body, design: .monospaced))
                         .frame(height: 70)
+                        .accessibilityIdentifier("settings-hook-arguments")
                     Text("この後ろに、対象ファイル一覧のファイル、メッセージのファイル、作業フォルダが自動で付きます。")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
                 Section {
                     Toggle("終わるまで待つ", isOn: $waits)
+                        .accessibilityIdentifier("settings-hook-waits")
                     Toggle("失敗したら操作を止める", isOn: $aborts)
                         .disabled(!waits)
+                        .accessibilityIdentifier("settings-hook-aborts")
                     Toggle("有効", isOn: $enabled)
+                        .accessibilityIdentifier("settings-hook-enabled")
                 }
                 if let problem = SettingsSupport.problem(for: draft) {
                     Text(problem)
                         .font(.footnote)
                         .foregroundStyle(.orange)
+                        .accessibilityIdentifier("settings-hook-problem")
                 }
             }
             .formStyle(.grouped)
@@ -192,9 +212,11 @@ private struct HookEditSheet: View {
                 Spacer()
                 Button("キャンセル", action: onCancel)
                     .keyboardShortcut(.cancelAction)
+                    .accessibilityIdentifier("settings-hook-cancel")
                 Button("保存") { onSave(draft) }
                     .keyboardShortcut(.defaultAction)
                     .disabled(SettingsSupport.problem(for: draft) != nil)
+                    .accessibilityIdentifier("settings-hook-save")
             }
             .padding(12)
         }
@@ -207,12 +229,15 @@ private struct PathChooserRow: View {
     @Binding var text: String
     let chooseDirectory: Bool
     let prompt: String
+    /// 入力欄の識別子。
+    let identifier: String
 
     var body: some View {
         HStack(spacing: 8) {
             TextField("", text: $text)
                 .labelsHidden()
                 .font(.system(.body, design: .monospaced))
+                .accessibilityIdentifier(identifier)
             Button("選ぶ…") { choose() }
         }
     }

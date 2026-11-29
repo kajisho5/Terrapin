@@ -62,6 +62,7 @@ struct GeneralSettingsTab: View {
                     Text("ライト").tag("light")
                     Text("ダーク").tag("dark")
                 }
+                .accessibilityIdentifier("settings-appearance")
             }
         }
         .formStyle(.grouped)

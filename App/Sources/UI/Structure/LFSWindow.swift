@@ -252,6 +252,7 @@ private struct LFSTopBar: View {
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 .fixedSize()
+                .accessibilityIdentifier("lfs-tab")
             }
             Button {
                 Task { await model.load() }
@@ -259,6 +260,7 @@ private struct LFSTopBar: View {
                 Label("再読み込み", systemImage: "arrow.clockwise")
             }
             .disabled(model.isWorking)
+            .accessibilityIdentifier("lfs-reload")
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
@@ -273,6 +275,7 @@ private struct LFSUnavailableView: View {
             Label("Git LFS が使えません", systemImage: "exclamationmark.triangle.fill")
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(.orange)
+                .accessibilityIdentifier("lfs-unavailable")
             Text("この Mac に Git LFS が入っていないか、動いていません。Homebrew を使っている場合は、ターミナルで次のコマンドを実行して入れてから、「再読み込み」を押してください。")
                 .fixedSize(horizontal: false, vertical: true)
             Text("brew install git-lfs")
@@ -330,6 +333,7 @@ private struct LFSFilesPane: View {
                 Text("\(model.files.count) ファイル（ポインタのまま \(model.pointerCount)）")
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("lfs-file-count")
                 Spacer()
                 Button("選んだファイルの実体を取得") {
                     guard let path = model.fileSelection else { return }
@@ -391,6 +395,7 @@ private struct LFSFileRowView: View {
                 .lineLimit(1)
                 .truncationMode(.middle)
                 .help(file.path)
+                .accessibilityIdentifier("lfs-file-row-\(file.path)")
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text(StructureText.size(file.size))
                 .font(.system(size: 11, design: .monospaced))
@@ -445,8 +450,10 @@ private struct LFSPatternsPane: View {
                 TextField("例: *.psd、assets/**/*.png", text: $model.newPattern)
                     .textFieldStyle(.roundedBorder)
                     .font(Theme.monospaced)
+                    .accessibilityIdentifier("lfs-pattern-field")
                 Button("追跡パターンを追加") { Task { await model.track() } }
                     .disabled(model.isWorking || model.newPattern.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .accessibilityIdentifier("lfs-track-button")
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
@@ -477,6 +484,7 @@ private struct LFSPatternRowView: View {
                 .font(Theme.monospaced)
                 .lineLimit(1)
                 .textSelection(.enabled)
+                .accessibilityIdentifier("lfs-pattern-row-\(pattern.pattern)")
             if pattern.isExcluded {
                 StructureMark(text: "除外", color: Theme.badgeColor(.untracked))
             }

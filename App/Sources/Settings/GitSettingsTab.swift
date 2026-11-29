@@ -96,10 +96,14 @@ private struct GitUserSection: View {
                     .font(.footnote)
                     .foregroundStyle(.orange)
                     .textSelection(.enabled)
+                    .accessibilityIdentifier("settings-git-settings-error")
             }
             TextField("user.name", text: $model.form.userName)
+                .accessibilityIdentifier("settings-git-user-name")
             TextField("user.email", text: $model.form.userEmail)
+                .accessibilityIdentifier("settings-git-user-email")
             TextField("init.defaultBranch", text: $model.form.defaultBranch)
+                .accessibilityIdentifier("settings-git-default-branch")
             Picker("pull.rebase", selection: $model.form.pullRebase) {
                 Text("未設定").tag(PullRebaseChoice.unset)
                 Text("merge").tag(PullRebaseChoice.merge)
@@ -108,12 +112,14 @@ private struct GitUserSection: View {
                     Text("その他（変更しない）").tag(PullRebaseChoice.other)
                 }
             }
+            .accessibilityIdentifier("settings-git-pull-rebase")
             Picker("core.autocrlf", selection: $model.form.autoCRLF) {
                 Text("未設定").tag(AutoCRLFChoice.unset)
                 Text("true").tag(AutoCRLFChoice.enabled)
                 Text("false").tag(AutoCRLFChoice.disabled)
                 Text("input").tag(AutoCRLFChoice.input)
             }
+            .accessibilityIdentifier("settings-git-autocrlf")
             Text("空欄にして保存すると、その項目は設定から削除されます。ここに無い項目（署名鍵など）は変わりません。")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
@@ -125,14 +131,17 @@ private struct GitUserSection: View {
             HStack(spacing: 8) {
                 Button("保存") { Task { await model.saveSettings() } }
                     .disabled(!model.hasChanges || model.formProblem != nil || model.isSaving)
+                    .accessibilityIdentifier("settings-git-save")
                 Button("元に戻す") { model.revertForm() }
                     .disabled(!model.hasChanges || model.isSaving)
+                    .accessibilityIdentifier("settings-git-revert")
             }
             if let message = model.saveMessage {
                 Text(message)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .textSelection(.enabled)
+                    .accessibilityIdentifier("settings-git-save-message")
             }
         }
     }

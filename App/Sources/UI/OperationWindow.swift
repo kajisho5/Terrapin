@@ -140,7 +140,7 @@ final class OperationWindowModel {
 
     init(
         kind: OperationKind, root: String, runner: GitRunner, queue: RepositoryQueue,
-        hookStorePath: String = ClientHookGate.defaultStorePath
+        hookStorePath: String = HooksModel.storePath
     ) {
         self.kind = kind
         self.root = root
@@ -488,6 +488,7 @@ struct OperationWindowView: View {
             Spacer()
             if model.isRunning {
                 Button("中止") { model.cancel() }
+                    .accessibilityIdentifier("operation-cancel-button")
             } else {
                 Button("閉じる") { onClose() }
                     .keyboardShortcut(.cancelAction)
@@ -598,6 +599,7 @@ private struct IntegrationPicker: View {
             .pickerStyle(.segmented)
             .labelsHidden()
             .fixedSize()
+            .accessibilityIdentifier("operation-integration")
         }
     }
 }
@@ -642,6 +644,7 @@ private struct TagFetchPicker: View {
             }
             .labelsHidden()
             .fixedSize()
+            .accessibilityIdentifier("operation-fetch-tags")
         }
     }
 }
@@ -683,6 +686,7 @@ private struct PruneToggle: View {
 
     var body: some View {
         Toggle("リモートで消されたブランチを手元からも消す（prune）", isOn: $model.prune)
+            .accessibilityIdentifier("operation-prune")
     }
 }
 
@@ -965,6 +969,7 @@ private struct OperationLogView: View {
                         Text(line.text.isEmpty ? " " : line.text)
                             .textSelection(.enabled)
                             .id(line.id)
+                            .accessibilityIdentifier("operation-log-line")
                     }
                 }
                 .font(Theme.monospaced)

@@ -11,10 +11,12 @@ struct BadgeSettingsTab: View {
                     get: { model.propagateUntracked },
                     set: { model.setPropagateUntracked($0) }
                 ))
+                .accessibilityIdentifier("settings-propagate-untracked")
                 Toggle("無視されたファイルのバッジを表示する", isOn: Binding(
                     get: { model.showIgnoredBadge },
                     set: { model.setShowIgnoredBadge($0) }
                 ))
+                .accessibilityIdentifier("settings-show-ignored-badge")
                 Text("オフにすると、.gitignore で無視されているファイルにはバッジを付けません。")
                     .font(.footnote)
                     .foregroundStyle(.secondary)

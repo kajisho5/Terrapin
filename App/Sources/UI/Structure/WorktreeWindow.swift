@@ -269,6 +269,7 @@ private struct WorktreeTopBar: View {
             .accessibilityIdentifier("worktree-create-toggle")
             Button("不要な登録を掃除") { prune() }
                 .disabled(model.isWorking)
+                .accessibilityIdentifier("worktree-prune")
                 .help("フォルダが消えたワークツリーの登録を取り除きます（git worktree prune）。")
             Button {
                 Task { await model.load() }
@@ -491,10 +492,12 @@ private struct WorktreeMarks: View {
             if row.worktree.isLocked {
                 StructureMark(text: "ロック中", color: Theme.badgeColor(.modified))
                     .help(row.worktree.lockReason ?? "理由は書かれていません。")
+                    .accessibilityIdentifier("worktree-locked-\(row.folderName)")
             }
             if row.worktree.isPrunable {
                 StructureMark(text: "実体なし", color: Theme.badgeColor(.conflict))
                     .help(row.worktree.prunableReason ?? "フォルダが見つかりません。")
+                    .accessibilityIdentifier("worktree-prunable-\(row.folderName)")
             }
         }
     }

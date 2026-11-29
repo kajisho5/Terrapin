@@ -75,7 +75,8 @@ final class CommitWindowModel {
     var amendLoadedMessage: String?
 
     let root: String
-    private let runner: GitRunner
+    /// 大きなファイルの注意（Commit/CommitLargeFileNotice.swift）からも使う。
+    let runner: GitRunner
     private let operations: RepositoryOperations
     private let queue: RepositoryQueue
     /// コミットの前後に実行するクライアント側フック（設定の「フック」タブで登録したもの）。
@@ -84,7 +85,7 @@ final class CommitWindowModel {
     private(set) var diffGeneration = 0
     private var startCommitDone = false
 
-    init(root: String, runner: GitRunner, queue: RepositoryQueue, hookStorePath: String = ClientHookGate.defaultStorePath) {
+    init(root: String, runner: GitRunner, queue: RepositoryQueue, hookStorePath: String = HooksModel.storePath) {
         self.root = root
         self.runner = runner
         self.operations = RepositoryOperations(runner: runner, root: root)
@@ -866,6 +867,7 @@ private struct CommitBottomBar: View {
                 .disabled(!model.canCommit)
             }
         }
+        .modifier(CommitLargeFileNotice(model: model))
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
         .background(Theme.panel)

@@ -57,11 +57,24 @@ ditto "$APP_SRC" "$APP"
 check "アプリ内に常駐サービスの登録用ファイルがある" test -f "$APP/Contents/Library/LaunchAgents/$LABEL.plist"
 check "Finder 拡張がアプリに入っている" test -d "$APPEX"
 
-echo "== 2. 監視フォルダ（架空のサンプル）"
-mkdir -p "$WATCHED/sample-shop/ドキュメント"
-echo "sample" > "$WATCHED/sample-shop/README.md"
-echo "sample" > "$WATCHED/sample-shop/ドキュメント/設計メモ.md"
-echo "sample" > "$WATCHED/sample-shop/scratch notes.txt"
+echo "== 2. 監視フォルダ（架空のサンプルリポジトリ）"
+REPO="$WATCHED/sample-shop"
+rm -rf "$WATCHED"
+mkdir -p "$REPO/ドキュメント" "$REPO/Sources"
+repo_git() { git -C "$REPO" -c user.name="Test User" -c user.email="test@example.invalid" "$@" >> "$OUT/commands.log" 2>&1; }
+repo_git init -b main
+printf 'build/\n' > "$REPO/.gitignore"
+echo "v1" > "$REPO/README.md"
+echo "v1" > "$REPO/CartView.swift"
+echo "v1" > "$REPO/ドキュメント/設計メモ.md"
+echo "v1" > "$REPO/Sources/CartStore.swift"
+repo_git add -A
+repo_git commit -m "first"
+echo "v2" > "$REPO/CartView.swift"                 # 変更
+echo "new" > "$REPO/BadgeLabel.swift"              # 追加（ステージ済み）
+repo_git add BadgeLabel.swift
+echo "memo" > "$REPO/scratch notes.txt"            # 未追跡
+mkdir -p "$REPO/build" && echo "bin" > "$REPO/build/out.o"   # 無視
 defaults write "$ID" watchedFolders -array "$WATCHED"
 
 echo "== 3. 常駐サービスの登録"
@@ -130,11 +143,41 @@ if wait_for_log 30 "watched folders applied: 1"; then
 else
   record FAIL "監視フォルダが拡張に反映される"
 fi
-if wait_for_log 30 "badges requested"; then
-  record PASS "拡張がバッジを問い合わせる"
+if wait_for_log 30 "badges applied"; then
+  record PASS "拡張が Host から状態を受け取りバッジを付ける"
 else
-  record FAIL "拡張がバッジを問い合わせる"
+  record FAIL "拡張が Host から状態を受け取りバッジを付ける"
 fi
+sleep 3
+screencapture -x "$OUT/badges-before.png" >> "$OUT/commands.log" 2>&1
+
+echo "== 6b. 保存からバッジ更新まで"
+count_refresh() { show_log | grep -c "refreshed in" || true; }
+before_count="$(count_refresh)"
+echo "v2" > "$REPO/README.md"                      # 変更なし → 変更
+latency=""
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+  sleep 2
+  line="$(show_log | grep "refreshed in" | grep "changed: true" | tail -n 1)"
+  if [ "$(count_refresh)" -gt "$before_count" ] && [ -n "$line" ]; then
+    latency="$(echo "$line" | sed -E 's/.*refreshed in ([0-9]+) ms.*/\1/')"
+    break
+  fi
+done
+echo "更新までの時間: ${latency:-不明} ms" | tee -a "$OUT/commands.log"
+check "ファイルを保存すると状態が読み直される" test -n "$latency"
+check "保存から読み直し完了まで 1 秒以内" test -n "$latency" -a "${latency:-99999}" -lt 1000
+sleep 3
+screencapture -x "$OUT/badges-after.png" >> "$OUT/commands.log" 2>&1
+
+echo "== 6c. 空回りしない（何も変えずに 15 秒）"
+sleep 3
+idle_before="$(count_refresh)"
+sleep 15
+idle_after="$(count_refresh)"
+echo "読み直し回数: $idle_before -> $idle_after" | tee -a "$OUT/commands.log"
+check "変更が無いあいだは読み直しが起きない" test "$idle_after" -eq "$idle_before"
+ps -A -o %cpu,comm | grep -E "Terrapin" >> "$OUT/commands.log" 2>&1
 
 echo "== 7. URL での受け渡し（保険の経路）"
 open "terrapin://action?name=poc-url&target=$WATCHED/sample-shop" >> "$OUT/commands.log" 2>&1

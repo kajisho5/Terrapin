@@ -4,11 +4,13 @@ import TerrapinIPC
 /// 拡張からの呼び出しを受ける本体。呼び出しは通信用のスレッドに届くので、画面や保存先に触る処理はメインへ移す。
 final class HostService: NSObject, HostServiceProtocol {
     private let store: WatchedFolderStore
+    private let repositories: RepositoryStore
     private let onShowSettings: () -> Void
     private let onAction: (ActionRequest) -> Void
 
-    init(store: WatchedFolderStore, onShowSettings: @escaping () -> Void, onAction: @escaping (ActionRequest) -> Void) {
+    init(store: WatchedFolderStore, repositories: RepositoryStore, onShowSettings: @escaping () -> Void, onAction: @escaping (ActionRequest) -> Void) {
         self.store = store
+        self.repositories = repositories
         self.onShowSettings = onShowSettings
         self.onAction = onAction
     }
@@ -18,9 +20,19 @@ final class HostService: NSObject, HostServiceProtocol {
         reply(IPCConfig.pongReply)
     }
 
-    func requestDummyBadge(for path: String, reply: @escaping (String) -> Void) {
-        // Phase 0 は疎通確認のため、すべて「変更なし」を返す。
-        reply(BadgeState.clean.badgeIdentifier)
+    func beginObserving(directoryPath: String) {
+        Task { await repositories.beginObserving(directory: directoryPath) }
+    }
+
+    func endObserving(directoryPath: String) {
+        Task { await repositories.endObserving(directory: directoryPath) }
+    }
+
+    func requestStatuses(paths: [String], reply: @escaping ([String: String]) -> Void) {
+        Task {
+            let result = await repositories.statuses(for: paths)
+            reply(result)
+        }
     }
 
     func triggerAction(name: String, targetPath: String, selectedPaths: [String]) {

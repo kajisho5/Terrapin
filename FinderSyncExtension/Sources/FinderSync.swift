@@ -5,14 +5,20 @@ import TerrapinIPC
 
 /// Finder 拡張の本体。バッジ表示と右クリックメニューだけを受け持ち、重い処理はすべて Host に任せる。
 final class FinderSync: FIFinderSync {
+    private static let maxKnownItems = 20_000
+
     private let log = Logger(subsystem: IPCConfig.logSubsystem, category: "extension")
     private let client: HostClient?
     private let cache = BadgeCache()
 
-    /// まだ Host に問い合わせていないパス。`queue` の上でだけ触る。
+    /// 以下は `queue` の上でだけ触る。
     private let queue = DispatchQueue(label: "com.seventh-well.terrapin.findersync.batch")
+    /// Finder から尋ねられたことのある項目。状態が変わったときに、ここから該当分を問い合わせ直す。
+    private var known: [String: URL] = [:]
+    /// まだ Host に問い合わせていない項目。
     private var pending: [String: URL] = [:]
     private var flushScheduled = false
+
     private var folderRetryCount = 0
 
     override init() {
@@ -20,9 +26,9 @@ final class FinderSync: FIFinderSync {
         super.init()
         log.notice("extension launched")
         registerBadgeImages()
-        DistributedNotificationCenter.default().addObserver(
-            self, selector: #selector(watchedFoldersDidChange), name: IPCConfig.watchedFoldersDidChange, object: nil
-        )
+        let center = DistributedNotificationCenter.default()
+        center.addObserver(self, selector: #selector(watchedFoldersDidChange), name: IPCConfig.watchedFoldersDidChange, object: nil)
+        center.addObserver(self, selector: #selector(repositoryDidChange(_:)), name: IPCConfig.repositoryDidChange, object: nil)
         checkConnection()
         refreshWatchedFolders()
     }
@@ -72,6 +78,7 @@ final class FinderSync: FIFinderSync {
                 guard let self else { return }
                 self.folderRetryCount = 0
                 self.cache.removeAll()
+                self.queue.async { self.known.removeAll() }
                 FIFinderSyncController.default().directoryURLs = Set(paths.map { URL(fileURLWithPath: $0, isDirectory: true) })
                 self.log.notice("watched folders applied: \(paths.count, privacy: .public)")
             }
@@ -90,26 +97,51 @@ final class FinderSync: FIFinderSync {
     // MARK: - バッジ
 
     override func beginObservingDirectory(at url: URL) {
-        log.debug("begin observing")
+        let proxy = client?.proxy { [log] error in
+            log.error("begin observing failed: \(String(describing: error), privacy: .public)")
+        }
+        proxy?.beginObserving(directoryPath: PathKey.normalize(url))
     }
 
     override func endObservingDirectory(at url: URL) {
-        log.debug("end observing")
+        let proxy = client?.proxy { [log] error in
+            log.error("end observing failed: \(String(describing: error), privacy: .public)")
+        }
+        proxy?.endObserving(directoryPath: PathKey.normalize(url))
     }
 
     override func requestBadgeIdentifier(for url: URL) {
         let key = PathKey.normalize(url)
-        if let badge = cache.badge(for: key) {
-            FIFinderSyncController.default().setBadgeIdentifier(badge, for: url)
-            return
+        let cached = cache.badge(for: key)
+        if let cached {
+            FIFinderSyncController.default().setBadgeIdentifier(cached, for: url)
         }
         // 手元に無いものはまとめて問い合わせる。ここでは待たない（Finder を止めないため）。
         queue.async {
+            if self.known.count >= Self.maxKnownItems { self.known.removeAll() }
+            self.known[key] = url
+            guard cached == nil else { return }
             self.pending[key] = url
-            guard !self.flushScheduled else { return }
-            self.flushScheduled = true
-            self.queue.asyncAfter(deadline: .now() + .milliseconds(50)) { self.flushPending() }
+            self.scheduleFlush(after: .milliseconds(50))
         }
+    }
+
+    /// Host から「このリポジトリの状態が変わった」と知らされた。表示中の該当項目を問い合わせ直す。
+    @objc private func repositoryDidChange(_ notification: Notification) {
+        guard let root = notification.object as? String else { return }
+        queue.async {
+            let prefix = root + "/"
+            let affected = self.known.filter { $0.key == root || $0.key.hasPrefix(prefix) }
+            guard !affected.isEmpty else { return }
+            self.pending.merge(affected) { _, new in new }
+            self.scheduleFlush(after: .milliseconds(0))
+        }
+    }
+
+    private func scheduleFlush(after delay: DispatchTimeInterval) {
+        guard !flushScheduled else { return }
+        flushScheduled = true
+        queue.asyncAfter(deadline: .now() + delay) { self.flushPending() }
     }
 
     private func flushPending() {
@@ -120,15 +152,17 @@ final class FinderSync: FIFinderSync {
         let proxy = client.proxy { [log] error in
             log.error("badge request failed: \(String(describing: error), privacy: .public)")
         }
-        for (key, url) in batch {
-            proxy?.requestDummyBadge(for: key) { [weak self] badge in
-                self?.cache.set(badge, for: key)
-                DispatchQueue.main.async {
+        proxy?.requestStatuses(paths: Array(batch.keys)) { [weak self] badges in
+            guard let self else { return }
+            for (key, badge) in badges { self.cache.set(badge, for: key) }
+            DispatchQueue.main.async {
+                for (key, badge) in badges {
+                    guard let url = batch[key] else { continue }
                     FIFinderSyncController.default().setBadgeIdentifier(badge, for: url)
                 }
+                self.log.notice("badges applied: \(badges.count, privacy: .public)")
             }
         }
-        log.notice("badges requested: \(batch.count, privacy: .public)")
     }
 
     // MARK: - 右クリックメニュー

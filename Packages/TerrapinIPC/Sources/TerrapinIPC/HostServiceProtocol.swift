@@ -7,8 +7,14 @@ import Foundation
     /// 疎通確認。"pong" を返す。
     func ping(reply: @escaping (String) -> Void)
 
-    /// Phase 0 用。パスに対するダミーのバッジ ID を返す。
-    func requestDummyBadge(for path: String, reply: @escaping (String) -> Void)
+    /// Finder でフォルダが開かれた。そのフォルダを含むリポジトリの監視を始める。
+    func beginObserving(directoryPath: String)
+
+    /// Finder でフォルダが閉じられた。
+    func endObserving(directoryPath: String)
+
+    /// 正規化済みの絶対パスごとのバッジ ID を返す。バッジなしは空文字。
+    func requestStatuses(paths: [String], reply: @escaping ([String: String]) -> Void)
 
     /// 右クリックメニューが押されたことを伝える。
     func triggerAction(name: String, targetPath: String, selectedPaths: [String])

@@ -1,4 +1,5 @@
 import AppKit
+import TerrapinCore
 import TerrapinIPC
 
 /// 起動のされ方は 2 通りある。
@@ -7,7 +8,10 @@ import TerrapinIPC
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let isAgent = ProcessInfo.processInfo.environment[IPCConfig.agentEnvironmentKey] == "1"
     private let store = WatchedFolderStore()
-    private lazy var settings = SettingsWindowController(model: SettingsModel(store: store))
+    private let repositories = RepositoryStore()
+    private lazy var settings = SettingsWindowController(model: SettingsModel(store: store, onPreferencesChanged: { [weak self] in
+        self?.configureRepositories()
+    }))
     private lazy var client = IPCConfig.machServiceName().map { HostClient(serviceName: $0) }
 
     private var server: XPCServer?
@@ -42,8 +46,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 Log.host.error("XPCMachServiceName is missing in Info.plist; listener not started")
                 return
             }
+            configureRepositories()
             let service = HostService(
                 store: store,
+                repositories: repositories,
                 onShowSettings: { [weak self] in self?.settings.show() },
                 onAction: { [weak self] in self?.perform($0) }
             )
@@ -54,6 +60,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let urls = pendingURLs
         pendingURLs = []
         urls.forEach(handle(url:))
+    }
+
+    /// git の場所と設定を読み、状態の読み取りを有効にする（設定を変えたときも呼ぶ）。
+    private func configureRepositories() {
+        let propagate = Preferences.propagateUntracked
+        let repositories = self.repositories
+        DispatchQueue.global(qos: .userInitiated).async {
+            let gitPath = GitBinaryLocator().locate()
+            Task { await repositories.configure(gitPath: gitPath, propagateUntracked: propagate) }
+        }
     }
 
     private func handle(url: URL) {

@@ -52,6 +52,13 @@ struct SettingsView: View {
                 }
             }
 
+            Section("バッジ") {
+                Toggle("未追跡ファイルがあるフォルダにも「未追跡」を表示", isOn: Binding(
+                    get: { model.propagateUntracked },
+                    set: { model.setPropagateUntracked($0) }
+                ))
+            }
+
             Section("Git") {
                 LabeledContent("git の場所") {
                     if let path = model.gitPath {
@@ -63,7 +70,7 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 520, height: 560)
+        .frame(width: 520, height: 640)
     }
 }
 

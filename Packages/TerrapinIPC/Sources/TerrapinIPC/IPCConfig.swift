@@ -15,6 +15,9 @@ public enum IPCConfig {
     /// 監視フォルダが変わったことを拡張へ知らせる通知名。
     public static let watchedFoldersDidChange = Notification.Name("com.seventh-well.terrapin.watchedFoldersDidChange")
 
+    /// リポジトリの状態が変わったことを拡張へ知らせる通知名。object にリポジトリの最上位のパスを載せる。
+    public static let repositoryDidChange = Notification.Name("com.seventh-well.terrapin.repositoryDidChange")
+
     /// Info.plist に書かれた Mach Service 名（Team ID の前置きはビルド時に入る）。
     public static func machServiceName(bundle: Bundle = .main) -> String? {
         guard let name = bundle.object(forInfoDictionaryKey: "XPCMachServiceName") as? String, !name.isEmpty else {

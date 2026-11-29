@@ -13,10 +13,22 @@ final class SettingsModel {
     private(set) var gitChecked = false
     private(set) var message: String?
 
-    private let store: WatchedFolderStore
+    /// 未追跡ファイルがあるとき、親フォルダにも「未追跡」を出すか。
+    private(set) var propagateUntracked = Preferences.propagateUntracked
 
-    init(store: WatchedFolderStore) {
+    func setPropagateUntracked(_ value: Bool) {
+        guard value != propagateUntracked else { return }
+        propagateUntracked = value
+        Preferences.propagateUntracked = value
+        onPreferencesChanged()
+    }
+
+    private let store: WatchedFolderStore
+    private let onPreferencesChanged: () -> Void
+
+    init(store: WatchedFolderStore, onPreferencesChanged: @escaping () -> Void) {
         self.store = store
+        self.onPreferencesChanged = onPreferencesChanged
     }
 
     func refresh() {

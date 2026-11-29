@@ -205,6 +205,29 @@ fi
 sleep 3
 screencapture -x "$OUT/diff.png" >> "$OUT/commands.log" 2>&1
 
+echo "== 7c. Commit 画面と Pull 画面"
+open "terrapin://action?name=commit&target=$REPO" >> "$OUT/commands.log" 2>&1
+if wait_for_log 30 "commit window opened"; then
+  record PASS "Commit 画面が開く"
+else
+  record FAIL "Commit 画面が開く"
+fi
+sleep 4
+screencapture -x "$OUT/commit.png" >> "$OUT/commands.log" 2>&1
+open "terrapin://action?name=pull&target=$REPO" >> "$OUT/commands.log" 2>&1
+if wait_for_log 30 "operation window opened: Pull"; then
+  record PASS "Pull 画面が開く"
+else
+  record FAIL "Pull 画面が開く"
+fi
+sleep 3
+screencapture -x "$OUT/pull.png" >> "$OUT/commands.log" 2>&1
+if wait_for_log 20 "login environment captured: true"; then
+  record PASS "ログインシェルの環境（PATH）を取得できる"
+else
+  record FAIL "ログインシェルの環境（PATH）を取得できる"
+fi
+
 echo "== 8. 画面キャプチャ（取れた場合のみ）"
 sleep 2
 if screencapture -x "$OUT/screen.png" >> "$OUT/commands.log" 2>&1 && [ -s "$OUT/screen.png" ]; then

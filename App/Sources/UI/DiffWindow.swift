@@ -31,6 +31,7 @@ final class DiffWindowModel {
         items.first { $0.id == selection }?.diff
     }
 
+    @MainActor
     func load() async {
         isLoading = true
         errorText = nil

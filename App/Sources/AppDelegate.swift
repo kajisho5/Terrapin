@@ -15,9 +15,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }))
     private lazy var client = IPCConfig.machServiceName().map { HostClient(serviceName: $0) }
 
-    private let dialogs = DialogWindowManager()
+    let dialogs = DialogWindowManager()
     /// git を実行する道具。git の場所が分かるまでは nil。
-    private var gitRunner: GitRunner?
+    var gitRunner: GitRunner?
+    /// 同じリポジトリへの書き込み操作を 1 つずつ順番に実行するための順番待ち。
+    let writeQueue = RepositoryQueue()
 
     private var server: XPCServer?
     private var statusItem: StatusItemController?
@@ -58,6 +60,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 onShowSettings: { [weak self] in self?.settings.show() },
                 onAction: { [weak self] in self?.perform($0) }
             )
+            // 書き込み操作が終わったら、ファイル監視を待たずにすぐ状態を読み直す。
+            let repositories = self.repositories
+            let queue = writeQueue
+            Task {
+                await queue.addWriteObserver { root in
+                    Task { await repositories.refreshNow(root) }
+                }
+            }
             let server = XPCServer(serviceName: name, service: service)
             server.start()
             self.server = server
@@ -73,8 +83,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let repositories = self.repositories
         DispatchQueue.global(qos: .userInitiated).async {
             let gitPath = GitBinaryLocator().locate()
-            DispatchQueue.main.async { self.gitRunner = gitPath.map { GitRunner(gitPath: $0) } }
             Task { await repositories.configure(gitPath: gitPath, propagateUntracked: propagate) }
+            // 常駐サービスとして起動すると PATH が最小限になる。ターミナルと同じ結果になるよう、
+            // ログインシェルの PATH と SSH の設定を引き継いだ環境で git を動かす。
+            Task {
+                let captured = await LoginEnvironment.capture()
+                let environment = LoginEnvironment.merge(current: ProcessInfo.processInfo.environment, captured: captured)
+                Log.host.notice("login environment captured: \(captured != nil, privacy: .public)")
+                let runner = gitPath.map { GitRunner(gitPath: $0, environment: environment) }
+                await MainActor.run { self.gitRunner = runner }
+            }
         }
     }
 
@@ -97,6 +115,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             settings.show()
         case .diff:
             showDiff(for: request)
+        case .commit:
+            showCommit(for: request)
+        case .fetch:
+            showOperation(.fetch, for: request)
+        case .pull:
+            showOperation(.pull, for: request)
+        case .push:
+            showOperation(.push, for: request)
+        case .sync:
+            showOperation(.sync, for: request)
         default:
             // 各操作の画面は順次ここにつなぐ。
             Log.host.notice("no window yet for action: \(action.rawValue, privacy: .public)")
@@ -104,7 +132,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// 操作の対象になるリポジトリと git の準備を確かめる。だめなら理由をログに残して nil。
-    private func repositoryContext(for request: ActionRequest) -> (root: String, runner: GitRunner)? {
+    func repositoryContext(for request: ActionRequest) -> (root: String, runner: GitRunner)? {
         guard let runner = gitRunner else {
             Log.host.error("git is not ready; action ignored: \(request.name, privacy: .public)")
             return nil
@@ -116,7 +144,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return (root, runner)
     }
 
-    private func relativePaths(_ paths: [String], in root: String) -> [String] {
+    func relativePaths(_ paths: [String], in root: String) -> [String] {
         let prefix = root + "/"
         return paths.compactMap { $0.hasPrefix(prefix) ? String($0.dropFirst(prefix.count)) : nil }
     }

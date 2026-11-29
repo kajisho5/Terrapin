@@ -126,6 +126,11 @@ actor RepositoryStore {
         }
     }
 
+    /// 操作の直後など、ファイル監視を待たずに読み直す。
+    func refreshNow(_ root: String) async {
+        await refresh(root, since: Date())
+    }
+
     private func refresh(_ root: String, since eventTime: Date) async {
         guard entries[root] != nil else { return }
         entries[root]?.pendingSince = nil

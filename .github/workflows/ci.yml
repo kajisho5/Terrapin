@@ -70,6 +70,14 @@ jobs:
         run: ./Scripts/stability-test.sh smoke-output
       - name: 画面操作のテスト
         run: ./Scripts/ui-test.sh
+      - name: Finder の上での表示と操作（右クリックメニュー・ツールバー・バッジ）
+        # 疎通確認が用意した状態と、上の画面テストのビルドを使う。画面テストに失敗があっても動かす。
+        # 初めて実機で動かす確認なので、まずは結果を集める（結果は smoke-output/finder に残る）。
+        # 結果が安定したら、continue-on-error を外して失敗を全体の失敗にする。
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 25
+        run: ./Scripts/finder-ui-test.sh smoke-output/finder
       - name: 確認結果を保存
         if: always()
         uses: actions/upload-artifact@v7

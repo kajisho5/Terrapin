@@ -1,0 +1,314 @@
+#!/bin/bash
+# Finder の上での実際の表示と操作を確かめる: 右クリックメニューの項目、メニューから Commit 画面が開くこと、
+# ブランチの切り替えがメニューに出ること、ツールバーの Terrapin の項目、バッジの表示（画面キャプチャの画素）。
+#
+# 使い方: Scripts/finder-ui-test.sh [結果の出力先]
+# 前提（同じ実行機で先に済んでいること）:
+# - Scripts/smoke-test.sh: アプリの導入・常駐の登録・Finder 拡張の有効化・監視フォルダの設定と、
+#   確認用のリポジトリ（~/terrapin-smoke/finder-shop）とリポジトリではないフォルダ（~/terrapin-smoke/finder-outside）
+# - Scripts/ui-test.sh: 画面テストのビルド（ここでは test-without-building で FinderIntegrationUITests を 1 本ずつ動かす）
+#
+# 画面テストの実行役はサンドボックスの中で動き、監視フォルダに書けない。そのため、ブランチの切り替えやコミットは
+# このスクリプトが合間に行い、テストは読む・操作するだけにする。Finder の窓の用意（リスト表示・位置）は osascript で行う
+# （GitHub の macOS の実行機には、osascript と bash に Finder・System Events を操作する許可が入っている）。
+# 判定があいまいなもの（バッジの画素）は合否にせず INFO として数と画像を残す。失敗は FAIL として数える。
+set -uo pipefail
+cd "$(dirname "$0")/.." || exit 1
+
+OUT="${1:-finder-output}"
+ID="com.seventh-well.terrapin"
+EXT_ID="$ID.findersync"
+APP="$HOME/Applications/Terrapin.app"
+BIN="$APP/Contents/MacOS/Terrapin"
+WATCHED="$HOME/terrapin-smoke"
+REPO="$WATCHED/finder-shop"
+OUTSIDE="$WATCHED/finder-outside"
+SWITCHED_BRANCH="feature/finder-check"
+START="$(date '+%Y-%m-%d %H:%M:%S')"
+# バッジの色の画素がこれより少なければ「出ている」とは言わない（16x16 のバッジ 1 つで 100 前後の見込み）。
+BADGE_MIN_PIXELS=20
+
+mkdir -p "$OUT"
+SUMMARY="$OUT/summary.txt"
+CMDLOG="$OUT/commands.log"
+: > "$SUMMARY"
+: > "$CMDLOG"
+failures=0
+
+record() { # record <PASS|FAIL|INFO> <説明>
+  echo "$1  $2" | tee -a "$SUMMARY"
+  if [ "$1" = "FAIL" ]; then failures=$((failures + 1)); fi
+}
+show_log() { # このスクリプトを始めてからの、アプリと拡張のログ
+  log show --start "$START" --info --debug --predicate "subsystem == \"$ID\"" 2>/dev/null
+}
+count_log() { # count_log <探す文字列>
+  show_log | grep -cF "$1" || true
+}
+wait_for_log_after() { # wait_for_log_after <秒> <探す文字列> <それまでの件数>
+  local i=0
+  while [ "$i" -lt "$1" ]; do
+    if [ "$(count_log "$2")" -gt "$3" ]; then return 0; fi
+    sleep 3; i=$((i + 3))
+  done
+  return 1
+}
+finish() {
+  show_log > "$OUT/terrapin.log"
+  echo
+  echo "===== 結果（Finder） ====="
+  cat "$SUMMARY"
+  echo "失敗: $failures 件"
+  exit "$failures"
+}
+
+# Finder の窓を 1 つだけにして、フォルダをリスト表示・決まった位置で開く。
+open_finder_window() { # open_finder_window <フォルダ>
+  osascript -e 'tell application "Finder" to close every window' >> "$CMDLOG" 2>&1
+  open "$1" >> "$CMDLOG" 2>&1
+  sleep 3
+  if osascript >> "$CMDLOG" 2>&1 <<'APPLESCRIPT'
+tell application "Finder"
+  activate
+  set w to front window
+  set toolbar visible of w to true
+  set current view of w to list view
+  set bounds of w to {80, 80, 980, 640}
+  set selection to {}
+end tell
+APPLESCRIPT
+  then
+    return 0
+  fi
+  record FAIL "Finder の窓をリスト表示・決まった位置にする（osascript）: $(basename "$1")"
+  return 1
+}
+
+# FinderIntegrationUITests のテストを 1 本動かし、結果を記録する。
+run_ui_test() { # run_ui_test <テスト名> <説明> <ブランチ名>
+  local method="$1" name="$2" branch="$3"
+  local result="$OUT/$method.xcresult"
+  rm -rf "$result"
+  TEST_RUNNER_TERRAPIN_FINDER_UITEST_REPO="$REPO" \
+  TEST_RUNNER_TERRAPIN_FINDER_UITEST_OUTSIDE="$OUTSIDE" \
+  TEST_RUNNER_TERRAPIN_FINDER_UITEST_BRANCH="$branch" \
+    xcodebuild test-without-building \
+      -project Terrapin.xcodeproj \
+      -scheme Terrapin \
+      -derivedDataPath build \
+      -destination 'platform=macOS' \
+      -only-testing:"TerrapinUITests/FinderIntegrationUITests/$method" \
+      -resultBundlePath "$result" \
+      > "$OUT/$method.log" 2>&1
+  local status=$?
+  if grep -qE "Test Case .*$method.* passed" "$OUT/$method.log"; then
+    record PASS "$name"
+  elif grep -qE "Test Case .*$method.* skipped" "$OUT/$method.log"; then
+    record INFO "未確認（テストが飛ばした）: $name — $(grep -m 1 -E "Test skipped|skipped -" "$OUT/$method.log" | sed -E 's/.*skipped[^-]*- *//')"
+  else
+    record FAIL "${name}（終了コード ${status}。理由は $method.log）"
+    grep -E "error:|failed" "$OUT/$method.log" | sort -u | head -n 10 | sed 's/^/    /' | tee -a "$SUMMARY"
+  fi
+  # 画面キャプチャとメニューの項目名を取り出す（Xcode 16 以降の xcresulttool。取れなくても合否には関わらない）。
+  if [ -d "$result" ]; then
+    mkdir -p "$OUT/attachments/$method"
+    if ! xcrun xcresulttool export attachments --path "$result" --output-path "$OUT/attachments/$method" >> "$CMDLOG" 2>&1; then
+      record INFO "$method の添付（画面キャプチャ）を取り出せなかった（xcresult は残してある）"
+    fi
+  fi
+}
+
+# 画面キャプチャを撮り、Finder の窓の範囲（サイドバーを除く）のバッジの色の画素を数える。結果は <名前>.txt。
+capture_badges() { # capture_badges <名前>
+  local name="$1"
+  osascript -e 'tell application "Finder" to activate' -e 'tell application "Finder" to set selection to {}' >> "$CMDLOG" 2>&1
+  sleep 3
+  if ! screencapture -x "$OUT/$name.png" >> "$CMDLOG" 2>&1 || [ ! -s "$OUT/$name.png" ]; then
+    record FAIL "画面キャプチャを撮る（${name}）"
+    return 1
+  fi
+  local bounds screen sidebar width left top right bottom
+  bounds="$(osascript -e 'tell application "Finder" to get bounds of front window' 2>> "$CMDLOG")"
+  screen="$(osascript -e 'tell application "Finder" to get bounds of window of desktop' 2>> "$CMDLOG")"
+  sidebar="$(osascript -e 'tell application "Finder" to get sidebar width of front window' 2>> "$CMDLOG")"
+  echo "$name: window=$bounds desktop=$screen sidebar=${sidebar:-不明}" >> "$CMDLOG"
+  width="$(echo "$screen" | awk -F', *' '{ print $3 }')"
+  IFS=', ' read -r left top right bottom <<< "$(echo "$bounds" | tr -s ', ' ' ')"
+  if [ -z "$width" ] || [ -z "$bottom" ]; then
+    record FAIL "Finder の窓と画面の大きさを読む（${name}）"
+    return 1
+  fi
+  # サイドバー（タグの橙・緑の丸がある）を数えないよう、左端をサイドバーの幅だけずらす。
+  case "$sidebar" in ''|*[!0-9]*) sidebar=0 ;; esac
+  left=$((left + sidebar))
+  if ! python3 Scripts/badge-pixels.py count "$OUT/$name.png" --region "$left,$top,$right,$bottom" --screen-width "$width" \
+       > "$OUT/$name.txt" 2>> "$CMDLOG"; then
+    record FAIL "バッジの画素を数える（${name}）"
+    return 1
+  fi
+  cat "$OUT/$name.txt" >> "$CMDLOG"
+  return 0
+}
+pixels() { # pixels <名前> <状態>
+  awk -v state="$2" '$1 == state { print $2 }' "$OUT/$1.txt" 2>/dev/null
+}
+
+echo "== 1. 前提（smoke-test.sh が作った状態）"
+if [ -d "$REPO/.git" ] && [ -f "$OUTSIDE/readme.txt" ]; then
+  record PASS "確認用のリポジトリとリポジトリの外のフォルダがある"
+else
+  record FAIL "確認用のリポジトリとリポジトリの外のフォルダがある（smoke-test.sh の 9 を先に動かす）"
+  finish
+fi
+git -C "$REPO" status --porcelain > "$OUT/state-start.txt" 2>&1
+cat "$OUT/state-start.txt" >> "$CMDLOG"
+if grep -q "^ M CartView.swift" "$OUT/state-start.txt" && grep -q "^?? memo.txt" "$OUT/state-start.txt" \
+   && [ "$(git -C "$REPO" rev-parse --abbrev-ref HEAD 2>/dev/null)" = "main" ]; then
+  record PASS "確認用のリポジトリが main で、変更と未追跡のファイルがある"
+else
+  record FAIL "確認用のリポジトリが main で、変更と未追跡のファイルがある"
+fi
+if defaults read "$ID" watchedFolders 2>/dev/null | grep -qF "$WATCHED"; then
+  record PASS "監視フォルダが設定されている"
+else
+  record FAIL "監視フォルダが設定されている"
+fi
+if "$BIN" --ping >> "$CMDLOG" 2>&1; then
+  record PASS "常駐（Host）へ ping すると pong が返る"
+else
+  record FAIL "常駐（Host）へ ping すると pong が返る"
+fi
+pluginkit -m -A -D -v -i "$EXT_ID" > "$OUT/pluginkit.txt" 2>&1
+if grep -q "^+.*$EXT_ID" "$OUT/pluginkit.txt"; then
+  record PASS "Finder 拡張が有効になっている"
+else
+  record FAIL "Finder 拡張が有効になっている"
+fi
+
+echo "== 2. Finder の表示の固定（リスト表示）とツールバー"
+defaults write com.apple.finder FXPreferredViewStyle -string Nlsv >> "$CMDLOG" 2>&1
+defaults read com.apple.finder "NSToolbar Configuration Browser" > "$OUT/finder-toolbar-before.txt" 2>&1
+# ツールバーの並び（TB Item Identifiers）に拡張の項目を足せるか試す。Finder Sync の項目の識別子は公開されていないため、
+# 拡張の bundle ID を足してみる（効かなければ、テストが「ツールバーをカスタマイズ」から足す）。
+# どちらで足せたかは、終わったあとの並び（finder-toolbar-after.txt）で分かる。
+killall Finder >> "$CMDLOG" 2>&1
+sleep 2
+FINDER_PLIST="$OUT/finder-defaults.plist"
+if defaults export com.apple.finder "$FINDER_PLIST" >> "$CMDLOG" 2>&1 \
+   && /usr/libexec/PlistBuddy -c "Print ':NSToolbar Configuration Browser:TB Item Identifiers'" "$FINDER_PLIST" >> "$CMDLOG" 2>&1; then
+  if /usr/libexec/PlistBuddy -c "Print ':NSToolbar Configuration Browser:TB Item Identifiers'" "$FINDER_PLIST" | grep -qF "$EXT_ID"; then
+    record INFO "ツールバーの並びに拡張の bundle ID がすでにある"
+  elif /usr/libexec/PlistBuddy -c "Add ':NSToolbar Configuration Browser:TB Item Identifiers:' string $EXT_ID" "$FINDER_PLIST" >> "$CMDLOG" 2>&1 \
+       && defaults import com.apple.finder "$FINDER_PLIST" >> "$CMDLOG" 2>&1; then
+    record INFO "ツールバーの並びに拡張の bundle ID を足した（効くかは未確認）"
+  else
+    record INFO "ツールバーの並びを書き換えられなかった"
+  fi
+else
+  record INFO "Finder の設定にツールバーの並び（NSToolbar Configuration Browser）が無い。テストがカスタマイズの画面から足す"
+fi
+killall Finder >> "$CMDLOG" 2>&1
+sleep 5
+open -a Finder >> "$CMDLOG" 2>&1
+sleep 3
+
+echo "== 3. リポジトリの外の右クリックメニュー"
+outside_before="$(count_log "menu context: inside=false")"
+if open_finder_window "$OUTSIDE"; then
+  if wait_for_log_after 45 "menu context: inside=false" "$outside_before"; then
+    record PASS "拡張がリポジトリの外の状況を受け取る"
+  else
+    record FAIL "拡張がリポジトリの外の状況を受け取る"
+  fi
+  run_ui_test testContextMenuOutsideRepositoryShowsCloneAndInit \
+    "リポジトリの外の右クリックに Git Clone... と Git Create repository here (init) が出る" main
+fi
+
+echo "== 4. リポジトリの中の右クリックメニューと、メニューからの Commit 画面"
+inside_before="$(count_log "menu context: inside=true branch=main changes=true")"
+if open_finder_window "$REPO"; then
+  if wait_for_log_after 45 "menu context: inside=true branch=main changes=true" "$inside_before"; then
+    record PASS "拡張がリポジトリの状況（main・変更あり）を受け取る"
+  else
+    record FAIL "拡張がリポジトリの状況（main・変更あり）を受け取る"
+  fi
+  sleep 5   # バッジが付くまで待つ
+  if capture_badges badges-before; then
+    modified_before="$(pixels badges-before modified)"
+    added_before="$(pixels badges-before added)"
+    clean_before="$(pixels badges-before clean)"
+    if [ "${modified_before:-0}" -ge "$BADGE_MIN_PIXELS" ]; then
+      record PASS "変更のあるファイルのバッジ（橙）の画素がある（${modified_before}）"
+    else
+      record INFO "変更のあるファイルのバッジ（橙）の画素が少ない（${modified_before:-不明}。あいまいなので合否にしない。badges-before.png）"
+    fi
+    if [ "${added_before:-0}" -ge "$BADGE_MIN_PIXELS" ]; then
+      record PASS "追加したファイルのバッジ（青）の画素がある（${added_before}）"
+    else
+      record INFO "追加したファイルのバッジ（青）の画素が少ない（${added_before:-不明}。あいまいなので合否にしない）"
+    fi
+  fi
+  run_ui_test testContextMenuOnModifiedFileShowsCommitSyncDiffAndSubmenu \
+    "変更のあるファイルの右クリックに Git Commit -> \"main\"...・Git Sync・Diff・下位メニュー Terrapin が出る" main
+  run_ui_test testContextMenuOnUntrackedFileShowsAddAndIgnore \
+    "未追跡のファイルの右クリックの下位メニューに Add と Add to .gitignore... が出る" main
+  commit_before="$(count_log "commit window opened")"
+  menu_action_before="$(count_log "menu action: commit")"
+  run_ui_test testCommitItemOpensCommitWindow "右クリックの Git Commit を押すと Commit 画面が開く" main
+  if [ "$(count_log "menu action: commit")" -gt "$menu_action_before" ]; then
+    record PASS "拡張がメニューの Commit の押下を受け取る（menu action: commit）"
+  else
+    record FAIL "拡張がメニューの Commit の押下を受け取る（menu action: commit）"
+  fi
+  if [ "$(count_log "commit window opened")" -gt "$commit_before" ]; then
+    record PASS "常駐のログに commit window opened が出る（Finder のメニューから）"
+  else
+    record FAIL "常駐のログに commit window opened が出る（Finder のメニューから）"
+  fi
+fi
+
+echo "== 5. ブランチの切り替え後のメニュー"
+switched_before="$(count_log "menu context: inside=true branch=$SWITCHED_BRANCH")"
+if git -C "$REPO" switch -c "$SWITCHED_BRANCH" >> "$CMDLOG" 2>&1; then
+  # 窓は開いたまま（拡張が常駐からの知らせで状況を取り直すことを確かめる）。
+  if wait_for_log_after 45 "menu context: inside=true branch=$SWITCHED_BRANCH" "$switched_before"; then
+    record PASS "ブランチの切り替えが拡張に伝わる（${SWITCHED_BRANCH}）"
+  else
+    record FAIL "ブランチの切り替えが拡張に伝わる（${SWITCHED_BRANCH}）"
+  fi
+  run_ui_test testContextMenuFollowsSwitchedBranch \
+    "ブランチの切り替え後、右クリックの Commit の項目が Git Commit -> \"$SWITCHED_BRANCH\"... になる" "$SWITCHED_BRANCH"
+  run_ui_test testToolbarItemShowsBranchMenu \
+    "ツールバーの Terrapin の項目を押すと「ブランチ: ${SWITCHED_BRANCH}」のメニューが出る" "$SWITCHED_BRANCH"
+  defaults read com.apple.finder "NSToolbar Configuration Browser" > "$OUT/finder-toolbar-after.txt" 2>&1
+else
+  record FAIL "確認用のリポジトリでブランチを切り替える（${SWITCHED_BRANCH}）"
+fi
+
+echo "== 6. コミット後のバッジ"
+clean_context_before="$(count_log "branch=$SWITCHED_BRANCH changes=false")"
+if git -C "$REPO" add -A >> "$CMDLOG" 2>&1 \
+   && git -C "$REPO" -c user.name="Test User" -c user.email="test@example.invalid" commit -m "Finder の確認" >> "$CMDLOG" 2>&1; then
+  git -C "$REPO" status --porcelain > "$OUT/state-after-commit.txt" 2>&1
+  if wait_for_log_after 45 "branch=$SWITCHED_BRANCH changes=false" "$clean_context_before"; then
+    record PASS "コミット後、拡張が「変更なし」の状況を受け取る"
+  else
+    record FAIL "コミット後、拡張が「変更なし」の状況を受け取る"
+  fi
+  sleep 5
+  if [ -n "${modified_before:-}" ] && capture_badges badges-after; then
+    modified_after="$(pixels badges-after modified)"
+    clean_after="$(pixels badges-after clean)"
+    echo "バッジの画素: 変更 ${modified_before} -> ${modified_after:-不明}、変更なし ${clean_before:-不明} -> ${clean_after:-不明}" | tee -a "$CMDLOG"
+    if [ "${modified_before:-0}" -ge "$BADGE_MIN_PIXELS" ] && [ "${modified_after:-0}" -le $((modified_before / 4)) ] \
+       && [ "${clean_after:-0}" -gt "${clean_before:-0}" ]; then
+      record PASS "コミット後、変更のバッジ（橙）が消え、変更なしのバッジ（緑）が増える（橙 ${modified_before} -> ${modified_after}、緑 ${clean_before} -> ${clean_after}）"
+    else
+      record INFO "コミット前後のバッジの画素の差があいまい（橙 ${modified_before} -> ${modified_after:-不明}、緑 ${clean_before:-不明} -> ${clean_after:-不明}。badges-before.png と badges-after.png）"
+    fi
+  fi
+else
+  record FAIL "確認用のリポジトリでコミットする"
+fi
+
+finish

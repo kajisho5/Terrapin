@@ -12,13 +12,19 @@ public struct StatusEntry: Equatable, Sendable {
     public let xy: String
     /// リネーム・コピーのときの元のパス。
     public let originalPath: String?
+    /// サブモジュールの行のとき、その中の状態（`<sub>` 欄 `S<c><m><u>`）。サブモジュールでなければ nil。
+    public let submodule: SubmoduleWorkState?
 
-    public init(path: String, state: BadgeState, isDirectory: Bool = false, xy: String, originalPath: String? = nil) {
+    public init(
+        path: String, state: BadgeState, isDirectory: Bool = false, xy: String, originalPath: String? = nil,
+        submodule: SubmoduleWorkState? = nil
+    ) {
         self.path = path
         self.state = state
         self.isDirectory = isDirectory
         self.xy = xy
         self.originalPath = originalPath
+        self.submodule = submodule
     }
 }
 
@@ -55,16 +61,20 @@ public enum StatusParser {
                 }
             case "1":
                 let fields = try split(record, fieldCount: 8)
-                report.entries.append(changed(path: fields.rest, xy: fields.head[1], originalPath: nil))
+                report.entries.append(changed(path: fields.rest, xy: fields.head[1], sub: fields.head[2], originalPath: nil))
             case "2":
                 let fields = try split(record, fieldCount: 9)
                 guard index < records.count else { throw StatusParseError(record: record) }
                 let original = records[index]
                 index += 1
-                report.entries.append(changed(path: fields.rest, xy: fields.head[1], originalPath: normalize(original)))
+                report.entries.append(changed(
+                    path: fields.rest, xy: fields.head[1], sub: fields.head[2], originalPath: normalize(original)
+                ))
             case "u":
                 let fields = try split(record, fieldCount: 10)
-                report.entries.append(StatusEntry(path: normalize(fields.rest), state: .conflict, xy: fields.head[1]))
+                report.entries.append(StatusEntry(
+                    path: normalize(fields.rest), state: .conflict, xy: fields.head[1], submodule: submoduleState(fields.head[2])
+                ))
             case "?":
                 report.entries.append(listed(record, state: .untracked, xy: "??"))
             case "!":
@@ -83,10 +93,22 @@ public enum StatusParser {
         return (parts.prefix(fieldCount).map(String.init), String(parts[fieldCount]))
     }
 
-    private static func changed(path: String, xy: String, originalPath: String?) -> StatusEntry {
+    private static func changed(path: String, xy: String, sub: String, originalPath: String?) -> StatusEntry {
+        let submodule = submoduleState(sub)
         // 新規にステージしたものは「追加」、それ以外の変更・削除・リネームは「変更」。
-        let state: BadgeState = xy.first == "A" ? .added : .modified
-        return StatusEntry(path: normalize(path), state: state, xy: xy, originalPath: originalPath)
+        var state: BadgeState = xy.first == "A" ? .added : .modified
+        // サブモジュールの中に未追跡のファイルがあるだけなら、親ではコミットできるものが無いので「未追跡」。
+        if let submodule, xy.first == ".", submodule.hasUntracked, !submodule.commitChanged, !submodule.trackedModified {
+            state = .untracked
+        }
+        return StatusEntry(path: normalize(path), state: state, xy: xy, originalPath: originalPath, submodule: submodule)
+    }
+
+    /// `<sub>` 欄を読む。`N...`（サブモジュールではない）なら nil。
+    private static func submoduleState(_ field: String) -> SubmoduleWorkState? {
+        let flags = Array(field)
+        guard flags.count == 4, flags[0] == "S" else { return nil }
+        return SubmoduleWorkState(commitChanged: flags[1] == "C", trackedModified: flags[2] == "M", hasUntracked: flags[3] == "U")
     }
 
     private static func listed(_ record: String, state: BadgeState, xy: String) -> StatusEntry {

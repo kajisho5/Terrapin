@@ -72,10 +72,10 @@ final class GitConfigUnitTests: XCTestCase {
 
     func testVersionComparison() {
         XCTAssertTrue(GitVersion(major: 2, minor: 9) < GitVersion(major: 2, minor: 31))   // 文字列比較なら逆になる
-        XCTAssertTrue(GitVersion(major: 2, minor: 31).isSupported)
+        XCTAssertTrue(GitVersion(major: 2, minor: 36).isSupported)
         XCTAssertTrue(GitVersion(major: 2, minor: 39, patch: 5).isSupported)
         XCTAssertTrue(GitVersion(major: 3, minor: 0).isSupported)
-        XCTAssertFalse(GitVersion(major: 2, minor: 30, patch: 9).isSupported)
+        XCTAssertFalse(GitVersion(major: 2, minor: 35, patch: 9).isSupported)
         XCTAssertTrue(GitVersion(major: 2, minor: 43, patch: 1).isAtLeast(major: 2, minor: 43))
         XCTAssertFalse(GitVersion(major: 2, minor: 43, patch: 0).isAtLeast(major: 2, minor: 43, patch: 1))
         XCTAssertEqual(GitVersion(major: 2, minor: 39, patch: 5).description, "2.39.5")

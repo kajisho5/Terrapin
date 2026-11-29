@@ -560,7 +560,8 @@ final class StructureLFSIntegrationTests: StructureIntegrationTestCase {
         try requireLFS()
         try await git(["lfs", "install", "--local"], in: repo)
         try await sut.track(pattern: "*.psd")
-        let names = ["art/logo.psd", "art/logo two.psd", "art/ロゴ.psd", "art/原画.psd"]
+        // 以前は名前で絞る指定を使っていて、濁点つきの名前（macOS）とカンマ入りの名前を扱えなかった。
+        let names = ["art/logo.psd", "art/logo two.psd", "art/ロゴ.psd", "art/原画.psd", "art/a,b.psd"]
         for name in names { try write(name, "hello \(name)\n", in: repo) }
         try await commitAll("add psd files", in: repo)
 
@@ -574,7 +575,14 @@ final class StructureLFSIntegrationTests: StructureIntegrationTestCase {
             try await cloneService.pull(paths: [name])
             let data = try Data(contentsOf: URL(fileURLWithPath: clone + "/" + name))
             XCTAssertNil(LFSPointer.parse(data), "実体になっていない: \(name)")
+            XCTAssertEqual(String(decoding: data, as: UTF8.self), "hello \(name)\n")
         }
+        // 指定していないファイルには触らないこと、置き換え後も git から見て変更なしであること。
+        let status = try await runner.run(["status", "--porcelain"], in: clone, readOnly: true)
+        XCTAssertEqual(String(decoding: status.stdout, as: UTF8.self), "")
+        // すでに実体のファイルにもう一度実行しても何も起きない。
+        try await cloneService.pull(paths: [names[0]])
+        try await cloneService.fetch(paths: [names[0]])
     }
 
     func testFetchOnlyDownloadsWithoutCheckout() async throws {
@@ -593,15 +601,6 @@ final class StructureLFSIntegrationTests: StructureIntegrationTestCase {
         XCTAssertFalse(files[0].isCheckedOut)
     }
 
-    func testPullRejectsPathWithComma() async throws {
-        // LFS が無くても、渡す前に弾く。
-        do {
-            try await sut.pull(paths: ["a,b.psd"])
-            XCTFail("カンマを含むパスは渡せない")
-        } catch {
-            XCTAssertEqual(error as? StructureError, .unsupportedPath("a,b.psd"))
-        }
-    }
 }
 
 /// 非同期の式の結果が nil でないことを確かめて取り出す。

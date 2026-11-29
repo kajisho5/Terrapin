@@ -64,39 +64,120 @@ public struct LFSService: Sendable {
     }
 
     /// 未取得の実体を取得して作業ツリーに反映する。`paths` が空なら全部。
-    public func pull(paths: [String] = []) async throws {
-        try await runner(including: paths).run(extraGitArguments + ["lfs", "pull"], in: root)
-    }
-
-    /// 実体を LFS の保管場所へ取得するだけで、作業ツリーは変えない。
-    public func fetch(paths: [String] = []) async throws {
-        try await runner(including: paths).run(extraGitArguments + ["lfs", "fetch"], in: root)
-    }
-
-    /// 対象のパスを `lfs.fetchinclude` の設定として持たせた実行役を返す。
     ///
-    /// パスをコマンドの引数（`--include=`）で渡すと、macOS では引数の文字列が濁点を分離した形（NFD）に
-    /// 変換される。git 本体は受け取った引数を合成済みの形（NFC）に戻すが、git-lfs は戻さないため、
-    /// 「ゴ」のような文字を含むパスが一致しなくなる。環境変数なら変換されないので、設定として環境変数で渡す。
-    /// 値はカンマ区切りなので、カンマを含むパスは渡せない。
-    func runner(including paths: [String]) throws -> GitRunner {
-        if let bad = paths.first(where: { $0.contains(",") }) { throw StructureError.unsupportedPath(bad) }
-        guard !paths.isEmpty else { return runner }
-        // リポジトリに記録された名前がどちらの形でも一致するよう、両方の形を入れる。
-        var patterns: [String] = []
+    /// パスを指定したときは、git-lfs の「名前で絞る」指定（`--include` / `lfs.fetchinclude`）を使わない。
+    /// macOS の git-lfs では、濁点つきの文字（「ゴ」など）を含む名前がこの指定に一致しないことを確認したため
+    /// （引数で渡しても環境変数で渡しても同じ）。代わりに、ファイルごとに git-lfs の変換（smudge）を直接使う。
+    public func pull(paths: [String] = []) async throws {
+        guard !paths.isEmpty else {
+            try await git(["lfs", "pull"])
+            return
+        }
         for path in paths {
-            for form in [path.precomposedStringWithCanonicalMapping, path.decomposedStringWithCanonicalMapping]
-            where !patterns.contains(where: { Array($0.unicodeScalars) == Array(form.unicodeScalars) }) {
-                patterns.append(form)
+            try await materialize(path: path, replaceWorkingFile: true)
+        }
+    }
+
+    /// 実体を LFS の保管場所へ取得するだけで、作業ツリーは変えない。`paths` が空なら全部。
+    public func fetch(paths: [String] = []) async throws {
+        guard !paths.isEmpty else {
+            try await git(["lfs", "fetch"])
+            return
+        }
+        for path in paths {
+            try await materialize(path: path, replaceWorkingFile: false)
+        }
+    }
+
+    /// 作業ツリーのファイルがポインタなら、実体を取得する。すでに実体なら何もしない。
+    /// - Parameter replaceWorkingFile: true なら作業ツリーのファイルを実体に置き換える。false なら取得だけ行う。
+    private func materialize(path: String, replaceWorkingFile: Bool) async throws {
+        let fileURL = URL(fileURLWithPath: root).appendingPathComponent(path)
+        // ポインタは小さいテキストなので、大きなファイル（＝すでに実体）は読み込まずに済ませる。
+        let attributes = try FileManager.default.attributesOfItem(atPath: fileURL.path)
+        let size = (attributes[.size] as? NSNumber)?.intValue ?? 0
+        guard size <= LFSPointer.maximumSize else { return }
+        let pointerData = try Data(contentsOf: fileURL)
+        guard LFSPointer.parse(pointerData) != nil else { return }
+
+        // 置き換えたあと、git の索引に「このファイルは変わっていない」と覚え直させる必要がある（下の説明を参照）。
+        // それをしてよいのは、作業ツリーのポインタが索引の内容と同じとき（＝利用者の未ステージの変更ではないとき）だけ。
+        var matchesIndex = false
+        if replaceWorkingFile {
+            let working = try await git(["--literal-pathspecs", "hash-object", "--no-filters", "--", path], readOnly: true)
+            let staged = try await git(["--literal-pathspecs", "ls-files", "-s", "-z", "--", path], readOnly: true)
+            let workingHash = String(decoding: working.stdout, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+            // `<mode> <hash> <stage>\t<path>\0`
+            let stagedFields = String(decoding: staged.stdout, as: UTF8.self).split(separator: " ")
+            matchesIndex = stagedFields.count >= 2 && !workingHash.isEmpty && stagedFields[1] == Substring(workingHash)
+        }
+
+        let arguments = GitRunner.fullArguments(extraGitArguments + ["lfs", "smudge", "--", path], readOnly: false)
+        let output = fileURL.deletingLastPathComponent()
+            .appendingPathComponent(".terrapin-lfs-\(UUID().uuidString)")
+        let gitPath = runner.gitPath
+        let environment = runner.baseEnvironment
+        let directory = root
+
+        // 実体は大きいことがあるので、メモリに載せず、変換の出力を一時ファイルへ直接書かせる。
+        let _: String = try await withCheckedThrowingContinuation { continuation in
+            DispatchQueue.global(qos: .userInitiated).async {
+                do {
+                    guard FileManager.default.createFile(atPath: output.path, contents: nil) else {
+                        throw GitError(arguments: arguments, exitCode: -1, stderr: "一時ファイルを作れません: \(output.path)", kind: .launchFailed)
+                    }
+                    let outputHandle = try FileHandle(forWritingTo: output)
+                    defer { try? outputHandle.close() }
+                    let inputHandle = try FileHandle(forReadingFrom: fileURL)
+                    defer { try? inputHandle.close() }
+
+                    let process = Process()
+                    process.executableURL = URL(fileURLWithPath: gitPath)
+                    process.arguments = arguments
+                    process.currentDirectoryURL = URL(fileURLWithPath: directory, isDirectory: true)
+                    process.environment = environment
+                    process.standardInput = inputHandle
+                    process.standardOutput = outputHandle
+                    let errorPipe = Pipe()
+                    process.standardError = errorPipe
+                    try process.run()
+                    let errorData = errorPipe.fileHandleForReading.readDataToEndOfFile()
+                    process.waitUntilExit()
+                    let text = String(decoding: errorData, as: UTF8.self)
+                    if process.terminationStatus == 0 {
+                        continuation.resume(returning: text)
+                    } else {
+                        continuation.resume(throwing: GitError(arguments: arguments, exitCode: process.terminationStatus, stderr: text))
+                    }
+                } catch let error as GitError {
+                    continuation.resume(throwing: error)
+                } catch {
+                    continuation.resume(throwing: GitError(
+                        arguments: arguments, exitCode: -1, stderr: String(describing: error), kind: .launchFailed
+                    ))
+                }
             }
         }
-        var environment = runner.baseEnvironment
-        // GIT_CONFIG_COUNT / KEY_n / VALUE_n は、環境変数で設定を足す git の仕組み（git 2.31 以上）。
-        let index = Int(environment["GIT_CONFIG_COUNT"] ?? "") ?? 0
-        environment["GIT_CONFIG_KEY_\(index)"] = "lfs.fetchinclude"
-        environment["GIT_CONFIG_VALUE_\(index)"] = patterns.joined(separator: ",")
-        environment["GIT_CONFIG_COUNT"] = String(index + 1)
-        return GitRunner(gitPath: runner.gitPath, environment: environment)
+        if replaceWorkingFile {
+            // 元のファイルの権限を引き継いでから置き換える。
+            if let permissions = attributes[.posixPermissions] {
+                try FileManager.default.setAttributes([.posixPermissions: permissions], ofItemAtPath: output.path)
+            }
+            // 同じフォルダ内の改名なので、途中の状態（ファイルが無い瞬間）を作らずに置き換わる。
+            // FileManager.replaceItemAt は Linux で元のファイルを失うことがあったため、OS の rename を直接使う。
+            guard rename(output.path, fileURL.path) == 0 else {
+                let reason = String(cString: strerror(errno))
+                try? FileManager.default.removeItem(at: output)
+                throw GitError(arguments: arguments, exitCode: -1, stderr: "実体への置き換えに失敗しました: \(reason)", kind: .other)
+            }
+            // ファイルの大きさと更新時刻が変わったので、そのままだと git は「変更あり」と表示する
+            // （中身を比べれば同じでも、索引の記録が古いため）。同じ内容を追加し直すと記録だけが更新される。
+            if matchesIndex {
+                try await git(["--literal-pathspecs", "add", "--", path])
+            }
+        } else {
+            try FileManager.default.removeItem(at: output)
+        }
     }
 
     // MARK: ロック

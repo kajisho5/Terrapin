@@ -3,7 +3,7 @@ import SwiftUI
 import TerrapinCore
 import TerrapinIPC
 
-/// 単体の差分画面（右クリックの「Diff」から開く）。
+/// 単体の差分画面（右クリックの「Diff」、コミット 1 件、2 つのコミットの比較で使う）。
 @Observable
 final class DiffWindowModel {
     struct Item: Identifiable, Equatable {
@@ -23,12 +23,15 @@ final class DiffWindowModel {
 
     /// 見せるコミット。nil のときは、作業ツリーと HEAD の差分を見せる。
     private let commit: String?
+    /// 比べる 2 つのコミット。あるときは `commit` より優先して、その間の差分を見せる。
+    private let comparison: (base: String, target: String)?
 
     /// 選んだファイルについて、作業ツリーと HEAD の差分を見せる。
     init(root: String, relativePaths: [String], runner: GitRunner) {
         self.root = root
         self.relativePaths = relativePaths
         self.commit = nil
+        self.comparison = nil
         self.service = DiffService(runner: runner)
     }
 
@@ -37,8 +40,21 @@ final class DiffWindowModel {
         self.root = root
         self.relativePaths = []
         self.commit = commit
+        self.comparison = nil
         self.service = DiffService(runner: runner)
     }
+
+    /// 2 つのコミット（または参照）の間の差分を、`base` から `target` への変更として見せる。
+    init(root: String, base: String, target: String, runner: GitRunner) {
+        self.root = root
+        self.relativePaths = []
+        self.commit = nil
+        self.comparison = (base, target)
+        self.service = DiffService(runner: runner)
+    }
+
+    /// 2 つのコミットを比べているか。
+    var isComparison: Bool { comparison != nil }
 
     var selectedDiff: FileDiff? {
         items.first { $0.id == selection }?.diff
@@ -50,8 +66,16 @@ final class DiffWindowModel {
         errorText = nil
         var loaded: [Item] = []
         do {
-            if let commit {
-                loaded = try await service.commitDiff(root: root, commit: commit).map { Item(id: $0.path, diff: $0) }
+            let revisionDiffs: [FileDiff]?
+            if let comparison {
+                revisionDiffs = try await service.compareDiff(root: root, base: comparison.base, target: comparison.target)
+            } else if let commit {
+                revisionDiffs = try await service.commitDiff(root: root, commit: commit)
+            } else {
+                revisionDiffs = nil
+            }
+            if let revisionDiffs {
+                loaded = revisionDiffs.map { Item(id: $0.path, diff: $0) }
                 items = loaded
                 if selection == nil || !loaded.contains(where: { $0.id == selection }) { selection = loaded.first?.id }
                 isLoading = false
@@ -93,6 +117,10 @@ struct DiffWindowView: View {
                 ErrorTextView(text: errorText)
             } else if model.isLoading {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if model.isComparison && model.items.isEmpty {
+                Text("2 つのコミットの間に差分はありません。")
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 HStack(spacing: 0) {
                     if model.items.count > 1 {

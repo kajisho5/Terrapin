@@ -164,6 +164,20 @@ final class ToolsIntegrationTests: XCTestCase {
         XCTAssertEqual(copied.count, 4)
     }
 
+    func testBlameAtCommitOfFileMissingFromWorkingTree() async throws {
+        try write("Sources/Legacy/OldCart.swift", "// 古い実装\nfinal class OldCart {}\n")
+        let first = try await commitAll("古い実装を追加")
+        try FileManager.default.removeItem(atPath: (root as NSString).appendingPathComponent("Sources/Legacy/OldCart.swift"))
+        try await commitAll("古い実装を削除")
+        XCTAssertFalse(exists("Sources/Legacy/OldCart.swift"))
+
+        let lines = try await BlameService(runner: runner).blame(
+            root: root, path: "Sources/Legacy/OldCart.swift", options: BlameOptions(revision: first)
+        )
+        XCTAssertEqual(lines.map(\.text), ["// 古い実装", "final class OldCart {}"])
+        XCTAssertTrue(lines.allSatisfy { $0.commit == first && !$0.isUncommitted })
+    }
+
     func testBlameRefusesOptionLikeRevision() async throws {
         try write("A.txt", "x\n")
         try await commitAll("first")

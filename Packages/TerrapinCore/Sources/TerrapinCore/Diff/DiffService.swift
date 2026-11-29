@@ -60,6 +60,18 @@ public struct DiffService: Equatable, Sendable {
         )
     }
 
+    /// 2 つのコミットの間の差（`git diff <base> <target>` 相当）。`base` から `target` への変更として返す。
+    /// - Parameters:
+    ///   - base: 比べる元のコミットを指す名前（ハッシュ、ブランチ名、タグ名など）。
+    ///   - target: 比べる先のコミットを指す名前。
+    public func compareDiff(root: String, base: String, target: String) async throws -> [FileDiff] {
+        try await diff(
+            Self.diffCommand + Self.diffOptions
+                + ["--end-of-options", base + "^{commit}", target + "^{commit}", "--"],
+            root: root
+        )
+    }
+
     /// 未追跡のファイルを「全行が追加」の差分として返す。
     ///
     /// `git diff --no-index` は差があると終了コード 1 を返し `GitRunner` では失敗扱いになるため、

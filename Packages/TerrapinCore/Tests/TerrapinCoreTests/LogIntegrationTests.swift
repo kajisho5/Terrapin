@@ -345,6 +345,26 @@ final class LogIntegrationTests: XCTestCase {
         XCTAssertEqual(limited.map(\.hash), [sample.rename])
     }
 
+    func testFolderHistoryAndHistoryFromRef() async throws {
+        let sample = try await makeSampleHistory()
+        func history(_ scope: LogQuery.Scope, _ path: String, follows: Bool) async throws -> [String] {
+            try await service.commits(root: root, query: LogQuery(scope: scope, path: path, followsRenames: follows)).map(\.hash)
+        }
+        // フォルダは、その中のどれかを変えたコミットが出る（マージは両方の親と中身が違うので出る）。
+        let folder = try await history(.head, "Sources/Cart", follows: false)
+        XCTAssertEqual(folder, [sample.merge, sample.rename, sample.badge, sample.first])
+        let legacy = try await history(.head, "Sources/Legacy", follows: false)
+        XCTAssertEqual(legacy, [sample.rename, sample.first])
+        // タグやハッシュを起点にすると、それより後のコミットは出ない。
+        let fromTag = try await history(.ref("refs/tags/v0.1.0"), "Sources/Cart", follows: false)
+        XCTAssertEqual(fromTag, [sample.first])
+        let fromHash = try await history(.ref(sample.badge), "README.md", follows: true)
+        XCTAssertEqual(fromHash, [sample.badge, sample.first])
+        // 作業ツリーから消えたファイルも、起点のコミットにあれば辿れる。
+        let removed = try await history(.ref(sample.first), "Sources/Legacy/OldCart.swift", follows: true)
+        XCTAssertEqual(removed, [sample.first])
+    }
+
     // MARK: - 変更ファイル
 
     func testChangedFiles() async throws {

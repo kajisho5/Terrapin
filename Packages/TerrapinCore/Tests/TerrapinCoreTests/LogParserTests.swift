@@ -227,6 +227,13 @@ final class LogParserTests: XCTestCase {
                 "--", ":(literal)pages/[id].txt",
             ]
         )
+        // フォルダの履歴はリネームを辿らない（`--follow` は 1 つのファイルにしか使えない）。
+        XCTAssertEqual(
+            LogService.logArguments(LogQuery(scope: .ref("refs/tags/v0.1.0"), path: "Sources/Cart", followsRenames: false)),
+            ["log"] + LogParser.outputArguments + [
+                "--date-order", "--end-of-options", "refs/tags/v0.1.0", "--", ":(literal)Sources/Cart",
+            ]
+        )
         XCTAssertEqual(
             LogService.logArguments(LogQuery(scope: .all, messageSearch: "", authorSearch: "", path: "")),
             ["log"] + LogParser.outputArguments + ["--date-order", "--all"]

@@ -20,16 +20,12 @@ extension AppDelegate {
                 onShowCommit: { [weak self] hash in
                     self?.showCommitDiff(root: root, runner: runner, commit: hash)
                 },
-                onCompare: { base, target in
-                    // 2 つのコミットの差分を見せる画面はまだ無いので、求められたことをログに残すだけにする。
-                    Log.host.notice(
-                        "revision-graph compare requested: \(base, privacy: .public)..\(target, privacy: .public)"
-                    )
+                onCompare: { [weak self] base, target in
+                    self?.showCompareDiff(root: root, runner: runner, base: base, target: target)
                 },
                 onShowLog: { [weak self] revision in
-                    // 履歴画面は開くときに範囲を指定できないので、リポジトリ全体の履歴を開く。
-                    Log.host.notice("revision-graph log requested: \(revision, privacy: .public)")
-                    self?.showLog(for: request)
+                    // 選んだ節点（参照があればその参照、無ければハッシュ）を起点に履歴を開く。
+                    self?.showLog(for: request, ref: revision)
                 },
                 onBrowse: { [weak self] hash in
                     self?.showRepoBrowser(root: root, runner: runner, revision: hash, request: request)
@@ -55,18 +51,17 @@ extension AppDelegate {
         ) { _ in
             RepoBrowserWindowView(
                 model: model,
-                onShowHistory: { [weak self] path in
-                    // 履歴画面はファイルで絞り込めないので、リポジトリ全体の履歴を開く。
-                    Log.host.notice("repo-browser history requested: \(path, privacy: .public)")
-                    self?.showLog(for: request)
+                onShowHistory: { [weak self] path, isFolder in
+                    // 表示中の参照を起点に、そのファイル（フォルダ）の履歴を開く。HEAD は現在のブランチとして開く。
+                    let shown = model.shownRevision
+                    self?.showLog(
+                        for: request, ref: shown == "HEAD" ? nil : shown,
+                        pathFilter: LogPathFilter(path: path, isFolder: isFolder)
+                    )
                 },
                 onBlame: { [weak self] path, commit in
-                    // Blame 画面は作業ツリーのファイルから始まる（コミットを指定して開けない）。
-                    Log.host.notice("repo-browser blame requested at \(commit, privacy: .public)")
-                    let absolute = (root as NSString).appendingPathComponent(path)
-                    self?.showBlame(for: ActionRequest(
-                        name: MenuAction.blame.rawValue, targetPath: root, selectedPaths: [absolute]
-                    ))
+                    // 表示中のコミットの中身で調べる（作業ツリーに無いファイルでも開ける）。
+                    self?.showBlame(root: root, runner: runner, path: path, revision: commit)
                 }
             )
         }

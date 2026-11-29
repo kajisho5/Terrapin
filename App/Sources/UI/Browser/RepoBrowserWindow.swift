@@ -188,8 +188,8 @@ final class RepoBrowserWindowModel {
 /// Repository Browser 画面。上に参照の指定、左にファイルツリー、右に選んだファイルの中身。
 struct RepoBrowserWindowView: View {
     @Bindable var model: RepoBrowserWindowModel
-    /// 「このファイルの履歴」。引数はリポジトリの最上位からの相対パス。
-    let onShowHistory: (String) -> Void
+    /// 「このファイルの履歴」。引数はリポジトリの最上位からの相対パスと、フォルダ（サブモジュールを含む）かどうか。
+    let onShowHistory: (_ path: String, _ isFolder: Bool) -> Void
     /// 「Blame」。引数は相対パスと、表示中のコミット（完全なハッシュ）。
     let onBlame: (_ path: String, _ commit: String) -> Void
 
@@ -267,7 +267,7 @@ private struct RepoBrowserToolbar: View {
 /// 左: ファイルツリー。フォルダは ▸ で展開する。
 private struct RepoBrowserTreePane: View {
     @Bindable var model: RepoBrowserWindowModel
-    let onShowHistory: (String) -> Void
+    let onShowHistory: (String, Bool) -> Void
     let onBlame: (String, String) -> Void
 
     var body: some View {
@@ -385,14 +385,14 @@ private struct RepoBrowserTreeRow: View {
 private struct RepoBrowserEntryMenu: View {
     let model: RepoBrowserWindowModel
     let entry: RepoTreeEntry
-    let onShowHistory: (String) -> Void
+    let onShowHistory: (String, Bool) -> Void
     let onBlame: (String, String) -> Void
 
     var body: some View {
         Button("書き出し…") { RepoBrowserExport.choose(model: model, entry: entry) }
             .disabled(entry.kind == .submodule)
         Divider()
-        Button("このファイルの履歴") { onShowHistory(entry.path) }
+        Button("このファイルの履歴") { onShowHistory(entry.path, RepoBrowserExport.isFolderForHistory(entry)) }
         Button("Blame") {
             if let commit = model.commit { onBlame(entry.path, commit) }
         }
@@ -416,6 +416,11 @@ enum RepoBrowserExport {
         Task { await model.export(entry, to: url.path) }
     }
 
+    /// 履歴をフォルダとして絞るか（リネームを辿らない）。サブモジュールも作業ツリーではフォルダなので同じに扱う。
+    static func isFolderForHistory(_ entry: RepoTreeEntry) -> Bool {
+        entry.kind == .folder || entry.kind == .submodule
+    }
+
     /// Blame できるのは中身を持つファイルだけ。
     static func canBlame(_ entry: RepoTreeEntry) -> Bool {
         entry.kind == .file || entry.kind == .executable
@@ -425,7 +430,7 @@ enum RepoBrowserExport {
 /// 右: 選んだファイルの中身。テキストは行番号つきで、見えている行だけを描く。
 private struct RepoBrowserPreviewPane: View {
     @Bindable var model: RepoBrowserWindowModel
-    let onShowHistory: (String) -> Void
+    let onShowHistory: (String, Bool) -> Void
     let onBlame: (String, String) -> Void
 
     var body: some View {
@@ -450,7 +455,7 @@ private struct RepoBrowserPreviewPane: View {
                 Button("書き出し…") { RepoBrowserExport.choose(model: model, entry: entry) }
                     .disabled(entry.kind == .submodule || isExporting)
                     .accessibilityIdentifier("repo-browser-export")
-                Button("このファイルの履歴") { onShowHistory(entry.path) }
+                Button("このファイルの履歴") { onShowHistory(entry.path, RepoBrowserExport.isFolderForHistory(entry)) }
                     .accessibilityIdentifier("repo-browser-history")
                 Button("Blame") {
                     if let commit = model.commit { onBlame(entry.path, commit) }

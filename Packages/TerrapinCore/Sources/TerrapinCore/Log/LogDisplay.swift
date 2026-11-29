@@ -18,6 +18,19 @@ public enum LogScopeChoice: Hashable, Sendable {
     }
 }
 
+/// 履歴画面を、あるファイルまたはフォルダの履歴に絞るときの指定。
+public struct LogPathFilter: Hashable, Sendable {
+    /// リポジトリの最上位からの相対パス。
+    public let path: String
+    /// フォルダか。ファイルのときだけリネーム前まで辿る（`--follow` は 1 つのファイルにしか使えない）。
+    public let isFolder: Bool
+
+    public init(path: String, isFolder: Bool) {
+        self.path = path
+        self.isFolder = isFolder
+    }
+}
+
 /// 履歴画面の検索の対象。
 public enum LogSearchField: String, CaseIterable, Hashable, Sendable {
     case message
@@ -145,11 +158,17 @@ public enum LogDisplay {
     // MARK: - 問い合わせ
 
     /// 画面の状態から `LogQuery` を作る。検索語は前後の空白を除き、空なら絞り込まない。
+    /// - Parameter pathFilter: 履歴を絞るファイルまたはフォルダ。nil はリポジトリ全体。
     public static func query(
-        scope: LogScopeChoice, searchText: String, searchField: LogSearchField, pageSize: Int, skip: Int
+        scope: LogScopeChoice, searchText: String, searchField: LogSearchField, pageSize: Int, skip: Int,
+        pathFilter: LogPathFilter? = nil
     ) -> LogQuery {
         let trimmed = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         var query = LogQuery(scope: scope.queryScope, maxCount: pageSize, skip: skip)
+        if let pathFilter {
+            query.path = pathFilter.path
+            query.followsRenames = !pathFilter.isFolder
+        }
         if !trimmed.isEmpty {
             switch searchField {
             case .message: query.messageSearch = trimmed
@@ -157,6 +176,27 @@ public enum LogDisplay {
             }
         }
         return query
+    }
+
+    /// 表示範囲の選択肢（現在のブランチ・すべて・ブランチ一覧）に無い参照で開いたときの、選択肢に足す名前。
+    /// タグ・ハッシュ・一覧に無い参照のときに短い名前を返し、選択肢にあるものは nil。
+    /// 選択肢はブランチの完全な名前で並べるので、短い名前（`main`）で開いたときも足す側になる。
+    /// - Parameter branches: 表示範囲の選択肢に並べているブランチ。
+    public static func extraScopeTitle(_ scope: LogScopeChoice, branches: BranchList) -> String? {
+        guard case .branch(let name) = scope else { return nil }
+        let listed = branches.local + branches.remote
+        if listed.contains(where: { $0.fullName == name }) { return nil }
+        return shortRevision(name)
+    }
+
+    /// 参照やコミットの、画面に出す短い名前。`refs/heads/`・`refs/remotes/`・`refs/tags/` を外し、
+    /// 完全なハッシュは先頭 8 文字にする。それ以外（`HEAD~2` など）はそのまま。
+    public static func shortRevision(_ name: String) -> String {
+        for prefix in ["refs/heads/", "refs/remotes/", "refs/tags/"] where name.hasPrefix(prefix) {
+            return String(name.dropFirst(prefix.count))
+        }
+        let isFullHash = (name.count == 40 || name.count == 64) && name.allSatisfy(\.isHexDigit)
+        return isFullHash ? String(name.prefix(8)) : name
     }
 
     /// 検索で絞り込んでいるか（このときは親が抜けるので図を出さない）。

@@ -26,10 +26,14 @@ final class BlameWindowModel {
     private let service: BlameService
     private var generation = 0
 
-    init(root: String, runner: GitRunner, path: String) {
+    /// - Parameters:
+    ///   - path: リポジトリの最上位からの相対パス。
+    ///   - revision: 調べるコミット（ハッシュ・ブランチ名・タグ名）。nil は作業ツリーのファイル。
+    ///     指定したときは、作業ツリーに無いファイルでもそのコミットの中身で調べる。
+    init(root: String, runner: GitRunner, path: String, revision: String? = nil) {
         self.root = root
         self.service = BlameService(runner: runner)
-        self.target = Target(revision: nil, path: path)
+        self.target = Target(revision: revision, path: path)
     }
 
     var selectedLine: BlameLine? {

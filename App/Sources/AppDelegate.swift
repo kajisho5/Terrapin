@@ -172,7 +172,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .sync:
             showOperation(.sync, for: request)
         case .log:
-            showLog(for: request)
+            showSelectionLog(for: request)
         case .clone:
             showClone(for: request)
         case .initRepository:
@@ -272,12 +272,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Log.host.notice("diff window opened: \(paths.count, privacy: .public) file(s)")
     }
 
-    /// - Parameter ref: 最初から絞り込む参照の完全な名前（refs/heads/main など）。nil なら現在のブランチ。
-    func showLog(for request: ActionRequest, ref: String? = nil) {
+    /// 右クリックの「Log」。ファイルかフォルダを 1 つだけ選んでいればその履歴に絞り、
+    /// 選択なし・複数選択・リポジトリの最上位を選んだときはリポジトリ全体の履歴を開く。
+    private func showSelectionLog(for request: ActionRequest) {
+        guard let context = repositoryContext(for: request) else { return }
+        var pathFilter: LogPathFilter?
+        if request.selectedPaths.count == 1, let path = relativePaths(request.selectedPaths, in: context.root).first {
+            let absolute = request.selectedPaths[0]
+            let isFolder: Bool
+            do {
+                // シンボリックリンクは辿らない（git はリンクそのものを 1 つのファイルとして扱う）。
+                isFolder = try FileManager.default.attributesOfItem(atPath: absolute)[.type] as? FileAttributeType == .typeDirectory
+            } catch {
+                // 作業ツリーに無いパス（消したファイルなど）は、ファイルとしてリネーム前まで辿る。
+                Log.host.notice("log path is not in the working tree; treated as a file: \(String(describing: error), privacy: .public)")
+                isFolder = false
+            }
+            pathFilter = LogPathFilter(path: path, isFolder: isFolder)
+        }
+        showLog(for: request, pathFilter: pathFilter)
+    }
+
+    /// - Parameters:
+    ///   - ref: 起点にする参照やコミット（refs/heads/main、refs/tags/v1.0、ハッシュなど）。nil なら現在のブランチ。
+    ///   - pathFilter: 履歴を絞るファイルまたはフォルダ。nil ならリポジトリ全体。
+    func showLog(for request: ActionRequest, ref: String? = nil, pathFilter: LogPathFilter? = nil) {
         guard let context = repositoryContext(for: request) else { return }
         let name = (context.root as NSString).lastPathComponent
         let model = LogWindowModel(
-            root: context.root, runner: context.runner, initialScope: ref.map { LogScopeChoice.branch($0) } ?? LogScopeChoice.current
+            root: context.root, runner: context.runner,
+            initialScope: ref.map { LogScopeChoice.branch($0) } ?? LogScopeChoice.current, pathFilter: pathFilter
         )
         let root = context.root
         let runner = context.runner
@@ -286,8 +310,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self?.showCreateBranch(for: request)
             }
         }
+        var key = ref.map { "log:\(context.root):\($0)" } ?? "log:\(context.root)"
+        var title = "Log — \(name)"
+        if let pathFilter {
+            key += ":path:\(pathFilter.path)"
+            title = "Log — \(name)/\(pathFilter.path)"
+        }
         dialogs.show(
-            key: ref.map { "log:\(context.root):\($0)" } ?? "log:\(context.root)", title: "Log — \(name)",
+            key: key, title: title,
             size: NSSize(width: 1000, height: 680), minSize: NSSize(width: 640, height: 420)
         ) { _ in
             LogWindowView(model: model)

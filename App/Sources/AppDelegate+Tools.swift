@@ -12,15 +12,24 @@ extension AppDelegate {
             Log.host.error("blame needs a selected file")
             return
         }
-        let root = context.root
+        showBlame(root: context.root, runner: context.runner, path: path, revision: nil)
+    }
+
+    /// ファイルの Blame を開く。
+    /// - Parameters:
+    ///   - path: リポジトリの最上位からの相対パス。
+    ///   - revision: 調べるコミット。nil は作業ツリーのファイル。指定すれば作業ツリーに無いファイルでも開ける。
+    func showBlame(root: String, runner: GitRunner, path: String, revision: String?) {
         let name = (root as NSString).lastPathComponent
-        let model = BlameWindowModel(root: root, runner: context.runner, path: path)
+        let model = BlameWindowModel(root: root, runner: runner, path: path, revision: revision)
+        let key = revision.map { "blame:\(root):\(path)@\($0)" } ?? "blame:\(root):\(path)"
+        let title = revision.map { "Blame \(String($0.prefix(8))) — \(name)/\(path)" } ?? "Blame — \(name)/\(path)"
         dialogs.show(
-            key: "blame:\(root):\(path)", title: "Blame — \(name)/\(path)",
+            key: key, title: title,
             size: NSSize(width: 900, height: 620), minSize: NSSize(width: 640, height: 400)
         ) { _ in
             BlameWindowView(model: model, onShowCommit: { [weak self] hash in
-                self?.showCommitDiff(root: context.root, runner: context.runner, commit: hash)
+                self?.showCommitDiff(root: root, runner: runner, commit: hash)
             })
         }
         Log.host.notice("blame window opened")

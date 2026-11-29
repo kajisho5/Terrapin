@@ -53,8 +53,9 @@ extension AppDelegate {
     func showRefBrowser(for request: ActionRequest, onShowLog: ((String) -> Void)? = nil) {
         guard let context = repositoryContext(for: request) else { return }
         let root = context.root
+        let runner = context.runner
         let name = (root as NSString).lastPathComponent
-        let model = RefBrowserModel(root: root, runner: context.runner, queue: writeQueue)
+        let model = RefBrowserModel(root: root, runner: runner, queue: writeQueue)
         let showLog: (String) -> Void = onShowLog ?? { ref in
             Log.host.notice("ref-browser log requested: \(ref, privacy: .public)")
         }
@@ -62,7 +63,9 @@ extension AppDelegate {
             key: "ref-browser:\(root)", title: "Browse All Refs — \(name)",
             size: NSSize(width: 880, height: 560), minSize: NSSize(width: 640, height: 380)
         ) { _ in
-            RefBrowserView(model: model, onShowLog: showLog)
+            RefBrowserView(model: model, onShowLog: showLog, onCompare: { [weak self] base, target in
+                self?.showCompareDiff(root: root, runner: runner, base: base, target: target)
+            })
         }
         Log.host.notice("ref-browser window opened")
     }

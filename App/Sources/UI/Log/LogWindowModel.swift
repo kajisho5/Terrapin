@@ -44,6 +44,8 @@ final class LogWindowModel {
     static let pageSize = 200
 
     let root: String
+    /// 履歴を絞るファイルまたはフォルダ。nil はリポジトリ全体。開いたあとは変えない。
+    let pathFilter: LogPathFilter?
     /// 右クリックの操作が選ばれたときに呼ばれる。
     @ObservationIgnored var onAction: (LogAction, Commit) -> Void = { _, _ in }
 
@@ -92,10 +94,14 @@ final class LogWindowModel {
     @ObservationIgnored private var searchTask: Task<Void, Never>?
     @ObservationIgnored private var detailTask: Task<Void, Never>?
 
-    /// - Parameter initialScope: 最初に出す表示範囲。参照ブラウザから開くときは、選んだ参照（refs/heads/main など）を渡す。
-    init(root: String, runner: GitRunner, initialScope: LogScopeChoice = .current) {
+    /// - Parameters:
+    ///   - initialScope: 最初に出す表示範囲。参照ブラウザから開くときは、選んだ参照（refs/heads/main など）を渡す。
+    ///     タグやハッシュも `.branch` で渡せる（起点のコミットになる）。
+    ///   - pathFilter: 履歴を絞るファイルまたはフォルダ。nil はリポジトリ全体。
+    init(root: String, runner: GitRunner, initialScope: LogScopeChoice = .current, pathFilter: LogPathFilter? = nil) {
         self.root = root
         self.scope = initialScope
+        self.pathFilter = pathFilter
         self.logService = LogService(runner: runner)
         self.diffService = DiffService(runner: runner)
     }
@@ -151,9 +157,11 @@ final class LogWindowModel {
         historyGeneration += 1
         let generation = historyGeneration
         let query = LogDisplay.query(
-            scope: scope, searchText: searchText, searchField: searchField, pageSize: Self.pageSize, skip: 0
+            scope: scope, searchText: searchText, searchField: searchField, pageSize: Self.pageSize, skip: 0,
+            pathFilter: pathFilter
         )
-        let filtering = LogDisplay.isFiltering(searchText: searchText)
+        // パスで絞った履歴も親が抜けるので、検索と同じく図を出さない。
+        let filtering = LogDisplay.isFiltering(searchText: searchText) || pathFilter != nil
         isLoading = true
         isLoadingMore = false
         errorText = nil

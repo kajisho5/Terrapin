@@ -555,6 +555,28 @@ final class StructureLFSIntegrationTests: StructureIntegrationTestCase {
         XCTAssertNil(LFSPointer.parse(try Data(contentsOf: URL(fileURLWithPath: clone + "/art/ロゴ 原画.psd"))))
     }
 
+    /// パスを指定した取得が、名前の種類（英数字だけ・空白入り・日本語）によらず効くこと。
+    func testPullByPathWorksForDifferentKindsOfNames() async throws {
+        try requireLFS()
+        try await git(["lfs", "install", "--local"], in: repo)
+        try await sut.track(pattern: "*.psd")
+        let names = ["art/logo.psd", "art/logo two.psd", "art/ロゴ.psd", "art/原画.psd"]
+        for name in names { try write(name, "hello \(name)\n", in: repo) }
+        try await commitAll("add psd files", in: repo)
+
+        var environment = runner.baseEnvironment
+        environment["GIT_LFS_SKIP_SMUDGE"] = "1"
+        let clone = path("sample-assets-names")
+        try await GitRunner(gitPath: runner.gitPath, environment: environment).run(["clone", "-q", repo, clone], in: base)
+        try await git(["lfs", "install", "--local"], in: clone)
+        let cloneService = LFSService(runner: runner, root: clone)
+        for name in names {
+            try await cloneService.pull(paths: [name])
+            let data = try Data(contentsOf: URL(fileURLWithPath: clone + "/" + name))
+            XCTAssertNil(LFSPointer.parse(data), "実体になっていない: \(name)")
+        }
+    }
+
     func testFetchOnlyDownloadsWithoutCheckout() async throws {
         try requireLFS()
         try await prepareTrackedFile()

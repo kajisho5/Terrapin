@@ -35,6 +35,14 @@ extension TerrapinUITestCase {
         return element.label.isEmpty ? value : element.label + " " + value
     }
 
+    /// 識別子の付いた部品の表示文字に `text` が含まれるまで待つ。
+    /// 画面全体から文字で探すと、部品の多い画面では問い合わせが時間切れになるため、識別子で 1 つに絞ってから中身を見る。
+    func waitForText(identifier: String, containing text: String, in window: XCUIElement, timeout: TimeInterval = 30) {
+        let element = anyElement(identifier, in: window)
+        XCTAssertTrue(element.waitForExistence(timeout: timeout), "部品 \(identifier) が見つからない（「\(text)」を待っていた）")
+        waitUntil("\(identifier) に「\(text)」が出る") { self.shownText(element).contains(text) }
+    }
+
     /// 部品の表示文字が `text` になるまで待つ。
     func waitForText(_ element: XCUIElement, equals text: String, timeout: TimeInterval = 30) {
         XCTAssertTrue(element.waitForExistence(timeout: timeout), "部品が見つからない（「\(text)」を待っていた）")
@@ -275,8 +283,8 @@ final class StructureUITests: TerrapinUITestCase {
 
         addSubmodule(in: window, url: library.path, path: "vendor/sample-lib")
 
-        let refusal = elementContaining("transport 'file' not allowed", in: window)
-        XCTAssertTrue(refusal.waitForExistence(timeout: 60), "git が断った理由が画面に出ない")
+        // git が断った理由が画面に出る。
+        waitForText(identifier: "error-text", containing: "transport 'file' not allowed", in: window, timeout: 60)
         XCTAssertFalse(FileManager.default.fileExists(atPath: repo.appendingPathComponent(".gitmodules").path), ".gitmodules ができてはいけない")
         XCTAssertEqual(try gitLine(["ls-files", "-s", "--", "vendor/sample-lib"]), "", "索引に載ってはいけない")
         XCTAssertFalse(window.staticTexts["submodule-row-vendor/sample-lib"].exists)

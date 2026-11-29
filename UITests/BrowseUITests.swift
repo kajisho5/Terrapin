@@ -92,7 +92,7 @@ final class BrowseUITests: TerrapinUITestCase {
 
         // 節点を選ぶと、右に詳細（節点にした理由）と、そのコミットを見る操作が出る。
         payment.click()
-        XCTAssertTrue(elementContaining("節点の理由: 参照あり・先端", in: window).waitForExistence(timeout: 10), "選んだ節点の詳細が出ない")
+        waitForText(identifier: "revision-graph-node-reason", containing: "節点の理由: 参照あり・先端", in: window)
         XCTAssertTrue(window.buttons["revision-graph-show-commit"].waitForExistence(timeout: 10))
     }
 

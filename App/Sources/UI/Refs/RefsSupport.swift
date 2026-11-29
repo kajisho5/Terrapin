@@ -99,6 +99,7 @@ struct RefErrorBox: View {
                     .font(Theme.monospaced)
                     .foregroundStyle(.red)
                     .textSelection(.enabled)
+                    .accessibilityIdentifier("error-text")
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .frame(maxHeight: 90)

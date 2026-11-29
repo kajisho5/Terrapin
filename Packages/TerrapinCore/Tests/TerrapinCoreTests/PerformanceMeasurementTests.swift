@@ -58,6 +58,16 @@ final class PerformanceMeasurementTests: XCTestCase {
         let warm = try await medianAsync { try await warmService.snapshot(root: root) }
         Self.emit("status_clean_warm", size, seconds: warm.seconds, extra: "badges=\(warm.value.badges.count)")
 
+        // 1b. git のプロセスだけ（アプリと同じ引数・同じ実行役。起動から出力を読み終えるまで）。
+        let statusProcess = try await medianAsync {
+            try await runner.run(StatusService.statusArguments, in: root, readOnly: true)
+        }
+        Self.emit("git_status_process", size, seconds: statusProcess.seconds, extra: "bytes=\(statusProcess.value.stdout.count)")
+        let lsFilesProcess = try await medianAsync {
+            try await runner.run(StatusService.trackedArguments, in: root, readOnly: true)
+        }
+        Self.emit("git_ls_files_process", size, seconds: lsFilesProcess.seconds, extra: "bytes=\(lsFilesProcess.value.stdout.count)")
+
         // 2. 100 ファイルを変更し、50 ファイルを未追跡で足した後。
         try Self.applyChanges(root: root, fileCount: size)
         let changedService = StatusService(runner: runner, trackedFileCache: TrackedFileCache())
@@ -90,6 +100,7 @@ final class PerformanceMeasurementTests: XCTestCase {
         let overlay = median { RollUp.overlay(on: cleanBase.value, entries: entries, propagateUntracked: true) }
         Self.emit("rollup_base", size, seconds: cleanBase.seconds, extra: "paths=\(cleanBase.value.count)")
         Self.emit("rollup_overlay", size, seconds: overlay.seconds, extra: "overlay=\(overlay.value.overlay.count)")
+        try measureTrackedParsingBreakdown(size: size, trackedOutput: trackedOutput, tracked: tracked)
 
         // 4. 状態 1 件の引き当て（スナップショットからパス 1,000 件）。
         let snapshot = changed.value
@@ -111,6 +122,207 @@ final class PerformanceMeasurementTests: XCTestCase {
         XCTAssertGreaterThan(maxRSS, 0, "最大メモリが取れない")
         print("PERF memory files=\(size) seconds=0 maxrss_mb=\(Self.format(Double(maxRSS) / 1_048_576)) maxrss_bytes=\(maxRSS) baseline_mb=\(Self.format(Double(baselineBytes) / 1_048_576))")
         fflush(stdout)
+
+        // 6. git の設定・引数を変えたときの `git status` のプロセスの時間（このリポジトリの設定にだけ書き、最後に戻す）。
+        //    索引や設定を書き換えるので、ほかの計測が終わった後に行う。
+        try await measureStatusOptions(size: size, root: root, sandbox: sandbox)
+    }
+
+    // MARK: - 追跡一覧の解析の内訳
+
+    /// 区切りで切る／文字列を作る／正規化、のどこに時間がかかるかを分けて測る。以前の書き方（1 バイトずつ）とも比べる。
+    private func measureTrackedParsingBreakdown(size: Int, trackedOutput: Data, tracked: [String]) throws {
+        let legacy = median { LegacyTrackedParsing.parseTrackedFiles(trackedOutput) }
+        XCTAssertEqual(legacy.value, tracked, "以前の書き方と結果が違う")
+        Self.emit("parse_tracked_legacy", size, seconds: legacy.seconds, extra: "tracked=\(legacy.value.count)")
+
+        // 区切りを探すだけ（文字列は作らない）。
+        let split = median { () -> Int in
+            var count = 0
+            NULSeparatedRecords.forEach(in: trackedOutput) { _, _ in count += 1 }
+            return count
+        }
+        XCTAssertEqual(split.value, tracked.count)
+        Self.emit("parse_tracked_split", size, seconds: split.seconds, extra: "records=\(split.value)")
+        let splitBytewise = median { LegacyTrackedParsing.scanOnly(trackedOutput) }
+        XCTAssertEqual(splitBytewise.value.records, tracked.count)
+        Self.emit("parse_tracked_split_bytewise", size, seconds: splitBytewise.seconds, extra: "records=\(splitBytewise.value.records)")
+
+        // 文字列を作るだけ（位置は先に求めておく）。
+        var ranges: [Range<Int>] = []
+        ranges.reserveCapacity(tracked.count)
+        trackedOutput.withUnsafeBytes { buffer in
+            guard let base = buffer.baseAddress else { return }
+            NULSeparatedRecords.forEach(in: trackedOutput) { bytes, _ in
+                let start = base.distance(to: UnsafeRawPointer(bytes.baseAddress!))
+                ranges.append(start..<(start + bytes.count))
+            }
+        }
+        let strings = median { () -> [String] in
+            trackedOutput.withUnsafeBytes { buffer in
+                let bytes = buffer.bindMemory(to: UInt8.self)
+                var result: [String] = []
+                for range in ranges {
+                    result.append(String(decoding: UnsafeBufferPointer(rebasing: bytes[range]), as: UTF8.self))
+                }
+                return result
+            }
+        }
+        XCTAssertEqual(strings.value, tracked)
+        Self.emit("parse_tracked_strings", size, seconds: strings.seconds, extra: "strings=\(strings.value.count)")
+
+        // 正規化（Foundation）を全件に通した場合（今は ASCII だけのパスでは飛ばしている）。
+        let normalizeAll = median { tracked.map { $0.precomposedStringWithCanonicalMapping } }
+        Self.emit("parse_tracked_normalize_all", size, seconds: normalizeAll.seconds, extra: "strings=\(normalizeAll.value.count)")
+
+        // すべてのパスが ASCII でない場合（先頭に日本語のフォルダ名を付ける）。正規化が全件で走る。
+        var nonASCIIOutput = Data()
+        nonASCIIOutput.reserveCapacity(trackedOutput.count + tracked.count * 8)
+        let prefix = Array("資料/".utf8)
+        for path in tracked {
+            nonASCIIOutput.append(contentsOf: prefix)
+            nonASCIIOutput.append(contentsOf: Array(path.utf8))
+            nonASCIIOutput.append(0)
+        }
+        let nonASCII = median { StatusService.parseTrackedFiles(nonASCIIOutput) }
+        XCTAssertEqual(nonASCII.value.count, tracked.count)
+        Self.emit("parse_tracked_nonascii", size, seconds: nonASCII.seconds, extra: "bytes=\(nonASCIIOutput.count)")
+        let nonASCIILegacy = median { LegacyTrackedParsing.parseTrackedFiles(nonASCIIOutput) }
+        XCTAssertEqual(nonASCIILegacy.value, nonASCII.value)
+        Self.emit("parse_tracked_nonascii_legacy", size, seconds: nonASCIILegacy.seconds)
+    }
+
+    // MARK: - git の設定ごとの `git status`
+
+    /// 試す設定の組み合わせ。
+    private struct StatusOption {
+        let name: String
+        /// このリポジトリの設定に書く項目（終わったら消す）。
+        var config: [(key: String, value: String)] = []
+        /// `git status` の引数（既定はアプリと同じ）。
+        var arguments = StatusService.statusArguments
+        /// 組み込みのファイル監視（fsmonitor--daemon）を使うか。
+        var usesFSMonitor = false
+        /// 索引の形式を変えるか（`git update-index --index-version`）。
+        var indexVersion: Int?
+    }
+
+    private func statusOptions() throws -> [StatusOption] {
+        let arguments = StatusService.statusArguments
+        // アプリの未追跡の列挙の指定（-unormal か -uall）と、もう一方。
+        let current = try XCTUnwrap(arguments.firstIndex { $0 == "-unormal" || $0 == "-uall" }, "未追跡の指定が見つからない")
+        var other = arguments
+        let otherName: String
+        if arguments[current] == "-unormal" {
+            other[current] = "-uall"
+            otherName = "untracked_all"
+        } else {
+            other[current] = "-unormal"
+            otherName = "untracked_normal"
+        }
+        return [
+            StatusOption(name: "default"),
+            StatusOption(name: "untracked_cache", config: [("core.untrackedCache", "true")]),
+            StatusOption(name: "fsmonitor", config: [("core.fsmonitor", "true")], usesFSMonitor: true),
+            StatusOption(
+                name: "untracked_cache_fsmonitor", config: [("core.untrackedCache", "true"), ("core.fsmonitor", "true")],
+                usesFSMonitor: true
+            ),
+            // feature.manyFiles は新しく書く索引にしか効かないので、索引の形式も 4 に書き直す。
+            StatusOption(name: "many_files", config: [("feature.manyFiles", "true")], indexVersion: 4),
+            StatusOption(name: otherName, arguments: other),
+            // アプリは -c core.precomposeunicode=true を付けている（macOS でだけ意味がある）。後ろの -c が勝つ。
+            StatusOption(name: "precompose_off", arguments: ["-c", "core.precomposeunicode=false"] + arguments),
+        ]
+    }
+
+    /// それぞれの設定で、次の 3 とおりを測る。
+    /// - `nolock`: アプリと同じ `--no-optional-locks` 付き（git は索引を書き戻さない）。
+    /// - `locked`: `--no-optional-locks` なし（git が索引に untracked cache や fsmonitor の情報を書き戻せる）。
+    /// - `nolock_primed`: `locked` の後に、書き戻された索引のまま `--no-optional-locks` 付きで読む。
+    private func measureStatusOptions(size: Int, root: String, sandbox: GitSandbox) async throws {
+        let runner = sandbox.runner
+        // git の文面で「対応していない」を見分けるため、制御の命令は英語で出させる。
+        let controlRunner = sandbox.runner(adding: ["LC_ALL": "C"])
+        let indexPath = root + "/.git/index"
+        let savedIndex = root + "-index-copy"
+        let fileManager = FileManager.default
+        try fileManager.copyItem(atPath: indexPath, toPath: savedIndex)
+
+        for option in try statusOptions() {
+            // 毎回、計測前の索引に戻してから設定を書く（前の設定で付いた拡張を持ち越さない）。
+            try fileManager.removeItem(atPath: indexPath)
+            try fileManager.copyItem(atPath: savedIndex, toPath: indexPath)
+            for entry in option.config {
+                try await runner.run(["config", entry.key, entry.value], in: root)
+            }
+            var daemonStarted = false
+            do {
+                if option.usesFSMonitor {
+                    do {
+                        try await controlRunner.run(["fsmonitor--daemon", "start"], in: root)
+                        daemonStarted = true
+                    } catch let error as GitError where error.stderr.lowercased().contains("not supported") {
+                        let reason = error.stderr.trimmingCharacters(in: .whitespacesAndNewlines)
+                        print("PERF git_status_\(option.name) files=\(size) seconds=NA unsupported=1 reason=\(reason.replacingOccurrences(of: " ", with: "_"))")
+                        fflush(stdout)
+                        try await removeConfig(option, root: root, runner: runner)
+                        continue
+                    }
+                }
+                if let version = option.indexVersion {
+                    try await runner.run(["update-index", "--index-version", String(version)], in: root)
+                }
+                for (mode, readOnly, warmUp) in [("nolock", true, true), ("locked", false, true), ("nolock_primed", true, false)] {
+                    if warmUp { _ = try await runner.run(option.arguments, in: root, readOnly: readOnly) }
+                    let timing = try await medianAsync { try await runner.run(option.arguments, in: root, readOnly: readOnly) }
+                    let index = try Self.indexFacts(atPath: indexPath)
+                    Self.emit(
+                        "git_status_\(option.name)_\(mode)", size, seconds: timing.seconds,
+                        extra: "bytes=\(timing.value.stdout.count) index_version=\(index.version) untr=\(index.hasUntrackedCache ? 1 : 0) fsmn=\(index.hasFSMonitor ? 1 : 0)"
+                    )
+                }
+                if daemonStarted {
+                    daemonStarted = false
+                    try await controlRunner.run(["fsmonitor--daemon", "stop"], in: root)
+                }
+                try await removeConfig(option, root: root, runner: runner)
+            } catch {
+                // 失敗しても常駐プロセスは残さない。止められなかったことも伝えたうえで、元の失敗を投げる。
+                if daemonStarted {
+                    do {
+                        try await controlRunner.run(["fsmonitor--daemon", "stop"], in: root)
+                    } catch let stopError {
+                        print("fsmonitor--daemon を止められなかった: \(stopError)")
+                    }
+                }
+                throw error
+            }
+        }
+        // 最後の設定のあとも、計測前の索引に戻しておく。
+        try fileManager.removeItem(atPath: indexPath)
+        try fileManager.copyItem(atPath: savedIndex, toPath: indexPath)
+        try fileManager.removeItem(atPath: savedIndex)
+    }
+
+    private func removeConfig(_ option: StatusOption, root: String, runner: GitRunner) async throws {
+        for entry in option.config {
+            try await runner.run(["config", "--unset", entry.key], in: root)
+        }
+    }
+
+    /// 索引ファイルの形式（ヘッダーの 4〜8 バイト目）と、untracked cache（`UNTR`）・fsmonitor（`FSMN`）の拡張の有無。
+    /// 拡張の有無は署名のバイト列を探すだけの目安（このテストのパスにはこれらの文字列が無い）。
+    private static func indexFacts(atPath path: String) throws -> (version: Int, hasUntrackedCache: Bool, hasFSMonitor: Bool) {
+        let data = try Data(contentsOf: URL(fileURLWithPath: path))
+        guard data.count >= 12, data.prefix(4) == Data("DIRC".utf8) else {
+            throw NSError(domain: "PerformanceMeasurementTests", code: 3, userInfo: [
+                NSLocalizedDescriptionKey: "索引ファイルの形が読めない: \(path)",
+            ])
+        }
+        let header = [UInt8](data[data.startIndex + 4..<data.startIndex + 8])
+        let version = header.reduce(0) { $0 << 8 | Int($1) }
+        return (version, data.range(of: Data("UNTR".utf8)) != nil, data.range(of: Data("FSMN".utf8)) != nil)
     }
 
     // MARK: - 測定

@@ -28,6 +28,10 @@ jobs:
       - name: TerrapinIPC
         run: swift test --package-path Packages/TerrapinIPC
       - name: 大きなリポジトリでの速度計測（1 万・10 万ファイル）
+        # 計測が目的で、合否を決めるものではない。git の設定ごとの計測（fsmonitor など）は
+        # 実行機によって動かないことがあるので、失敗しても全体の失敗にはしない（結果は成果物で確かめる）。
+        continue-on-error: true
+        timeout-minutes: 15
         run: ./Scripts/perf-test.sh
       - name: 計測結果を保存
         if: always()

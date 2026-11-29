@@ -1,0 +1,226 @@
+import AppKit
+import SwiftUI
+import TerrapinCore
+import TerrapinIPC
+
+/// 日常操作（Stash・Revert・Clone・Init・Add / .gitignore・Cleanup・削除と名前変更）の画面を開く処理。
+extension AppDelegate {
+    /// 選んだ項目（無ければ右クリックしたフォルダ）の、リポジトリの最上位からの相対パス。
+    /// リポジトリの最上位そのものは空文字列。
+    func selectionOrTarget(_ request: ActionRequest, in root: String) -> [String] {
+        let selected = relativePaths(request.selectedPaths, in: root)
+        if !selected.isEmpty { return selected }
+        if request.targetPath == root { return [""] }
+        return relativePaths([request.targetPath], in: root)
+    }
+
+    // MARK: - Stash
+
+    func showStashSave(for request: ActionRequest) {
+        guard let context = repositoryContext(for: request) else { return }
+        let root = context.root
+        let name = (root as NSString).lastPathComponent
+        let model = StashSaveModel(root: root, runner: context.runner, queue: writeQueue)
+        dialogs.show(
+            key: "stash-save:\(root)", title: "Stash Save — \(name)",
+            size: NSSize(width: 520, height: 300), minSize: NSSize(width: 420, height: 260)
+        ) { close in
+            StashSaveView(model: model, onClose: close)
+        }
+        Log.host.notice("stash-save window opened")
+    }
+
+    func showStashList(for request: ActionRequest) {
+        guard let context = repositoryContext(for: request) else { return }
+        let root = context.root
+        let name = (root as NSString).lastPathComponent
+        let model = StashListModel(root: root, runner: context.runner, queue: writeQueue)
+        dialogs.show(
+            key: "stash-list:\(root)", title: "Stash — \(name)",
+            size: NSSize(width: 700, height: 440), minSize: NSSize(width: 520, height: 320)
+        ) { close in
+            StashListView(model: model, onClose: close)
+        }
+        Log.host.notice("stash-list window opened")
+    }
+
+    // MARK: - Revert
+
+    func showRevert(for request: ActionRequest) {
+        guard let context = repositoryContext(for: request) else { return }
+        let root = context.root
+        let name = (root as NSString).lastPathComponent
+        let paths = selectionOrTarget(request, in: root)
+        let model = RevertWindowModel(root: root, selectedPaths: paths, runner: context.runner, queue: writeQueue)
+        dialogs.show(
+            key: "revert:\(root):\(paths.joined(separator: "|"))", title: "Revert — \(name)",
+            size: NSSize(width: 720, height: 520), minSize: NSSize(width: 520, height: 340)
+        ) { close in
+            RevertWindowView(model: model, onClose: close)
+        }
+        Log.host.notice("revert window opened")
+    }
+
+    // MARK: - Clone / Init
+
+    /// リポジトリの外で呼ばれる。右クリックしたフォルダを保存先の親にし、クリップボードに URL があれば入れる。
+    func showClone(for request: ActionRequest) {
+        guard let runner = gitRunner else {
+            Log.host.error("git is not ready; clone ignored")
+            return
+        }
+        var isDirectory: ObjCBool = false
+        let exists = FileManager.default.fileExists(atPath: request.targetPath, isDirectory: &isDirectory)
+        let parent = (exists && !isDirectory.boolValue)
+            ? (request.targetPath as NSString).deletingLastPathComponent
+            : request.targetPath
+        let address = CloneURL.candidate(fromClipboard: NSPasteboard.general.string(forType: .string)) ?? ""
+        let model = CloneWindowModel(url: address, parentPath: parent, runner: runner)
+        dialogs.show(
+            key: "clone:\(parent)", title: "Clone",
+            size: NSSize(width: 680, height: 560), minSize: NSSize(width: 520, height: 440)
+        ) { close in
+            CloneWindowView(model: model, onClose: close)
+        }
+        Log.host.notice("clone window opened")
+    }
+
+    /// 画面は出さず、確認のあとでフォルダを Git リポジトリにする。
+    func performInit(for request: ActionRequest) {
+        guard let runner = gitRunner else {
+            Log.host.error("git is not ready; init ignored")
+            return
+        }
+        let target = PathKey.normalize(path: request.targetPath)
+        if let existing = RepositoryLocator.findRoot(for: target) {
+            DailyAlert.notify(
+                title: "すでに Git リポジトリの中です",
+                message: "\(existing)\n\nここには新しいリポジトリを作れません。"
+            )
+            return
+        }
+        let confirmed = DailyAlert.confirm(
+            title: "このフォルダに Git リポジトリを作成しますか？",
+            message: target, actionTitle: "作成", isDestructive: false
+        )
+        guard confirmed else { return }
+        Task { @MainActor in
+            do {
+                try await RepositoryOperations.initRepository(at: target, runner: runner)
+                DailyAlert.notify(title: "Git リポジトリを作成しました", message: target)
+            } catch {
+                Log.host.error("init failed")
+                DailyAlert.showError(title: "リポジトリを作成できませんでした", error: error)
+            }
+        }
+    }
+
+    // MARK: - Add / Add to .gitignore
+
+    /// 選んだファイルをそのままステージする（画面なし）。
+    func performAdd(for request: ActionRequest) {
+        guard let context = repositoryContext(for: request) else { return }
+        let paths = relativePaths(request.selectedPaths, in: context.root)
+        guard !paths.isEmpty else {
+            Log.host.error("add needs at least one selected item")
+            return
+        }
+        let operations = RepositoryOperations(runner: context.runner, root: context.root)
+        let queue = writeQueue
+        let root = context.root
+        Task { @MainActor in
+            do {
+                try await queue.write(root: root) { try await operations.add(paths: paths) }
+            } catch {
+                Log.host.error("add failed")
+                DailyAlert.showError(title: "Add に失敗しました", error: error)
+            }
+        }
+    }
+
+    func showIgnore(for request: ActionRequest) {
+        guard let context = repositoryContext(for: request) else { return }
+        let root = context.root
+        let name = (root as NSString).lastPathComponent
+        let paths = relativePaths(request.selectedPaths, in: root)
+        guard !paths.isEmpty else {
+            Log.host.error("ignore needs at least one selected item")
+            return
+        }
+        let targets = paths.map { path -> IgnoreWindowModel.Target in
+            var isDirectory: ObjCBool = false
+            let absolute = (root as NSString).appendingPathComponent(path)
+            let exists = FileManager.default.fileExists(atPath: absolute, isDirectory: &isDirectory)
+            return IgnoreWindowModel.Target(path: path, isDirectory: exists && isDirectory.boolValue)
+        }
+        let model = IgnoreWindowModel(root: root, targets: targets, runner: context.runner, queue: writeQueue)
+        dialogs.show(
+            key: "ignore:\(root):\(paths.joined(separator: "|"))", title: "Add to .gitignore — \(name)",
+            size: NSSize(width: 620, height: 460), minSize: NSSize(width: 460, height: 320)
+        ) { close in
+            IgnoreWindowView(model: model, onClose: close)
+        }
+        Log.host.notice("ignore window opened")
+    }
+
+    // MARK: - Cleanup
+
+    func showCleanup(for request: ActionRequest) {
+        guard let context = repositoryContext(for: request) else { return }
+        let root = context.root
+        let name = (root as NSString).lastPathComponent
+        let model = CleanupWindowModel(root: root, runner: context.runner, queue: writeQueue)
+        dialogs.show(
+            key: "cleanup:\(root)", title: "Cleanup — \(name)",
+            size: NSSize(width: 720, height: 560), minSize: NSSize(width: 540, height: 420)
+        ) { close in
+            CleanupWindowView(model: model, onClose: close)
+        }
+        Log.host.notice("cleanup window opened")
+    }
+
+    // MARK: - 削除・名前変更
+
+    func showRemove(for request: ActionRequest) {
+        guard let context = repositoryContext(for: request) else { return }
+        let root = context.root
+        let name = (root as NSString).lastPathComponent
+        let paths = relativePaths(request.selectedPaths, in: root)
+        guard !paths.isEmpty else {
+            Log.host.error("remove needs at least one selected item")
+            return
+        }
+        let items = paths.map { path -> RemoveWindowModel.Item in
+            var isDirectory: ObjCBool = false
+            let absolute = (root as NSString).appendingPathComponent(path)
+            let exists = FileManager.default.fileExists(atPath: absolute, isDirectory: &isDirectory)
+            return RemoveWindowModel.Item(id: path, isDirectory: exists && isDirectory.boolValue)
+        }
+        let model = RemoveWindowModel(root: root, items: items, runner: context.runner, queue: writeQueue)
+        dialogs.show(
+            key: "remove:\(root):\(paths.joined(separator: "|"))", title: "Git から削除 — \(name)",
+            size: NSSize(width: 640, height: 480), minSize: NSSize(width: 480, height: 340)
+        ) { close in
+            RemoveWindowView(model: model, onClose: close)
+        }
+        Log.host.notice("remove window opened")
+    }
+
+    func showRename(for request: ActionRequest) {
+        guard let context = repositoryContext(for: request) else { return }
+        let root = context.root
+        let name = (root as NSString).lastPathComponent
+        guard let path = relativePaths(request.selectedPaths, in: root).first else {
+            Log.host.error("rename needs a selected item")
+            return
+        }
+        let model = RenameWindowModel(root: root, path: path, runner: context.runner, queue: writeQueue)
+        dialogs.show(
+            key: "rename:\(root):\(path)", title: "名前を変更 — \(name)",
+            size: NSSize(width: 520, height: 320), minSize: NSSize(width: 420, height: 280)
+        ) { close in
+            RenameWindowView(model: model, onClose: close)
+        }
+        Log.host.notice("rename window opened")
+    }
+}

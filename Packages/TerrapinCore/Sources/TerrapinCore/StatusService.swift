@@ -7,22 +7,33 @@ public struct StatusService: Sendable {
 
     public let runner: GitRunner
     public var propagateUntracked: Bool
+    /// 追跡ファイル一覧を覚えておく場所。nil なら毎回 `git ls-files` を実行する。
+    public let trackedFileCache: TrackedFileCache?
 
-    public init(runner: GitRunner, propagateUntracked: Bool = true) {
+    public init(runner: GitRunner, propagateUntracked: Bool = true, trackedFileCache: TrackedFileCache? = nil) {
         self.runner = runner
         self.propagateUntracked = propagateUntracked
+        self.trackedFileCache = trackedFileCache
     }
 
     /// - Parameter root: リポジトリの最上位（正規化済みの絶対パス）。
     public func snapshot(root: String) async throws -> RepoSnapshot {
         async let statusResult = runner.run(Self.statusArguments, in: root, readOnly: true)
-        async let trackedResult = runner.run(Self.trackedArguments, in: root, readOnly: true)
+        async let trackedFiles = fetchTrackedFiles(root: root)
         let report = try StatusParser.parse(try await statusResult.stdout)
-        let tracked = Self.parseTrackedFiles(try await trackedResult.stdout)
+        let tracked = try await trackedFiles
         let rollUp = RollUp.compute(tracked: tracked, entries: report.entries, propagateUntracked: propagateUntracked)
         return RepoSnapshot(
             root: root, branch: report.branch, badges: rollUp.badges, inheritedDirectories: rollUp.inheritedDirectories
         )
+    }
+
+    private func fetchTrackedFiles(root: String) async throws -> [String] {
+        if let trackedFileCache {
+            return try await trackedFileCache.trackedFiles(root: root, runner: runner)
+        }
+        let result = try await runner.run(Self.trackedArguments, in: root, readOnly: true)
+        return Self.parseTrackedFiles(result.stdout)
     }
 
     static func parseTrackedFiles(_ data: Data) -> [String] {

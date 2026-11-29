@@ -52,6 +52,17 @@ struct SettingsView: View {
                 }
             }
 
+            Section("表示") {
+                Picker("画面の明るさ", selection: Binding(
+                    get: { model.appearance },
+                    set: { model.setAppearance($0) }
+                )) {
+                    Text("Mac の設定に合わせる").tag("system")
+                    Text("ライト").tag("light")
+                    Text("ダーク").tag("dark")
+                }
+            }
+
             Section("バッジ") {
                 Toggle("未追跡ファイルがあるフォルダにも「未追跡」を表示", isOn: Binding(
                     get: { model.propagateUntracked },
@@ -70,7 +81,7 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 520, height: 640)
+        .frame(width: 520, height: 760)
     }
 }
 

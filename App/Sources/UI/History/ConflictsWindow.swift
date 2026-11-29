@@ -1,0 +1,313 @@
+import AppKit
+import Observation
+import SwiftUI
+import TerrapinCore
+import TerrapinIPC
+
+/// 進行中の操作（マージ中・リベース中など）と競合の解決の画面の状態。
+@Observable
+final class ConflictsWindowModel {
+    let root: String
+    private(set) var state: RepositoryState = .normal
+    private(set) var paths: [String] = []
+    private(set) var isLoading = true
+    private(set) var isWorking = false
+    private(set) var completedText: String?
+    private(set) var errorText: String?
+
+    private let operations: HistoryOperations
+    private let queue: RepositoryQueue
+
+    init(root: String, runner: GitRunner, queue: RepositoryQueue) {
+        self.root = root
+        self.operations = HistoryOperations(root: root, runner: runner)
+        self.queue = queue
+    }
+
+    var repositoryName: String { (root as NSString).lastPathComponent }
+    var operation: OngoingOperation? { HistoryDisplay.ongoingOperation(state) }
+    var stateTitle: String { HistoryDisplay.stateTitle(state) }
+    var oursTheirsNote: String? { HistoryDisplay.oursTheirsNote(state) }
+
+    // MARK: - 読み込み
+
+    @MainActor
+    func load() async {
+        isLoading = true
+        do {
+            state = try await operations.state()
+            paths = try await operations.conflictedPaths()
+        } catch {
+            errorText = HistoryText.describe(error)
+        }
+        isLoading = false
+    }
+
+    // MARK: - ファイルごとの解決
+
+    @MainActor
+    func takeSide(_ side: HistoryOperations.ConflictSide, path: String) async {
+        let operations = self.operations
+        await perform { try await operations.takeSide(side, path: path) }
+    }
+
+    @MainActor
+    func markResolved(_ path: String) async {
+        let operations = self.operations
+        await perform { try await operations.markResolved(path: path) }
+    }
+
+    func fileURL(_ path: String) -> URL {
+        URL(fileURLWithPath: root).appendingPathComponent(path)
+    }
+
+    // MARK: - 続行・スキップ・中止
+
+    @MainActor
+    func continueOperation() async {
+        guard let operation else { return }
+        let operations = self.operations
+        await performSequenced(operation) {
+            switch operation {
+            case .merge: return try await operations.mergeContinue()
+            case .rebase: return try await operations.rebaseContinue()
+            case .cherryPick: return try await operations.cherryPickContinue()
+            case .revert: return try await operations.revertContinue()
+            }
+        }
+    }
+
+    @MainActor
+    func skip() async {
+        guard let operation, operation.canSkip else { return }
+        let operations = self.operations
+        await performSequenced(operation) {
+            switch operation {
+            case .rebase: return try await operations.rebaseSkip()
+            case .cherryPick: return try await operations.cherryPickSkip()
+            case .merge, .revert: return .completed
+            }
+        }
+    }
+
+    /// 操作を取りやめる。呼ぶ前に確認を出すこと。
+    @MainActor
+    func abort() async {
+        guard let operation else { return }
+        let operations = self.operations
+        let ok = await perform {
+            switch operation {
+            case .merge: try await operations.mergeAbort()
+            case .rebase: try await operations.rebaseAbort()
+            case .cherryPick: try await operations.cherryPickAbort()
+            case .revert: try await operations.revertAbort()
+            }
+        }
+        if ok { completedText = "\(operation.title) を中止して、始める前の状態に戻しました。" }
+    }
+
+    // MARK: - 内部
+
+    /// 書き込みを 1 つ実行して、状態を読み直す。
+    @MainActor
+    @discardableResult
+    private func perform(_ work: @escaping @Sendable () async throws -> Void) async -> Bool {
+        guard !isWorking else { return false }
+        isWorking = true
+        errorText = nil
+        completedText = nil
+        var succeeded = true
+        do {
+            try await queue.write(root: root) { try await work() }
+        } catch {
+            errorText = HistoryText.describe(error)
+            succeeded = false
+        }
+        isWorking = false
+        await load()
+        return succeeded
+    }
+
+    /// 続行・スキップを実行して、結果に合わせて表示を変える。
+    @MainActor
+    private func performSequenced(
+        _ operation: OngoingOperation, _ work: @escaping @Sendable () async throws -> HistoryResult
+    ) async {
+        guard !isWorking else { return }
+        isWorking = true
+        errorText = nil
+        completedText = nil
+        var finished = false
+        do {
+            let result = try await queue.write(root: root) { try await work() }
+            if result == .completed { finished = true }
+        } catch {
+            errorText = HistoryText.describe(error)
+        }
+        isWorking = false
+        // 競合した・途中で止まった場合も、一覧と状態を読み直せば画面に出る。
+        await load()
+        if finished && self.operation == nil {
+            completedText = "\(operation.title) が完了しました。"
+        }
+    }
+}
+
+struct ConflictsWindowView: View {
+    @Bindable var model: ConflictsWindowModel
+    let onClose: () -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HistoryHeader(
+                title: "\(model.stateTitle) — \(model.repositoryName)",
+                subtitle: "競合したファイルを 1 つずつ解決してから「続行」を押してください。"
+            )
+            Divider()
+            ConflictFileList(model: model)
+            Divider()
+            ConflictMessages(model: model)
+            footer
+        }
+        .task { await model.load() }
+    }
+
+    private var footer: some View {
+        HStack(spacing: 10) {
+            Button {
+                Task { await model.load() }
+            } label: {
+                Image(systemName: "arrow.clockwise")
+            }
+            .help("読み直す（⌘R）")
+            .keyboardShortcut("r", modifiers: .command)
+            if let operation = model.operation {
+                Button("中止") { confirmAbort(operation) }
+                    .disabled(model.isWorking)
+            }
+            Spacer()
+            if model.isWorking {
+                ProgressView().controlSize(.small)
+            }
+            Button("閉じる") { onClose() }
+                .keyboardShortcut(.cancelAction)
+            if let operation = model.operation {
+                if operation.canSkip {
+                    Button("スキップ") { Task { await model.skip() } }
+                        .disabled(model.isWorking)
+                        .help("いま止まっているコミットを取り込まずに先へ進めます。")
+                }
+                Button("続行") { Task { await model.continueOperation() } }
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.return, modifiers: .command)
+                    .disabled(model.isWorking)
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(Theme.panel)
+    }
+
+    private func confirmAbort(_ operation: OngoingOperation) {
+        let confirmed = HistoryAlerts.confirm(
+            message: "\(operation.title) を中止しますか？",
+            informative: "始める前の状態に戻します。競合の解決など、ここまでの作業は失われます。",
+            confirmTitle: "中止する"
+        )
+        guard confirmed else { return }
+        Task { await model.abort() }
+    }
+}
+
+private struct ConflictFileList: View {
+    @Bindable var model: ConflictsWindowModel
+
+    var body: some View {
+        Group {
+            if model.isLoading && model.paths.isEmpty {
+                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if model.paths.isEmpty {
+                Text(emptyText)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(20)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                List(model.paths, id: \.self) { path in
+                    ConflictFileRow(
+                        path: path,
+                        isDisabled: model.isWorking,
+                        onOurs: { Task { await model.takeSide(.ours, path: path) } },
+                        onTheirs: { Task { await model.takeSide(.theirs, path: path) } },
+                        onResolved: { Task { await model.markResolved(path) } },
+                        onOpen: { _ = NSWorkspace.shared.open(model.fileURL(path)) }
+                    )
+                }
+                .listStyle(.plain)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var emptyText: String {
+        if model.operation == nil {
+            return "途中の操作も、競合しているファイルもありません。"
+        }
+        return "競合しているファイルはありません。「続行」で先へ進めます。"
+    }
+}
+
+private struct ConflictFileRow: View {
+    let path: String
+    let isDisabled: Bool
+    let onOurs: () -> Void
+    let onTheirs: () -> Void
+    let onResolved: () -> Void
+    let onOpen: () -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            BadgeIcon(state: .conflict)
+            Text(path)
+                .font(Theme.monospaced)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .help(path)
+            Spacer(minLength: 8)
+            Group {
+                Button("自分側を採用", action: onOurs)
+                Button("相手側を採用", action: onTheirs)
+                Button("解決済みにする", action: onResolved)
+                    .help("手で直した内容のまま、解決済みにします（git add）。")
+            }
+            .disabled(isDisabled)
+            Button("外部エディタで開く", action: onOpen)
+        }
+        .controlSize(.small)
+        .frame(minHeight: 26)
+    }
+}
+
+private struct ConflictMessages: View {
+    @Bindable var model: ConflictsWindowModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if let note = model.oursTheirsNote {
+                Text(note)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let completed = model.completedText {
+                HistoryDoneText(text: completed)
+            }
+            if let errorText = model.errorText {
+                HistoryErrorBox(text: errorText)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+    }
+}

@@ -1,0 +1,105 @@
+import Foundation
+
+/// git / ssh が askpass プログラムに渡してくる「質問文」の分類結果。
+/// 認証情報（パスワードやパスフレーズ）そのものはここに現れない。答えは UI が受け取り、askpass の標準出力へ返すだけで、保存しない。
+public enum AskPassPrompt: Equatable, Sendable {
+    /// ユーザー名の入力。`target` は質問文にある URL（例: `https://example.invalid`）。
+    case username(target: String)
+    /// パスワードの入力。`target` は URL（`https://user@example.invalid`）または ssh の `user@host`。
+    case password(target: String)
+    /// SSH 鍵のパスフレーズの入力。
+    case sshPassphrase(keyPath: String)
+    /// SSH のホスト鍵の確認。答えは `yes` か `no`。`message` は ssh が出した全文で、そのまま見せられる。
+    case hostKeyConfirmation(host: String?, fingerprint: String?, message: String)
+    /// 判定できなかった質問。`text` をそのまま見せる。
+    case other(text: String)
+
+    /// 質問文を分類する。
+    ///
+    /// これは git と ssh が出す**英語の決まり文句を読むしかない**箇所（askpass には文面しか渡されず、
+    /// 構造化された情報が無い）。git はメッセージが翻訳されることがあり、ssh も版によって文面が少し違う。
+    /// 想定した形に当てはまらないものは、誤判定して間違った入力欄を出さないよう `.other` にして
+    /// 質問文をそのまま見せる。
+    public static func classify(_ prompt: String) -> AskPassPrompt {
+        let text = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        // ssh: ホスト鍵の確認。複数行の本文の最後に質問が付く。
+        if text.contains("Are you sure you want to continue connecting") {
+            return .hostKeyConfirmation(
+                host: firstCapture(#"authenticity of host '([^']*)'"#, in: text),
+                fingerprint: firstCapture(#"key fingerprint is (\S+?)\.(?:\s|$)"#, in: text),
+                message: text
+            )
+        }
+        // git: `Username for 'https://example.invalid': `
+        if let target = firstCapture(#"^Username for '(.+)':?$"#, in: text) {
+            return .username(target: target)
+        }
+        // git: `Password for 'https://user@example.invalid': `
+        if let target = firstCapture(#"^Password for '(.+)':?$"#, in: text) {
+            return .password(target: target)
+        }
+        // ssh: `Enter passphrase for key '/Users/sample/.ssh/id_ed25519': `（古い版は引用符なし）
+        if let path = firstCapture(#"^Enter passphrase for key '(.+)':?$"#, in: text)
+            ?? firstCapture(#"^Enter passphrase for (.+?):$"#, in: text) {
+            return .sshPassphrase(keyPath: path)
+        }
+        // ssh: `user@example.invalid's password: `
+        if let target = firstCapture(#"^(\S+)'s password:$"#, in: text) {
+            return .password(target: target)
+        }
+        return .other(text: text)
+    }
+
+    private static func firstCapture(_ pattern: String, in text: String) -> String? {
+        guard let regex = try? NSRegularExpression(pattern: pattern, options: [.dotMatchesLineSeparators]) else {
+            return nil
+        }
+        let source = NSString(string: text)
+        guard let match = regex.firstMatch(in: text, options: [], range: NSRange(location: 0, length: source.length)),
+              match.numberOfRanges > 1, match.range(at: 1).location != NSNotFound else { return nil }
+        return source.substring(with: match.range(at: 1))
+    }
+}
+
+/// askpass を使わせるための環境変数。
+public enum AskPassEnvironment {
+    /// - Parameters:
+    ///   - askPassPath: アプリが同梱する askpass プログラムの絶対パス。
+    ///   - base: 元の環境変数。
+    ///   - fallbackDisplay: `DISPLAY` が無いときに入れる値。不要なら nil。下の説明を参照。
+    /// - Returns: `base` に askpass 用の変数を足した環境変数。
+    ///
+    /// - `GIT_ASKPASS`: git は askpass を**シェル経由**で起動するので、空白や記号を含むパス
+    ///   （`/Applications/My App.app/...` など）は引用符で囲む。
+    /// - `SSH_ASKPASS`: ssh は**シェルを通さず**そのまま実行するので、引用符で囲まずパスをそのまま渡す。
+    /// - `SSH_ASKPASS_REQUIRE=force`: 端末があっても askpass を使わせる（OpenSSH 8.4 以降）。
+    /// - `DISPLAY`: OpenSSH 8.4 より前は、askpass を使う条件に「`DISPLAY` が設定されていること」が
+    ///   含まれていた。8.4 以降は `SSH_ASKPASS_REQUIRE=force` でこの条件が外れる（macOS 14 が同梱する
+    ///   OpenSSH は 9 系）。ただしこの環境には ssh が無く、挙動は手元で確かめていない。古い ssh を使う利用者への
+    ///   保険として、`DISPLAY` が未設定のときだけ中身のない値を入れる（`fallbackDisplay`）。
+    ///   値は askpass の起動可否にしか使われない。X11 転送を設定している利用者への影響を避けたいときは nil にする。
+    /// - `GIT_TERMINAL_PROMPT=0`: git が端末で直接質問しないようにする（askpass が先に使われる）。
+    public static func environment(
+        askPassPath: String,
+        base: [String: String] = ProcessInfo.processInfo.environment,
+        fallbackDisplay: String? = "terrapin-askpass"
+    ) -> [String: String] {
+        var environment = base
+        environment["GIT_ASKPASS"] = shellQuotedIfNeeded(askPassPath)
+        environment["SSH_ASKPASS"] = askPassPath
+        environment["SSH_ASKPASS_REQUIRE"] = "force"
+        if let fallbackDisplay, (environment["DISPLAY"] ?? "").isEmpty {
+            environment["DISPLAY"] = fallbackDisplay
+        }
+        environment["GIT_TERMINAL_PROMPT"] = "0"
+        return environment
+    }
+
+    /// シェルが特別扱いする文字を含むときだけ、単一引用符で囲む。
+    static func shellQuotedIfNeeded(_ path: String) -> String {
+        let safe = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_@%+=:,./-")
+        if !path.isEmpty, path.unicodeScalars.allSatisfy(safe.contains) { return path }
+        return "'" + path.replacingOccurrences(of: "'", with: "'\\''") + "'"
+    }
+}

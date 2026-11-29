@@ -1,0 +1,85 @@
+import Foundation
+
+/// 追跡ファイル一覧（`git ls-files -z`）を覚えておき、索引（`.git/index`）が変わったときだけ取り直す。
+///
+/// 作業ツリーのファイルを編集しただけでは追跡ファイルの一覧は変わらないので、そのたびに大きな出力を
+/// 読み直さずに済む。リポジトリごとに別々に覚える。
+public actor TrackedFileCache {
+    /// 索引ファイルの様子。変わったかどうかの判定に使う。
+    struct IndexSignature: Equatable, Sendable {
+        let modificationDate: Date
+        let size: UInt64
+        /// git は索引をロックファイルからの改名で書き換えるので、書き換えのたびに変わる。取れない環境では nil。
+        let fileNumber: UInt64?
+    }
+
+    private struct Entry {
+        /// 一覧を取ったときの索引の様子。索引がまだ無かったときは nil。
+        var signature: IndexSignature?
+        var files: [String]
+    }
+
+    private var indexPaths: [String: String] = [:]
+    private var entries: [String: Entry] = [:]
+
+    /// 追跡ファイル一覧を git から取り直した回数（テストと診断用）。
+    public private(set) var refreshCount = 0
+
+    public init() {}
+
+    /// 追跡中の全ファイル（相対パス・正規化済み）。索引が前回から変わっていなければ覚えていたものを返す。
+    /// - Parameter root: リポジトリの最上位（正規化済みの絶対パス）。
+    public func trackedFiles(root: String, runner: GitRunner) async throws -> [String] {
+        let indexPath = try await resolveIndexPath(root: root, runner: runner)
+        // 一覧を取る「前」に索引の様子を読む。取っている最中に索引が変わっても、次回は必ず取り直しになる。
+        let signature = try Self.signature(ofFileAt: indexPath)
+        if let entry = entries[root], entry.signature == signature { return entry.files }
+
+        let result = try await runner.run(StatusService.trackedArguments, in: root, readOnly: true)
+        let files = StatusService.parseTrackedFiles(result.stdout)
+        refreshCount += 1
+        entries[root] = Entry(signature: signature, files: files)
+        return files
+    }
+
+    /// そのリポジトリについて覚えているものを捨てる（索引の場所も含む）。
+    public func invalidate(root: String) {
+        entries[root] = nil
+        indexPaths[root] = nil
+    }
+
+    /// 覚えているものをすべて捨てる。
+    public func invalidateAll() {
+        entries.removeAll()
+        indexPaths.removeAll()
+    }
+
+    /// 索引ファイルの場所。ワークツリーやサブモジュールでも `git rev-parse --git-path index` が正しい場所を返す。
+    private func resolveIndexPath(root: String, runner: GitRunner) async throws -> String {
+        if let known = indexPaths[root] { return known }
+        let arguments = ["rev-parse", "--git-path", "index"]
+        let result = try await runner.run(arguments, in: root, readOnly: true)
+        let output = String(decoding: result.stdout, as: UTF8.self).trimmingCharacters(in: .newlines)
+        guard !output.isEmpty else {
+            throw GitError(arguments: arguments, exitCode: 0, stderr: "索引の場所が空だった")
+        }
+        // 実行場所からの相対パスで返ることがあるので、最上位を基準に絶対パスにする。
+        let path = output.hasPrefix("/") ? output : (root as NSString).appendingPathComponent(output)
+        indexPaths[root] = path
+        return path
+    }
+
+    /// 索引がまだ無い（最初のコミットもステージも無い）ときは nil。それ以外の読み取りの失敗は投げる。
+    static func signature(ofFileAt path: String) throws -> IndexSignature? {
+        do {
+            let attributes = try FileManager.default.attributesOfItem(atPath: path)
+            return IndexSignature(
+                modificationDate: attributes[.modificationDate] as? Date ?? .distantPast,
+                size: (attributes[.size] as? NSNumber)?.uint64Value ?? 0,
+                fileNumber: (attributes[.systemFileNumber] as? NSNumber)?.uint64Value
+            )
+        } catch let error as CocoaError where error.code == .fileNoSuchFile || error.code == .fileReadNoSuchFile {
+            return nil
+        }
+    }
+}

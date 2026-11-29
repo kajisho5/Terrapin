@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import TerrapinCore
 import TerrapinIPC
 
@@ -14,12 +15,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }))
     private lazy var client = IPCConfig.machServiceName().map { HostClient(serviceName: $0) }
 
+    let dialogs = DialogWindowManager()
+    /// git を実行する道具。git の場所が分かるまでは nil。
+    var gitRunner: GitRunner?
+    /// git の場所と実行環境を調べ終えたか（見つからなかった場合も true）。
+    private var gitResolved = false
+    /// git の準備が終わる前に届いた操作。準備が終わったら順に実行する。
+    private var waitingRequests: [ActionRequest] = []
+    /// 同じリポジトリへの書き込み操作を 1 つずつ順番に実行するための順番待ち。
+    let writeQueue = RepositoryQueue()
+
     private var server: XPCServer?
     private var statusItem: StatusItemController?
     private var pendingURLs: [URL] = []
     private var isHosting = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        AppAppearance.apply()
+        #if DEBUG
+        // 画面操作の自動テスト用（配布用ビルドには入らない）。常駐側へ渡さず、このプロセスで画面を開く。
+        if CommandLine.arguments.contains("--ui-test") {
+            startHosting(withListener: false)
+            if let request = Self.uiTestRequest() { perform(request) }
+            return
+        }
+        #endif
         if isAgent {
             startHosting(withListener: true)
         } else {
@@ -27,6 +47,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { self.handOverToAgent() }
         }
     }
+
+    #if DEBUG
+    /// `--action <名前> --target <フォルダ> [--selected <パス>]...` から操作を組み立てる。
+    private static func uiTestRequest() -> ActionRequest? {
+        let arguments = CommandLine.arguments
+        func values(after flag: String) -> [String] {
+            arguments.indices.filter { arguments[$0] == flag && $0 + 1 < arguments.count }.map { arguments[$0 + 1] }
+        }
+        guard let name = values(after: "--action").first, let target = values(after: "--target").first else { return nil }
+        return ActionRequest(name: name, targetPath: PathKey.normalize(path: target), selectedPaths: values(after: "--selected").map { PathKey.normalize(path: $0) })
+    }
+    #endif
 
     func application(_ application: NSApplication, open urls: [URL]) {
         if isHosting {
@@ -41,18 +73,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func startHosting(withListener: Bool) {
         isHosting = true
         statusItem = StatusItemController { [weak self] in self?.settings.show() }
+        // 常駐側と話せず単独で動く場合も、操作を受けられるよう git の準備は必ず行う。
+        configureRepositories()
         if withListener {
             guard let name = IPCConfig.machServiceName() else {
                 Log.host.error("XPCMachServiceName is missing in Info.plist; listener not started")
                 return
             }
-            configureRepositories()
             let service = HostService(
                 store: store,
                 repositories: repositories,
                 onShowSettings: { [weak self] in self?.settings.show() },
                 onAction: { [weak self] in self?.perform($0) }
             )
+            // 書き込み操作が終わったら、ファイル監視を待たずにすぐ状態を読み直す。
+            let repositories = self.repositories
+            let queue = writeQueue
+            Task {
+                await queue.addWriteObserver { root in
+                    Task { await repositories.refreshNow(root) }
+                }
+            }
             let server = XPCServer(serviceName: name, service: service)
             server.start()
             self.server = server
@@ -69,6 +110,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         DispatchQueue.global(qos: .userInitiated).async {
             let gitPath = GitBinaryLocator().locate()
             Task { await repositories.configure(gitPath: gitPath, propagateUntracked: propagate) }
+            // 常駐サービスとして起動すると PATH が最小限になる。ターミナルと同じ結果になるよう、
+            // ログインシェルの PATH と SSH の設定を引き継いだ環境で git を動かす。
+            Task {
+                let captured = await LoginEnvironment.capture()
+                let environment = LoginEnvironment.merge(current: ProcessInfo.processInfo.environment, captured: captured)
+                Log.host.notice("login environment captured: \(captured != nil, privacy: .public)")
+                let runner = gitPath.map { GitRunner(gitPath: $0, environment: environment) }
+                await MainActor.run { self.gitBecameReady(runner) }
+            }
         }
     }
 
@@ -80,7 +130,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         perform(request)
     }
 
+    /// git の準備が終わった。待たせていた操作を順に実行する。
+    private func gitBecameReady(_ runner: GitRunner?) {
+        gitRunner = runner
+        gitResolved = true
+        let waiting = waitingRequests
+        waitingRequests = []
+        Log.host.notice("git ready: \(runner != nil, privacy: .public), waiting actions: \(waiting.count, privacy: .public)")
+        waiting.forEach(perform)
+    }
+
     private func perform(_ request: ActionRequest) {
+        // 起動直後は git の準備（場所と実行環境の確認）が終わっていないことがある。
+        // その間に届いた操作は捨てずに待たせる（設定画面だけは git が要らないのですぐ開く）。
+        if !gitResolved, request.name != MenuAction.settings.rawValue {
+            waitingRequests.append(request)
+            Log.host.notice("action queued until git is ready: \(request.name, privacy: .public)")
+            return
+        }
         Log.path("action \(request.name) selected=\(request.selectedPaths.count) target:", request.targetPath)
         guard let action = MenuAction(rawValue: request.name) else {
             Log.host.error("unknown action: \(request.name, privacy: .public)")
@@ -89,10 +156,125 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         switch action {
         case .settings:
             settings.show()
-        default:
-            // 各操作の画面は順次ここにつなぐ。
-            Log.host.notice("no window yet for action: \(action.rawValue, privacy: .public)")
+        case .diff:
+            showDiff(for: request)
+        case .commit:
+            showCommit(for: request)
+        case .fetch:
+            showOperation(.fetch, for: request)
+        case .pull:
+            showOperation(.pull, for: request)
+        case .push:
+            showOperation(.push, for: request)
+        case .sync:
+            showOperation(.sync, for: request)
+        case .log:
+            showLog(for: request)
+        case .clone:
+            showClone(for: request)
+        case .initRepository:
+            performInit(for: request)
+        case .revert:
+            showRevert(for: request)
+        case .switchBranch:
+            showSwitch(for: request)
+        case .createBranch:
+            showCreateBranch(for: request)
+        case .createTag:
+            showCreateTag(for: request)
+        case .refBrowser:
+            showRefBrowser(for: request) { [weak self] _ in self?.showLog(for: request) }
+        case .remotes:
+            showRemotes(for: request)
+        case .stashSave:
+            showStashSave(for: request)
+        case .stashPop:
+            showStashList(for: request)
+        case .add:
+            performAdd(for: request)
+        case .ignore:
+            showIgnore(for: request)
+        case .merge:
+            showMerge(for: request)
+        case .rebase:
+            showRebase(for: request)
+        case .reflog:
+            showReflog(for: request)
+        case .conflicts:
+            showConflicts(for: request)
+        case .blame:
+            showBlame(for: request)
+        case .bisect:
+            showBisect(for: request)
+        case .export:
+            showExport(for: request)
+        case .createPatch:
+            showCreatePatch(for: request)
+        case .applyPatch:
+            showApplyPatch(for: request)
+        case .cleanup:
+            showCleanup(for: request)
+        case .remove:
+            showRemove(for: request)
+        case .rename:
+            showRename(for: request)
         }
+    }
+
+    /// 操作の対象になるリポジトリと git の準備を確かめる。だめなら理由をログに残して nil。
+    func repositoryContext(for request: ActionRequest) -> (root: String, runner: GitRunner)? {
+        guard let runner = gitRunner else {
+            Log.host.error("git is not ready; action ignored: \(request.name, privacy: .public)")
+            return nil
+        }
+        guard let root = RepositoryLocator.findRoot(for: request.targetPath) else {
+            Log.host.error("not inside a repository; action ignored: \(request.name, privacy: .public)")
+            return nil
+        }
+        return (root, runner)
+    }
+
+    func relativePaths(_ paths: [String], in root: String) -> [String] {
+        let prefix = root + "/"
+        return paths.compactMap { $0.hasPrefix(prefix) ? String($0.dropFirst(prefix.count)) : nil }
+    }
+
+    private func showDiff(for request: ActionRequest) {
+        guard let context = repositoryContext(for: request) else { return }
+        let paths = relativePaths(request.selectedPaths, in: context.root)
+        guard !paths.isEmpty else {
+            Log.host.error("diff needs at least one selected file")
+            return
+        }
+        let name = (context.root as NSString).lastPathComponent
+        let model = DiffWindowModel(root: context.root, relativePaths: paths, runner: context.runner)
+        dialogs.show(
+            key: "diff:\(context.root):\(paths.joined(separator: "|"))", title: "Diff — \(name)",
+            size: NSSize(width: 900, height: 600), minSize: NSSize(width: 520, height: 320)
+        ) { _ in
+            DiffWindowView(model: model)
+        }
+        Log.host.notice("diff window opened: \(paths.count, privacy: .public) file(s)")
+    }
+
+    func showLog(for request: ActionRequest) {
+        guard let context = repositoryContext(for: request) else { return }
+        let name = (context.root as NSString).lastPathComponent
+        let model = LogWindowModel(root: context.root, runner: context.runner)
+        let root = context.root
+        let runner = context.runner
+        model.onAction = { [weak self] action, commit in
+            self?.handleLogAction(action, commit: commit, root: root, runner: runner) { [weak self] _ in
+                self?.showCreateBranch(for: request)
+            }
+        }
+        dialogs.show(
+            key: "log:\(context.root)", title: "Log — \(name)",
+            size: NSSize(width: 1000, height: 680), minSize: NSSize(width: 640, height: 420)
+        ) { _ in
+            LogWindowView(model: model)
+        }
+        Log.host.notice("log window opened")
     }
 
     // MARK: - 直接起動側

@@ -192,6 +192,124 @@ else
   record FAIL "URL で渡した操作が Host に届く"
 fi
 
+sleep 2
+screencapture -x "$OUT/settings.png" >> "$OUT/commands.log" 2>&1   # 上の URL で設定画面が開いているはず
+
+echo "== 7b. 差分画面"
+open "terrapin://action?name=diff&target=$REPO&selected=$REPO/CartView.swift&selected=$REPO/scratch%20notes.txt" >> "$OUT/commands.log" 2>&1
+if wait_for_log 30 "diff window opened: 2 file(s)"; then
+  record PASS "差分画面が開く"
+else
+  record FAIL "差分画面が開く"
+fi
+sleep 3
+screencapture -x "$OUT/diff.png" >> "$OUT/commands.log" 2>&1
+
+echo "== 7c. Commit 画面と Pull 画面"
+open "terrapin://action?name=commit&target=$REPO" >> "$OUT/commands.log" 2>&1
+if wait_for_log 30 "commit window opened"; then
+  record PASS "Commit 画面が開く"
+else
+  record FAIL "Commit 画面が開く"
+fi
+sleep 4
+screencapture -x "$OUT/commit.png" >> "$OUT/commands.log" 2>&1
+open "terrapin://action?name=pull&target=$REPO" >> "$OUT/commands.log" 2>&1
+if wait_for_log 30 "operation window opened: Pull"; then
+  record PASS "Pull 画面が開く"
+else
+  record FAIL "Pull 画面が開く"
+fi
+sleep 3
+screencapture -x "$OUT/pull.png" >> "$OUT/commands.log" 2>&1
+if wait_for_log 20 "login environment captured: true"; then
+  record PASS "ログインシェルの環境（PATH）を取得できる"
+else
+  record FAIL "ログインシェルの環境（PATH）を取得できる"
+fi
+echo "== 7d. 履歴画面"
+# 図に枝分かれが出るよう、ブランチとマージを足す（架空の内容。新しいファイルだけを足す）。
+# 未コミットの変更（CartView.swift の変更、ステージ済みの BadgeLabel.swift、未追跡の scratch notes.txt など）は
+# マージの邪魔になるので一時的に退避し、最後に main に戻ってから元どおりステージの状態ごと戻す。
+repo_git stash push -u -m "smoke-log-section"
+repo_git switch -c feature/payment
+echo "struct PaymentView {}" > "$REPO/Sources/PaymentView.swift"
+repo_git add Sources/PaymentView.swift
+repo_git commit -m "決済画面の骨組みを追加"
+echo "struct PaymentStore {}" > "$REPO/Sources/PaymentStore.swift"
+repo_git add Sources/PaymentStore.swift
+repo_git commit -m "決済の状態管理を追加"
+repo_git switch main
+echo "1. タグを付ける" > "$REPO/ドキュメント/リリース手順.md"
+repo_git add "ドキュメント/リリース手順.md"
+repo_git commit -m "リリース手順を追加"
+repo_git merge --no-ff feature/payment -m "Merge branch 'feature/payment'"
+repo_git tag v0.1.0
+repo_git switch -c feature/coupon
+echo "struct CouponView {}" > "$REPO/Sources/CouponView.swift"
+repo_git add Sources/CouponView.swift
+repo_git commit -m "クーポン入力欄を追加"
+repo_git switch main
+repo_git stash pop --index
+git -C "$REPO" log --oneline --graph --all --decorate >> "$OUT/commands.log" 2>&1
+git -C "$REPO" status --short >> "$OUT/commands.log" 2>&1
+open "terrapin://action?name=log&target=$REPO" >> "$OUT/commands.log" 2>&1
+if wait_for_log 30 "log window opened"; then
+  record PASS "履歴画面が開く"
+else
+  record FAIL "履歴画面が開く"
+fi
+sleep 3
+screencapture -x "$OUT/log.png" >> "$OUT/commands.log" 2>&1
+
+echo "== 7e. そのほかの画面（開けることと見た目の記録）"
+# 操作名|ログに出る名前|選択するファイル（無ければ空）
+for spec in "switch|switch|" "branch|create-branch|" "tag|create-tag|" "refs|ref-browser|" "remotes|remotes|" \
+            "merge|merge|" "rebase|rebase|" "reflog|reflog|" "conflicts|conflicts|" \
+            "stash-save|stash-save|" "stash-pop|stash-list|" "revert|revert|" "cleanup|cleanup|" \
+            "ignore|ignore|scratch%20notes.txt" "rename|rename|README.md" "remove|remove|README.md" \
+            "blame|blame|README.md" "bisect|bisect|" "export|export|" "create-patch|create-patch|" "apply-patch|apply-patch|"; do
+  IFS='|' read -r action logname selected <<< "$spec"
+  url="terrapin://action?name=$action&target=$REPO"
+  if [ -n "$selected" ]; then url="$url&selected=$REPO/$selected"; fi
+  open "$url" >> "$OUT/commands.log" 2>&1
+  if wait_for_log 20 "$logname window opened"; then
+    record PASS "$logname 画面が開く"
+  else
+    record FAIL "$logname 画面が開く"
+  fi
+  sleep 2
+  screencapture -x "$OUT/window-$logname.png" >> "$OUT/commands.log" 2>&1
+done
+open "terrapin://action?name=clone&target=$WATCHED" >> "$OUT/commands.log" 2>&1
+if wait_for_log 20 "clone window opened"; then
+  record PASS "clone 画面が開く"
+else
+  record FAIL "clone 画面が開く"
+fi
+sleep 2
+screencapture -x "$OUT/window-clone.png" >> "$OUT/commands.log" 2>&1
+
+echo "== 7f. ダーク表示"
+defaults write "$ID" appearance dark
+launchctl kill TERM "$DOMAIN/$LABEL" >> "$OUT/commands.log" 2>&1
+sleep 3
+for spec in "commit|commit" "log|log" "merge|merge"; do
+  IFS='|' read -r action logname <<< "$spec"
+  before="$(show_log | grep -c "$logname window opened" || true)"
+  open "terrapin://action?name=$action&target=$REPO" >> "$OUT/commands.log" 2>&1
+  opened=""
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    sleep 2
+    if [ "$(show_log | grep -c "$logname window opened" || true)" -gt "$before" ]; then opened=1; break; fi
+  done
+  if [ -n "$opened" ]; then record PASS "ダーク表示で $logname 画面が開く"; else record FAIL "ダーク表示で $logname 画面が開く"; fi
+  sleep 3
+  screencapture -x "$OUT/dark-$logname.png" >> "$OUT/commands.log" 2>&1
+done
+defaults delete "$ID" appearance >> "$OUT/commands.log" 2>&1
+record INFO "Mac 付属の git: $(/usr/bin/git --version 2>&1 | head -n 1)"
+
 echo "== 8. 画面キャプチャ（取れた場合のみ）"
 sleep 2
 if screencapture -x "$OUT/screen.png" >> "$OUT/commands.log" 2>&1 && [ -s "$OUT/screen.png" ]; then
@@ -199,8 +317,6 @@ if screencapture -x "$OUT/screen.png" >> "$OUT/commands.log" 2>&1 && [ -s "$OUT/
 else
   record INFO "画面キャプチャは取れなかった"
 fi
-sleep 2
-screencapture -x "$OUT/settings.png" >> "$OUT/commands.log" 2>&1   # 上の URL で設定画面が開いているはず
 record INFO "右クリックメニューの表示と押下は自動では確認していない"
 
 show_log > "$OUT/terrapin.log"

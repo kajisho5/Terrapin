@@ -480,6 +480,7 @@ struct OperationWindowView: View {
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.return, modifiers: .command)
                     .disabled(model.optionsProblem != nil)
+                    .accessibilityIdentifier("operation-run-button")
             }
         }
         .padding(.horizontal, 14)
@@ -730,6 +731,7 @@ private struct PushOptionsForm: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Toggle("上流ブランチとして設定する（初めて送るブランチ）", isOn: $model.setUpstream)
+                .accessibilityIdentifier("push-set-upstream")
             ForcePicker(model: model)
             DisclosureGroup("詳細", isExpanded: $model.showsDetails) {
                 VStack(alignment: .leading, spacing: 8) {
@@ -834,6 +836,7 @@ private struct TransferPlanSummary: View {
         HStack(spacing: 12) {
             if let plan = model.plan {
                 Label("出ていく \(plan.outgoingCount) 件", systemImage: "arrow.up")
+                    .accessibilityIdentifier("operation-plan-outgoing")
                 Label("入ってくる \(plan.incomingCount) 件", systemImage: "arrow.down")
                 Text("相手: \(plan.upstream)")
                     .foregroundStyle(.secondary)
@@ -921,8 +924,10 @@ private struct OperationStatusLabel: View {
             }
         case .succeeded:
             Label("完了", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                .accessibilityIdentifier("operation-succeeded")
         case .failed:
             Label("失敗", systemImage: "xmark.octagon.fill").foregroundStyle(.red)
+                .accessibilityIdentifier("operation-failed")
         case .cancelled:
             Label("中止しました", systemImage: "stop.circle.fill").foregroundStyle(.orange)
         }

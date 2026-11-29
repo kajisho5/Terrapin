@@ -233,6 +233,7 @@ private struct SubmoduleTopBar: View {
                 Label("追加...", systemImage: "plus")
             }
             .disabled(model.isWorking)
+            .accessibilityIdentifier("submodule-add-toggle")
             Button {
                 Task { await model.load() }
             } label: {
@@ -288,6 +289,7 @@ private struct SubmoduleAddForm: View {
                 TextField("https://example.invalid/vendor/sample-lib.git", text: $model.addURL)
                     .textFieldStyle(.roundedBorder)
                     .font(Theme.monospaced)
+                    .accessibilityIdentifier("submodule-url")
             }
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
@@ -295,6 +297,7 @@ private struct SubmoduleAddForm: View {
                     TextField("vendor/sample-lib", text: $model.addPath)
                         .textFieldStyle(.roundedBorder)
                         .font(Theme.monospaced)
+                        .accessibilityIdentifier("submodule-path")
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     RefFieldLabel(text: "ブランチ（省略可）")
@@ -315,6 +318,7 @@ private struct SubmoduleAddForm: View {
                 Button("追加") { Task { await model.add() } }
                     .buttonStyle(.borderedProminent)
                     .disabled(!model.canAdd)
+                    .accessibilityIdentifier("submodule-add-button")
             }
         }
         .padding(.horizontal, 14)
@@ -382,6 +386,7 @@ private struct SubmoduleRowView: View {
                     .lineLimit(1)
                     .truncationMode(.middle)
                     .help(submodule.path)
+                    .accessibilityIdentifier("submodule-row-\(submodule.path)")
                 Text(submodule.url ?? "（URL が .gitmodules にありません）")
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)

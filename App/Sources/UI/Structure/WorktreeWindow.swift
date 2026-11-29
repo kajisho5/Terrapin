@@ -266,6 +266,7 @@ private struct WorktreeTopBar: View {
                 Label("作成...", systemImage: "plus")
             }
             .disabled(model.isWorking)
+            .accessibilityIdentifier("worktree-create-toggle")
             Button("不要な登録を掃除") { prune() }
                 .disabled(model.isWorking)
                 .help("フォルダが消えたワークツリーの登録を取り除きます（git worktree prune）。")
@@ -301,6 +302,7 @@ private struct WorktreeCreateForm: View {
             .pickerStyle(.segmented)
             .labelsHidden()
             .fixedSize()
+            .accessibilityIdentifier("worktree-create-mode")
             branchFields
             RefValidationText(text: model.branchProblem)
             locationFields
@@ -317,6 +319,7 @@ private struct WorktreeCreateForm: View {
                 Button("作成") { Task { await model.create() } }
                     .buttonStyle(.borderedProminent)
                     .disabled(!model.canCreate)
+                    .accessibilityIdentifier("worktree-create-button")
             }
         }
         .padding(.horizontal, 14)
@@ -335,6 +338,7 @@ private struct WorktreeCreateForm: View {
                     TextField("例: feature/cart-badge", text: $model.newBranch)
                         .textFieldStyle(.roundedBorder)
                         .font(Theme.monospaced)
+                        .accessibilityIdentifier("worktree-new-branch")
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     RefFieldLabel(text: "作成元（省略すると現在の HEAD）")
@@ -363,6 +367,7 @@ private struct WorktreeCreateForm: View {
                 TextField(model.suggestedFolderName, text: $model.folderName)
                     .textFieldStyle(.roundedBorder)
                     .font(Theme.monospaced)
+                    .accessibilityIdentifier("worktree-folder-name")
             }
             .frame(width: 240)
         }
@@ -438,6 +443,7 @@ private struct WorktreeRowView: View {
                     .font(Theme.monospaced)
                     .fontWeight(row.isCurrent ? .semibold : .regular)
                     .lineLimit(1)
+                    .accessibilityIdentifier("worktree-row-\(row.folderName)")
                 Text(row.id)
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)

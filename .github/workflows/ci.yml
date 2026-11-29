@@ -43,10 +43,14 @@ jobs:
         run: ./Scripts/build.sh
       - name: 疎通確認
         run: ./Scripts/smoke-test.sh build/Build/Products/Debug/Terrapin.app smoke-output
+      - name: 画面操作のテスト
+        run: ./Scripts/ui-test.sh
       - name: 確認結果を保存
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: smoke-output
-          path: smoke-output
+          path: |
+            smoke-output
+            uitest.log
           if-no-files-found: warn

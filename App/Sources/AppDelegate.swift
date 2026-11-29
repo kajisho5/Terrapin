@@ -32,6 +32,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         AppAppearance.apply()
+        #if DEBUG
+        // 画面操作の自動テスト用（配布用ビルドには入らない）。常駐側へ渡さず、このプロセスで画面を開く。
+        if CommandLine.arguments.contains("--ui-test") {
+            startHosting(withListener: false)
+            if let request = Self.uiTestRequest() { perform(request) }
+            return
+        }
+        #endif
         if isAgent {
             startHosting(withListener: true)
         } else {
@@ -39,6 +47,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { self.handOverToAgent() }
         }
     }
+
+    #if DEBUG
+    /// `--action <名前> --target <フォルダ> [--selected <パス>]...` から操作を組み立てる。
+    private static func uiTestRequest() -> ActionRequest? {
+        let arguments = CommandLine.arguments
+        func values(after flag: String) -> [String] {
+            arguments.indices.filter { arguments[$0] == flag && $0 + 1 < arguments.count }.map { arguments[$0 + 1] }
+        }
+        guard let name = values(after: "--action").first, let target = values(after: "--target").first else { return nil }
+        return ActionRequest(name: name, targetPath: PathKey.normalize(path: target), selectedPaths: values(after: "--selected").map { PathKey.normalize(path: $0) })
+    }
+    #endif
 
     func application(_ application: NSApplication, open urls: [URL]) {
         if isHosting {

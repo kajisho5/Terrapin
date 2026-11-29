@@ -38,7 +38,21 @@ targets:
           - $(SRCROOT)/App/Resources/LaunchAgent.plist.template
         outputFiles:
           - $(TARGET_BUILD_DIR)/$(CONTENTS_FOLDER_PATH)/Library/LaunchAgents/com.seventh-well.terrapin.agent.plist
-    scheme: {}
+    scheme:
+      testTargets:
+        - TerrapinUITests
+  TerrapinUITests:
+    type: bundle.ui-testing
+    platform: macOS
+    sources:
+      - UITests
+    dependencies:
+      - target: Terrapin
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.seventh-well.terrapin.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Terrapin
   TerrapinFinderSync:
     type: app-extension
     platform: macOS

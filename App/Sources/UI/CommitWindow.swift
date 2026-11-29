@@ -417,10 +417,12 @@ private struct CommitBottomBar: View {
                     }
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.return, modifiers: .command)
+                    .accessibilityIdentifier("commit-button")
                     Button(action: onCommitAndPush) {
                         ButtonLabel(title: "Commit & Push", shortcut: "⇧⌘↩")
                     }
                     .keyboardShortcut(.return, modifiers: [.command, .shift])
+                    .accessibilityIdentifier("commit-push-button")
                 }
                 .controlSize(.large)
                 .frame(width: 190)
@@ -456,6 +458,7 @@ private struct MessageEditor: View {
                 .font(.system(size: 13))
                 .scrollContentBackground(.hidden)
                 .padding(6)
+                .accessibilityIdentifier("commit-message")
             if text.isEmpty {
                 Text("コミットメッセージ")
                     .font(.system(size: 13))

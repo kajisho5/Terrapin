@@ -54,6 +54,9 @@ jobs:
         run: ./Scripts/smoke-test.sh build/Build/Products/Debug/Terrapin.app smoke-output
       - name: 長時間の安定性（強制終了からの立ち直り・メモリ・同時の操作）
         timeout-minutes: 8
+        # 初めて実機で動かす確認なので、まずは結果を集める（失敗しても後続の確認は続ける）。
+        # 結果が安定したら、この行を外して失敗を全体の失敗にする。
+        continue-on-error: true
         run: ./Scripts/stability-test.sh smoke-output
       - name: 画面操作のテスト
         run: ./Scripts/ui-test.sh

@@ -339,7 +339,7 @@ private struct ApplyPatchStopped: View {
             HStack(spacing: 10) {
                 Button("続行") { Task { await model.continueImport() } }
                 Button("スキップ") { Task { await model.skipImport() } }
-                Button("中止") { confirmAbort() }
+                Button(tr("中止", context: "進行中の操作")) { confirmAbort() }
             }
         }
     }

@@ -105,7 +105,7 @@ enum InfoLabels {
         switch state {
         case .conflict: return tr("競合")
         case .modified: return tr("変更")
-        case .added: return tr("追加")
+        case .added: return tr("追加", context: "状態")
         case .untracked: return tr("未追跡")
         case .clean: return tr("変更なし")
         case .ignored: return tr("無視")

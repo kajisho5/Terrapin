@@ -5463,6 +5463,23 @@
         }
       }
     },
+    "コピー||状態" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copied"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コピー"
+          }
+        }
+      }
+    },
     "コマンドをコピー" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6177,6 +6194,23 @@
         }
       }
     },
+    "タグ||1 つ" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tag"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "タグ"
+          }
+        }
+      }
+    },
     "タグ「%@」は作りましたが、Push に失敗しました。\n\n" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6540,7 +6574,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hash (4 or more characters)"
+            "value" : "Hash (4+ characters)"
           }
         },
         "ja" : {
@@ -7907,7 +7941,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Search Messages"
+            "value" : "Search"
           }
         },
         "ja" : {
@@ -8360,6 +8394,23 @@
         }
       }
     },
+    "リモートブランチ||1 つ" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remote branch"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リモートブランチ"
+          }
+        }
+      }
+    },
     "リモート側のブランチ" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8582,6 +8633,23 @@
       }
     },
     "ローカルブランチ" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Local Branches"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ローカルブランチ"
+          }
+        }
+      }
+    },
+    "ローカルブランチ||1 つ" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -9098,6 +9166,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cancel"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中止"
+          }
+        }
+      }
+    },
+    "中止||進行中の操作" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abort"
           }
         },
         "ja" : {
@@ -9675,7 +9760,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Search Authors"
+            "value" : "Search"
           }
         },
         "ja" : {
@@ -10655,6 +10740,23 @@
         }
       }
     },
+    "削除||状態" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deleted"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "削除"
+          }
+        }
+      }
+    },
     "前に書きかけていたメッセージを戻しました。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11290,7 +11392,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rename"
+            "value" : "Renamed"
           }
         },
         "ja" : {
@@ -11590,6 +11692,23 @@
         }
       }
     },
+    "変更||ボタン" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rename"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更"
+          }
+        }
+      }
+    },
     "変更されたファイルはありません。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11630,7 +11749,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Part of a changed path"
+            "value" : "Part of a path"
           }
         },
         "ja" : {
@@ -11647,7 +11766,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unmodified"
+            "value" : "Unchanged"
           }
         },
         "ja" : {
@@ -15722,7 +15841,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Type change"
+            "value" : "Type changed"
           }
         },
         "ja" : {
@@ -17059,6 +17178,23 @@
         }
       }
     },
+    "表示||ボタン" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "表示"
+          }
+        }
+      }
+    },
     "表示している差分を unified 形式で保存します。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -17905,6 +18041,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "追加..."
+          }
+        }
+      }
+    },
+    "追加||状態" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追加"
           }
         }
       }

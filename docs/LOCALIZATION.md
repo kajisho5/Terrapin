@@ -70,6 +70,22 @@ Xcode はこれを `.stringsdict` にし（https://developer.apple.com/documenta
 英語を「Selected: %@ of %@」「Files: %@ of %@」のように数で形の変わらない言い方にした。日本語は複数形に分けない（値は鍵と同じ文 1 つ）。
 複数形にした文は 28（アプリ 22・パッケージ 6。使う所は 29）。数が 2 つある文の言い換えは 8。
 
+### 同じ日本語が、英語では文脈で別の語になるとき（文脈つきの鍵）
+日本語の「追加」は、ボタンでは Add、状態の名前では Added になる。鍵は日本語の文なので、同じ鍵のままでは英語を分けられない
+（String Catalog の 1 つの鍵は 1 つの訳）。そこで、片方を `tr("追加", context: "状態")` と書く。表の鍵は `追加||状態` になり、
+日本語の値は「追加」のまま（検査は、日本語の値が `||` より前の文と同じかを確かめる）。表に鍵が無いときも、文脈を含まない日本語の文が出る。
+`context:` には文字列をそのまま書く（検査が読む）。SwiftUI がそのまま引く位置（`Button("…")`）では使えないので、`Button(tr("…", context: "…"))` にする。
+
+分けた鍵（9）: 追加||状態（Added）、削除||状態（Deleted）、コピー||状態（Copied）、変更||ボタン（Rename。ブランチの名前の変更の確認のボタン）、
+中止||進行中の操作（Abort。競合の解決とパッチの取り込みの「中止」。実行中の処理を止める「中止」は Cancel）、
+表示||ボタン（Show）、タグ||1 つ（Tag。複数を表す見出しは Tags）、ローカルブランチ||1 つ（Local branch。見出しは Local Branches）、
+リモートブランチ||1 つ（Remote branch。見出しは Remote Branches）。
+
+検査は、文脈の無い同じ鍵が「操作」（`Button(`・`addButton(withTitle:`・`actionTitle:`・`prompt:` など）と
+「状態の名前」（`case .x: return tr(…)`）の両方に使われていたら落とす。これで見つかるのは、ボタンと状態がぶつかる形だけで、
+単数と複数（Tag / Tags）や、見出しと文の中の語のような違いは見つけられない。新しい文字列を足すときは、同じ日本語がすでに表にあれば、
+英語の値がその場所にも合うかを確かめ、合わなければ文脈つきの鍵にする。
+
 ### 表は 4 つ（表の名前 = ファイル名）
 | 表 | ファイル | 中身 | 入る先 |
 | --- | --- | --- | --- |
@@ -111,6 +127,7 @@ python3 -m unittest discover -s Scripts/tests      # 検査スクリプトの単
 4. 書式の指定子: `tr` の鍵は `%@`・`%lld`・`%%` だけ。各言語の値は指定子の並び（種類も）が同じか、`%1$@`〜`%n$@` を 1 回ずつ。
    複数形（`variations.plural`）は `\(count:)` を使う文だけで、`other` が要り、形ごとに同じ確かめ方をする。
    SwiftUI がそのまま引く鍵には `%` を使わない。
+   `tr("…", context: "…")` の鍵は `鍵||文脈` で、日本語の値は `||` より前の文。文脈の無い同じ鍵を操作と状態の名前の両方に使っていたら落とす。
 5. Info.plist の `NS…UsageDescription` が `InfoPlist.xcstrings` に全部の言語であり、Info.plist の値が英語の値と同じ。
    `CFBundleDevelopmentRegion` が `en`。
 
@@ -167,7 +184,7 @@ Apple の言い方（Control-click、shortcut menu、Settings、ボタンと題�
 | 常駐サービス | Background Service | |
 | 作業ツリー | Working Tree | 文の中では working tree |
 | 索引 | index | Git の用語（staging area とは書かない） |
-| 未追跡 / 無視 | Untracked / Ignored | |
+| 状態の名前（競合・変更・追加・未追跡・無視・変更なし） | Conflicted / Modified / Added / Untracked / Ignored / Unchanged | バッジと同じ。ボタンの「追加」(Add) とは鍵を分ける |
 | 上流 | upstream | |
 | 自分側 / 相手側 | Ours / Theirs | 競合の解決 |
 | 共通の元 | Common Base | |

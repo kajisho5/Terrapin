@@ -583,7 +583,7 @@ private struct RefRowMenu: View {
         guard let newName = RefPrompts.askText(
             title: tr("ブランチ「\(row.name)」の名前を変更"),
             message: tr("新しい名前を入力してください。"),
-            initial: row.name, actionTitle: tr("変更")
+            initial: row.name, actionTitle: tr("変更", context: "ボタン")
         ), newName != row.name else { return }
         Task { await model.rename(row, to: newName) }
     }

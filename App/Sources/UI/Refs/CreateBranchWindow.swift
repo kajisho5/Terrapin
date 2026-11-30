@@ -24,7 +24,7 @@ final class CreateBranchWindowModel {
             switch self {
             case .head: return tr("現在の HEAD")
             case .branch: return tr("ブランチ")
-            case .tag: return tr("タグ")
+            case .tag: return tr("タグ", context: "1 つ")
             }
         }
     }

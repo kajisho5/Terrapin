@@ -93,6 +93,13 @@ class ScanTests(unittest.TestCase):
         found, errors = self.scan('case a = "識別用" // l10n-ignore\nlet b = "English only"\n')
         self.assertEqual((found, errors), ([], []))
 
+    def test_context_becomes_part_of_the_key(self):
+        found, errors = self.scan('let a = tr("追加", context: "状態")\nlet b = tr("\\(n) 件", context: "数")\n')
+        self.assertEqual(errors, [])
+        self.assertEqual([f.key for f in found], ["追加||状態", "%@ 件||数"])
+        _, errors = self.scan('let a = tr("追加", context: name)\n')
+        self.assertTrue(any("文脈は補間の無い文字列 1 つ" in error for error in errors), errors)
+
     def test_tr_must_wrap_a_single_literal(self):
         _, errors = self.scan('tr("前" + "後")\n')
         self.assertTrue(any("tr( の中は文字列 1 つだけ" in error for error in errors), errors)
@@ -261,6 +268,25 @@ class CatalogTests(unittest.TestCase):
         code, out = self.run_main()
         self.assertEqual(code, 1)
         self.assertIn("差し込む値をその数 1 つだけにする", out)
+
+    def test_context_keys_and_roles(self):
+        self.write("App/Sources/View.swift",
+                   'Text("コミット")\nButton("追加") { add() }\nswitch s { case .added: return tr("追加", context: "状態") }\n')
+        strings = {"コミット": entry({"en": "Commit", "ja": "コミット"}),
+                   "追加": entry({"en": "Add", "ja": "追加"}),
+                   "追加||状態": entry({"en": "Added", "ja": "追加"})}
+        self.save("App/Localizable.xcstrings", strings)
+        code, out = self.run_main()
+        self.assertEqual(code, 0, out)
+
+        # 同じ鍵を、ボタンと状態の名前の両方に使うと知らせる
+        self.write("App/Sources/View.swift",
+                   'Text("コミット")\nButton("追加") { add() }\nswitch s { case .added: return tr("追加") }\n')
+        self.save("App/Localizable.xcstrings", {k: v for k, v in strings.items() if k != "追加||状態"})
+        code, out = self.run_main()
+        self.assertEqual(code, 1)
+        self.assertIn("操作", out)
+        self.assertIn('tr("追加", context: "…")', out)
 
     def test_invalid_language_id_is_refused(self):
         code, out = self.run_main("--add-language", "korean")

@@ -4157,7 +4157,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Basic regular expression"
+            "value" : "Basic Regex"
           }
         },
         "ja" : {
@@ -4514,7 +4514,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Extended regular expression (-E)"
+            "value" : "Extended Regex (-E)"
           }
         },
         "ja" : {
@@ -4718,7 +4718,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Literal text (-F)"
+            "value" : "Literal (-F)"
           }
         },
         "ja" : {

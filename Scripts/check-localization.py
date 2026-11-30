@@ -68,6 +68,16 @@ AUTO_CALLS = (
 AUTO_MODIFIERS = "help|navigationTitle|accessibilityLabel|accessibilityHint|alert|confirmationDialog"
 AUTO_BEFORE = re.compile(r"(?:(?<![\w.$])(?:" + AUTO_CALLS + r")|\.(?:" + AUTO_MODIFIERS + r"))\(\s*$")
 TR_BEFORE = re.compile(r"(?<![\w.$])tr\(\s*$")
+# tr("…", context: "…") の文脈。鍵は「鍵||文脈」（LocalizedText.lookupKey と同じ）。
+CONTEXT_AFTER = re.compile(r"\s*,\s*context:\s*")
+CONTEXT_BEFORE = re.compile(r"(?<![\w.$])tr\(\s*\"(?:[^\"\\\n]|\\.)*\"\s*,\s*context:\s*$")
+CONTEXT_SEPARATOR = "||"
+# 文脈で英語の語が分かれやすい使い方（ボタンなどの「操作」と、状態の名前）。同じ鍵が両方に使われていたら知らせる。
+ACTION_BEFORE = re.compile(
+    r"(?:(?<![\w.$])Button\(|addButton\(withTitle:|addItem\(withTitle:|actionTitle:|confirmTitle:|button:|okTitle:|"
+    r"cancelTitle:|prompt:)\s*(?:tr\(\s*)?$"
+)
+STATE_BEFORE = re.compile(r"case\s+\.\w+(?:\([^)]*\))?\s*:\s*return\s+tr\(\s*$")
 IGNORE_MARK = "l10n-ignore"
 
 
@@ -242,12 +252,26 @@ class SwiftLexer:
 
 
 class Finding:
-    def __init__(self, table, key, path, line, how):
+    def __init__(self, table, key, path, line, how, role=None):
         self.table = table
         self.key = key
         self.path = path
         self.line = line
         self.how = how  # "tr" か "auto"
+        self.role = role  # "action"（ボタンなど）・"state"（状態の名前）・None
+
+
+def base_key(key):
+    """文脈を除いた鍵（日本語の表示の文）。"""
+    return key.split(CONTEXT_SEPARATOR, 1)[0]
+
+
+def role_of(before):
+    if ACTION_BEFORE.search(before):
+        return "action"
+    if STATE_BEFORE.search(before):
+        return "state"
+    return None
 
 
 def line_text(source, pos):
@@ -265,22 +289,33 @@ def scan_source(path, source, table, errors, allow_auto=True):
     except ValueError as error:
         errors.append(str(error))
         return found
+    by_start = {lit.start: lit for lit in literals}
     for lit in literals:
         before = source[max(0, lit.start - 200):lit.start]
         after = source[lit.end:lit.end + 200].lstrip()
         closes = after[:1] in (",", ")")
+        if CONTEXT_BEFORE.search(source[max(0, lit.start - 400):lit.start]):
+            continue  # tr("…", context: "…") の文脈（鍵の一部として下で読む）
         if TR_BEFORE.search(before):
-            if not after.startswith(")"):
+            key = lit.tr_key()
+            context_match = CONTEXT_AFTER.match(source, lit.end)
+            if context_match:
+                context = by_start.get(context_match.end())
+                if context is None or context.has_interpolation or not source[context.end:].lstrip().startswith(")"):
+                    errors.append(f"{rel}:{lit.line}: tr(…, context:) の文脈は補間の無い文字列 1 つにする")
+                    continue
+                key += CONTEXT_SEPARATOR + context.text
+            elif not after.startswith(")"):
                 errors.append(f"{rel}:{lit.line}: tr( の中は文字列 1 つだけにする（連結しない）")
                 continue
-            found.append(Finding(table, lit.tr_key(), rel, lit.line, "tr"))
+            found.append(Finding(table, key, rel, lit.line, "tr", role_of(before)))
             continue
         if not JAPANESE.search(lit.text):
             continue
         if IGNORE_MARK in line_text(source, lit.start) or IGNORE_MARK in line_text(source, lit.end - 1):
             continue
         if allow_auto and AUTO_BEFORE.search(before) and closes and not lit.has_interpolation:
-            found.append(Finding(table, lit.text, rel, lit.line, "auto"))
+            found.append(Finding(table, lit.text, rel, lit.line, "auto", role_of(before)))
             continue
         errors.append(f"{rel}:{lit.line}: 日本語の文字列が訳を通っていない（tr(\"…\") で包む）: {lit.text[:60]!r}")
     return found
@@ -412,10 +447,26 @@ def new_entry(key, languages):
     localizations = {}
     for language in languages:
         if language == KEY_LANGUAGE:
-            localizations[language] = {"stringUnit": {"state": "translated", "value": key}}
+            localizations[language] = {"stringUnit": {"state": "translated", "value": base_key(key)}}
         else:
             localizations[language] = {"stringUnit": {"state": "new", "value": ""}}
     return {"extractionState": "manual", "localizations": localizations}
+
+
+def check_roles(findings, errors):
+    """同じ鍵（文脈なし）を、ボタンなどの操作と状態の名前の両方に使っていたら知らせる。
+    英語では「Add / Added」「Delete / Deleted」のように語が分かれるので、tr("…", context: "…") で鍵を分ける。"""
+    roles = {}
+    for finding in findings:
+        if finding.role and CONTEXT_SEPARATOR not in finding.key:
+            roles.setdefault((finding.table, finding.key), {}).setdefault(finding.role, finding)
+    for (table, key), by_role in sorted(roles.items()):
+        if len(by_role) > 1:
+            action, state = by_role["action"], by_role["state"]
+            errors.append(
+                f"{table}: {key!r} を操作（{action.path}:{action.line}）と状態の名前（{state.path}:{state.line}）の両方に使っている。"
+                f"英語で語が分かれるので、片方を tr(\"{key}\", context: \"…\") にする"
+            )
 
 
 def check_catalogs(findings, errors, languages, add_missing=False):
@@ -458,6 +509,7 @@ def check_catalogs(findings, errors, languages, add_missing=False):
 
 def check_value(table, key, language, value, how, where, errors):
     """日本語以外の 1 つの値を確かめる。"""
+    key = base_key(key)
     if value == key and JAPANESE.search(key):
         errors.append(f"{table}: {language} の値が鍵（日本語）のまま（{where}）: {key!r}")
     if KANA.search(value):
@@ -473,7 +525,7 @@ def check_entry(table, key, entry, how, where, errors, languages):
     if entry.get("extractionState") != "manual":
         errors.append(f"{table}: {key!r} の extractionState を manual にする（{where}）")
     has_count = "%lld" in key
-    if has_count and len(placeholders(key) or []) != 1:
+    if has_count and len(placeholders(base_key(key)) or []) != 1:
         errors.append(f"{table}: \\(count:) を使う文は、差し込む値をその数 1 つだけにする（{where}）: {key!r}")
     for language in languages:
         values = language_values(entry, language)
@@ -497,7 +549,7 @@ def check_entry(table, key, entry, how, where, errors, languages):
             if u.get("state") != "translated":
                 errors.append(f"{table}: {label} の状態が translated ではない（{where}）: {key!r}")
             if language == KEY_LANGUAGE:
-                if u["value"] != key:
+                if u["value"] != base_key(key):
                     errors.append(f"{table}: 日本語の値が鍵と違う（今の日本語の文言を変えない）（{where}）: {key!r}")
             else:
                 check_value(table, key, label, u["value"], how, where, errors)
@@ -607,6 +659,7 @@ def main(argv):
         print(json.dumps(out, ensure_ascii=False, indent=1))
         return 0
     languages = supported_languages()
+    check_roles(findings, errors)
     check_catalogs(findings, errors, languages, add_missing="--add-missing" in argv)
     check_info_plists(errors, languages)
     check_development_region(errors, languages)

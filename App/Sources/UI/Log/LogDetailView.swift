@@ -222,11 +222,11 @@ struct LogChangedFileRow: View {
 
     private var statusHelp: String {
         switch file.status {
-        case .added: return tr("追加")
+        case .added: return tr("追加", context: "状態")
         case .modified: return tr("変更")
-        case .deleted: return tr("削除")
+        case .deleted: return tr("削除", context: "状態")
         case .renamed: return tr("名前の変更")
-        case .copied: return tr("コピー")
+        case .copied: return tr("コピー", context: "状態")
         case .typeChanged: return tr("種類の変更")
         }
     }

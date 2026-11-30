@@ -67,6 +67,18 @@ final class LocalizationTests: XCTestCase {
         XCTAssertEqual(Localization.string(text) { $0 }, "2 件 (100%)")
     }
 
+    /// 文脈つきの鍵（`鍵||文脈`）。表に無ければ文脈を含まない日本語の文になる。
+    func testContextSeparatesKeysButKeepsJapaneseText() {
+        let status = ("追加" as LocalizedText).with(context: "状態")
+        XCTAssertEqual(status.lookupKey, "追加||状態")
+        XCTAssertEqual(("追加" as LocalizedText).lookupKey, "追加")
+        let table = ["追加": "Add", "追加||状態": "Added"]
+        XCTAssertEqual(Localization.string(status) { table[$0] }, "Added")
+        XCTAssertEqual(Localization.string("追加" as LocalizedText) { table[$0] }, "Add")
+        XCTAssertEqual(Localization.string(status) { _ in nil }, "追加")
+        XCTAssertEqual(Localization.string(status, table: "TerrapinIPC"), "追加")
+    }
+
     func testMenuTextStaysJapaneseWithoutTables() {
         // パッケージのテストには表が無いので、今までどおりの日本語になる。
         XCTAssertEqual(MenuModel.upstreamText(ahead: 0, behind: 0), "最新")

@@ -14,11 +14,27 @@ public struct LocalizedText: ExpressibleByStringInterpolation, Sendable, Equatab
     public let arguments: [String]
     /// `\(count:)` で差し込んだ数（複数形を選ぶのに使う）。無ければ nil。
     public let count: Int?
+    /// 文脈（同じ日本語でも英語では語が分かれるときの見分け。例: ボタンの「追加」= Add、状態の「追加」= Added）。
+    /// 表を引く鍵は `鍵||文脈` になる。日本語の表示は文脈を含まない元の文のまま。
+    public let context: String?
 
-    public init(key: String, arguments: [String] = [], count: Int? = nil) {
+    public init(key: String, arguments: [String] = [], count: Int? = nil, context: String? = nil) {
         self.key = key
         self.arguments = arguments
         self.count = count
+        self.context = context
+    }
+
+    /// 表を引く鍵（文脈があれば `鍵||文脈`）。`Scripts/check-localization.py` と同じ形。
+    public var lookupKey: String {
+        context.map { key + LocalizedText.contextSeparator + $0 } ?? key
+    }
+
+    static let contextSeparator = "||"
+
+    /// 文脈を付けたもの。
+    public func with(context: String) -> LocalizedText {
+        LocalizedText(key: key, arguments: arguments, count: count, context: context)
     }
 
     public init(stringLiteral value: String) {
@@ -76,13 +92,14 @@ public enum Localization {
     /// （今までの文と同じ表示にするため。Linux の自前の差し込みとも同じになる）。
     public static func string(_ text: LocalizedText, table: String, bundle: Bundle = .main) -> String {
         #if canImport(Darwin)
+        // 表に鍵が無いときは、文脈を含まない元の文（日本語）を返させる（value に渡す）。
         if let count = text.count {
-            let format = bundle.localizedString(forKey: text.key, value: nil, table: table)
+            let format = bundle.localizedString(forKey: text.lookupKey, value: text.key, table: table)
             return ungrouped(String.localizedStringWithFormat(format, count), count: count)
         }
-        return string(text) { key in bundle.localizedString(forKey: key, value: nil, table: table) }
+        return format(bundle.localizedString(forKey: text.lookupKey, value: text.key, table: table), text.arguments)
         #else
-        return string(text) { $0 }
+        return string(text) { _ in nil }
         #endif
     }
 
@@ -95,9 +112,9 @@ public enum Localization {
         return formatted.replacingOccurrences(of: grouped, with: plain)
     }
 
-    /// 表の引き方を渡せる形（テスト用）。
-    public static func string(_ text: LocalizedText, lookUp: (String) -> String) -> String {
-        format(lookUp(text.key), text.arguments)
+    /// 表の引き方を渡せる形（テスト用）。`lookUp` は鍵（文脈つき）を受け取り、無ければ nil を返す。
+    public static func string(_ text: LocalizedText, lookUp: (String) -> String?) -> String {
+        format(lookUp(text.lookupKey) ?? text.key, text.arguments)
     }
 
     /// `%@`・`%lld`（順に）、`%1$@`・`%1$lld`（番号で）、`%%` を差し込む。それ以外の `%` はそのまま残す。

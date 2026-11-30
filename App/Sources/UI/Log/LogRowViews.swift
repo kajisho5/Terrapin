@@ -261,9 +261,9 @@ struct RefLabel: View {
         switch style {
         case .head: return tr("HEAD（今いる場所）")
         case .currentBranch: return tr("現在のブランチ")
-        case .localBranch: return tr("ローカルブランチ")
-        case .remoteBranch: return tr("リモートブランチ")
-        case .tag: return tr("タグ")
+        case .localBranch: return tr("ローカルブランチ", context: "1 つ")
+        case .remoteBranch: return tr("リモートブランチ", context: "1 つ")
+        case .tag: return tr("タグ", context: "1 つ")
         case .other: return tr("参照")
         }
     }

@@ -17,7 +17,7 @@ enum ExportTarget: String, CaseIterable, Identifiable {
         switch self {
         case .head: return rawValue
         case .branch: return tr("ブランチ")
-        case .tag: return tr("タグ")
+        case .tag: return tr("タグ", context: "1 つ")
         case .hash: return tr("ハッシュ")
         }
     }

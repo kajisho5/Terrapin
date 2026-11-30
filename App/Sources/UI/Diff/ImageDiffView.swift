@@ -369,8 +369,8 @@ enum ImageDiffBadge {
 
     var title: String {
         switch self {
-        case .added: return tr("追加")
-        case .removed: return tr("削除")
+        case .added: return tr("追加", context: "状態")
+        case .removed: return tr("削除", context: "状態")
         }
     }
 }

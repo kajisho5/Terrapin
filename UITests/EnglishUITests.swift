@@ -6,9 +6,31 @@ import XCTest
 final class EnglishUITests: TerrapinUITestCase {
     override var launchLanguage: [String] { UITestLanguage.english }
 
+    /// 部品の表示の文字。label・value に加えて title も見る。
+    /// メニューのボタン（SwiftUI の Menu）やチェックボックス（Toggle）は、表示の文字が label ではなく title に入る
+    /// （CI の Mac で、画面には「Recent Messages」と出ているのに label・value には無かった）。
+    private func displayedText(_ element: XCUIElement) -> String {
+        [element.label, element.value as? String ?? "", element.title].filter { !$0.isEmpty }.joined(separator: " ")
+    }
+
+    /// 識別子の付いた部品の表示の文字（label・value・title）に `text` が含まれるまで待つ。
+    private func waitForDisplayedText(identifier: String, containing text: String, in window: XCUIElement) {
+        let element = anyElement(identifier, in: window)
+        XCTAssertTrue(element.waitForExistence(timeout: 30), "部品 \(identifier) が見つからない（「\(text)」を待っていた）")
+        let deadline = Date().addingTimeInterval(30)
+        while !displayedText(element).contains(text), Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+        }
+        // 出なかったときは、何が見えていたかを残す（label・value・title の中身と、部品の説明）。
+        XCTAssertTrue(
+            displayedText(element).contains(text),
+            "\(identifier) に「\(text)」が出ない。見えていた文字: 「\(displayedText(element))」 部品: \(element.debugDescription)"
+        )
+    }
+
     /// 表示の文字に日本語（ひらがな・カタカナ・漢字）が無い。
     private func assertNoJapanese(_ element: XCUIElement, _ what: String) {
-        let text = shownText(element)
+        let text = displayedText(element)
         let japanese = text.unicodeScalars.contains { (0x3040...0x30FF).contains($0.value) || (0x4E00...0x9FFF).contains($0.value) }
         XCTAssertFalse(japanese, "\(what) に日本語が残っている: \(text)")
     }
@@ -20,9 +42,9 @@ final class EnglishUITests: TerrapinUITestCase {
         defer { app.terminate() }
         let window = waitForWindow(app, title: "Commit — sample-shop")
 
-        waitForText(identifier: "commit-recent-messages", containing: "Recent Messages", in: window)
+        waitForDisplayedText(identifier: "commit-recent-messages", containing: "Recent Messages", in: window)
         assertNoJapanese(anyElement("commit-recent-messages", in: window), "最近のメッセージのメニュー")
-        waitForText(identifier: "commit-after-action", containing: "Close", in: window)
+        waitForDisplayedText(identifier: "commit-after-action", containing: "Close", in: window)
         assertNoJapanese(anyElement("commit-after-action", in: window), "コミット後の選択")
         XCTAssertTrue(anyElement("commit-path-README.md", in: window).waitForExistence(timeout: 30), "変更したファイルの行が出ない")
     }
@@ -34,12 +56,12 @@ final class EnglishUITests: TerrapinUITestCase {
         let window = waitForWindow(app, title: "Terrapin Settings")
 
         chooseSettingsTab("General", in: window)
-        waitForText(identifier: "settings-update-check-now", containing: "Check Now", in: window)
-        waitForText(identifier: "settings-update-automatic", containing: "Check for new versions automatically", in: window)
+        waitForDisplayedText(identifier: "settings-update-check-now", containing: "Check Now", in: window)
+        waitForDisplayedText(identifier: "settings-update-automatic", containing: "Check for new versions automatically", in: window)
         assertNoJapanese(anyElement("settings-update-automatic", in: window), "新しいバージョンの確認")
 
         chooseSettingsTab("Hooks", in: window)
-        waitForText(identifier: "settings-hook-add", containing: "Add…", in: window)
+        waitForDisplayedText(identifier: "settings-hook-add", containing: "Add…", in: window)
         for tab in ["Folders", "Badges", "Git", "Performance"] {
             XCTAssertTrue(window.tabs[tab].firstMatch.waitForExistence(timeout: 10), "設定画面のタブ「\(tab)」が見つからない")
         }
@@ -52,7 +74,7 @@ final class EnglishUITests: TerrapinUITestCase {
         defer { app.terminate() }
         let window = waitForWindow(app, title: "Log — sample-shop")
 
-        waitForText(identifier: "log-scope", containing: "Current Branch", in: window)
+        waitForDisplayedText(identifier: "log-scope", containing: "Current Branch", in: window)
         assertNoJapanese(anyElement("log-scope", in: window), "表示範囲の選択")
 
         let row = anyElement("log-row-\(hash)", in: window)

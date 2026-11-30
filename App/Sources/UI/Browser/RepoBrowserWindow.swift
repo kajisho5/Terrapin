@@ -240,7 +240,7 @@ private struct RepoBrowserToolbar: View {
                 }
                 .fixedSize()
                 .accessibilityIdentifier("repo-browser-revision-menu")
-                Button("表示") { Task { await model.open(model.revisionText) } }
+                Button(tr("表示", context: "ボタン")) { Task { await model.open(model.revisionText) } }
                     .disabled(model.isLoading || model.revisionText.trimmingCharacters(in: .whitespaces).isEmpty)
                     .accessibilityIdentifier("repo-browser-open")
                 Spacer(minLength: 0)

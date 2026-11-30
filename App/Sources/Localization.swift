@@ -7,3 +7,9 @@ import TerrapinIPC
 func tr(_ text: LocalizedText) -> String {
     Localization.string(text, table: "Localizable")
 }
+
+/// 同じ日本語が、英語では文脈で別の語になるとき（ボタンの「追加」= Add と、状態の「追加」= Added など）。
+/// 表の鍵は `追加||状態` のようになり、日本語の表示は「追加」のまま。`context` も文字列をそのまま書く（検査が読む）。
+func tr(_ text: LocalizedText, context: String) -> String {
+    Localization.string(text.with(context: context), table: "Localizable")
+}

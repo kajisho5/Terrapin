@@ -196,7 +196,7 @@ struct ConflictsWindowView: View {
             .keyboardShortcut("r", modifiers: .command)
             .accessibilityIdentifier("conflicts-reload")
             if let operation = model.operation {
-                Button("中止") { confirmAbort(operation) }
+                Button(tr("中止", context: "進行中の操作")) { confirmAbort(operation) }
                     .disabled(model.isWorking)
                     .accessibilityIdentifier("conflicts-abort")
             }

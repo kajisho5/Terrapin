@@ -1,5 +1,13 @@
 # homebrew-tap
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/kajisho5/Terrapin/main/docs/design/logo/final/png/horizontal-dark%402x.png">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/kajisho5/Terrapin/main/docs/design/logo/final/png/horizontal-light%402x.png">
+    <img alt="Terrapin" src="https://raw.githubusercontent.com/kajisho5/Terrapin/main/docs/design/logo/final/png/horizontal-light%402x.png" width="320">
+  </picture>
+</p>
+
 [Homebrew](https://brew.sh) tap for [Terrapin](https://github.com/kajisho5/Terrapin), a Git client for the Mac that shows Git status badges and shortcut menus in Finder.
 
 This tap is not part of Homebrew's official repositories. Terrapin is distributed here as a signed and notarized `.dmg` taken from the [GitHub Releases](https://github.com/kajisho5/Terrapin/releases) of Terrapin.

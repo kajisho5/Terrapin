@@ -1,6 +1,8 @@
 # Terrapin 紹介サイト 詳細設計書（GitHub Pages）
 
-更新日: 2026-11-30 ／ 状態: **案の段階（未実装）**。採用の候補は **統合案 D**（3.6）。持ち主が見本を見て承認してから実装する。
+更新日: 2026-11-30 ／ 状態: **統合案 D（3.6）を持ち主が承認し、`site/` に実装した**（10 章。公開は持ち主が Pages の設定を押してから）。
+
+実装の確認用の画像: [`built/overview.png`](built/overview.png)（パソコン幅とスマートフォン幅の最初の画面・動きの 3 つの瞬間・明るい表示・日本語）
 
 今回の見直し（2026-11-30、3 回目）: 3 案を見た持ち主の「デザインは A に B の案にしてみたらどうかしら」を受けて、A を土台に B の動きを取り入れた **統合案 D** を作った（3.6）。A・B・C の記録はそのまま残す。
 - 案 D を 1 枚で: [`option-d-overview.png`](option-d-overview.png)（パソコン幅の最初の画面・スマートフォン幅・動きの 3 つの瞬間・明るい表示）
@@ -9,6 +11,7 @@
 - 案 D の動き: [`option-d-motion.png`](option-d-motion.png)（上がパソコン幅、下がスマートフォン幅。読み始め・途中・読み終わり）
 - 案 D の明るい表示: [`option-d-light.png`](option-d-light.png)
 - 見本の HTML: [`mockups/option-d.html`](mockups/option-d.html)（`?lang=ja` で日本語、`?theme=light|dark` で明暗を固定、`?still=1` で動きの無い表示）
+- 見本の画像の撮り方: [`capture-option-d.mjs`](capture-option-d.mjs)（`node docs/site/capture-option-d.mjs` で 7 枚を撮り直す。上部とフッターは確定したロゴ L2）
 
 前回の見直し（2026-11-30、2 回目）: 持ち主の指摘 3 つに合わせて、3 案の見本と画像と、この文書を作り直した。
 1. Mac の操作の呼び方（Apple の呼び方にそろえる。1.4）
@@ -233,7 +236,9 @@ Playwright（Chromium）で、各案の「スマートフォン幅 390px の全�
 - **スマートフォン幅**（〜1023px。[全体](option-d.png)）: 1 段。ヘッダー → 最初の画面（説明・見出し・説明文・coming soon・事実）→ メニューと甲羅の部品（甲羅 112px を左に、説明を右に。メニューは幅いっぱい、最大 560px）→ 節。
   - 部品を過ぎると、上に **1 行の帯**（高さ 46px）を固定する: 小さな甲羅（24px）・黄の HEAD の札・いま読んでいる項目の文言（等幅 13px、長いときは省略）・"4/7"。最初の画面で大きな甲羅が見えている間は出さない（大小の甲羅を並べない）。帯は本文の上に重なるだけで、節の見出しへのリンクで飛んだときは `scroll-margin-top` で帯の下に見出しが来る。
   - 768〜1023px（タブレットの縦向き）はスマートフォンの組みのまま、メニューの幅を 560px までにした（820px で撮って確かめた）。
-- 上部: 今の仮の組み（アイコン＋ "Terrapin" の文字）のまま。**ロゴは別の担当が 3 案を作成中で、決まったらこの組みを差し替える**。右に言語（English / 日本語）と明暗（Auto / Light / Dark）。
+- 上部: 確定したロゴ（L2。`docs/design/logo/final/` の高さ 32px 以下用の横組み、高さ 28px）。明るい表示は角丸の地つき（`horizontal-small-light.svg`）、暗い表示は生成りの甲羅だけ（`horizontal-small-dark.svg`）を、明暗の切り替えと同じ条件で CSS で出し分ける。右に言語（English / 日本語）と明暗（Auto / Light / Dark）。
+- フッター: 先頭に同じロゴ（高さ 22px）、続けてライセンスとリンク。
+- favicon・OGP: `docs/site/assets/`（`favicon.svg`・`favicon-32.png`・`apple-touch-icon.png`・`ogp.png`。作り方は `docs/design/logo/render-final.mjs`）。見本の `<head>` から参照している。
 
 #### 3.6.4 動きの仕様
 - 状態は 3 つ: まだ（`--dim`）、いま（`--head`、黄）、読んだ（`--lit`、生成り）。対象は甲板 7 枚の `fill`、メニューの項目の背景（いまの項目だけ黄の面に墨の文字。macOS のメニューで選んだ項目が色の帯になるのと同じ見え方）、項目の頭の六角形、"HEAD → …" の文言、スマートフォンの帯。
@@ -272,6 +277,7 @@ Playwright（Chromium）で、各案の「スマートフォン幅 390px の全�
 - 明るい表示では、読んだ甲板が墨、まだの甲板が薄い色になる（アイコンの色を反転した姿）。最後は前の 1 枚が黄、残り 6 枚が墨で、アイコンの形と黄の位置は同じ。
 - 明暗は端末の設定に従い（`color-scheme`）、上部の切り替えで Auto / Light / Dark を選べる（5.5）。
 - 書体: 見出しと本文はシステムの書体（Apple の端末では SF Pro。見本は Linux で撮ったので Inter）。見出しは 600 の太さで字間 -0.04〜-0.045em。メニューの項目、節の頭の札、説明の 1 行は JetBrains Mono（5.3。A と同じく、最初の画面にメニューが出るので preload する）。日本語の見出しはゴシックの 600、約物だけ `palt`。
+- ロゴと書体の使い分け（ロゴを L2 に差し替えたときに確かめた）: ロゴの字は JetBrains Mono Bold のアウトラインで、メニューと札の等幅の字と同じ書体になる。ロゴは上部の左端とフッターにだけ置き、見出し（Inter の 600）と同じ行や同じ塊に並べない。パソコン幅・スマートフォン幅、明暗の両方で撮って見たところ、ロゴの等幅の小文字と見出しのサンセリフは大きさと位置が離れていてぶつからず、ロゴとメニューは同じ書体なので並んでも別の書体に見えなかった。そのため見本の書体の使い分けは変えていない。ロゴを画像（SVG）にしているので、本番で Web フォントの JetBrains Mono の読み込みが遅れても、ロゴの字形は変わらない。
 
 #### 3.6.6 気になる点
 - 甲板の数（7）に合わせて節を 7 つにしたため、A の 4 項目のメニューより項目が多い。`Show Log` と `Settings...` はサブメニューの中の項目で、実物のメニューでは `Terrapin ▸` を開いてから出る。見本では字下げと "in the submenu" の札で示したが、「最初に開くメニューと同じ」とは言い切れなくなった（説明の文は "word for word" で、文言は実物と同じ）。
@@ -298,6 +304,7 @@ Playwright（Chromium）で、パソコン幅 1440px・1920px、820px、スマ�
 12. Sync の節の英語に、確かめていない事実（認証の情報も含めて何も写さない）を書いていた → 消して、A と同じ事実だけにした。
 - 動きの途中の状態が意味として読めるかを、[`option-d-motion.png`](option-d-motion.png) で確かめた: 途中（Diff の節）では、読んだ 3 枚が生成り、4 枚目と `Diff` の行が黄、残りが暗い。スマートフォン幅の帯は「HEAD Diff 4/7」と読める。
 - 日本語はどの画像でも Noto Sans CJK JP で表示され、□ になっていない（メニューの「▸」は JetBrains Mono の字で出ている）。
+- 2026-11-30: 上部とフッターの仮の組み（アイコン＋ "Terrapin" の文字）を確定したロゴ（L2）に差し替え、見本の画像 7 枚を `docs/site/capture-option-d.mjs` で撮り直した（同じ幅、明暗は端末の設定（`prefers-color-scheme`）で切り替え、deviceScaleFactor 2）。撮り直したときもどの幅・言語・明暗でも横のはみ出しは無い（スクリプトで確かめる）。
 
 ---
 
@@ -354,7 +361,7 @@ Playwright（Chromium）で、パソコン幅 1440px・1920px、820px、スマ�
 | B | JetBrains Mono ExtraBold、字間 -0.035〜-0.05em | システムのサンセリフ 17〜18.5px、行間 1.6 | JetBrains Mono（件名・一覧） | 等幅だけ（可変フォント 1 つで太さを兼ねる） |
 | C | Charter 400（大きく、細く） | Charter 18〜19px、行間 1.55、旧体の数字 | ほぼ使わない（識別子だけ） | 0 |
 
-- **JetBrains Mono**: SIL Open Font License 1.1（https://github.com/JetBrains/JetBrainsMono の `OFL.txt`）。自前で配ってよく、サブセットにしてよい（予約された名前（Reserved Font Name）があるかは `OFL.txt` の冒頭で確かめる。**未確認**）。可変フォントを英数字と記号（Basic Latin・矢印・▸）だけに絞り、woff2 で目安 30〜45KB。`font-display: swap`。`<link rel="preload">` は最初の画面にメニューが出る A だけ付ける。
+- **JetBrains Mono**: SIL Open Font License 1.1（https://github.com/JetBrains/JetBrainsMono の `OFL.txt`）。自前で配ってよく、サブセットにしてよい（予約された名前（Reserved Font Name）の宣言は `OFL.txt` に無い。2026-11-30 に確認。配るときは著作権表示とライセンスを添える。`docs/THIRD_PARTY.md`）。可変フォントを英数字と記号（Basic Latin・矢印・▸）だけに絞り、woff2 で目安 30〜45KB。`font-display: swap`。`<link rel="preload">` は最初の画面にメニューが出る A だけ付ける。
 - **Charter**: macOS に入っている（Font Book で確認できる名前は Charter）。iOS に入っているかは **未確認**。並びは `"Charter", "Bitstream Charter", "Iowan Old Style", Georgia, serif`。Web フォントとして配る場合、Bitstream が X Consortium に寄贈した Charter の使用条件を読む必要がある（**未確認**: 文面）。今の方針では配らない。
 - **SF Pro**: Apple の端末のシステムの書体として `-apple-system` で使う。Web フォントとしては配らない（Apple が配る SF のフォントは Apple の製品の UI を作るための使用許諾。https://developer.apple.com/fonts/ 。文面は実装前に読み直す）。ほかの端末ではその端末のサンセリフになる（Windows は Segoe UI、Android は Roboto）。見本の画像の Inter は、Linux に SF が無いための代わり。
 - **日本語の Web フォントは読み込まない**。iPhone・iPad・Mac には ヒラギノ角ゴシック・ヒラギノ明朝 が入っている。ほかの端末は Noto Sans／Serif CJK JP・游ゴシック・游明朝に落ちる。理由: 日本語のフォントは 1 書体で数 MB あり、分割して読んでもスマートフォンで重くなる。
@@ -524,3 +531,47 @@ docs/site/                 # 設計と案（この文書・見本の HTML と画
 - 「画面は英語と日本語で使えます。」→「アプリの画面は英語と日本語に対応します。」（「画面」がこのページの画面とも読めるので、アプリの画面と書く。「使えます」は利用者が選べるように読めるが、言語は Mac の設定で決まるので「対応します」）
 - メニューの説明に「Control キーを押しながらクリックしたときに」と「甲羅の」を補った（どの操作で出るメニューか、何の甲板かを、この文だけで分かるように）。
 記録はスクラッチパッドに置き、リポジトリには入れていない。
+
+---
+
+## 10. 実装した結果（2026-11-30）
+
+持ち主の承認（「D でおけ」）を受けて、案 D を `site/` に実装した。作り方・動かし方・文言と素材の直し方・公開の流れは [`site/README.md`](../../site/README.md)。確認用の画像は [`built/overview.png`](built/overview.png)。
+
+### 10.1 使ったもの
+- Astro **7.4.13**（2026-11-30 に npm の `latest` を確認。https://www.npmjs.com/package/astro ）。Node.js は 22.23.4 以上（https://docs.astro.build/en/install-and-setup/ 。公開のワークフローは 24）。依存は `astro` の 1 つだけ（画像の変換に使う sharp は Astro の依存として入る）。UI の仕組み・Tailwind・アクセス解析は無し。
+- JetBrains Mono 2.304 の可変フォントを、太さ 400〜700・英数字と記号だけに絞った woff2（8.5KB）を自前で配る（5.3 の目安の 30〜45KB より小さい）。ライセンスの本文も一緒に配る。
+- 公開: `.github/workflows/pages.yml`。`actions/checkout@v7`（最新 v7.0.1）・`withastro/action@v6`（v6.1.4）・`actions/deploy-pages@v5`（v5.0.1）・PR の確認に `actions/setup-node@v7`（v7.1.0）。タグが実在することを `git ls-remote --tags` と各リポジトリのリリースの一覧で確かめた（6.1 の未確認を解消）。
+
+### 10.2 設計との差（と理由）
+1. **動きは CSS の `animation-timeline` ではなく、`IntersectionObserver` を使う素の JavaScript（約 20 行）にした**（3.6.4）。
+   - MDN の互換性データ（`@mdn/browser-compat-data` 8.1.11）では、`animation-timeline`・`view-timeline`・`timeline-scope`・`animation-range` はどれも Safari・iOS の Safari 26 から対応（https://developer.mozilla.org/en-US/docs/Web/CSS/animation-timeline 、https://developer.mozilla.org/en-US/docs/Web/CSS/timeline-scope ）。一方、WebKit の公式の資料（https://webkit.org/blog/17333/webkit-features-in-safari-26-0/ ）は `animation-timeline: view()` と `animation-range` には触れているが、`timeline-scope` と `view-timeline` には触れていない。3.6.4 の書き方（`timeline-scope` で節の時間軸を甲羅とメニューに渡し、1 つの要素に範囲付きの動きを 2 つ重ねる）が iOS の Safari 26 で Chromium と同じに動くかは、公式の資料からは確実と言えず、iPhone の実機も無い。
+   - また「ページの終わりまで来たら最後の節にする」決まり（最後の節が短くても 7 枚目が灯る）は、節ごとの時間軸だけでは書けない。
+   - そこで、節が画面の上から 45% の線をまたいだときだけ（`IntersectionObserver`。対応は Safari 12.1 以降、https://developer.mozilla.org/en-US/docs/Web/API/IntersectionObserver ）「いまの節」を数え直し、CSS の変数で色だけを変える形にした。スクロールのたびの計算はしない。設計書の決まり（45% の線、ページの終わり、後ろから前へ灯る順、色だけを 0.35 秒で変える）はそのまま。
+   - JavaScript が無い・`IntersectionObserver` が無い・`prefers-reduced-motion: reduce` のときは、完成したアイコンの姿と全項目を最初から出す（3.6.4 の「動かさない表示」）。Safari 26 未満でも JavaScript があれば動く点が設計と違う（動かない理由が無くなったため）。
+2. **最初の 1 回だけ、動きの意味を 1 行で示す**: 読み始め（最初の画面）の間だけ、"HEAD → start · 1/7" の下に "Scroll down. The plates light up one by one and end as the app icon." ／「下へ読み進めると甲羅の甲板が 1 枚ずつ灯り、最後に甲羅がアプリのアイコンと同じ姿になります。」を出す（3.6.6 の「読まない人には飾りに見える」への手当て）。読み始めると消える。
+3. **アプリの画面の言葉**: 見本の "English and Japanese interface." は、英語化がまだアプリに入っていないため、今は "Japanese interface. English is in progress." ／「アプリの画面は今は日本語だけで、英語の画面は準備中です。」を出す。`site/src/content/release.json` の `uiLanguages` に `"en"` を足すと、見本の文に切り替わる（1.2 の 12、5.6）。
+4. **文言のデータ**は YAML ではなく JSON（`site/src/content/copy/en.json`・`ja.json`）。Astro は JSON を追加の部品なしで読めるため。キーが食い違うとビルドを止める仕組みは 5.6 のとおり（`site/src/lib/copy.ts`）。
+5. **動く環境の表**: macOS 26.7.2 の行を "tests, build, smoke test, UI tests" ／「テスト・ビルド・疎通確認・画面操作」にした（見本は smoke test が抜けていた。`README.md` と `docs/VERIFICATION.md` に合わせた）。
+6. **画面の絵**: Commit の画面は `docs/screenshots/` の新しい絵（ライト・ダーク）に替え、ページの明暗に合わせて出し分ける。スマートフォン幅ではその左上 620×300 を切り出して出す（見本と同じ考え方）。Finder と Log は見本と同じ絵。どれも 1 倍の絵なので、元の幅より大きくは出さない（CSS で `width: fit-content` と `max-width: 100%`）。WebP に変換して配る。描いた画面は無い。
+7. **ロゴ・favicon・OGP**: 確定した L2（`docs/design/logo/final/`、`docs/site/assets/`）を `site/src/assets/brand/` に写して使う。上部は高さ 28px、フッターは 22px、明暗で出し分け（3.6.3 の見本どおり）。
+8. **OGP の書体**: OGP 画像（`docs/site/assets/ogp.png`）の見出しは Inter で描かれている。サイトの見出しは、Apple の端末ではシステムの書体（SF Pro）で、SF は画像に焼き込んで配れない（5.3）。Inter は見本で SF の代わりに使ってきた書体で、太さと字間も見本の見出しに近いので、**OGP は今のまま Inter にそろえておく**（撮り直さない）。
+9. **書体の並び**: `-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, "Helvetica Neue", "Hiragino Sans", …`。Inter は配らない（入っている端末だけで効く）。確認の画像は Linux で撮ったので、見本と同じく Inter を当てて撮った。
+10. **明暗の切り替えのボタン**は JavaScript が無いと動かないので、そのときは出さない（明暗は端末の設定に従う）。
+11. **フォーカスの枠**: 暗い表示は黄、明るい表示は墨にした（生成りの地に黄の枠は 1.31:1 で見えないため）。
+
+### 10.3 確かめたこと
+- **リンクと画像**: ビルドした `dist/` を `/Terrapin/` の下で配信し、Playwright で 2 ページを開いて、全部の `a`・`img`・`source` の `srcset`・`link`・`og:image`/`og:url` を集め、内部の 15 件を取り直した。200 以外は 0 件、読み込み中の 400 以上の応答も 0 件、ページ内のリンク先（`#commit` など）も全部ある。外のリンクは GitHub のリポジトリ（200）と `CHANGELOG.md`（`main` にまだ無いので今は 404。この変更が `main` に入ると有効になる）。
+- **見た目**: 幅 390・820・1440・1920px × 英語・日本語 × 明・暗 × 読み始め・途中・読み終わり（48 枚）と、各組みのページ全体を撮って見た。横のはみ出しは 0。直したこと: 日本語の動く環境の表で「コマンドラインツー／ル」と語の途中で割れた → 句で折り返す単位にした。スマートフォン幅の「日本語で読む」の案内で「読／む」「閉じ／る」と割れた → 折り返さない指定にした。
+- **JavaScript を無効**にした表示（全部の文が出る。甲羅は完成形、メニューは全部の項目）、**動きを減らす設定**の表示（同じく完成形で、帯も出ない）を撮った。
+- **日本語の端末**で英語のページを開くと、上に案内が出て、移動はしない。閉じると次から出ない。
+- **キーボード**: Tab の順は「本文へ移る」→ ロゴ → English → 日本語 → 明暗 → メニューの 7 項目 → フッターのリンク。どれも 2px の枠が見える。「本文へ移る」で `#main` へ、メニューの項目で各節へ移り、その節の甲板が灯る。明暗のボタンは Enter で 自動 → 明 → 暗 と変わり、読み上げの名前も "Appearance: Light" のように変わる。見出しは h1 が 1 つ、各節が h2、動く環境の中が h3。画像の代替の文は英語のページは英語、日本語のページは日本語。飾りの SVG は `aria-hidden`。
+- **色の対比**（WCAG 2.x の式で計算）: 暗い表示は文字 14.30、補助の文字 7.63（面の上 6.93）、いまの項目（黄に墨）10.89、札 11.20。明るい表示は文字 12.83、補助の文字 5.65（面の上 6.22）、いまの項目 9.77、札 12.83。どれも AA（4.5:1）以上。フォーカスの枠は暗い表示 10.89、明るい表示 12.83。明るい表示の「まだの甲板」と黄の甲板の明暗の差は小さい（1.01）が、甲板は継ぎ目の線で形が分かれ、いまの節は "HEAD → …" の文字とメニューの黄の行でも示している（3.6.5 の配色のまま）。
+- **重さ**（最初の表示に読むもの。HTML は gzip した大きさ）: 英語・暗い表示・390px で 7 ファイル 56KB（HTML 9.8KB、CSS は HTML の中、JavaScript も HTML の中で約 2.5KB、書体 8.5KB、ロゴ 2 枚、画面の絵 3 枚）。1440px で 59KB、ページ全体でも 69KB。7 章の目標（最初の画面 250KB 以下、全体 1MB 以下、HTML・CSS・JS 60KB 以下、書体 45KB 以下）に収まる。
+- **Lighthouse 13.6.0**（Chromium、`--headless --no-sandbox`、手元の配信）: モバイル・パソコンとも、英語・日本語とも、性能 100・アクセシビリティ 100・ベストプラクティス 100・SEO 100。モバイルの最大の要素の表示は 0.8 秒（7 章の目標 2.0 秒以内）。
+
+### 10.4 未確認のこと
+- iPhone・iPad・Mac の Safari での実際の見え方と動き（実機が無い）。Linux の Chromium で撮った画像だけで確かめた。
+- SF Pro・ヒラギノでの組み（Linux には無い。Inter と Noto Sans CJK JP で代わりに確かめた）。
+- 公開のワークフローを GitHub の上で動かすこと（Pages の設定がまだで、push もしていない）。PR の確認のジョブで Node 24 を使うこと（手元は Node 22.23.5 でビルドした）。
+- `ci.yml` に `paths-ignore` を足すかどうか（5.9。今のブランチの保護の設定を見られなかった）。

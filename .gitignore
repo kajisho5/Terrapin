@@ -8,3 +8,6 @@ build.log
 .claude/
 uitest.log
 perf-output/
+site/node_modules/
+site/dist/
+site/.astro/

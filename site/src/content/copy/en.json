@@ -1,0 +1,121 @@
+{
+  "_note": "English copy (the reference). ja.json must have exactly the same keys; the build fails otherwise. Arrays of phrases are kept together on one line each (no break inside a phrase). `backticks` become <code>.",
+  "meta": {
+    "title": "Terrapin: a Git client for the macOS Finder",
+    "description": "Terrapin puts Git status badges on your files and folders in Finder, and opens Commit, Pull, Push, Log and the rest from the shortcut menu. Not released yet.",
+    "ogAlt": "The Terrapin logo with the headline \"Git starts in Finder.\" and the line \"A Git client for macOS, with status badges and a shortcut menu.\""
+  },
+  "skip": "Skip to content",
+  "langHint": {
+    "text": "このページは日本語でも読めます。",
+    "link": "日本語で読む →",
+    "close": "閉じる"
+  },
+  "nav": {
+    "home": "Terrapin home",
+    "language": "Language",
+    "appearance": "Appearance",
+    "themes": { "auto": "Auto", "light": "Light", "dark": "Dark" }
+  },
+  "hero": {
+    "kicker": "A Git client for the macOS Finder",
+    "title": ["Git starts", "in Finder."],
+    "lead": "Terrapin puts Git status badges on your files and folders in Finder. Control-click inside a repository, and the shortcut menu opens Commit, Pull, Push, Log and the rest.",
+    "download": "Download",
+    "comingSoon": "coming soon",
+    "facts": {
+      "unreleased": "Version 0.1.0 is not released yet.",
+      "minOS": "macOS 14 or later.",
+      "uiJaOnly": "Japanese interface. English is in progress.",
+      "uiBoth": "English and Japanese interface."
+    }
+  },
+  "rig": {
+    "label": "Contents",
+    "caption": "The shortcut menu Finder shows inside a repository, word for word. Each item is a chapter. Each chapter you read lights one plate.",
+    "shellAlt": "Terrapin's shell. The yellow plate is HEAD.",
+    "start": "start",
+    "scrollHint": "Scroll down. The plates light up one by one and end as the app icon.",
+    "trigger": "Control-click",
+    "submenu": "in the submenu",
+    "notes": { "diff": "badges" }
+  },
+  "commit": {
+    "title": ["Files on the left.", "Diff on the right.", "Message below."],
+    "body": ["Pick files, read the diff as you write, and commit. You can stage single hunks, too."],
+    "alt": "The Commit window: a file list on the left, the diff on the right, and a commit message field below",
+    "caption": "The real Commit window on a sample repository (sample-shop), captured with the Japanese interface. On a phone, only the top left is shown."
+  },
+  "sync": {
+    "title": ["It runs the git", "already on your Mac."],
+    "body": [
+      "Pull, Push, Fetch and Sync call the `git` from the Xcode Command Line Tools or Homebrew.",
+      "Your remotes and settings stay exactly as they are."
+    ]
+  },
+  "diff": {
+    "chipNote": "shown when a file has changes",
+    "title": ["Status sits on the corner", "of every file."],
+    "body": ["Six hexagonal badges. A folder shows the most important state inside it: conflicted first, then modified, then added."],
+    "badges": {
+      "conflicted": "Conflicted",
+      "modified": "Modified",
+      "added": "Added",
+      "untracked": "Untracked",
+      "ignored": "Ignored",
+      "unchanged": "Unchanged"
+    },
+    "badgesLabel": "The six badges",
+    "alt": "Finder in icon view, with hexagonal badges on the lower right of files and folders",
+    "caption": "The real Finder, captured on a GitHub Actions Mac running macOS 26."
+  },
+  "more": {
+    "chipNote": "everything else",
+    "title": ["The rest of Git,", "one submenu away."],
+    "groups": [
+      { "name": "Everyday", "items": "Commit (with per-hunk staging), Diff, Pull / Push / Fetch / Sync, Revert, Add, Stash, Clean up, Clone, Init" },
+      { "name": "History", "items": "Show Log, Reflog, Blame, Revision Graph, Repo-browser, Bisect" },
+      { "name": "Branches and references", "items": "Switch / Checkout, new branches and tags, Merge, interactive Rebase, Cherry-pick, conflict resolution" },
+      { "name": "More", "items": "Submodule, Worktree, Git LFS, create and apply patches, Export, Remotes, client-side hooks, credential prompts" }
+    ]
+  },
+  "log": {
+    "title": ["History, read", "next to your files."],
+    "body": [
+      "Show Log lists the commits of the repository you Control-clicked, with branch and tag names beside them.",
+      "When a Merge, Rebase or Cherry-pick stops halfway, Continue and Abort appear at the top of the shortcut menu."
+    ],
+    "alt": "The left side of the Log window: commits with HEAD, main, a v1.0 tag and the feature/payment branch",
+    "caption": "The real Log window (left side, dark appearance)."
+  },
+  "settings": {
+    "title": ["No requests of its own", "unless you turn them on."],
+    "body": [
+      "By default, Terrapin makes no network requests of its own. If you turn on the new-version check in Settings, it asks GitHub for the latest public release at most once a day, and sends no information about you or your repositories. There is no analytics, crash reporting or usage reporting.",
+      "Git network operations such as Clone, Fetch, Pull and Push are run by your Mac's git when you start them."
+    ],
+    "reqTitle": "Requirements",
+    "verified": "verified",
+    "notVerified": "not yet verified",
+    "env": [
+      { "os": "macOS 26.7.2", "what": "tests, build, smoke test, UI tests", "ok": true },
+      { "os": "macOS 15.8.2", "what": "tests, build, smoke test", "ok": true },
+      { "os": "macOS 14", "what": "minimum supported", "ok": false }
+    ],
+    "gitRow": { "name": "Git", "what": ["Xcode Command Line Tools", "or Homebrew"] },
+    "openTitle": "Not yet verified",
+    "open": [
+      "Choosing items from the Finder shortcut menu on a real Mac",
+      "Authenticated network operations (HTTPS password, ssh key)",
+      "A signed and notarized dmg",
+      "Long-running stability"
+    ]
+  },
+  "footer": {
+    "license": "Apache License 2.0",
+    "source": "Source code (GitHub)",
+    "changelog": "Changelog",
+    "changelogPath": "/blob/main/CHANGELOG.md",
+    "disclaimer": "Modelled on the usability of TortoiseGit for Windows. A separate project, not affiliated with TortoiseGit."
+  }
+}

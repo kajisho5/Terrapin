@@ -79,9 +79,10 @@ struct GeneralSettingsTab: View {
                         .font(.footnote)
                         .accessibilityIdentifier("settings-update-result")
                 }
-                Text("1 日に 1 回まで、GitHub で公開されたリリースを確かめます。新しいバージョンがあれば、メニューバーのメニューに出します。ダウンロードや入れ替えはしません。送るのはバージョンの問い合わせだけで、利用者やリポジトリの情報は送りません。")
+                Text("オンにすると、1 日に 1 回まで、GitHub で公開されたリリースを問い合わせます。オフのあいだ、Terrapin は自分からは通信しません。「今すぐ確認」は押したときだけ問い合わせます。新しいバージョンがあれば、メニューバーのメニューに出します。ダウンロードや入れ替えはしません。送るのはバージョンの問い合わせだけで、利用者やリポジトリの情報は送りません。")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("settings-update-description")
             }
         }
         .formStyle(.grouped)

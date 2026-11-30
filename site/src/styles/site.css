@@ -1,0 +1,221 @@
+/* Terrapin 紹介サイト（案 D「メニューと甲羅」）。設計書 docs/site/DESIGN.md 3.6。
+   色: 墨の地に生成りの文字。黄は HEAD（いま読んでいる所）の面と甲板だけで、文字の色には使わない。 */
+
+@font-face {
+  font-family: "JetBrains Mono";
+  /* JetBrains Mono 2.304 の可変フォントを太さ 400〜700・英数字と記号だけに絞ったもの（site/README.md） */
+  src: url("../assets/fonts/JetBrainsMono-subset.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  --bg: #1C1D21; --surface: #24252A; --ink: #F2ECDF; --ink2: #B4AEA2; --rule: rgba(242,236,223,.14);
+  --dim: #383A41;   /* まだ読んでいない甲板 */
+  --lit: #F2ECDF;   /* 読んだ甲板（アイコンの生成り） */
+  --head: #F7CB46;  /* HEAD（いま読んでいる甲板と項目） */
+  --on-head: #1C1D21;
+  --chip-bg: #2E3036; --chip-ink: #F2ECDF;
+  --shot-edge: rgba(242,236,223,.22);
+  --focus: #F7CB46;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, "Helvetica Neue", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans CJK JP", "Yu Gothic", Meiryo, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  /* 甲板の色。動きの無い表示（JavaScript なし・動きを減らす設定）では、完成したアイコンの姿 */
+  --f1: var(--head); --f2: var(--lit); --f3: var(--lit); --f4: var(--lit); --f5: var(--lit); --f6: var(--lit); --f7: var(--lit);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #F2ECDF; --surface: #FAF7F0; --ink: #25262B; --ink2: #5B5C63; --rule: rgba(37,38,43,.16);
+  --dim: #D8D0BF; --lit: #25262B; --head: #F7CB46; --on-head: #25262B;
+  --chip-bg: #25262B; --chip-ink: #F2ECDF; --shot-edge: rgba(37,38,43,.28); --focus: #25262B;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --bg: #F2ECDF; --surface: #FAF7F0; --ink: #25262B; --ink2: #5B5C63; --rule: rgba(37,38,43,.16);
+    --dim: #D8D0BF; --lit: #25262B; --head: #F7CB46; --on-head: #25262B;
+    --chip-bg: #25262B; --chip-ink: #F2ECDF; --shot-edge: rgba(37,38,43,.28); --focus: #25262B;
+  }
+}
+/* 明暗で絵を出し分ける（ロゴ・画面の絵） */
+.th-light { display: none !important; }
+:root[data-theme="light"] .th-light { display: block !important; }
+:root[data-theme="light"] .th-dark { display: none !important; }
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .th-light { display: block !important; }
+  :root:not([data-theme="dark"]) .th-dark { display: none !important; }
+}
+
+/* 動きのある表示: 読み始めは、いちばん後ろの甲板（f7）だけが黄 */
+.live { --f1: var(--dim); --f2: var(--dim); --f3: var(--dim); --f4: var(--dim); --f5: var(--dim); --f6: var(--dim); --f7: var(--head); }
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { background: var(--bg); color: var(--ink); -webkit-text-size-adjust: 100%; }
+body { background: var(--bg); font-family: var(--sans); font-size: 17px; line-height: 1.55; overflow-wrap: break-word; text-wrap: pretty; }
+html[lang="ja"] body { font-size: 16px; line-height: 1.85; line-break: strict; overflow-wrap: anywhere; }
+a { color: inherit; }
+img { max-width: 100%; height: auto; }
+.nb { display: inline-block; }
+code, .mono { font-family: var(--mono); font-variant-ligatures: none; }
+code { font-size: .9em; }
+.wrap { max-width: 1360px; margin: 0 auto; padding: 0 20px; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 3px; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.skip { position: absolute; left: 12px; top: -60px; z-index: 30; background: var(--surface); color: var(--ink); border: 1px solid var(--rule); padding: 8px 14px; border-radius: 6px; font-weight: 700; }
+.skip:focus { top: 12px; }
+
+/* 日本語の端末で英語のページを開いたときだけ出す案内（自動では移さない） */
+.jahint { display: none; background: var(--surface); border-bottom: 1px solid var(--rule); font-size: 14px; line-height: 1.6; }
+.hint .jahint { display: block; }
+.jahint .wrap { display: flex; gap: 12px; align-items: center; min-height: 44px; padding-top: 6px; padding-bottom: 6px; font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans CJK JP", "Yu Gothic", sans-serif; }
+.jahint a { font-weight: 700; white-space: nowrap; }
+.jahint span { min-width: 0; }
+.jahint button { margin-left: auto; background: none; border: 1px solid var(--rule); color: var(--ink2); font: inherit; padding: 2px 10px; border-radius: 6px; cursor: pointer; white-space: nowrap; flex: none; }
+
+/* 上部: ロゴ（L2）と、言語・明暗 */
+.bar { display: flex; align-items: center; gap: 10px; height: 60px; }
+.brand { display: block; line-height: 0; text-decoration: none; }
+.brand img { height: 28px; width: auto; }
+.bar .tools { margin-left: auto; display: flex; gap: 8px; align-items: center; font-size: 13px; }
+.seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; white-space: nowrap; }
+.seg a, .seg button { display: inline-block; padding: 3px 10px; line-height: 1.6; text-decoration: none; color: var(--ink2); background: none; border: 0; font: inherit; cursor: pointer; }
+.seg a[aria-current] { color: var(--chip-ink); background: var(--chip-bg); }
+.theme-seg { display: none; }
+.js .theme-seg { display: inline-flex; }
+
+/* 最初の画面 */
+.hero { padding: 28px 0 8px; }
+.kicker { font-family: var(--mono); font-size: 13px; color: var(--ink2); }
+html[lang="ja"] .kicker { font-family: var(--sans); font-weight: 700; letter-spacing: .04em; }
+h1 { font-size: clamp(46px, 13.4vw, 64px); line-height: .98; font-weight: 600; letter-spacing: -.04em; margin-top: 14px; }
+html[lang="ja"] h1 { font-size: clamp(34px, 9.6vw, 50px); line-height: 1.28; letter-spacing: 0; font-feature-settings: "palt" 1; }
+.lead { margin-top: 20px; font-size: 18px; line-height: 1.5; max-width: 31em; }
+html[lang="ja"] .lead { font-size: 16.5px; line-height: 1.85; max-width: 34em; }
+.facts { margin-top: 24px; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; font-size: 14px; color: var(--ink2); }
+.dl { display: inline-flex; align-items: center; gap: 10px; border: 1.5px solid var(--ink); color: var(--ink); padding: 9px 16px; border-radius: 8px; font-weight: 700; }
+.dl small { font-weight: 500; font-family: var(--mono); font-size: 12px; color: var(--ink2); }
+html[lang="ja"] .dl small { font-family: var(--sans); }
+
+/* メニューと甲羅（1 つの部品）: 項目＝節＝甲板 1 枚 */
+.rig { margin: 32px 0 8px; max-width: 560px; }
+.rig-top { display: flex; gap: 18px; align-items: center; }
+.shell { display: block; width: 112px; height: auto; flex: none; }
+.shell .pl { transition: fill .35s ease; }
+.rig-cap { font-size: 14px; line-height: 1.5; color: var(--ink2); }
+html[lang="ja"] .rig-cap { font-size: 13px; line-height: 1.75; }
+.now { display: none; font-family: var(--mono); font-size: 12.5px; margin-top: 8px; color: var(--ink); }
+html[lang="ja"] .now { font-family: var(--mono), var(--sans); }
+.live .now { display: block; }
+.now b, .strip .hd { background: var(--head); color: var(--on-head); font-family: var(--mono); font-weight: 700; border-radius: 3px; }
+.now b { padding: 1px 6px; }
+/* 動きの意味を、読み始めの間だけ 1 行で示す */
+.scroll-hint { display: none; margin-top: 6px; font-size: 12.5px; line-height: 1.5; color: var(--ink2); }
+.live[data-cur="0"] .scroll-hint { display: block; }
+.menu { margin-top: 18px; list-style: none; background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 6px; }
+.menu a { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 6px; text-decoration: none; font-family: var(--mono); font-variant-ligatures: none; font-size: clamp(14px, 4vw, 16px); line-height: 1.25; white-space: nowrap; }
+.menu .sep { height: 1px; background: var(--rule); margin: 5px 8px; }
+.menu .trig a { font-family: var(--sans); font-size: 13px; color: var(--ink2); white-space: normal; }
+.menu .in a { padding-left: 34px; }
+.menu .in .hx { margin-left: -4px; }
+.menu .subcap { font-size: 11.5px; color: var(--ink2); padding: 2px 10px 2px 34px; font-family: var(--sans); }
+.hx { width: 11px; height: 12px; flex: none; fill: var(--lit); }
+html:not(.live) .menu li.p1 .hx { fill: var(--head); }
+.live .hx { fill: var(--dim); }
+.live li.read .hx { fill: var(--lit); }
+.live .menu li.cur a { background: var(--head); color: var(--on-head); }
+.live .menu li.cur .hx { fill: var(--on-head); }
+.menu a .k { margin-left: auto; font-family: var(--sans); font-size: 12px; color: var(--ink2); white-space: nowrap; }
+.live .menu li.cur a .k { color: var(--on-head); }
+
+/* スマートフォン幅: 最初の画面を過ぎると、上に 1 行の帯（小さな甲羅と、いま読んでいる項目）を固定する */
+.strip { position: sticky; top: 0; z-index: 10; background: var(--bg); border-bottom: 1px solid var(--rule); display: none; margin: 0 -20px; }
+.live .strip { display: block; }
+.live[data-cur="0"] .strip { visibility: hidden; }
+.strip-in { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 20px; }
+.strip .shell { width: 24px; }
+.strip .hd { font-size: 11px; padding: 1px 5px; flex: none; }
+.strip .it { font-family: var(--mono); font-variant-ligatures: none; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.strip .n { margin-left: auto; font-family: var(--mono); font-size: 12px; color: var(--ink2); flex: none; }
+
+/* 節 */
+section { padding: 56px 0; border-top: 1px solid var(--rule); scroll-margin-top: 52px; }
+.chip { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; font-family: var(--mono); font-variant-ligatures: none; font-size: 13px; color: var(--ink2); margin-bottom: 14px; }
+html[lang="ja"] .chip .note { font-family: var(--sans); }
+.chip .item { background: var(--chip-bg); color: var(--chip-ink); padding: 3px 9px; border-radius: 4px; }
+h2 { font-size: clamp(30px, 8.4vw, 42px); line-height: 1.06; font-weight: 700; letter-spacing: -.03em; max-width: 16em; text-wrap: balance; }
+html[lang="ja"] h2 { font-size: clamp(24px, 6.4vw, 34px); line-height: 1.4; letter-spacing: 0; font-feature-settings: "palt" 1; }
+.body { margin-top: 16px; max-width: 34em; }
+html[lang="ja"] .body { max-width: 36em; }
+figure { margin-top: 26px; }
+/* 画面の絵は 1 倍で撮ったもの。にじまないよう、元の大きさより大きくしない */
+.shot { width: fit-content; max-width: 100%; border: 1px solid var(--shot-edge); border-radius: 10px; overflow: hidden; background: #fff; }
+.shot.dark { background: #1e1e1e; }
+.shot img { display: block; }
+figcaption { font-size: 13px; line-height: 1.5; color: var(--ink2); margin-top: 8px; max-width: 48em; }
+.badges { margin-top: 24px; display: grid; grid-template-columns: repeat(2, 1fr); border-top: 1px solid var(--rule); list-style: none; }
+.badges li { display: flex; gap: 10px; align-items: center; padding: 12px 4px; border-bottom: 1px solid var(--rule); font-size: 15.5px; }
+.badges svg { width: 22px; height: 24px; flex: none; }
+.feat { margin-top: 24px; border-top: 1px solid var(--rule); }
+.feat div { display: grid; gap: 4px; padding: 14px 0; border-bottom: 1px solid var(--rule); }
+.feat dt { font-weight: 700; }
+.feat dd { font-family: var(--mono); font-variant-ligatures: none; font-size: 13.5px; line-height: 1.8; color: var(--ink2); }
+html[lang="ja"] .feat dd { font-family: var(--sans); font-size: 14.5px; }
+.env { margin-top: 16px; width: 100%; border-collapse: collapse; font-size: 15px; }
+.env th, .env td { text-align: left; padding: 10px 6px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.env th { font-weight: 700; width: 1%; white-space: nowrap; padding-right: 18px; }
+.tag { display: inline-block; font-size: 12px; border: 1px solid var(--ink2); border-radius: 4px; padding: 0 6px; line-height: 1.7; margin-left: 4px; white-space: nowrap; color: var(--ink2); }
+.tag.ok { border-color: var(--ink); color: var(--ink); }
+h3.small { font-size: 16px; font-weight: 700; margin-top: 32px; }
+ul.plain { margin-top: 10px; padding-left: 1.1em; }
+ul.plain li { margin: 4px 0; }
+footer { padding: 32px 0 60px; font-size: 13.5px; color: var(--ink2); border-top: 1px solid var(--rule); }
+footer .row { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; }
+footer .flogo { line-height: 0; margin-right: 8px; }
+footer .flogo img { height: 22px; width: auto; }
+
+/* パソコン幅: 本文の段と、右に固定した 1 列（メニューと甲羅の部品）だけ */
+@media (min-width: 1024px) {
+  .wrap { padding: 0 56px; }
+  .page { display: grid; grid-template-columns: minmax(0, 1fr) 392px; column-gap: 88px; align-items: start; }
+  .hero, .secs { grid-column: 1; }
+  .rail { grid-column: 2; grid-row: 1 / span 2; align-self: stretch; }
+  .rig { position: sticky; top: 28px; margin: 44px 0 40px; }
+  .strip { display: none !important; }
+  .hero { min-height: calc(100vh - 150px); display: flex; flex-direction: column; justify-content: center; padding: 40px 0 72px; }
+  h1 { font-size: clamp(80px, 6.6vw, 104px); letter-spacing: -.045em; line-height: .95; }
+  html[lang="ja"] h1 { font-size: clamp(54px, 4.6vw, 70px); line-height: 1.24; }
+  .lead { font-size: 21px; margin-top: 30px; max-width: 30em; }
+  html[lang="ja"] .lead { font-size: 18px; }
+  .facts { margin-top: 32px; }
+  .rig-top { gap: 22px; }
+  .shell { width: 150px; }
+  .menu { margin-top: 22px; padding: 7px; }
+  .menu a { font-size: 16.5px; padding: 11px 12px; }
+  section { padding: 96px 0; scroll-margin-top: 0; }
+  h2 { font-size: clamp(44px, 3.7vw, 58px); letter-spacing: -.04em; }
+  html[lang="ja"] h2 { font-size: clamp(34px, 2.8vw, 42px); }
+  .body { font-size: 19px; margin-top: 22px; }
+  html[lang="ja"] .body { font-size: 17px; }
+  figure { margin-top: 40px; }
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: start; }
+  .badges { grid-template-columns: repeat(3, 1fr); }
+  .feat { display: grid; grid-template-columns: 1fr 1fr; column-gap: 48px; }
+  .feat div { padding: 20px 0; }
+  .feat dd { font-size: 14.5px; }
+  #settings .cols { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+  .env { font-size: 14.5px; }
+  .logrow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: start; margin-top: 8px; }
+  .logrow figure { margin-top: 30px; }
+  .logrow .body:first-child { margin-top: 30px; }
+}
+@media (min-width: 1600px) {
+  .wrap { max-width: 1520px; }
+  .page { grid-template-columns: minmax(0, 1fr) 420px; column-gap: 120px; }
+  .shell { width: 164px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shell .pl { transition: none; }
+}

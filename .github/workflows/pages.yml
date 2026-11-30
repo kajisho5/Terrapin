@@ -1,0 +1,73 @@
+# 紹介サイト（site/、Astro）を GitHub Pages に出す。
+# 手順: https://docs.astro.build/en/guides/deploy/github/
+#       https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site
+# 前提: リポジトリの Settings → Pages → Build and deployment → Source を「GitHub Actions」にする（持ち主が 1 回だけ）。
+# main への push では、site/ かこのファイルが変わったときだけビルドして公開する。
+# プルリクエストでは公開せず、ビルドが通るかだけを確かめる。どちらも Linux の実行機（Mac は使わない）。
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - '.github/workflows/pages.yml'
+  pull_request:
+    paths:
+      - 'site/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: サイトのビルドの確認
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - name: 依存を入れる
+        working-directory: site
+        run: npm ci
+      - name: ビルド
+        working-directory: site
+        run: npm run build
+
+  build:
+    name: サイトのビルド
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # 依存を入れてビルドし、Pages 用の成果物として上げる（Node は 24）
+      - uses: withastro/action@v6
+        with:
+          path: ./site
+          node-version: 24
+
+  deploy:
+    name: 公開
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: GitHub Pages に公開
+        id: deployment
+        uses: actions/deploy-pages@v5

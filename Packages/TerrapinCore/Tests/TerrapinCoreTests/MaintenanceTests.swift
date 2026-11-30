@@ -37,10 +37,15 @@ final class MaintenanceTests: XCTestCase {
     }
 
     /// launchctl の代わりに呼ばせるスクリプトを書く。引数を 1 行ずつ書き留める。`failing` の命令（bootstrap など）だけ失敗する。
-    private func writeFakeLaunchctl(failing: String? = nil) throws -> String {
+    /// `onlyFor` を渡すと、その頻度（daily など）の plist のときだけ失敗する。
+    private func writeFakeLaunchctl(failing: String? = nil, onlyFor frequency: String? = nil) throws -> String {
         let path = sandbox.path("fake-launchctl")
         var script = "#!/bin/sh\necho \"$*\" >> '\(launchctlLog)'\n"
-        if let failing { script += "if [ \"$1\" = '\(failing)' ]; then exit 1; fi\n" }
+        if let failing, let frequency {
+            script += "case \"$1 $3\" in '\(failing) '*'.\(frequency).plist') exit 1 ;; esac\n"
+        } else if let failing {
+            script += "if [ \"$1\" = '\(failing)' ]; then exit 1; fi\n"
+        }
         // `launchctl list <名前>` は「読み込まれていない」と答えさせる（git は読み込まれていれば登録をやり直さない）。
         script += "if [ \"$1\" = 'list' ]; then exit 1; fi\nexit 0\n"
         try Data(script.utf8).write(to: URL(fileURLWithPath: path))
@@ -49,8 +54,8 @@ final class MaintenanceTests: XCTestCase {
     }
 
     /// 本物の設定と launchd に触れない実行役と、launchctl を名指しした道具を作る。
-    private func makeService(failing: String? = nil) async throws -> MaintenanceService {
-        let fake = try writeFakeLaunchctl(failing: failing)
+    private func makeService(failing: String? = nil, onlyFor frequency: String? = nil) async throws -> MaintenanceService {
+        let fake = try writeFakeLaunchctl(failing: failing, onlyFor: frequency)
         XCTAssertFalse(fake.contains(" "), "git は代わりのコマンドを空白で分けるので、パスに空白があってはならない: \(fake)")
         let runner = sandbox.runner(adding: [
             "HOME": home, "GIT_CONFIG_GLOBAL": globalConfig, "GIT_TEST_MAINT_SCHEDULER": "launchctl:" + fake,
@@ -263,6 +268,86 @@ final class MaintenanceTests: XCTestCase {
         XCTAssertEqual(value3, [])
         let local = try await localSettings(repo, service: service)
         XCTAssertEqual(local, [:])
+    }
+
+    // MARK: - 失敗した登録が残す plist（Issue #104）
+
+    /// 登録の前に plist が無ければ、失敗した登録が書いた plist も片づける。
+    func testFailedStartRemovesThePlistsItWrote() async throws {
+        let service = try await makeService(failing: "bootstrap")
+        let repo = try await makeShop()
+        let error = await expectError { try await service.register(root: repo.root) }
+        let failure = try XCTUnwrap(error as? MaintenanceError)
+        XCTAssertEqual(failure.leftoverPlists, [], "片づけられている")
+        XCTAssertEqual(failure.description, failure.detail)
+        XCTAssertEqual(MaintenanceScheduler.installedPlists(home: home), [], "plist が残っていない")
+        // git は hourly を書いたところで止まっている（bootstrap の記録が 1 つだけ）。
+        let bootstraps = launchctlCalls().filter { $0.hasPrefix("bootstrap gui/") }
+        XCTAssertEqual(bootstraps.count, 1, "\(launchctlCalls())")
+    }
+
+    /// 途中の頻度で失敗したときは、先に読み込まれた plist を launchd から外して（bootout）から消す。
+    func testFailedStartBootsOutThePlistsLoadedBeforeTheFailure() async throws {
+        let service = try await makeService(failing: "bootstrap", onlyFor: "daily")
+        let repo = try await makeShop()
+        let error = await expectError { try await service.register(root: repo.root) }
+        let failure = try XCTUnwrap(error as? MaintenanceError)
+        XCTAssertEqual(failure.leftoverPlists, [])
+        XCTAssertEqual(MaintenanceScheduler.installedPlists(home: home), [])
+
+        let calls = launchctlCalls()
+        let hourly = MaintenanceScheduler.plistPaths(home: home)[0]
+        let failed = try XCTUnwrap(calls.firstIndex { $0.hasPrefix("bootstrap gui/") && $0.hasSuffix(".daily.plist") }, "\(calls)")
+        XCTAssertTrue(
+            calls[failed...].contains { $0.hasPrefix("bootout gui/") && $0.hasSuffix(hourly) },
+            "失敗のあとに、読み込まれた hourly を外していない: \(calls)")
+        let value = try await service.registeredPaths(in: repo.root)
+        XCTAssertEqual(value, [])
+    }
+
+    /// launchctl を実行できないとき（Issue #104 で見つかった形）は `git maintenance stop` も消す前に止まる。残ったファイルを直接消す。
+    func testFailedStartRemovesThePlistWhenLaunchctlCannotRun() async throws {
+        let service = try await makeService()
+        let repo = try await makeShop()
+        try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: sandbox.path("fake-launchctl"))
+        let error = await expectError { try await service.register(root: repo.root) }
+        let failure = try XCTUnwrap(error as? MaintenanceError)
+        XCTAssertEqual(failure.leftoverSettings, [])
+        XCTAssertEqual(failure.leftoverPlists, [])
+        XCTAssertEqual(MaintenanceScheduler.installedPlists(home: home), [], "plist が残っていない")
+        XCTAssertEqual(launchctlCalls(), [], "launchctl（の代わり）は 1 度も動いていない")
+    }
+
+    /// 前からあった plist（ほかのリポジトリやターミナルでの登録のもの）には触らない。
+    func testFailedStartKeepsThePlistsThatWereThereBefore() async throws {
+        let working = try await makeService()
+        let first = try await makeShop("サンプル 店舗")
+        try await working.register(root: first.root)
+        let plists = MaintenanceScheduler.plistPaths(home: home)
+        let contents = try plists.map { try Data(contentsOf: URL(fileURLWithPath: $0)) }
+        try FileManager.default.removeItem(atPath: launchctlLog)
+
+        let failing = try await makeService(failing: "bootstrap")
+        let second = try await makeShop("サンプル 倉庫")
+        let error = await expectError { try await failing.register(root: second.root) }
+        let failure = try XCTUnwrap(error as? MaintenanceError)
+        XCTAssertEqual(failure.leftoverPlists, [])
+        XCTAssertEqual(MaintenanceScheduler.installedPlists(home: home), plists, "前からあった plist は残る")
+        let after = try plists.map { try Data(contentsOf: URL(fileURLWithPath: $0)) }
+        XCTAssertEqual(after, contents, "中身も変わらない")
+        // `git maintenance stop` を実行していない（失敗した start 自身の bootout は 1 回あってよい）。
+        let bootouts = launchctlCalls().filter { $0.hasPrefix("bootout gui/") }
+        XCTAssertLessThanOrEqual(bootouts.count, 1, "\(launchctlCalls())")
+        let value = try await failing.registeredPaths(in: second.root)
+        XCTAssertEqual(value, [real(first.root)], "先に登録したリポジトリは一覧に残る")
+    }
+
+    /// 片づけられなかった plist は、設定と同じ形で利用者に知らせる。
+    func testLeftoverPlistsAreReportedWithTheSettings() {
+        let plist = "/Users/sample/Library/LaunchAgents/org.git-scm.git.hourly.plist"
+        let failure = MaintenanceError(detail: "failed", leftoverSettings: ["maintenance.auto"], leftoverPlists: [plist])
+        XCTAssertTrue(failure.description.hasPrefix("failed\n"))
+        XCTAssertTrue(failure.description.contains("maintenance.auto, " + plist), failure.description)
     }
 
     func testBareRepositoryIsRegisteredByItsGitDirectory() async throws {

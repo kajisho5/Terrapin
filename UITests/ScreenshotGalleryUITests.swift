@@ -465,6 +465,18 @@ final class ScreenshotGalleryUITests: GalleryUITestCase {
             if galleryWait(row, "長いメッセージの履歴の行") { row.click() }
             galleryWait(anyElement("log-detail-message", in: window), timeout: 15, "長いメッセージの詳細")
             galleryCapture(GalleryShot(id: "long-log", title: "長い名前: 履歴", order: 2020), of: window, app: app)
+
+            // 表示範囲に長いブランチ名を選ぶ。見出しは中間を省略し、上の帯は窓からはみ出さないはず
+            // （収まらない分は、表示系の部品が「ほかの項目」へ移る。`LogToolbar`）。
+            let scope = anyElement("log-scope", in: window)
+            if galleryWait(scope, timeout: 10, "表示範囲のメニュー") {
+                scope.click()
+                let longBranch = app.menuItems[branch].firstMatch
+                if galleryWait(longBranch, timeout: 10, "長いブランチ名の選択肢") { longBranch.click() }
+            }
+            galleryWait(anyElement("log-row-\(longCommit)", in: window), "長いブランチの履歴の行")
+            galleryCapture(
+                GalleryShot(id: "long-log-scope", title: "長い名前: 履歴（表示範囲に長いブランチ名）", order: 2025), of: window, app: app)
         }
         galleryRun(launch: { galleryLaunch(action: "switch", environment: $0) }) { app in
             let window = waitForWindow(app, title: "Switch / Checkout — sample-shop")

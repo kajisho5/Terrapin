@@ -421,6 +421,7 @@ Clone の画面の「取り方」（Issue #82）。新しい窓は作らず、�
 - 外す（`MaintenanceService.unregister`）は `git maintenance unregister`。`maintenance.repo` から消すだけで、launchd の登録は残る。git は `maintenance.auto=false` と `maintenance.strategy` を残すので、そのままでは外したあともコマンドのあとの自動の手入れが止まったままになる。そこで、登録のときにリポジトリの設定へ新しく増えた値を Terrapin の設定（`maintenanceAddedSettings`）に覚え、外すときに、値が登録のときのままなら消す。利用者がもともと書いていた値と、あとで変えた値は残す。ターミナルで登録したリポジトリには記録が無いので、設定は消さない。
 - 止める（`MaintenanceService.stopScheduler`）は `git maintenance stop`。launchd の登録を外して 3 つの plist を消す。`maintenance.repo` は変えない。Terrapin の外で登録したリポジトリの定期実行も止まるので、確認にそう書く。
 - 失敗したとき: `start` は一覧と設定を書いたあとで launchd への登録に失敗することがある。そのときは書かれた一覧と設定を外してから理由を出す。外せなかったものがあれば、その名前も出す。
+- 失敗したときの plist（Issue #104）: `start` は頻度の順に plist を書いて launchd に登録し、登録に失敗するとその場で止まる。自分が書いた plist は片づけない（builtin/gc.c の `launchctl_schedule_plist`）。登録の前に plist が 1 つも無かったときは、残った plist を Terrapin が片づける。まず `git maintenance stop` を実行し、失敗の前に launchd へ読み込まれた plist を外す。`stop` は、読み込まれていない plist の `bootout` に失敗するとそこで止まり、launchctl を実行できないときは plist を消す前に止まる（`launchctl_remove_plists`・`launchctl_boot_plist`）。そのため `stop` の終了コードは見ず、残ったファイルを確かめて、git が書く 3 つの名前のファイルだけを消す。消せなかった plist のパスは外せなかった設定と同じ文に出す。前から plist があったときは、ほかのリポジトリやターミナルでの登録のものなので触らない。
 - 状態の表示: 登録の有無は `maintenance.repo` の値と、git が書くパス（`git rev-parse --show-toplevel`。bare では `--absolute-git-dir`）を比べて決める。launchd の登録は plist のファイルがあるかどうかだけを見る。launchd に読み込まれているかは見ていない。plist の置き場所は git に渡す環境変数 `HOME` から求めて画面に出す。
 - git のバージョン: `register`・`unregister`・`start`・`stop` は git 2.30 から、launchd を使うのは 2.31 から（RelNotes/2.31.0）。`GitFeature.maintenanceLaunchctl` は 2.31 で、アプリの最低のバージョン（2.36）より古い。
 - 識別子: `settings-maintenance-description`、`settings-maintenance-agents-folder`、`settings-maintenance-scheduler`、`settings-maintenance-stop`、`settings-maintenance-notice`、`settings-maintenance-empty`、`settings-maintenance-error`、`settings-maintenance-reload`、行ごとの `settings-maintenance-row-<パス>`・`-state-<パス>`・`-register-<パス>`・`-unregister-<パス>`。
@@ -746,7 +747,7 @@ Phase 2 で確認したもの（`macos-26`、仮署名ビルド）:
 - 10 万ファイルでの macOS の遅さは改善の作業中。内訳（`git status` そのものが大半）は**推測**で、裏付けていない（19 章の fsmonitor の切り替えも参照）。
 - 保存からバッジ更新までは 529 ms（疎通確認での 1 回の実測）。
 - Mac で最後に全部通った実行（PR #97、実行 46361657167、macOS 26.7.2 / Xcode 26.6）: TerrapinCore 1004 本（飛ばし 2）、TerrapinIPC 63 本、画面操作 157 本実行（飛ばし 8）、失敗 0。出どころは `VERIFICATION.md`。
-- 今のコードの `func test` の数は TerrapinCore 1092、TerrapinIPC 71、画面操作 193（2026-11-30 に数えた。実行した本数ではない）。Mac の実行の本数より多いのは英語化と新しい機能のテストを含むため。
+- 今のコードのテストの本数はここには書かない（コードと一緒に変わり、文書の数が古くなるため）。数え方は `VERIFICATION.md` の「Linux だけで確かめていること」にある。上の実行のあとに英語化と新しい機能のテストを足したので、今の数は上の実行の本数より多い。
 - 自動で確かめられていないこと（ショートカットメニューの押下、認証つきの通信など）は `VERIFICATION.md` の (c)、人が Mac で確かめる手順は `MANUAL_CHECK.md`。
 
 ## 14. 常駐の登録と登録し直し

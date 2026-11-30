@@ -90,11 +90,11 @@ PR #99 の実行（46395316112、macOS 26）で PASS 91・FAIL 0 でした。見
 - 部品の位置からの機械的な指摘が 5 件ありました。英語の履歴の上の帯が窓に収まらず、左端のアイコンが窓の外、右端の読み直しのボタンが一部窓の外に出ています（英語の検索の選択肢を短くする直しを入れた。Mac での結果は**未確認**）。残りの 3 件は Commit の画面の「詳細」の開閉（`commit-options`）の枠が左に 8px 窓の外へかかるもので、画像では崩れて見えません。
 
 ### Linux だけで確かめていること
-次は Linux（この文書の更新時点の作業環境）での結果で、Mac では動かしていません。リポジトリの今のコードで数えた値です。
-- `func test` の数: TerrapinCore 1092、TerrapinIPC 71、画面操作 193（うち画面一覧 29 は別のジョブ）。Mac の実行の本数（上の表）とは数え方が違います（TerrapinIPC は Mac で 73 本）。
-- 合わせる前の競合の知らせ（`MergePreviewIntegrationTests` の `func test` 23）、コマンドラインの出力（`CLIStatusReportTests` の 10）、`RepositoryConfigGuardTests` の 14: Linux の git で動かす統合テストです。
-- 実行結果（2026-11-30 に動かした。Linux x86_64、Swift 6.2、git 2.43.0、git-lfs 3.4.1）: TerrapinCore は 1092 本を実行して失敗 0、飛ばし 2（`git svn` が無いため 1 本、速度の計測は別の実行のため 1 本）。TerrapinIPC は 71 本を実行して失敗 0。
-- Python の検査: `Scripts/check-localization.py` と `Scripts/check-network-use.py` は違反なし。`Scripts/tests` 39 本、`packaging/homebrew-tap/tests` 18 本、`design-system` 15 本が通りました。
+次は Linux（この文書の更新時点の作業環境）での結果で、Mac では動かしていません。
+- テストの本数はこの節には書きません（コードと一緒に変わり、文書の数が古くなるため）。今の `func test` の数は `grep -rn "func test" Packages/TerrapinCore/Tests | wc -l` で数えます（TerrapinIPC は `Packages/TerrapinIPC/Tests`、画面操作は `UITests`）。実行した本数と飛ばした本数は、`swift test` の出力の最後にある「Executed … tests」の行で確かめます。Mac の実行の本数（上の表）とは数え方が違うので、同じコードでも数が合わないことがあります。
+- 合わせる前の競合の知らせ（`MergePreviewIntegrationTests`）、コマンドラインの出力（`CLIStatusReportTests`）、`RepositoryConfigGuardTests` は、Linux の git で動かす統合テストです。
+- 実行結果（2026-11-30 に動かした。Linux x86_64、Swift 6.2、git 2.43.0、git-lfs 3.4.1）: TerrapinCore と TerrapinIPC のテストを全部実行して、失敗は 0 でした。TerrapinCore の飛ばしは 2 です（`git svn` が無いため 1 本、速度の計測は別の実行のため 1 本）。
+- Python の検査: `Scripts/check-localization.py` と `Scripts/check-network-use.py` は違反なし。`Scripts/tests`、`packaging/homebrew-tap/tests`、`design-system` のテストは全部通りました（本数は `python3 -m unittest` の出力の「Ran … tests」の行で確かめます）。
 - macOS 15 付属の git（2.39 系）での、合わせる前の競合の知らせと設定のプログラムの扱いは**未確認**です（macOS 15 のジョブは `main` への push のときだけ動き、PR #99 を入れたあとの結果はまだ読んでいない）。macOS 26 での画面の見た目、`terrapin` の接続、Finder 拡張の英語の表は、上の実行 46395316112 で確かめました。
 
 ### Mac の実機での確認が要るもの

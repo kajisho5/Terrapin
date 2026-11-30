@@ -68,10 +68,23 @@ enum LogToolbarFold: Hashable {
 /// 窓が狭いとき・言葉が長いとき（英語、今後の言語）に帯が窓からはみ出さないよう、全部を並べて収まらなければ、
 /// 使う頻度の低い組（`LogToolbarFold`）から順に「ほかの項目」のメニューへ移す（ViewThatFits。macOS 13 から）。
 /// 表示範囲・検索の対象・検索欄・絞り込み・読み直しは、いつも帯に残す（絞り込みは使っているかをアイコンで示すため）。
-/// ViewThatFits は各案の「理想の幅」で収まるかを決めるので、伸び縮みする部品（表示範囲・検索欄）の理想の幅を
-/// 最小の幅にそろえる。収まった案の並べ方は今までと同じで、余った幅は従来どおり検索欄などに配られる。
-/// 画面一覧の窓（幅 976）では、英語・日本語とも全部を並べた案が収まる（部品の幅の合計が約 956）。
-/// 窓の最小幅 640 では、両方の組を移した案（約 560）になる。
+/// ViewThatFits は各案の「理想の幅」で収まるかを決めるので、伸び縮みする部品（検索欄・パスの表示）の理想の幅を
+/// 最小の幅にそろえる。余った幅は検索欄と、表示範囲の右の空きに配られる。
+///
+/// メニューの 3 つ（表示範囲・検索の対象・検索語の解釈）は、幅をいま選んでいる名前に合わせる（Menu と fixedSize）。
+/// Picker のメニューは最も長い選択肢の幅になるうえ、幅を決めて置くと名前が省略される
+/// （日本語の「すべてのブランチ」が「すべてのブラ…」になっていた）。言葉の長い言語では、選んでいない選択肢
+/// （ドイツ語の「Einfacher regulärer Ausdruck」など）の幅のために、空きがあるのに部品が「ほかの項目」へ移っていた。
+///
+/// 幅の見積もり（2026-11-30。画面一覧の実測と、13 ポイントの文字の幅から。帯に使える幅は 窓の幅 − 24）:
+/// - 文字に関係なく決まる分は、全部を並べた案で約 453（印 16、検索欄 100、ボタン 5 つで 249、間隔 8 × 11）。
+/// - メニューは「文字の幅 + 約 48」、「大小無視」は「文字の幅 + 約 20」。
+/// - 幅 976（使える幅 952）で全部を並べた案: 日本語は約 920〜935、英語は約 905。どちらも収まる。
+///   韓国語と中国語は約 850〜890 で収まる。
+///   ドイツ語・フランス語・スペイン語・イタリア語・ポルトガル語・ロシア語は約 930〜1010 で、収まらないときは
+///   表示系の組だけを移した案（約 125 小さい）になる。検索の細かい指定は帯に残る。
+/// - 窓の最小幅 640（使える幅 616）では、両方の組を移した案（日本語で約 560）になる。
+/// - 長いブランチ名を選ぶと、表示範囲は最大で約 180 になり、幅 976 では表示系の組が移る。
 struct LogToolbar: View {
     @Bindable var model: LogWindowModel
 
@@ -87,36 +100,21 @@ struct LogToolbar: View {
     }
 
     private func row(folding folded: Set<LogToolbarFold>) -> some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             Image(systemName: "arrow.triangle.branch")
                 .foregroundStyle(.secondary)
-            Picker("表示範囲", selection: scopeBinding) {
-                Text("現在のブランチ").tag(LogScopeChoice.current)
-                Text("すべてのブランチ").tag(LogScopeChoice.all)
-                if !model.branches.local.isEmpty {
-                    Divider()
-                    ForEach(model.branches.local, id: \.fullName) { branch in
-                        Text(branch.name).tag(LogScopeChoice.branch(branch.fullName))
-                    }
-                }
-                if !model.branches.remote.isEmpty {
-                    Divider()
-                    ForEach(model.branches.remote, id: \.fullName) { branch in
-                        Text(branch.name).tag(LogScopeChoice.branch(branch.fullName))
-                    }
-                }
-                // タグやハッシュなど、上の一覧に無いものから開いたときは、その名前を選択肢に足す（表示を空にしない）。
-                if let extra = LogDisplay.extraScopeTitle(model.scope, branches: model.branches) {
-                    Divider()
-                    Text(extra).tag(model.scope)
-                }
+            // 見出しは、いま選んでいる名前の幅に合わせる（省略しない）。長いブランチ名だけは中間を省略して、幅に上限を置く。
+            Menu {
+                scopeChoices
+            } label: {
+                Text(scopeTitle.shown)
             }
-            .pickerStyle(.menu)
-            .labelsHidden()
-            // 選択肢の最も長いブランチ名に合わせて広がり、帯が窓からはみ出さないよう、幅に上限を置く。
-            .frame(minWidth: 120, idealWidth: 120, maxWidth: 200)
+            .fixedSize()
+            .help(tr("表示範囲: \(scopeTitle.full)"))
             // 行の範囲の履歴では、行番号が起点のコミットのものなので、起点を変えさせない。
             .disabled(!model.canChangeScope)
+            // 見出しを省略していても、読み上げと画面テストには名前の全体を渡す。
+            .accessibilityValue(scopeTitle.full)
             .accessibilityIdentifier("log-scope")
 
             if let pathFilter = model.pathFilter {
@@ -138,7 +136,7 @@ struct LogToolbar: View {
                 .accessibilityIdentifier("log-path-filter")
             }
 
-            Spacer(minLength: 8)
+            Spacer(minLength: 0)
 
             // 選択肢の一覧は Menu にして、幅をいま選んでいる名前に合わせる（Picker のメニューは最も長い選択肢の幅になり、
             // 「変更行の正規表現（-G）」のぶんだけ帯がいつも広くなって、通常の幅でも部品が「ほかの項目」へ移ってしまう）。
@@ -193,11 +191,16 @@ struct LogToolbar: View {
             }
 
             if !folded.contains(.searchOptions) {
-                Picker("検索語の解釈", selection: matchingBinding) {
-                    matchingChoices
+                // 幅をいま選んでいる名前に合わせる（選んでいない長い選択肢のぶんまで広げない）。
+                Menu {
+                    Picker("検索語の解釈", selection: matchingBinding) {
+                        matchingChoices
+                    }
+                    .pickerStyle(.inline)
+                    .labelsHidden()
+                } label: {
+                    Text(model.searchMatching.title)
                 }
-                .pickerStyle(.menu)
-                .labelsHidden()
                 .fixedSize()
                 .help("メッセージと作者の検索語を、文字どおりに探すか、正規表現として読むか（ハッシュ・変更パスの検索には効きません）")
                 .accessibilityIdentifier("log-search-matching")
@@ -244,6 +247,49 @@ struct LogToolbar: View {
             }
             .help("履歴を読み直す（⌘R）")
             .keyboardShortcut("r", modifiers: .command)
+        }
+    }
+
+    /// 表示範囲の選択肢（メニューの中身）。
+    private var scopeChoices: some View {
+        Picker("表示範囲", selection: scopeBinding) {
+            Text("現在のブランチ").tag(LogScopeChoice.current)
+            Text("すべてのブランチ").tag(LogScopeChoice.all)
+            if !model.branches.local.isEmpty {
+                Divider()
+                ForEach(model.branches.local, id: \.fullName) { branch in
+                    Text(branch.name).tag(LogScopeChoice.branch(branch.fullName))
+                }
+            }
+            if !model.branches.remote.isEmpty {
+                Divider()
+                ForEach(model.branches.remote, id: \.fullName) { branch in
+                    Text(branch.name).tag(LogScopeChoice.branch(branch.fullName))
+                }
+            }
+            // タグやハッシュなど、上の一覧に無いものから開いたときは、その名前を選択肢に足す（表示を空にしない）。
+            if let extra = LogDisplay.extraScopeTitle(model.scope, branches: model.branches) {
+                Divider()
+                Text(extra).tag(model.scope)
+            }
+        }
+        .pickerStyle(.inline)
+        .labelsHidden()
+    }
+
+    /// 表示範囲のメニューの見出し。`shown` は帯に出す文字（長いブランチ名は中間を省略）、`full` は名前の全体。
+    /// 「現在のブランチ」「すべてのブランチ」は、どの言語でも省略しない。
+    private var scopeTitle: (shown: String, full: String) {
+        switch model.scope {
+        case .current:
+            let title = tr("現在のブランチ")
+            return (title, title)
+        case .all:
+            let title = tr("すべてのブランチ")
+            return (title, title)
+        case .branch(let fullName):
+            let title = LogDisplay.scopeBranchTitle(fullName, branches: model.branches)
+            return (LogDisplay.shortenedInMiddle(title, limit: LogDisplay.scopeTitleLimit), title)
         }
     }
 

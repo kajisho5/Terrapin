@@ -98,6 +98,7 @@ jobs:
           -skip-testing:TerrapinUITests/ScreenshotGalleryUITests
           -skip-testing:TerrapinUITests/ScreenshotGalleryMoreUITests
           -skip-testing:TerrapinUITests/ScreenshotGalleryEnglishUITests
+          -skip-testing:TerrapinUITests/ScreenshotGalleryEnglishReadmeUITests
           -skip-testing:TerrapinUITests/ScreenshotGalleryLanguagesUITests
       - name: Finder の上での表示と操作（ショートカットメニュー・ツールバー・バッジ）
         # 疎通確認が用意した状態と、上の画面テストのビルドを使う。画面テストに失敗があっても動かす。
@@ -121,8 +122,9 @@ jobs:
   # Xcode も macos-15 の既定（16.4）に固定し、Xcode 26 の SDK に頼っていないことを確かめる。
   # 画面操作のテストは時間がかかるので行わない。最初は失敗しても全体を赤にしない。
   gallery:
-    name: 画面一覧（各画面の見た目をライトとダークで撮る。英語の画面はライトだけ）
+    name: 画面一覧（各画面の見た目をライトとダークで撮る。英語は README とサイトに載せる画面だけダークも撮る）
     # 各画面の画像と、はみ出し・重なりの指摘を 1 枚のページにして、成果物 gallery に残す（Issue #25）。
+    # README と紹介サイトの絵は、この成果物から Scripts/update-screenshots.py で写す（docs/LOCALIZATION.md の「README と紹介サイトの画面の絵」）。
     # 初めて実機で動かす仕組みなので、まずは結果を集める（失敗しても全体の失敗にしない）。
     # 結果が安定したら continue-on-error を外す。
     if: github.event_name == 'pull_request'
@@ -143,6 +145,7 @@ jobs:
           -only-testing:TerrapinUITests/ScreenshotGalleryUITests
           -only-testing:TerrapinUITests/ScreenshotGalleryMoreUITests
           -only-testing:TerrapinUITests/ScreenshotGalleryEnglishUITests
+          -only-testing:TerrapinUITests/ScreenshotGalleryEnglishReadmeUITests
       - name: 画面一覧のページを作る
         if: always()
         run: python3 Scripts/build-gallery.py build/gallery-raw build/gallery

@@ -4,16 +4,15 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import Shot from './Shot.astro';
 import { copies, rich, phrases, uiLanguageFact, type Lang } from '../lib/copy';
 import menu from '../content/menu.json';
-import commitLight from '../assets/screens/commit-light.png';
-import commitLightCrop from '../assets/screens/commit-light-crop.png';
-import commitDark from '../assets/screens/commit-dark.png';
-import commitDarkCrop from '../assets/screens/commit-dark-crop.png';
+import { screensFor } from '../lib/screens';
 import finderBadges from '../assets/screens/finder-badges.png';
-import logGraph from '../assets/screens/log-graph-dark.png';
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const c = copies[lang];
+// アプリの画面の絵は、ページの言語の絵があればそれを、無ければ日本語の画面の絵を使う（src/lib/screens.ts）。
+const screens = screensFor(lang);
+const commitCaption = screens.language === lang ? c.commit.captionOwnLanguage : c.commit.caption;
 const items = menu.items;
 const label = (it: (typeof items)[number]) => it.label ?? c.rig.trigger;
 const chipFor = (id: string) => {
@@ -98,7 +97,7 @@ const hexInner = 'M16,3.32 L27.12,9.67 L27.12,22.33 L16,28.68 L4.88,22.33 L4.88,
     <p class="chip"><span class="item">{chipFor('commit')}</span></p>
     <h2 id="h-commit" set:html={phrases(c.commit.title, lang)} />
     {c.commit.body.map((p) => <p class="body" set:html={rich(p)} />)}
-    <Shot variants={{ dark: { full: commitDark, crop: commitDarkCrop }, light: { full: commitLight, crop: commitLightCrop } }} alt={c.commit.alt} caption={c.commit.caption} />
+    <Shot variants={{ dark: { full: screens.images['commit-dark'], crop: screens.images['commit-dark-crop'] }, light: { full: screens.images['commit-light'], crop: screens.images['commit-light-crop'] } }} alt={c.commit.alt} caption={commitCaption} />
   </section>
 
   <section id="sync" data-step="2" aria-labelledby="h-sync">
@@ -144,7 +143,7 @@ const hexInner = 'M16,3.32 L27.12,9.67 L27.12,22.33 L16,28.68 L4.88,22.33 L4.88,
     <p class="chip"><span class="item">{chipFor('log')}</span></p>
     <h2 id="h-log" set:html={phrases(c.log.title, lang)} />
     <div class="logrow">
-      <Shot variants={{ only: { full: logGraph } }} alt={c.log.alt} caption={c.log.caption} darkFrame />
+      <Shot variants={{ only: { full: screens.images['log-graph-dark'] } }} alt={c.log.alt} caption={c.log.caption} darkFrame />
       <div>
         {c.log.body.map((p) => <p class="body" set:html={rich(p)} />)}
       </div>

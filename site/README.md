@@ -47,12 +47,13 @@ site/
   src/content/menu.json       # ショートカットメニューの項目（製品と同じ文言）と甲板の対応
   src/content/release.json    # 公開の状態・対応 OS・アプリの画面の言葉
   src/lib/copy.ts             # 文言の読み込み。en と ja のキーが食い違うとビルドを止める
+  src/lib/screens.ts          # 画面の絵をページの言語で選ぶ（英語の絵がそろっていなければ日本語の絵）
   src/layouts/BaseLayout.astro# <head>（題名・説明・canonical・hreflang・OGP）、上部、日本語の案内、フッター
   src/components/Home.astro   # 1 ページの本体（最初の画面・メニューと甲羅・7 つの節）と、動きの JavaScript
   src/components/Shot.astro   # 実際の画面の絵（明暗の出し分け・スマートフォンの切り出し・WebP）
   src/styles/site.css         # 見た目のすべて（色・明暗・組み・動き）
   src/assets/brand/           # ロゴ・favicon・OGP（差し替えはここだけ）
-  src/assets/screens/         # 実際の画面の絵
+  src/assets/screens/         # 実際の画面の絵（日本語の画面。英語の画面は en/ の下に同じ名前で置く）
   src/assets/fonts/           # JetBrains Mono のサブセット
   public/fonts/               # 書体のライセンス
 ```
@@ -72,7 +73,7 @@ site/
 6. 事実は `README.md`・`CHANGELOG.md`・`docs/VERIFICATION.md` と合わせる。
 
 ### アプリの画面の言葉（英語化の切り替え）
-`src/content/release.json` の `"uiLanguages": ["ja"]` を `["ja", "en"]` にすると、最初の画面の 1 行が "Japanese interface. English is in progress." ／「アプリの画面は今は日本語だけで、英語の画面は準備中です。」から "English and Japanese interface." ／「アプリの画面は英語と日本語に対応します。」に変わる（`src/lib/copy.ts` の `uiLanguageFact`）。英語化がアプリに入ってから切り替える。画面の絵が日本語の画面のままなら、英語のページの絵の説明（"captured with the Japanese interface"）は残す。
+`src/content/release.json` の `"uiLanguages": ["ja"]` を `["ja", "en"]` にすると、最初の画面の 1 行が "Japanese interface. English is in progress." ／「アプリの画面は今は日本語だけで、英語の画面は準備中です。」から "English and Japanese interface." ／「アプリの画面は英語と日本語に対応します。」に変わる（`src/lib/copy.ts` の `uiLanguageFact`）。英語化がアプリに入ってから切り替える。英語のページの絵の説明の "captured with the Japanese interface" は、英語の絵がそろうと外れる（`src/lib/screens.ts`）。
 
 ### 公開の状態
 `release.json` の `status` が `unreleased` の間、Download は押せない表示（"coming soon"／「準備中」）。公開したら、Download をリンクにする作業が要る（今は作っていない。頼まれていない機能は足さない）。
@@ -101,6 +102,8 @@ site/
 | `log-graph-dark.png` | 画面一覧の成果物（実行 46395316112）の `log--dark.png` の左上 352×194（x 0・y 72 から）。HEAD は黄の地に墨の文字 |
 
 撮り直した絵を使うときは、ここを差し替える（2 倍で撮った絵なら、`Shot.astro` で幅を半分にして出す）。
+
+英語の画面の絵は `src/assets/screens/en/` に同じ名前で置く（今は無い）。5 枚がそろっていれば英語のページに英語の絵が出て、欠けていれば日本語の画面の絵が出る（`src/lib/screens.ts`）。写す手順は `docs/LOCALIZATION.md` の「README と紹介サイトの画面の絵」。
 
 ## 公開の流れ
 1. 持ち主が 1 回だけ: https://github.com/kajisho5/Terrapin/settings/pages の「Build and deployment」→「Source」を「GitHub Actions」にする。

@@ -69,6 +69,7 @@ class GalleryUITestCase: TerrapinUITestCase {
     /// はみ出し・重なりを確かめ終えた id。位置は明るさで変わらないので、最初に撮った 1 枚でだけ確かめる。
     private var layoutChecked: Set<String> = []
     /// 撮る明るさ。英語の画面の組（ScreenshotGalleryEnglishUITests）はライトだけにする（Issue #27）。
+    /// 英語の README とサイトに載せる組（ScreenshotGalleryEnglishReadmeUITests）は、既定のまま両方を撮る。
     var galleryAppearances: [GalleryAppearance] { GalleryAppearance.allCases }
 
     // MARK: - 起動と撮影の流れ

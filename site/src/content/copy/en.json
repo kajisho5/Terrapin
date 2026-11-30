@@ -44,7 +44,8 @@
     "title": ["Files on the left.", "Diff on the right.", "Message below."],
     "body": ["Pick files, read the diff as you write, and commit. You can stage single hunks, too."],
     "alt": "The Commit window: a file list on the left, the diff on the right, and a commit message field below",
-    "caption": "The real Commit window on a sample repository (sample-shop), captured with the Japanese interface. On a phone, only the top left is shown."
+    "caption": "The real Commit window on a sample repository (sample-shop), captured with the Japanese interface. On a phone, only the top left is shown.",
+    "captionOwnLanguage": "The real Commit window on a sample repository (sample-shop). On a phone, only the top left is shown."
   },
   "sync": {
     "title": ["It runs the git", "already on your Mac."],

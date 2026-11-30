@@ -40,6 +40,7 @@ Don't write vulnerabilities in Issues; report them as described in [SECURITY.md]
 ## Wording rules
 - The interface is in English (the default), Japanese, German, French, Spanish, Chinese (Simplified and Traditional), Korean, Portuguese (Brazil), Italian and Russian; the documents are in Japanese. The names of operations stay in English to match the shortcut menu (Commit, Pull and so on).
 - In the code, interface text is written in Japanese, and the English (and any other language) lives in the String Catalogs (`.xcstrings`). To fix a translation or add a language, follow [docs/LOCALIZATION.md](docs/LOCALIZATION.md) and run `python3 Scripts/check-localization.py`. Improvements to the translations are welcome.
+- The screenshots in the README and on the website are taken by the `gallery` CI job. To refresh them, follow "README と紹介サイトの画面の絵" in [docs/LOCALIZATION.md](docs/LOCALIZATION.md) (in Japanese) and copy them with `python3 Scripts/update-screenshots.py --language en` (or `--language ja` for the Japanese windows).
 - Words that refer to a version are written as 「バージョン」 (this applies to comments too).
 - Write only facts. Don't write that something works if it hasn't been checked.
 - In test examples and document examples, use only fictitious names (sample-shop, Test User, example.com and so on). Don't write real people's names, company names or email addresses.
@@ -87,6 +88,7 @@ swift test --package-path Packages/TerrapinIPC          # 本体と拡張の通�
 ## 文言の決まり
 - 画面の言葉は英語（既定）、日本語、ドイツ語、フランス語、スペイン語、中国語（簡体・繁体）、韓国語、ポルトガル語（ブラジル）、イタリア語、ロシア語で、ドキュメントは日本語です。操作の名前はショートカットメニューに合わせて英語のままにします（Commit、Pull など）。
 - コードの中の画面の文は日本語で書き、英語（とほかの言語）の訳は String Catalog（`.xcstrings`）に置きます。訳を直すときや言語を足すときは、[docs/LOCALIZATION.md](docs/LOCALIZATION.md) の手順に従い、`python3 Scripts/check-localization.py` で確かめてください。訳の改善を歓迎します。
+- README と紹介サイトの画面の絵は CI の `gallery` ジョブが撮ったものを使います。新しくするときは [docs/LOCALIZATION.md](docs/LOCALIZATION.md) の「README と紹介サイトの画面の絵」の手順に従い、`python3 Scripts/update-screenshots.py --language ja`（英語の画面は `--language en`）で写してください。
 - バージョンを指す語は「バージョン」に統一します（コメントでも同じです）。
 - 事実だけを書きます。確かめていないことを、できたように書きません。
 - テストの例やドキュメントの例には、架空の名前（sample-shop、Test User、example.com など）だけを使います。実在の人名・社名・メールアドレスは書きません。

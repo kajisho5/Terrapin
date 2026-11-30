@@ -80,6 +80,34 @@ extension GalleryUITestCase {
         try git(["fetch", "origin"])
     }
 
+    /// 対話式の Rebase の一覧用の枝を作る: v1.0 から分かれた feature/receipt に 3 コミット（今のブランチは feature/receipt になる）。
+    /// 日本語と英語の画面一覧で同じ絵柄にするため、ここにまとめている。
+    /// - Returns: 足した 3 コミットのハッシュ（古い順）。
+    func prepareGalleryRebaseBranch() throws -> [String] {
+        try prepareGalleryHistory()
+        try git(["checkout", "-b", "feature/receipt", "v1.0"])
+        var hashes: [String] = []
+        hashes.append(try commitFile("struct Receipt {}\n", to: "Receipt.swift", message: "Add receipt"))
+        hashes.append(try commitFile("struct Receipt {\n    let number: String\n}\n", to: "Receipt.swift", message: "Add receipt number"))
+        hashes.append(try commitFile("struct ReceiptView {}\n", to: "ReceiptView.swift", message: "Show receipt"))
+        return hashes
+    }
+
+    /// README.md と CartView.swift が競合した Merge の途中の状態を作る（main に feature/checkout を合わせて止まったところ）。
+    /// 日本語と英語の画面一覧で同じ絵柄にするため、ここにまとめている。
+    func prepareGalleryConflict() throws {
+        try prepareGalleryHistory()
+        try git(["checkout", "-b", "feature/checkout"])
+        try write("# sample-shop\n\ncheckout side\n", to: "README.md")
+        try write("struct CartView {\n    var items: [String] = [\"checkout\"]\n}\n", to: "Sources/Cart/CartView.swift")
+        try git(["commit", "-am", "Change readme and cart on checkout"])
+        try git(["checkout", "main"])
+        try write("# sample-shop\n\nmain side\n", to: "README.md")
+        try write("struct CartView {\n    var items: [String] = [\"main\"]\n}\n", to: "Sources/Cart/CartView.swift")
+        try git(["commit", "-am", "Change readme and cart on main"])
+        XCTAssertFalse(gitSucceeds(["merge", "feature/checkout"]), "事前準備: マージが競合で止まること")
+    }
+
     /// 窓を ⌘W で閉じ、消えるまで待つ（消えなくても撮影は続ける）。
     func galleryClose(_ window: XCUIElement) {
         guard window.exists else { return }
@@ -293,12 +321,7 @@ final class ScreenshotGalleryUITests: GalleryUITestCase {
 
     /// v1.0 から分かれた feature/receipt（3 コミット）を main の上に載せ替える対話式の一覧を読み込んで撮る（実行はしない）。
     func testRebaseInteractiveList() throws {
-        try prepareGalleryHistory()
-        try git(["checkout", "-b", "feature/receipt", "v1.0"])
-        var hashes: [String] = []
-        hashes.append(try commitFile("struct Receipt {}\n", to: "Receipt.swift", message: "Add receipt"))
-        hashes.append(try commitFile("struct Receipt {\n    let number: String\n}\n", to: "Receipt.swift", message: "Add receipt number"))
-        hashes.append(try commitFile("struct ReceiptView {}\n", to: "ReceiptView.swift", message: "Show receipt"))
+        let hashes = try prepareGalleryRebaseBranch()
         galleryRun(launch: { galleryLaunch(action: "rebase", environment: $0) }) { app in
             let window = waitForWindow(app, title: "Rebase — sample-shop")
             let upstream = window.textFields["rebase-upstream"]
@@ -315,16 +338,7 @@ final class ScreenshotGalleryUITests: GalleryUITestCase {
 
     /// README.md と CartView.swift が競合した Merge の途中で、進行中の操作の画面とマージエディタを撮る。
     func testConflictsAndMergeEditor() throws {
-        try prepareGalleryHistory()
-        try git(["checkout", "-b", "feature/checkout"])
-        try write("# sample-shop\n\ncheckout side\n", to: "README.md")
-        try write("struct CartView {\n    var items: [String] = [\"checkout\"]\n}\n", to: "Sources/Cart/CartView.swift")
-        try git(["commit", "-am", "Change readme and cart on checkout"])
-        try git(["checkout", "main"])
-        try write("# sample-shop\n\nmain side\n", to: "README.md")
-        try write("struct CartView {\n    var items: [String] = [\"main\"]\n}\n", to: "Sources/Cart/CartView.swift")
-        try git(["commit", "-am", "Change readme and cart on main"])
-        XCTAssertFalse(gitSucceeds(["merge", "feature/checkout"]), "事前準備: マージが競合で止まること")
+        try prepareGalleryConflict()
 
         galleryRun(launch: { galleryLaunch(action: "conflicts", environment: $0) }) { app in
             let window = waitForWindow(app, title: "進行中の操作 — sample-shop")

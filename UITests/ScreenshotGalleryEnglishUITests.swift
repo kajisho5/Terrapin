@@ -104,4 +104,14 @@ final class ScreenshotGalleryEnglishUITests: GalleryUITestCase {
             )
         }
     }
+
+    func testUndoLastOperationInEnglish() throws {
+        try prepareUndoGalleryRepository()
+        galleryRun(launch: { galleryLaunch(action: "undo-last", environment: $0) }) { app in
+            let window = waitForWindow(app, title: "Undo Last Operation — sample-shop")
+            galleryWait(anyElement("undo-snapshot-files", in: window), timeout: 20, "操作の前に控えたファイル")
+            galleryWait(anyElement("undo-dirty-notice", in: window), timeout: 10, "いまの変更の知らせ")
+            galleryCapture(GalleryShot(id: "en-undo-last", title: "英語: Undo Last Operation", order: 5050), of: window, app: app)
+        }
+    }
 }

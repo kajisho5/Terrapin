@@ -189,6 +189,8 @@ public enum MenuAction: String, CaseIterable, Sendable {
     case safeDirectory = "safe-directory"
     /// 取り込み済みの手元のブランチを、選んでまとめて消す画面（Clean Up Branches）。
     case branchCleanup = "branch-cleanup"
+    /// Terrapin で行った直前の操作を、確かめてから取り消す画面（Undo Last Operation）。
+    case undoLast = "undo-last"
 
     /// Finder に渡したメニュー項目から操作を引くための番号（Finder はタイトル・タグ・画像しか保持しない）。
     public var tag: Int {
@@ -267,6 +269,7 @@ public enum MenuModel {
             .action(.status, title: "Check for Modifications"),
             .action(.log, title: "Show Log"),
             .action(.reflog, title: "Show Reflog"),
+            .action(.undoLast, title: "Undo Last Operation..."),
         ]
         if hasSingleTrackedSelection { sub.append(.action(.blame, title: "Blame")) }
         if selection.count == 1 { sub.append(.action(.info, title: "Properties...")) }

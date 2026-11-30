@@ -1137,6 +1137,77 @@
         }
       }
     },
+    "%@ は、別の作業ツリー（%@）で使われているので、動かせません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist in einem anderen Worktree (%@) ausgecheckt und kann deshalb nicht bewegt werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is checked out in another worktree (%@), so it cannot be moved."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ está en uso en otro worktree (%@), así que no se puede mover."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est utilisée dans un autre worktree (%@) et ne peut donc pas être déplacée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ è in uso in un altro worktree (%@), quindi non può essere spostato."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ は、別の作業ツリー（%@）で使われているので、動かせません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@는 다른 워크트리(%@)에서 사용 중이어서 옮길 수 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ está em uso em outro worktree (%@); por isso não pode ser movido."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ используется в другой рабочей копии (%@), поэтому её нельзя переместить."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 正在另一个工作树（%@）中使用，因此无法移动。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 正在另一個工作樹（%@）中使用，因此無法移動。"
+          }
+        }
+      }
+    },
     "%@ はバイナリのファイルのため、この画面では扱えません。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5491,6 +5562,77 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Terrapin 尚未讀取此版本庫的狀態。請先打開一次 Terrapin，然後再試一次。"
+          }
+        }
+      }
+    },
+    "Terrapin の「Undo Last Operation」の窓にある「控えの参照を消す…」でも消せます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst sie auch mit „Referenzen der Aufzeichnungen entfernen …“ im Terrapin-Fenster „Undo Last Operation“ entfernen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can also remove them with “Remove Record Refs…” in Terrapin’s Undo Last Operation window."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "También puedes eliminarlas con «Eliminar referencias de registro…» en la ventana Undo Last Operation de Terrapin."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous pouvez aussi les supprimer avec « Supprimer les références d’enregistrement… » dans la fenêtre Undo Last Operation de Terrapin."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puoi rimuoverli anche con “Rimuovi riferimenti dei registri…” nella finestra Undo Last Operation di Terrapin."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terrapin の「Undo Last Operation」の窓にある「控えの参照を消す…」でも消せます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terrapin의 Undo Last Operation 창에 있는 ‘기록의 참조 지우기…’로도 지울 수 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você também pode removê-las com “Remover Referências de Registro…” na janela Undo Last Operation do Terrapin."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Их также можно удалить кнопкой «Удалить ссылки записей…» в окне Undo Last Operation в Terrapin."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "也可以在 Terrapin 的 Undo Last Operation 窗口中用“移除记录引用…”来移除。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "也可以在 Terrapin 的 Undo Last Operation 視窗中用「移除記錄參照⋯」來移除。"
           }
         }
       }
@@ -11175,6 +11317,148 @@
         }
       }
     },
+    "いまの変更を Stash に退避できなかったので、取り消していません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine aktuellen Änderungen konnten nicht per Stash beiseitegelegt werden, daher wurde nichts widerrufen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your current changes could not be stashed, so nothing was undone."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron guardar con Stash tus cambios actuales, así que no se deshizo nada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos modifications actuelles n’ont pas pu être remisées ; rien n’a donc été annulé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non è stato possibile mettere da parte le modifiche attuali, quindi non è stato annullato nulla."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "いまの変更を Stash に退避できなかったので、取り消していません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "현재 변경 사항을 스태시하지 못해서 실행 취소하지 않았습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível guardar com Stash suas alterações atuais; por isso nada foi desfeito."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось спрятать текущие изменения (Stash), поэтому ничего не отменено."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法储藏当前的更改，因此没有撤销任何内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法貯存目前的變更，因此沒有還原任何內容。"
+          }
+        }
+      }
+    },
+    "いまの変更を先に Stash に退避しないと、取り消せません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine aktuellen Änderungen müssen zuerst per Stash beiseitegelegt werden, bevor widerrufen werden kann."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your current changes must be stashed first before this can be undone."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Primero hay que guardar con Stash tus cambios actuales para poder deshacer."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos modifications actuelles doivent d’abord être remisées pour que l’annulation soit possible."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per annullare, occorre prima mettere da parte le modifiche attuali."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "いまの変更を先に Stash に退避しないと、取り消せません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "현재 변경 사항을 먼저 스태시해야 실행 취소할 수 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "É preciso primeiro guardar com Stash suas alterações atuais para poder desfazer."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чтобы выполнить отмену, сначала нужно спрятать текущие изменения (Stash)."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "必须先储藏当前的更改，才能撤销。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "必須先貯存目前的變更，才能還原。"
+          }
+        }
+      }
+    },
     "いま使っている git（%@）には git svn が含まれていません。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11672,6 +11956,77 @@
         }
       }
     },
+    "このリポジトリには、Terrapin で行った操作の控えがありません。取り消せるのは、Terrapin の画面で行った直前の操作だけです。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für dieses Repository hat Terrapin keine Aufzeichnung einer Aktion. Widerrufen lässt sich nur die letzte Aktion, die du in einem Terrapin-Fenster ausgeführt hast."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terrapin has no record of an operation in this repository. Only the last operation you ran in a Terrapin window can be undone."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terrapin no tiene ningún registro de operaciones en este repositorio. Solo se puede deshacer la última operación que hiciste en una ventana de Terrapin."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terrapin n’a enregistré aucune opération pour ce dépôt. Seule la dernière opération effectuée dans une fenêtre de Terrapin peut être annulée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terrapin non ha alcun registro di operazioni in questo repository. Si può annullare solo l’ultima operazione eseguita in una finestra di Terrapin."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このリポジトリには、Terrapin で行った操作の控えがありません。取り消せるのは、Terrapin の画面で行った直前の操作だけです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 저장소에는 Terrapin에서 실행한 작업의 기록이 없습니다. 실행 취소할 수 있는 것은 Terrapin 화면에서 실행한 직전 작업뿐입니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Terrapin não tem registro de nenhuma operação neste repositório. Só é possível desfazer a última operação que você fez em uma janela do Terrapin."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В этом репозитории у Terrapin нет записей об операциях. Отменить можно только последнюю операцию, выполненную в окне Terrapin."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terrapin 在这个仓库中没有任何操作记录。只能撤销你在 Terrapin 窗口中执行的上一个操作。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terrapin 在這個版本庫中沒有任何操作記錄。只能還原你在 Terrapin 視窗中執行的上一個操作。"
+          }
+        }
+      }
+    },
     "このリポジトリは部分クローンです。差分の表示・Blame・変更内容の検索では、足りないファイルの中身をリモートから取るため、通信が起きて時間がかかることがあります。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11739,6 +12094,290 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此版本庫是部分複製。顯示差異、Blame 和搜尋更動內容時，會從遠端版本庫取得缺少的檔案內容，因此會進行網路通訊，可能需要一些時間。"
+          }
+        }
+      }
+    },
+    "この操作のあとに、別の場所へ切り替えています（操作のあと: %@、いま: %@）。同じ場所に戻ってから、やり直してください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seit dieser Aktion hast du an eine andere Stelle gewechselt (nach der Aktion: %@, jetzt: %@). Wechsle zurück und versuche es erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have switched somewhere else since this operation (after the operation: %@, now: %@). Switch back and try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Has cambiado a otro lugar después de esta operación (tras la operación: %@, ahora: %@). Vuelve al mismo lugar e inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous avez basculé ailleurs depuis cette opération (après l’opération : %@, maintenant : %@). Revenez au même endroit, puis réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dopo questa operazione sei passato altrove (dopo l’operazione: %@, ora: %@). Torna allo stesso punto e riprova."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この操作のあとに、別の場所へ切り替えています（操作のあと: %@、いま: %@）。同じ場所に戻ってから、やり直してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 작업 뒤에 다른 위치로 전환했습니다(작업 뒤: %@, 지금: %@). 같은 위치로 돌아간 뒤 다시 시도하십시오."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você mudou para outro lugar depois desta operação (após a operação: %@, agora: %@). Volte ao mesmo lugar e tente novamente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "После этой операции вы переключились в другое место (после операции: %@, сейчас: %@). Вернитесь туда же и повторите попытку."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在这个操作之后，你已切换到别的位置（操作之后：%@，现在：%@）。请切换回原来的位置后再试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在這個操作之後，你已切換到別的位置（操作之後：%@，現在：%@）。請切換回原來的位置後再試。"
+          }
+        }
+      }
+    },
+    "この操作のあとに別の変更がありました（%@ が動いています）。Terrapin の外でのコミットや、別の操作のあとでは取り消せません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach dieser Aktion hat sich noch etwas geändert (%@ hat sich bewegt). Nach einem Commit außerhalb von Terrapin oder nach einer weiteren Aktion kann sie nicht widerrufen werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Something else changed after this operation (%@ has moved). It cannot be undone after a commit made outside Terrapin or after another operation."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hubo otro cambio después de esta operación (%@ se ha movido). No se puede deshacer tras un commit hecho fuera de Terrapin o tras otra operación."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autre chose a changé après cette opération (%@ a bougé). Elle ne peut pas être annulée après un commit fait hors de Terrapin ou après une autre opération."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dopo questa operazione è cambiato qualcos’altro (%@ si è spostato). Non si può annullare dopo un commit fatto fuori da Terrapin o dopo un’altra operazione."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この操作のあとに別の変更がありました（%@ が動いています）。Terrapin の外でのコミットや、別の操作のあとでは取り消せません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 작업 뒤에 다른 변경이 있었습니다(%@가 움직였습니다). Terrapin 밖에서 커밋했거나 다른 작업을 한 뒤에는 실행 취소할 수 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Houve outra alteração depois desta operação (%@ se moveu). Não é possível desfazer após um commit feito fora do Terrapin ou após outra operação."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "После этой операции произошли другие изменения (%@ переместилась). Отмена невозможна после коммита, сделанного вне Terrapin, или после другой операции."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在这个操作之后又发生了其他更改（%@ 已移动）。在 Terrapin 之外提交或执行了其他操作之后，无法撤销。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在這個操作之後又發生了其他變更（%@ 已移動）。在 Terrapin 之外提交或執行了其他操作之後，無法還原。"
+          }
+        }
+      }
+    },
+    "この操作は、行う前の状態を控えられなかったので、取り消せません（控えが無いので取り消せません）。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Zustand vor dieser Aktion konnte nicht aufgezeichnet werden, daher lässt sie sich nicht widerrufen (es gibt keine Aufzeichnung, zu der man zurückkehren könnte)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The state before this operation could not be recorded, so it cannot be undone (there is no record to go back to)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo registrar el estado anterior a esta operación, así que no se puede deshacer (no hay registro al que volver)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’état antérieur à cette opération n’a pas pu être enregistré ; elle ne peut donc pas être annulée (aucun enregistrement auquel revenir)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non è stato possibile registrare lo stato precedente a questa operazione, quindi non si può annullare (non c’è un registro a cui tornare)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この操作は、行う前の状態を控えられなかったので、取り消せません（控えが無いので取り消せません）。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 작업은 실행하기 전의 상태를 기록하지 못해서 실행 취소할 수 없습니다(되돌릴 기록이 없습니다)."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível registrar o estado anterior a esta operação; por isso ela não pode ser desfeita (não há registro para o qual voltar)."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Состояние до этой операции не удалось записать, поэтому отменить её нельзя (нет записи, к которой можно вернуться)."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未能记录这个操作之前的状态，因此无法撤销（没有可以恢复的记录）。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未能記錄這個操作之前的狀態，因此無法還原（沒有可以回復的記錄）。"
+          }
+        }
+      }
+    },
+    "この操作は、途中だった操作（Merge や Rebase の競合の解決など）の続きでした。行う前の位置に戻しても元どおりにならないので、取り消せません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Aktion hat eine laufende Aktion fortgesetzt (etwa das Lösen der Konflikte eines Merge oder Rebase). Ein Zurücksetzen auf die frühere Position würde diesen Zustand nicht wiederherstellen, daher lässt sie sich nicht widerrufen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This operation continued one that was in progress (such as resolving the conflicts of a merge or rebase). Moving back to the earlier position would not restore that state, so it cannot be undone."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta operación continuaba otra que estaba en curso (por ejemplo, resolver los conflictos de un merge o un rebase). Volver a la posición anterior no restauraría ese estado, así que no se puede deshacer."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette opération poursuivait une opération en cours (par exemple la résolution des conflits d’une fusion ou d’un rebase). Revenir à la position précédente ne rétablirait pas cet état ; elle ne peut donc pas être annulée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa operazione proseguiva un’operazione in corso (come la risoluzione dei conflitti di un merge o di un rebase). Tornare alla posizione precedente non ripristinerebbe quello stato, quindi non si può annullare."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この操作は、途中だった操作（Merge や Rebase の競合の解決など）の続きでした。行う前の位置に戻しても元どおりにならないので、取り消せません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 작업은 진행 중이던 작업(Merge나 Rebase의 충돌 해결 등)의 연속이었습니다. 실행 전의 위치로 되돌려도 원래대로 되지 않으므로 실행 취소할 수 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta operação continuava outra que estava em andamento (como resolver os conflitos de um merge ou rebase). Voltar à posição anterior não restauraria esse estado; por isso ela não pode ser desfeita."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эта операция продолжала другую, незавершённую (например, разрешение конфликтов при Merge или Rebase). Возврат к прежней позиции не восстановит то состояние, поэтому отменить её нельзя."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个操作是某个进行中操作的后续（例如解决 Merge 或 Rebase 的冲突）。即使回到之前的位置也无法恢复原状，因此无法撤销。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這個操作是某個進行中操作的後續（例如解決 Merge 或 Rebase 的衝突）。即使回到之前的位置也無法回復原狀，因此無法還原。"
           }
         }
       }
@@ -16758,6 +17397,77 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "移動分支的末端和索引。被還原提交的變更會作為未暫存的變更保留。"
+          }
+        }
+      }
+    },
+    "ブランチの先端は戻しましたが、操作の前に控えた変更を戻せませんでした。控えは残してあります。ターミナルで git stash apply %@ を実行すると戻せます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Branch-Spitze wurde zurückgesetzt, aber die vor der Aktion gesicherten Änderungen konnten nicht wiederhergestellt werden. Die Sicherung bleibt erhalten. Mit git stash apply %@ im Terminal kannst du sie wiederherstellen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The branch tip was moved back, but the changes saved before the operation could not be restored. The saved copy is kept. Run git stash apply %@ in Terminal to restore them."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La punta de la rama volvió atrás, pero no se pudieron restaurar los cambios guardados antes de la operación. La copia guardada se conserva. Ejecuta git stash apply %@ en Terminal para restaurarlos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le sommet de la branche a été rétabli, mais les modifications enregistrées avant l’opération n’ont pas pu l’être. La copie enregistrée est conservée. Exécutez git stash apply %@ dans le Terminal pour les rétablir."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La punta del branch è stata riportata indietro, ma non è stato possibile ripristinare le modifiche salvate prima dell’operazione. La copia salvata è stata conservata. Esegui git stash apply %@ nel Terminale per ripristinarle."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ブランチの先端は戻しましたが、操作の前に控えた変更を戻せませんでした。控えは残してあります。ターミナルで git stash apply %@ を実行すると戻せます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "브랜치의 끝은 되돌렸지만, 작업 전에 기록해 둔 변경 사항은 되돌리지 못했습니다. 기록은 남겨 두었습니다. 터미널에서 git stash apply %@ 를 실행하면 되돌릴 수 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A ponta do branch voltou, mas não foi possível restaurar as alterações salvas antes da operação. A cópia salva foi mantida. Execute git stash apply %@ no Terminal para restaurá-las."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вершина ветки возвращена, но изменения, сохранённые до операции, восстановить не удалось. Сохранённая копия оставлена. Чтобы восстановить их, выполните в Терминале git stash apply %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分支末端已移回，但无法恢复操作之前保存的更改。保存的副本仍然保留。在“终端”中运行 git stash apply %@ 即可恢复。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分支末端已移回，但無法回復操作之前保存的變更。保存的副本仍然保留。在「終端機」中執行 git stash apply %@ 即可回復。"
           }
         }
       }
@@ -23223,6 +23933,77 @@
         }
       }
     },
+    "戻すのに要るコミット %@ が、リポジトリに見つかりません。git の掃除で消えた可能性があります。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der zum Zurückgehen benötigte Commit %@ ist im Repository nicht vorhanden. Möglicherweise hat git ihn beim Aufräumen entfernt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The commit %@ needed to go back is not in the repository. git may have cleaned it up."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El commit %@ necesario para volver atrás no está en el repositorio. Puede que git lo haya eliminado al hacer limpieza."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le commit %@ nécessaire pour revenir en arrière est introuvable dans le dépôt. Il a peut-être été supprimé par le nettoyage de git."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il commit %@ necessario per tornare indietro non è nel repository. Potrebbe essere stato rimosso dalla pulizia di git."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "戻すのに要るコミット %@ が、リポジトリに見つかりません。git の掃除で消えた可能性があります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "되돌리는 데 필요한 커밋 %@를 저장소에서 찾을 수 없습니다. git의 정리로 지워졌을 수 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O commit %@ necessário para voltar não está no repositório. O git pode tê-lo removido na limpeza."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коммит %@, необходимый для возврата, не найден в репозитории. Возможно, git удалил его при очистке."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仓库中找不到恢复所需的提交 %@。它可能已被 git 的清理删除。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "版本庫中找不到回復所需的提交 %@。它可能已被 git 的清理刪除。"
+          }
+        }
+      }
+    },
     "手元のコミットを 1 つずつ SVN へ送ります。送ったコミットは SVN のリビジョンに置き換わります。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -26418,6 +27199,219 @@
         }
       }
     },
+    "直前の操作は Push です。相手のリポジトリを変えたあとなので、取り消せません。手元だけを戻しても、元どおりにはなりません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die letzte Aktion war ein Push. Er hat das entfernte Repository verändert und lässt sich daher nicht widerrufen. Nur die lokale Seite zurückzusetzen, würde den früheren Zustand nicht wiederherstellen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The last operation was a push. It changed the remote repository, so it cannot be undone. Moving only your local side back would not restore things."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La última operación fue un push. Cambió el repositorio remoto, así que no se puede deshacer. Mover hacia atrás solo tu lado local no dejaría las cosas como estaban."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La dernière opération était un push. Elle a modifié le dépôt distant et ne peut donc pas être annulée. Faire reculer uniquement votre côté local ne rétablirait pas la situation."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’ultima operazione è stata un push. Ha modificato il repository remoto, quindi non si può annullare. Riportare indietro solo il lato locale non ripristinerebbe la situazione."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "直前の操作は Push です。相手のリポジトリを変えたあとなので、取り消せません。手元だけを戻しても、元どおりにはなりません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "직전 작업은 Push입니다. 상대 저장소를 바꾼 뒤이므로 실행 취소할 수 없습니다. 로컬만 되돌려도 원래대로 되지 않습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A última operação foi um push. Ela alterou o repositório remoto; por isso não pode ser desfeita. Voltar só o seu lado local não restauraria as coisas."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Последней операцией был Push. Он изменил внешний репозиторий, поэтому отменить его нельзя. Возврат только локальной стороны не восстановит прежнее состояние."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上一个操作是 Push。它已经更改了远程仓库，因此无法撤销。只把本地移回去并不能恢复原状。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上一個操作是 Push。它已經變更了遠端版本庫，因此無法還原。只把本機移回去並不能回復原狀。"
+          }
+        }
+      }
+    },
+    "直前の操作は、もう取り消してあります。取り消しの取り消し（やり直し）はできません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die letzte Aktion wurde bereits widerrufen. Ein Widerrufen rückgängig zu machen (Wiederholen) ist nicht möglich."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The last operation has already been undone. Undoing an undo (redo) is not available."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La última operación ya se deshizo. No se puede deshacer lo deshecho (rehacer)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La dernière opération a déjà été annulée. Il n’est pas possible d’annuler une annulation (rétablir)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’ultima operazione è già stata annullata. Non è possibile annullare un annullamento (ripristinare)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "直前の操作は、もう取り消してあります。取り消しの取り消し（やり直し）はできません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "직전 작업은 이미 실행 취소했습니다. 실행 취소의 취소(다시 실행)는 할 수 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A última operação já foi desfeita. Não é possível desfazer o desfazer (refazer)."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Последняя операция уже отменена. Отменить отмену (повторить) нельзя."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上一个操作已经撤销。无法撤销“撤销”（重做）。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上一個操作已經還原。無法還原「還原」（重做）。"
+          }
+        }
+      }
+    },
+    "直前の操作は、リモートのブランチやタグの削除です。相手のリポジトリを変えたあとなので、取り消せません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die letzte Aktion hat einen Branch oder Tag auf dem Remote gelöscht. Sie hat das entfernte Repository verändert und lässt sich daher nicht widerrufen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The last operation deleted a branch or tag on the remote. It changed the remote repository, so it cannot be undone."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La última operación eliminó una rama o un tag en el remoto. Cambió el repositorio remoto, así que no se puede deshacer."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La dernière opération a supprimé une branche ou une étiquette sur le dépôt distant. Elle a modifié le dépôt distant et ne peut donc pas être annulée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’ultima operazione ha eliminato un branch o un tag sul remoto. Ha modificato il repository remoto, quindi non si può annullare."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "直前の操作は、リモートのブランチやタグの削除です。相手のリポジトリを変えたあとなので、取り消せません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "직전 작업은 리모트의 브랜치나 태그 삭제입니다. 상대 저장소를 바꾼 뒤이므로 실행 취소할 수 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A última operação apagou um branch ou tag no remoto. Ela alterou o repositório remoto; por isso não pode ser desfeita."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Последняя операция удалила ветку или метку во внешнем репозитории. Она изменила внешний репозиторий, поэтому отменить её нельзя."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上一个操作删除了远程仓库上的分支或标签。它已经更改了远程仓库，因此无法撤销。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上一個操作刪除了遠端版本庫上的分支或標籤。它已經變更了遠端版本庫，因此無法還原。"
+          }
+        }
+      }
+    },
     "相手側" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -26698,6 +27692,77 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "布林值的輸出不符合預期：%@"
+          }
+        }
+      }
+    },
+    "破棄した Stash は、もう一覧にあります。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der verworfene Stash ist bereits in der Liste."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The dropped stash is already in the list."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El Stash descartado ya está en la lista."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La remise supprimée figure déjà dans la liste."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo Stash scartato è già nell’elenco."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "破棄した Stash は、もう一覧にあります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "폐기한 스태시는 이미 목록에 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Stash descartado já está na lista."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалённая запись Stash уже есть в списке."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已丢弃的储藏已经在列表中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已丟棄的貯存已經在列表中。"
           }
         }
       }
@@ -27479,6 +28544,77 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "也比較空白"
+          }
+        }
+      }
+    },
+    "窓を開いたあとに、直前の操作が替わりました。いまの内容を確かめてから、やり直してください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die letzte Aktion hat sich geändert, nachdem dieses Fenster geöffnet wurde. Prüfe die jetzige Anzeige und versuche es dann erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The last operation changed after this window opened. Check what is shown now, then try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La última operación cambió después de abrirse esta ventana. Revisa lo que se muestra ahora e inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La dernière opération a changé après l’ouverture de cette fenêtre. Vérifiez ce qui est affiché maintenant, puis réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’ultima operazione è cambiata dopo l’apertura di questa finestra. Controlla ciò che viene mostrato ora e riprova."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "窓を開いたあとに、直前の操作が替わりました。いまの内容を確かめてから、やり直してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "창을 연 뒤에 직전 작업이 바뀌었습니다. 지금 표시된 내용을 확인한 뒤 다시 시도하십시오."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A última operação mudou depois que esta janela foi aberta. Confira o que é mostrado agora e tente novamente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Последняя операция изменилась после открытия этого окна. Проверьте, что показано сейчас, и повторите попытку."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开此窗口之后，上一个操作已经变了。请确认现在显示的内容后再试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打開此視窗之後，上一個操作已經變了。請確認現在顯示的內容後再試。"
           }
         }
       }
@@ -30155,6 +31291,77 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "沒有進行中的操作"
+          }
+        }
+      }
+    },
+    "途中の操作（Merge・Rebase・Cherry-pick など）があります。先に、続行するか中止（Abort）してください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Aktion (Merge, Rebase, Cherry-pick oder Ähnliches) läuft noch. Setze sie zuerst fort oder brich sie ab (Abort)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An operation (merge, rebase, cherry-pick, or similar) is in progress. Continue or abort it first."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hay una operación en curso (merge, rebase, cherry-pick u otra). Primero continúala o abórtala (Abort)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une opération (fusion, rebase, cherry-pick ou autre) est en cours. Poursuivez-la ou abandonnez-la (Abort) d’abord."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C’è un’operazione in corso (merge, rebase, cherry-pick o simile). Prima continuala o interrompila (Abort)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "途中の操作（Merge・Rebase・Cherry-pick など）があります。先に、続行するか中止（Abort）してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "진행 중인 작업(Merge, Rebase, Cherry-pick 등)이 있습니다. 먼저 계속하거나 중단(Abort)하십시오."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Há uma operação em andamento (merge, rebase, cherry-pick ou semelhante). Primeiro continue ou aborte (Abort) essa operação."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Есть незавершённая операция (Merge, Rebase, Cherry-pick или подобная). Сначала продолжите её или прервите (Abort)."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有正在进行的操作（Merge、Rebase、Cherry-pick 等）。请先继续或中止（Abort）该操作。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有正在進行的操作（Merge、Rebase、Cherry-pick 等）。請先繼續或中止（Abort）該操作。"
           }
         }
       }

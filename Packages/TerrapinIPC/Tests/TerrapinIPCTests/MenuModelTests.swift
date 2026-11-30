@@ -99,7 +99,7 @@ final class MenuModelTests: XCTestCase {
 
     func testRepositoryWideActionsAreAlwaysInSubmenu() {
         let all = actions(MenuModel.entries(context: clean, selection: []))
-        for action in [MenuAction.merge, .rebase, .reflog, .createTag, .refBrowser, .branchCleanup, .remotes, .bisect, .cleanup, .createPatch, .applyPatch, .export, .status, .submodules, .worktrees, .lfs, .revisionGraph, .repoBrowser, .requestPull, .daemon, .svn] {
+        for action in [MenuAction.merge, .rebase, .reflog, .undoLast, .createTag, .refBrowser, .branchCleanup, .remotes, .bisect, .cleanup, .createPatch, .applyPatch, .export, .status, .submodules, .worktrees, .lfs, .revisionGraph, .repoBrowser, .requestPull, .daemon, .svn] {
             XCTAssertTrue(all.contains(action), action.rawValue)
         }
     }
@@ -577,14 +577,16 @@ final class MenuModelTests: XCTestCase {
         XCTAssertEqual(MenuAction.safeDirectory.tag, 46)
         // そのあとに足した操作（branch-cleanup）も、さらに後ろ。
         XCTAssertEqual(MenuAction.branchCleanup.tag, 47)
-        XCTAssertEqual(MenuAction.allCases.count, 47)
+        // さらにあとに足した操作（undo-last）も、後ろ。
+        XCTAssertEqual(MenuAction.undoLast.tag, 48)
+        XCTAssertEqual(MenuAction.allCases.count, 48)
     }
 
     // MARK: - ブランチの掃除
 
     /// 後から足した操作は末尾（すでに Finder に渡した番号と、Host へ送る名前を変えない）。
     func testBranchCleanupActionIsAppendedAtTheEnd() {
-        XCTAssertEqual(MenuAction.allCases.last, .branchCleanup)
+        XCTAssertEqual(MenuAction.allCases[46], .branchCleanup)
         XCTAssertEqual(MenuAction.branchCleanup.rawValue, "branch-cleanup")
         XCTAssertEqual(MenuAction.safeDirectory.tag + 1, MenuAction.branchCleanup.tag)
         XCTAssertEqual(MenuAction(tag: 47), .branchCleanup)
@@ -614,7 +616,43 @@ final class MenuModelTests: XCTestCase {
         XCTAssertFalse(actions(MenuModel.toolbarEntries(context: clean)).contains(.branchCleanup))
     }
 
-    /// Host と拡張のあいだの JSON（MenuContext）は、この操作を足しても変わらない。
+    // MARK: - 直前の操作を取り消す
+
+    /// 後から足した操作は末尾（すでに Finder に渡した番号と、Host へ送る名前を変えない）。
+    func testUndoLastActionIsAppendedAtTheEnd() {
+        XCTAssertEqual(MenuAction.allCases.last, .undoLast)
+        XCTAssertEqual(MenuAction.undoLast.rawValue, "undo-last")
+        XCTAssertEqual(MenuAction.branchCleanup.tag + 1, MenuAction.undoLast.tag)
+        XCTAssertEqual(MenuAction(tag: 48), .undoLast)
+        XCTAssertNil(MenuAction(tag: 49))
+        XCTAssertEqual(MenuAction(rawValue: "undo-last"), .undoLast)
+        // 先に足した操作の名前と番号はそのまま。
+        XCTAssertEqual(MenuAction.allCases.prefix(47).map(\.rawValue), [
+            "clone", "init", "commit", "sync", "diff", "pull", "push", "fetch", "log", "revert", "switch", "branch",
+            "stash-save", "stash-pop", "add", "ignore", "settings", "merge", "rebase", "reflog", "conflicts", "tag", "refs",
+            "remotes", "blame", "bisect", "export", "create-patch", "apply-patch", "cleanup", "remove", "rename", "status",
+            "submodules", "worktrees", "lfs", "revision-graph", "repo-browser", "request-pull", "daemon", "svn", "move", "info",
+            "open-remote-page", "copy-remote-link", "safe-directory", "branch-cleanup",
+        ])
+    }
+
+    /// 履歴の並び（Show Reflog のすぐ下）に 1 回だけ出す。リポジトリの外・持ち主の違うフォルダ・ツールバーには出さない。
+    func testUndoLastSitsNextToShowReflog() throws {
+        let sub = try XCTUnwrap(MenuModel.entries(context: clean, selection: []).compactMap { entry -> [MenuEntry]? in
+            if case .submenu(_, let entries) = entry { return entries }
+            return nil
+        }.first)
+        let index = try XCTUnwrap(sub.firstIndex(of: .action(.reflog, title: "Show Reflog")))
+        XCTAssertEqual(sub[index + 1], .action(.undoLast, title: "Undo Last Operation..."))
+        XCTAssertEqual(actions(MenuModel.entries(context: clean, selection: [])).filter { $0 == .undoLast }.count, 1)
+        XCTAssertEqual(actions(MenuModel.entries(context: clean, selection: [.modified])).filter { $0 == .undoLast }.count, 1)
+        XCTAssertFalse(actions(MenuModel.entries(context: .outside, selection: [])).contains(.undoLast))
+        XCTAssertFalse(actions(MenuModel.entries(context: refused, selection: [])).contains(.undoLast))
+        XCTAssertFalse(actions(MenuModel.entries(context: nil, selection: [])).contains(.undoLast))
+        XCTAssertFalse(actions(MenuModel.toolbarEntries(context: clean)).contains(.undoLast))
+    }
+
+    /// Host と拡張のあいだの JSON（MenuContext）は、この操作（と、あとから足した undo-last）を足しても変わらない。
     func testContextJSONIsUnchangedByBranchCleanup() throws {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]

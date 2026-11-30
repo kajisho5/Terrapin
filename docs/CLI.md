@@ -38,6 +38,8 @@ Three actions do not open a window of their own:
 
 `branch-cleanup` opens the Clean Up Branches window, where you select merged local branches and delete them. Opening it deletes nothing.
 
+`undo-last` opens the Undo Last Operation window. It shows the last operation you ran in Terrapin and what undoing it brings back. Opening it changes nothing; the undo happens only when you press Undo in the window. There is no command that undoes without the window.
+
 ### Paths
 
 - With no path, the current folder is used.
@@ -171,6 +173,8 @@ terrapin --version                  # Terrapin のバージョンを出す（ア
 - `safe-directory [<パス>]` は、持ち主が今の利用者と違うために git が断るフォルダで使います。確認を出し、同意したときだけ、そのリポジトリ 1 つを利用者の Git の設定（global）の `safe.directory` に足します。
 
 `branch-cleanup` は、取り込み済みの手元のブランチを選んで消す窓（Clean Up Branches）を開きます。開いただけでは何も消しません。
+
+`undo-last` は、直前の操作を取り消す窓（Undo Last Operation）を開きます。窓には Terrapin で行った直前の操作と、取り消すと戻るものが出ます。開いただけでは何も変えません。取り消すのは、窓の「取り消す」を押したときだけです。窓を出さずに取り消すコマンドはありません。
 
 ### パス
 

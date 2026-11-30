@@ -113,9 +113,11 @@ final class CreateTagWindowModel {
             }
         }
         guard push else { return true }
+        // Push は取り消せない。「直前の操作」を正しく示すために控える（Undo Last Operation）。
+        let recorder = OperationRecorder.forApp(root: root, runner: history.runner)
         do {
             try await queue.write(root: root) {
-                try await history.pushTag(name: tagName, remote: remoteName)
+                try await recorder.record(.push) { try await history.pushTag(name: tagName, remote: remoteName) }
             }
             return true
         } catch {

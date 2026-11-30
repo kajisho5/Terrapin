@@ -457,7 +457,7 @@ Clone の画面の「取り方」（Issue #82）。新しい窓は作らず、�
 | まとまり | 項目 | 出る条件 |
 |---|---|---|
 | 通信 | `Pull...` `Push...` `Fetch...` | 常に |
-| 調べる | `Check for Modifications` `Show Log` `Show Reflog` | 常に |
+| 調べる | `Check for Modifications` `Show Log` `Show Reflog` `Undo Last Operation...` | 常に |
 | 〃 | `Blame` | 追跡中のファイルを 1 つだけ選択 |
 | 〃 | `Properties...` | 項目を 1 つ選択 |
 | 〃 | `Revert...` | 変更あり |
@@ -558,6 +558,7 @@ Clone の画面の「取り方」（Issue #82）。新しい窓は作らず、�
 | Reset | ほか（Log の行） | `UI/History/ResetWindow.swift` |
 | Cherry-pick / Revert（コミット） | ほか（Log の行） | `UI/History/PickRevertWindow.swift` |
 | 進行中の操作（続行・スキップ・中止） | `conflicts` | `UI/History/ConflictsWindow.swift` |
+| Undo Last Operation | `undo-last` | `UI/History/UndoWindow.swift`（21 章） |
 | 競合の解決（3-way マージエディタ） | ほか（進行中の操作の画面から） | `UI/Merge/` |
 
 **日常の操作とファイル**
@@ -948,7 +949,7 @@ Issue #88。設定の「フック」タブの下に「git が動かすフック�
 - クライアント側フックの登録: 環境変数 `TERRAPIN_UITEST_HOOKS_PATH` が指す場所。
 - 新しいバージョンの確認: 本物の通信をしない。環境変数 `TERRAPIN_UITEST_UPDATE_RESPONSE` が指すファイルを応答（HTTP 200）の本文として読む。無ければ通信せずに失敗にする。自動の確認は始めない。
 - Commit 画面の保存（下書きなど）: 一時フォルダの `terrapin-ui-test-state/` の下に、対象のリポジトリごとに分ける。
-- 操作の控え（20 章）: Commit 画面の保存と同じフォルダの下の `undo/`。
+- 操作の控え（20 章、21 章）: Commit 画面の保存と同じフォルダの下の `undo/`。
 - 履歴の列の設定も、テスト時は専用の保存先を使う。
 - 終わった操作の通知（8.7）: 本物の通知も許可の要求も行わない（許可のダイアログが出ると、ほかの画面テストのクリックを覆う）。`CompletionNotifier` が、記録だけの `RecordingNotificationBackend` を使う。出したことにした通知は環境変数 `TERRAPIN_UITEST_NOTIFICATION_LOG` が指すファイルに「題、タブ、本文」の 1 行で足す。許可を求められたときの答えは `TERRAPIN_UITEST_NOTIFICATION_AUTHORIZATION`（`deny` で断る）、時間の決まりは `TERRAPIN_UITEST_NOTIFICATION_MIN_SECONDS`、画面が手前にないものとして扱うかは `TERRAPIN_UITEST_NOTIFICATION_ASSUME_BACKGROUND=1` で決める。配布用のビルドを `--ui-test` で起動したときも、本物の通知には触らない（`SystemNotificationBackend` が何もしない）。
 
@@ -1010,7 +1011,7 @@ Issue #86。Clean Up Branches の窓（操作名 `branch-cleanup`）は、手元
 
 `deleteBranches` は順番待ち（`queue.write`）の中で 1 個ずつ消します。1 個ごとに、先端が一覧を作ったときと同じかを確かめ、取り込み済みのものはいまも取り込み先から辿れるかも確かめます。違っていれば消さずに知らせます。git が失敗したらそこで止め、消した分と失敗の理由を出します。`git branch -d` は使いません。git が `-d` で確かめるのは上流に取り込み済みかどうかで、この窓の基準（取り込み先から辿れるか）と違うためです。
 
-消す前に、先端のハッシュと上流の設定（`branch.<名前>.remote` と `.merge`）を控えます。控えは `OperationJournal`（`TerrapinCore/History/OperationJournal.swift`）が `~/Library/Application Support/Terrapin/undo/<リポジトリのパスのハッシュ>.json` に書きます。1 回の実行が 1 件で、リポジトリごとに新しい 20 件を残します。いま控える操作はブランチの削除だけです（ほかの操作は Issue #89）。
+消す前に、先端のハッシュと上流の設定（`branch.<名前>.remote` と `.merge`）を控えます。控えは `OperationJournal`（`TerrapinCore/History/OperationJournal.swift`）が `~/Library/Application Support/Terrapin/undo/<リポジトリのパスのハッシュ>.json` に書きます。1 回の実行が 1 件で、リポジトリごとに新しい 20 件を残します。ブランチの削除のほかに控える操作は 21 章にあります。
 
 控えたコミットは `refs/terrapin/undo/<控えの名前>/<番号>` に結びます。消したブランチのコミットがどのブランチからも辿れなくなっても、この参照があるあいだは `git gc` に消されません。この参照を消すのは、ブランチを元に戻したときと、件数の上限で控えを捨てるときです。
 
@@ -1041,3 +1042,69 @@ Log の行に出す参照の印（`--decorate=full`）には、git 2.43.0 では
 - 掃除のあとで mirror のリモートを足した場合は、控えの参照が残っています。Terrapin の Push（Push、Sync、Commit のあとの Push）は、mirror のリモートがあって控えの参照が残っていれば、git を呼ぶ前に止めて理由と参照を消すコマンドを出します（`UndoRefs.checkBeforePush`）。送り先がどのリモートになるかは git の設定で決まるので、mirror のリモートが 1 つでもあれば止めます。
 - タグを 1 つ送る操作とリモート側のブランチやタグを消す操作は参照を名指しします。mirror のリモートに対しては git がこの送り方を断ります（統合テストで確かめています）。
 - 利用者がターミナルで `git push --mirror` を実行した場合や、Terrapin を通さずに mirror のリモートへ Push した場合は防げません。控えの参照が残っていれば、そのリモートに送られます。
+
+## 21. 直前の操作を取り消す
+
+Issue #89。Undo Last Operation の窓（操作名 `undo-last`）は、Terrapin の画面で行った直前の操作 1 件を、行う前の状態に戻します。戻すものと戻さないものを窓に出し、利用者が「取り消す」を押したときだけ取り消します。取り消せるのは直前の 1 件だけで、取り消しの取り消し（やり直し）はありません。この窓は Finder のショートカットメニュー（Show Reflog の下）、メニューバーのリポジトリごとのメニュー、`terrapin undo-last` から開けます。画面の案と、設計から変えた点は `docs/design/new-screens/DESIGN.md` の 3 章にあります。
+
+### 21.1 控えを取る
+
+操作を呼ぶ所は順番待ち（`queue.write`）の中を `OperationRecorder.record(_:) { 操作 }` で包みます（`TerrapinCore/History/OperationRecorder.swift`）。包んでいるのは次の画面です。
+
+| 操作 | 画面 | 操作の前に控えるもの |
+|---|---|---|
+| Commit・Amend | Commit | 参照の位置 |
+| Reset（Soft） | Reset | 参照の位置 |
+| Reset（Mixed・Keep） | Reset | 参照の位置と、索引のツリー（`git write-tree`） |
+| Reset（Hard） | Reset | 参照の位置と、コミットしていない変更（`git stash create`） |
+| Merge・Rebase | Merge、Rebase | 参照の位置 |
+| ブランチの削除 | Browse All Refs、Clean Up Branches | 先端と上流の設定 |
+| Stash の破棄 | Stash List | 破棄する Stash のコミットと説明 |
+| Push、タグの Push、リモート側の削除 | Push、Sync、Create Tag、Browse All Refs | なし（取り消せない操作として書く） |
+
+- 参照の位置は `git for-each-ref refs/heads refs/stash` で読みます。HEAD は同じ出力の `%(HEAD)` で分かるので、ふつうは操作の前後に git を 1 回ずつ動かすだけです。
+- 控えは、操作が最後まで終わったときだけ書きます。失敗した操作、競合などで途中で止まった Merge・Rebase、何も動かさなかった Merge は控えません。
+- 控えを取るのに失敗しても、操作は止めません。理由をログに残し、取り消せない控え（`problem`）を書きます。窓は「控えが無いので取り消せません」と出します。
+- 途中の操作（競合の解決など）を終わらせるコミットや Reset も、取り消せない控えにします。前の位置に戻しても、途中の状態までは戻らないためです。
+- Pull、Cherry-pick、Revert（コミット）、Switch は控えません。そのあとで先端が動いていれば、21.2 で確かめて取り消しを断ります。
+
+### 21.2 取り消せるかを確かめる
+
+`HistoryOperations.undoPlan`（`TerrapinCore/History/UndoPlan.swift`）が、いちばん新しい控えといまのリポジトリの状態から計画を作ります。読むだけで、何も変えません。次のどれかに当たると、理由（`UndoPlan.Blocker`）を付けて取り消せない計画にします。
+
+- 控えが 1 件も無い。
+- 直前の操作をもう取り消してある。
+- 直前の操作が Push か、リモート側の削除である。
+- 控えを取り切れなかった。
+- いま、途中の操作（Merge・Rebase・Cherry-pick など）がある。
+- HEAD が操作のあとと別のブランチにある。
+- 控えた「操作のあと」の位置と、いまの位置が 1 つでも違う（Terrapin の外でコミットした、など）。
+- 戻すのに要るコミットがリポジトリに無い。
+- 消したブランチと同じ名前のブランチがある。動かすブランチが別の作業ツリーで使われている。
+
+`undoLastOperation` は、順番待ちの中で計画を作り直します。窓に出した控えと同じ操作で、いまも取り消せるときだけ進めます。
+
+### 21.3 戻し方
+
+| 操作 | 戻し方 | 作業フォルダと索引 |
+|---|---|---|
+| Commit・Amend・Reset（Soft） | `git reset --soft <前>` | 変えない。コミットした変更は索引に残る |
+| 最初のコミット | ブランチの参照を消す | 変えない。コミットの無い状態に戻る |
+| Reset（Mixed） | `git reset --soft <前>` のあと `git read-tree <索引のツリー>` | 索引だけを操作の前に戻す |
+| Reset（Keep） | `git reset --keep <前>` のあと `git read-tree <索引のツリー>` | 戻す先と違うファイルだけを書き換える |
+| Reset（Hard） | `git reset --hard <前>` のあと `git stash apply --index <控え>` | 戻す先に合わせ、控えた変更を戻す |
+| Merge・Rebase | `git reset --hard <前>` | 戻す先に合わせる |
+| ブランチの削除 | `restoreDeletedBranch`（20.2） | 変えない |
+| Stash の破棄 | `git stash store -m <説明> <コミット>` | 変えない。一覧の先頭に戻る |
+
+- Rebase の `--update-refs` が動かしたほかのブランチは、`git update-ref --stdin` で戻します。現在のブランチがいまも同じ位置にあることも、同じ取り引きの中で確かめます。1 つでも位置が違えば、git が何も変えずに失敗します。
+- 取り消しがいまの変更を上書きするときは、先に `git stash push` で退避します。Reset（Hard）・Merge・Rebase の取り消しで追跡しているファイルに変更があるときと、Reset（Keep）の取り消しで戻すファイルに変更があるときです。窓のチェックを外すと、取り消せません。
+- 戻すファイルと同じ場所に未追跡のファイルがあるときだけ、退避に `--include-untracked` を付けます。`git reset --hard` がそのファイルを上書きするためです。
+- 取り消したら、控えに日時（`undoneAt`）を書きます。同じ控えは 2 回取り消せません。
+
+### 21.4 控えの参照
+
+- 控えたコミットは `refs/terrapin/undo/<控えの名前>/` の下に結びます。名前は、Reset（Hard）の変更が `snapshot`、索引のツリーが `index`、破棄した Stash が `stash`、消したブランチが番号です。
+- 次の操作を控えたときと、取り消したときに、その控えの参照を消します。ブランチの削除の控えの参照は、Clean Up Branches の窓の「元に戻す」が使うので、次の操作のあとも残します。
+- mirror のリモートがあるリポジトリでは、参照に結びません（20.4）。git の掃除の前なら取り消せます。
+- mirror のリモートがあって控えの参照が残っているときは、Undo の窓に「控えの参照を消す…」が出ます。押すと、確認のあとで `refs/terrapin/undo/` の下の参照を全部消します（`UndoRefs.removeAll`）。Push が止まったときの案内（20.4）にも、この窓から消せることを書いています。

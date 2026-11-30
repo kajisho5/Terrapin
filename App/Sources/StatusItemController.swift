@@ -17,6 +17,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         (.log, "Show Log"),
         (.status, "Check for Modifications"),
         (.branchCleanup, "Clean Up Branches…"),
+        (.undoLast, "Undo Last Operation…"),
     ]
 
     init(updates: UpdateNotifier, onShowSettings: @escaping () -> Void, onAction: @escaping (ActionRequest) -> Void) {

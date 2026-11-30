@@ -139,8 +139,10 @@ final class MergeWindowModel {
                     + tr("マージコミットを作ってよければ「Fast-forward を許可」を、相手の上に載せ直すなら Rebase を使ってください。")
                 return false
             }
+            // 直前の操作を取り消せるように、前後の位置を控える（Undo Last Operation）。控えの失敗では操作を止めない。
+            let recorder = OperationRecorder.forApp(root: root, runner: runner)
             let result = try await queue.write(root: root) {
-                try await operations.merge(ref: ref, options: options)
+                try await recorder.record(.merge(ref: ref)) { try await operations.merge(ref: ref, options: options) }
             }
             switch result {
             case .completed:

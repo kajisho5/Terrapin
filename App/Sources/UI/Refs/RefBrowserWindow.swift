@@ -221,8 +221,12 @@ final class RefBrowserModel {
         hint = nil
         let history = self.history
         var result = DeleteResult.deleted
+        // 直前の操作を取り消せるように、先端と上流の設定を控える（Undo Last Operation）。
+        let recorder = OperationRecorder.forApp(root: root, runner: runner)
         do {
-            try await queue.write(root: root) { try await history.deleteBranch(row.name, force: force) }
+            try await queue.write(root: root) {
+                try await recorder.record(.branchDelete(name: row.name)) { try await history.deleteBranch(row.name, force: force) }
+            }
         } catch let error as HistoryError {
             if case .branchNotFullyMerged = error {
                 result = .needsForce
@@ -263,13 +267,20 @@ final class RefBrowserModel {
             return
         }
         let history = self.history
-        _ = await perform { try await history.deleteRemoteBranch(parts.branch, remote: parts.remote) }
+        // 相手のリポジトリを変える操作は取り消せない。「直前の操作」を正しく示すために控える。
+        let recorder = OperationRecorder.forApp(root: root, runner: runner)
+        _ = await perform {
+            try await recorder.record(.remoteDelete(name: row.name)) {
+                try await history.deleteRemoteBranch(parts.branch, remote: parts.remote)
+            }
+        }
     }
 
     @MainActor
     func pushTag(_ row: Row, remote: String) async {
         let history = self.history
-        _ = await perform { try await history.pushTag(name: row.name, remote: remote) }
+        let recorder = OperationRecorder.forApp(root: root, runner: runner)
+        _ = await perform { try await recorder.record(.push) { try await history.pushTag(name: row.name, remote: remote) } }
     }
 
     @MainActor
@@ -281,7 +292,12 @@ final class RefBrowserModel {
     @MainActor
     func deleteRemoteTag(_ row: Row, remote: String) async {
         let history = self.history
-        _ = await perform { try await history.deleteRemoteTag(name: row.name, remote: remote) }
+        let recorder = OperationRecorder.forApp(root: root, runner: runner)
+        _ = await perform {
+            try await recorder.record(.remoteDelete(name: row.name)) {
+                try await history.deleteRemoteTag(name: row.name, remote: remote)
+            }
+        }
     }
 
     /// 書き込みを順番待ちに通して実行し、終わったら一覧を読み直す。

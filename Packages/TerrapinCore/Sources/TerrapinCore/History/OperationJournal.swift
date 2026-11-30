@@ -2,10 +2,39 @@ import Foundation
 
 /// Terrapin が行った操作の控え 1 件。あとで元に戻すために、操作の前の参照の位置を持つ。
 ///
-/// いまは「ブランチの削除」だけを控える（Issue #86）。ほかの操作は Issue #89 で足す。
+/// 「ブランチの削除」は Issue #86 で、ほかの操作は Issue #89（直前の操作を取り消す）で足した。
 public struct OperationRecord: Codable, Equatable, Sendable {
     public enum Kind: String, Codable, Sendable {
-        case branchDelete
+        case commit, amend, reset, merge, rebase, branchDelete, stashDrop
+        /// 取り消せない操作。「直前の操作」を正しく示すために控える。
+        case push, remoteDelete
+
+        /// 手元だけを戻しても元どおりにならない操作（相手のリポジトリを変えたあと）。
+        public var changesRemote: Bool { self == .push || self == .remoteDelete }
+    }
+
+    /// 控えを取り切れなかった理由。これがある控えは取り消せない。
+    public enum Problem: String, Codable, Sendable {
+        /// 操作の前の状態を読めなかった（理由はログに残す）。
+        case captureFailed
+        /// 途中の操作（Merge の競合の解決など）を終わらせるコミットだった。
+        case wasInProgress
+    }
+
+    /// 破棄した Stash。
+    public struct DroppedStash: Codable, Equatable, Sendable {
+        /// 破棄した Stash のコミット（完全なハッシュ）。
+        public let commit: String
+        /// git が記録していた説明（`On main: 作業中` など）。
+        public let message: String
+        /// 破棄したあとの、一覧の先頭（`refs/stash`）。一覧が空になったら nil。
+        public let topAfter: String?
+
+        public init(commit: String, message: String, topAfter: String?) {
+            self.commit = commit
+            self.message = message
+            self.topAfter = topAfter
+        }
     }
 
     /// 参照 1 つの、操作の前とあと。
@@ -36,16 +65,30 @@ public struct OperationRecord: Codable, Equatable, Sendable {
     /// 操作の前の HEAD。ブランチの名前か、切り離された HEAD のハッシュ。
     public let headBefore: String
     public var changes: [RefChange]
-    /// 操作の前に控えた作業フォルダのコミット。ブランチの削除では使わない。
+    /// 操作の前に `git stash create` で控えた、索引と作業フォルダのコミット。Reset（Hard）で使う。変更が無ければ nil。
     public let snapshot: String?
     /// 消したブランチの上流の設定。鍵は設定の名前そのもの（`branch.<名前>.remote`、`branch.<名前>.merge`）。
     public var branchConfig: [String: String]
     /// すべての参照を元に戻した日時。
     public var undoneAt: Date?
+    /// 操作のあとの HEAD。ブランチの名前か、切り離された HEAD のハッシュ。ブランチの削除（#86 の控え）では nil。
+    public var headAfter: String?
+    /// 操作の前の HEAD のコミット。まだコミットの無いブランチでは nil。
+    public var headCommitBefore: String?
+    /// 操作のあとの HEAD のコミット。
+    public var headCommitAfter: String?
+    /// 操作の前の索引のツリー（`git write-tree`）。Reset（Mixed・Keep）で使う。
+    public var indexTree: String?
+    /// 破棄した Stash。
+    public var stash: DroppedStash?
+    /// 控えを取り切れなかった理由。
+    public var problem: Problem?
 
     public init(
         id: String, kind: Kind, detail: String, date: Date, headBefore: String, changes: [RefChange] = [],
-        snapshot: String? = nil, branchConfig: [String: String] = [:], undoneAt: Date? = nil
+        snapshot: String? = nil, branchConfig: [String: String] = [:], undoneAt: Date? = nil,
+        headAfter: String? = nil, headCommitBefore: String? = nil, headCommitAfter: String? = nil,
+        indexTree: String? = nil, stash: DroppedStash? = nil, problem: Problem? = nil
     ) {
         self.id = id
         self.kind = kind
@@ -56,6 +99,12 @@ public struct OperationRecord: Codable, Equatable, Sendable {
         self.snapshot = snapshot
         self.branchConfig = branchConfig
         self.undoneAt = undoneAt
+        self.headAfter = headAfter
+        self.headCommitBefore = headCommitBefore
+        self.headCommitAfter = headCommitAfter
+        self.indexTree = indexTree
+        self.stash = stash
+        self.problem = problem
     }
 
     /// 新しい控えの名前を作る。
@@ -99,6 +148,24 @@ public enum UndoRefs {
     /// 控え `recordID` の `index` 番目の参照。
     public static func name(recordID: String, index: Int) -> String {
         prefix + recordID + "/\(index)"
+    }
+
+    /// 控え `recordID` の、番号ではない参照（`snapshot`・`index`・`stash`）。
+    static func name(recordID: String, slot: String) -> String {
+        prefix + recordID + "/" + slot
+    }
+
+    /// 控えの参照を全部消す。消した数を返す。順番待ち（`RepositoryQueue.write`）の中で呼ぶこと。
+    ///
+    /// 消したあとは、控えたコミット（消したブランチの先端、破棄した Stash、操作の前の変更）を git の掃除が消しうる。
+    /// 名前は標準入力で渡す（引数にすると、macOS の git が文字を NFC に直すため）。
+    @discardableResult
+    public static func removeAll(runner: GitRunner, root: String) async throws -> Int {
+        let refs = try await existing(runner: runner, root: root)
+        guard !refs.isEmpty else { return 0 }
+        let input = Data(refs.map { "delete " + $0 + "\n" }.joined().utf8)
+        try await runner.run(["update-ref", "--stdin"], in: root, standardInput: input)
+        return refs.count
     }
 
     // MARK: - mirror のリモート
@@ -174,6 +241,7 @@ public enum UndoRefsError: Error, Equatable, Sendable {
         case .pushWouldSendUndoRefs(let remotes, let count):
             return tr("mirror のリモート（\(remotes.joined(separator: ", "))）があります。Push すると、Terrapin が消したブランチを元に戻すために残した参照（refs/terrapin/undo/ の下の \(count) 個）も送られるので、Push を止めました。この参照を消すと Push できます。消したあとは、git の掃除（約 2 週間あと）が済むと、消したブランチを元に戻せないことがあります。消すには、ターミナルで次を実行してください。")
                 + "\n" + UndoRefs.deleteAllCommand
+                + "\n" + tr("Terrapin の「Undo Last Operation」の窓にある「控えの参照を消す…」でも消せます。")
         }
     }
 }

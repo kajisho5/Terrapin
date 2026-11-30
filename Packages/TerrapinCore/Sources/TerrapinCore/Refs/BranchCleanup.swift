@@ -411,7 +411,7 @@ extension HistoryOperations {
     }
 
     /// 参照が指すハッシュ。参照が無ければ nil。
-    private func verifiedHash(_ ref: String) async throws -> String? {
+    func verifiedHash(_ ref: String) async throws -> String? {
         do {
             let result = try await runner.run(["rev-parse", "--verify", "-q", "--end-of-options", ref], in: root, readOnly: true)
             return String(decoding: result.stdout, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
@@ -422,7 +422,7 @@ extension HistoryOperations {
     }
 
     /// リポジトリの設定の値。設定が無ければ nil。
-    private func configValue(_ name: String) async throws -> String? {
+    func configValue(_ name: String) async throws -> String? {
         do {
             let result = try await runner.run(["config", "--local", "--null", "--get", name], in: root, readOnly: true)
             return result.stdout.split(separator: 0, omittingEmptySubsequences: false).first
@@ -434,7 +434,7 @@ extension HistoryOperations {
     }
 
     /// HEAD のいまの場所。ブランチの名前か、切り離された HEAD のハッシュ。
-    private func headDescription() async throws -> String {
+    func headDescription() async throws -> String {
         do {
             let result = try await runner.run(["symbolic-ref", "-q", "--short", "HEAD"], in: root, readOnly: true)
             return String(decoding: result.stdout, as: UTF8.self).trimmingCharacters(in: .newlines)

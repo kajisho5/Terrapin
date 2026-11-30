@@ -317,6 +317,30 @@ chmod +x .git/hooks/pre-commit
 - 利用者がターミナルで `git push --mirror` を実行した場合は、Terrapin は止められません。控えの参照が残っていれば送られます。
 - うまくいかないとき: 窓に出た文と、`git for-each-ref refs/heads refs/terrapin` の出力を末尾に書く。
 
+## 23. 直前の操作を取り消す（Undo Last Operation）
+
+使い捨てのリポジトリで行います。コミットを 4 つほど作り、追跡しているファイルを 2 つ書き換えておきます（コミットはしない）。
+
+- [ ] Finder のショートカットメニューの Terrapin の中で、「Show Reflog」のすぐ下に「Undo Last Operation...」がある。押すと「Undo Last Operation — <フォルダ名>」の窓が開く。Terrapin でまだ何もしていなければ、「操作の控えがありません」と出て、「取り消す」は押せない。
+- [ ] Show Log で 3 つ前のコミットの行から「このコミットに Reset...」を開き、Hard で実行する。書き換えた 2 つのファイルが元に戻る（`git status` が何も出さない）。
+- [ ] もう一度 Undo の窓を開く。「取り消す操作」に「Reset (Hard)」と時刻が出る。「戻るもの」に、黄の HEAD の印、ブランチの名前、いまの先端から戻る先への矢印、「3 個のコミットが戻ります」が出る。「未コミットだった変更」に、書き換えた 2 つのファイルの名前が出る。
+- [ ] 窓を開いただけでは、`git rev-parse HEAD` が変わらない。
+- [ ] 「取り消す」を押す。`git rev-parse HEAD` が Reset の前の値に戻り、2 つのファイルの書き換えも戻る（`git status` に 2 つ出る）。窓に「Reset (Hard) を取り消しました。」と出て、「取り消す」は押せなくなる。
+- [ ] 窓を閉じて開き直す。「直前の操作は、もう取り消してあります」と出て、「取り消す」は押せない。
+- [ ] もう一度 Hard で Reset し、追跡しているファイルを 1 つ書き換えてから窓を開く。「いま、コミットしていない変更が 1 ファイルあります。」とファイルの名前が出て、「先に Stash に退避してから取り消す」にチェックが入っている。チェックを外すと「取り消す」が押せなくなる。
+- [ ] チェックを入れ直して「取り消す」を押す。先端が戻り、`git stash list` に「Terrapin: before Undo Last Operation」の 1 件が増えている。Stash List / Pop の画面で戻せる。
+- [ ] Soft で Reset し、ターミナルで `git commit -m test` を実行してから窓を開く。「この操作のあとに別の変更がありました」と出て、「取り消す」は押せない。「Reflog を開く」で Reflog の窓が開く。
+- [ ] Commit の画面でコミットしてから窓を開くと、「Commit」と、コミットのハッシュと件名が出る。取り消すと `git log` からそのコミットが消え、変更は索引に載ったまま残る（`git status` で確かめる）。
+- [ ] Stash List / Pop の画面で Stash を 1 つ削除してから窓を開く。取り消すと、`git stash list` の先頭に同じ説明の Stash が戻る。
+- [ ] Browse All Refs でブランチを 1 つ削除してから窓を開く。取り消すと、同じ名前のブランチが同じコミットに戻る（`git rev-parse <ブランチ>`）。
+- [ ] Push の画面で Push してから窓を開く。「直前の操作は Push です」と出て、「取り消す」は押せない。
+- [ ] Merge の画面で競合するブランチを取り込み、競合で止まった状態で窓を開く。「途中の操作（Merge・Rebase・Cherry-pick など）があります」と出て、「取り消す」は押せない。中止（Abort）しておく。
+- [ ] メニューバーのアイコンのリポジトリごとのメニューの「Undo Last Operation…」と、ターミナルの `terrapin undo-last` でも同じ窓が開く。
+- [ ] 英語の Mac（または Terrapin の言語を英語にした状態）で窓を開く。見出しが「Operation to undo」「What comes back」「What does not come back」で、ボタンが「Open Reflog」「Close」「Undo」になっている。
+- [ ] 窓の縁を引いて小さくしても、文字やボタンが重ならない。ダーク表示でも読める。
+- [ ] mirror のリモートを足した場合を試す。ファイルを書き換えてから Hard で Reset し、`git remote add --mirror=push backup <別の bare のリポジトリ>` を実行して窓を開く。「mirror のリモート（backup）があり」で始まる知らせと「控えの参照を消す…」が出る。押して確認に答えると、`git for-each-ref refs/terrapin` が何も出さなくなる。
+- うまくいかないとき: 窓に出た文と、`git reflog -5`、`git status --short`、`git for-each-ref refs/heads refs/stash refs/terrapin` の出力を末尾に書く。
+
 ## 結果の記入欄
 | 項目 | 内容 |
 |---|---|

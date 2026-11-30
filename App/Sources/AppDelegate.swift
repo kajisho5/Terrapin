@@ -347,6 +347,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             performSafeDirectory(for: request)
         case .branchCleanup:
             showBranchCleanup(for: request)
+        case .undoLast:
+            showUndo(for: request)
         }
     }
 

@@ -816,4 +816,30 @@ final class ScreenshotGalleryMoreUITests: GalleryUITestCase {
             }
         }
     }
+
+    // MARK: 直前の操作を取り消す
+
+    /// Undo Last Operation（Issue #89）。Reset（Hard）のあとで、コミットしていない変更がある状態。
+    /// 窓を撮るだけで取り消さないので、明るさを変えて撮り直すときも同じ状態のまま。
+    func testUndoLastOperation() throws {
+        try prepareUndoGalleryRepository()
+        galleryRun(launch: { galleryLaunch(action: "undo-last", environment: $0) }) { app in
+            let window = waitForWindow(app, title: "Undo Last Operation — sample-shop")
+            galleryWait(anyElement("undo-snapshot-files", in: window), timeout: 20, "操作の前に控えたファイル")
+            galleryWait(anyElement("undo-dirty-notice", in: window), timeout: 10, "いまの変更の知らせ")
+            galleryCapture(GalleryShot(id: "undo-last", title: "Undo Last Operation", order: 545), of: window, app: app)
+        }
+    }
+}
+
+extension TerrapinUITestCase {
+    /// 画面一覧の Undo の窓に出す状態を作る（確定したデザインの絵と同じ中身）。
+    /// コミットしていない変更が 2 ファイルある状態で、Terrapin から「Add cart view」へ Reset（Hard）し、そのあと notes.txt を書き換える。
+    func prepareUndoGalleryRepository() throws {
+        let commits = try prepareUndoRepository()
+        try write("v1\nlocal edit\n", to: "README.md")
+        try write("struct CartView { var quantity = 2 }\n", to: "Sources/Cart/CartView.swift")
+        resetThroughTerrapin(to: commits.cartView, mode: "hard")
+        try write("memo\nwritten after the reset\n", to: "notes.txt")
+    }
 }

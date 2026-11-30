@@ -677,7 +677,9 @@ final class BranchCleanupTests: XCTestCase {
         let toOrigin = await expectError { try await self.ops.push() }
         XCTAssertEqual(toOrigin as? UndoRefsError, expected)
         XCTAssertTrue(expected.message.contains("backup"))
-        XCTAssertTrue(expected.message.hasSuffix(UndoRefs.deleteAllCommand))
+        XCTAssertTrue(expected.message.contains("\n" + UndoRefs.deleteAllCommand + "\n"))
+        // 窓からも消せる（Undo Last Operation の「控えの参照を消す…」。Issue #89）。
+        XCTAssertTrue(expected.message.hasSuffix("「控えの参照を消す…」でも消せます。"))
         // 参照を名指しする送り方（タグを 1 つ送る、リモート側のブランチを消す）は、mirror のリモートに対しては git が断る。
         try await ops.output(["tag", "v1"])
         let tagPush = await expectError { try await self.history.pushTag(name: "v1", remote: "backup") }

@@ -15,7 +15,7 @@
 | Q1 | 自動アップデートはどれにしますか | **A: 自前の通知だけ** |
 | Q2 | 将来 Sparkle に移る前提で、署名鍵の置き場を今決めますか | **いいえ**（移るときに決める） |
 | Q3 | Homebrew は自前の tap から始めますか | **はい**（自前の tap） |
-| Q4 | 自前の tap のリポジトリ（`<owner>/homebrew-tap`）を作りますか | 未決定 |
+| Q4 | 自前の tap のリポジトリ（`<owner>/homebrew-tap`）を作りますか | 未決定（中身の下書きは 2 章の「準備ができたこと」にある。作るのは持ち主） |
 | Q5 | Cask の更新の自動化はどちらにしますか | **A: tap 側が毎日見に行く** |
 | Q6 | ライセンスはどれにしますか | **A: Apache-2.0**（`LICENSE`・`NOTICE` を置いた） |
 | Q7 | 最初のバージョン番号は | **A: 0.1.0**（設定・スクリプトとも 0.1.0 で食い違いなし） |
@@ -198,6 +198,41 @@ end
 - **Q3**: Homebrew は自前の tap から始めますか。はい / いいえ。（おすすめ はい）
 - **Q4**: 自前の tap のリポジトリ（`<owner>/homebrew-tap`）を作りますか。はい / いいえ / あとで。（作るのは持ち主の許可のあと）
 - **Q5**: Cask の更新の自動化は、A: tap 側が毎日見に行く / B: リリース時に本体から書き込む。（おすすめ A）
+
+### 準備ができたこと（2026-11-30）
+tap のリポジトリに置く中身一式の下書きを `packaging/homebrew-tap/` に作りました（Terrapin 本体のビルドや CI には影響しません）。tap のリポジトリそのものは、まだ作っていません。
+
+| ファイル | 内容 |
+|---|---|
+| `Casks/terrapin.rb` | Cask。`version` と `sha256` は仮の値（`PLACEHOLDER` の印付き）。更新のスクリプトが書き換える |
+| `.github/workflows/update-cask.yml` | 1 日 1 回と手動実行。最新の公開リリースを見て、新しければ Cask を書き換えてコミット。権限は `contents: write` だけ。使う action は公式の `actions/checkout@v7` だけ |
+| `scripts/update-cask.py` | 書き換えの本体（標準ライブラリだけ）。失敗のときは Cask を書き換えず、終了コード 1 |
+| `tests/test_update_cask.py` | 手元（Linux）の試験 18 本。架空の応答で、書き換え・最新なら何もしない・dmg が無い／下書き／試験的／壊れた応答は失敗、を確かめる |
+| `README.md` | tap の表紙（英語、日本語）。入れ方・更新・アンインストールと根拠の URL |
+
+事実:
+- Cask は上の「Cask の定義の案」から変えた点があります。`zap` は、アプリのコードで確かめられた 3 つ（`Application Support/Terrapin`、`Group Containers/*.com.seventh-well.terrapin.shared`、`Preferences/com.seventh-well.terrapin.plist`）だけにしました。`Containers/...findersync`・`Caches`・`HTTPStorages` は、コードから作られると確かめられないので入れていません。`depends_on macos:` は `:sonoma`（公式の説明にある書き方）です。
+- `uninstall` の `early_script`（アプリの `--unregister-agent`）・`launchctl`・`quit` は公式の説明に載っているキーです（実行順は Homebrew が決める）。`early_script` の細かい書き方は公式に例が無く、`script:` の書き方（`executable`、`args`、`must_succeed`）に合わせました。
+- 公式でない tap の信頼の操作（`brew trust`）の書き方は、公式の説明（How-to-Create-and-Maintain-a-Tap）どおりに README に書きました。
+
+未確認（Mac が要るもの）:
+- `brew audit` / `brew style`、実際の `brew install --cask` と `brew uninstall --cask --zap`、`launchctl` が `SMAppService` で登録した常駐サービスの名前を外せるか（外せなくても、先に走る `--unregister-agent` が外します）。
+- tap のワークフローは、Terrapin のリポジトリが公開のときだけ、最新のリリースを読めます（非公開だと読めず失敗します。推測）。
+- 最初の公開リリースの前は、ワークフローは「リリースが無い」ことで失敗します（静かに成功にしないため）。0.1.0 を公開するまでは、手動実行以外は動かさないか、失敗の通知は無視してください。
+
+### 持ち主がやること
+1. **tap のリポジトリを作る**（これだけが持ち主の作業です）。
+   - 画面: https://github.com/new
+   - Owner: Terrapin と同じアカウント。
+   - Repository name: **`homebrew-tap`**（Homebrew の決まりは、名前を `homebrew-` で始めること。これで利用者は `brew tap <owner>/tap` と短く書けます。根拠: https://docs.brew.sh/How-to-Create-and-Maintain-a-Tap）
+   - **Public**（公開）を選ぶ。非公開だと利用者が入れられません。
+   - 「Add a README file」「.gitignore」「license」は**付けない**（空のまま。中身は Claude が入れます）。
+   - 緑の「Create repository」を押す。
+2. リポジトリを作ったと Claude に伝える。そのあと、中身を入れるのは Claude ができます（`packaging/homebrew-tap/` の中身をそのまま置き、試験をもう一度走らせます）。
+3. Terrapin 0.1.0 を公開したあと（Q10 の手動確認のあと）、tap の Actions タブで `update-cask` を手動で一度走らせ、`Casks/terrapin.rb` が 0.1.0 の値に変わることを確かめる。
+4. 公開の前に、利用者として入れる（`brew install --cask <owner>/tap/terrapin`）確認を Mac で一度行う（Q10 の手動確認に足してもよい）。
+
+注意: GitHub は、公開リポジトリで 60 日間まったく動きが無いと、定期実行を止めます（事実。根拠: https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows）。新しいリリースのたびにコミットが入りますが、リリースの間が 60 日を超えると止まることがあります。止まったら tap の Actions タブで有効にし直してください。
 
 ---
 

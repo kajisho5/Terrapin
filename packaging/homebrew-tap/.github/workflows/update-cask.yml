@@ -1,0 +1,49 @@
+# tap のリポジトリに置くワークフロー。1 日 1 回、kajisho5/Terrapin の最新の公開リリースを見て、
+# 新しければ Casks/terrapin.rb の version と sha256 を書き換えてコミットする。
+# 下書き・試験的なリリースは対象外（GitHub の「最新のリリース」の応答には出ない。スクリプトでも二重に確かめる）。
+name: update-cask
+
+on:
+  schedule:
+    - cron: "23 19 * * *"   # 毎日 1 回（UTC）。ずらした分にしてある
+  workflow_dispatch:         # 手動実行
+
+permissions:
+  contents: write            # Cask をコミットして push するためだけ
+
+concurrency:
+  group: update-cask
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      # actions/checkout の v7 は公式のリリース一覧（https://github.com/actions/checkout/releases）で存在を確認済み（最新は v7.0.1）。
+      - uses: actions/checkout@v7
+
+      - name: 最新の公開リリースを取得する
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # 失敗（404 など）のときは gh が非ゼロで終わり、ここで止まる。
+          gh api "repos/kajisho5/Terrapin/releases/latest" > "$RUNNER_TEMP/release.json"
+
+      - name: Cask を書き換える
+        id: update
+        run: |
+          set -euo pipefail
+          python3 -I scripts/update-cask.py --cask Casks/terrapin.rb --release-json "$RUNNER_TEMP/release.json"
+
+      - name: コミットして push する
+        if: steps.update.outputs.updated == 'true'
+        env:
+          VERSION: ${{ steps.update.outputs.version }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Casks/terrapin.rb
+          git commit -m "terrapin ${VERSION}"
+          git push

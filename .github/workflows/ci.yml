@@ -74,7 +74,7 @@ jobs:
           ./Scripts/ui-test.sh
           -skip-testing:TerrapinUITests/ScreenshotGalleryUITests
           -skip-testing:TerrapinUITests/ScreenshotGalleryMoreUITests
-      - name: Finder の上での表示と操作（右クリックメニュー・ツールバー・バッジ）
+      - name: Finder の上での表示と操作（ショートカットメニュー・ツールバー・バッジ）
         # 疎通確認が用意した状態と、上の画面テストのビルドを使う。画面テストに失敗があっても動かす。
         # 初めて実機で動かす確認なので、まずは結果を集める（結果は smoke-output/finder に残る）。
         # 結果が安定したら、continue-on-error を外して失敗を全体の失敗にする。

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Finder の上での実際の表示と操作を確かめる: 右クリックメニューの項目、メニューから Commit 画面が開くこと、
+# Finder の上での実際の表示と操作を確かめる: ショートカットメニューの項目、メニューから Commit 画面が開くこと、
 # ブランチの切り替えがメニューに出ること、ツールバーの Terrapin の項目、バッジの表示（画面キャプチャの画素）。
 #
 # 使い方: Scripts/finder-ui-test.sh [結果の出力先]
@@ -282,7 +282,7 @@ sleep 5
 open -a Finder >> "$CMDLOG" 2>&1
 sleep 3
 
-echo "== 3. リポジトリの外の右クリックメニュー"
+echo "== 3. リポジトリの外のショートカットメニュー"
 outside_before="$(count_log "menu context: inside=false")"
 if open_finder_window "$OUTSIDE"; then
   if wait_for_log_after 45 "menu context: inside=false" "$outside_before"; then
@@ -291,10 +291,10 @@ if open_finder_window "$OUTSIDE"; then
     record FAIL "拡張がリポジトリの外の状況を受け取る"
   fi
   run_ui_test testContextMenuOutsideRepositoryShowsCloneAndInit \
-    "リポジトリの外の右クリックに Git Clone... と Git Create repository here (init) が出る" main
+    "リポジトリの外のショートカットメニューに Git Clone... と Git Create repository here (init) が出る" main
 fi
 
-echo "== 4. リポジトリの中の右クリックメニューと、メニューからの Commit 画面"
+echo "== 4. リポジトリの中のショートカットメニューと、メニューからの Commit 画面"
 inside_before="$(count_log "menu context: inside=true branch=main changes=true")"
 if open_finder_window "$REPO"; then
   if wait_for_log_after 45 "menu context: inside=true branch=main changes=true" "$inside_before"; then
@@ -322,12 +322,12 @@ if open_finder_window "$REPO"; then
     fi
   fi
   run_ui_test testContextMenuOnModifiedFileShowsCommitSyncDiffAndSubmenu \
-    "変更のあるファイルの右クリックに Git Commit -> \"main\"...・Git Sync・Diff・下位メニュー Terrapin が出る" main
+    "変更のあるファイルのショートカットメニューに Git Commit -> \"main\"...・Git Sync・Diff・下位メニュー Terrapin が出る" main
   run_ui_test testContextMenuOnUntrackedFileShowsAddAndIgnore \
-    "未追跡のファイルの右クリックの下位メニューに Add と Add to .gitignore... が出る" main
+    "未追跡のファイルのショートカットメニューの下位メニューに Add と Add to .gitignore... が出る" main
   commit_before="$(count_log "commit window opened")"
   menu_action_before="$(count_log "menu action: commit")"
-  run_ui_test testCommitItemOpensCommitWindow "右クリックの Git Commit を押すと Commit 画面が開く" main
+  run_ui_test testCommitItemOpensCommitWindow "ショートカットメニューの Git Commit を押すと Commit 画面が開く" main
   if [ "$(count_log "menu action: commit")" -gt "$menu_action_before" ]; then
     record PASS "拡張がメニューの Commit の押下を受け取る（menu action: commit）"
   else
@@ -350,7 +350,7 @@ if git -C "$REPO" switch -c "$SWITCHED_BRANCH" >> "$CMDLOG" 2>&1; then
     record FAIL "ブランチの切り替えが拡張に伝わる（${SWITCHED_BRANCH}）"
   fi
   run_ui_test testContextMenuFollowsSwitchedBranch \
-    "ブランチの切り替え後、右クリックの Commit の項目が Git Commit -> \"$SWITCHED_BRANCH\"... になる" "$SWITCHED_BRANCH"
+    "ブランチの切り替え後、ショートカットメニューの Commit の項目が Git Commit -> \"$SWITCHED_BRANCH\"... になる" "$SWITCHED_BRANCH"
   run_ui_test testToolbarItemShowsBranchMenu \
     "ツールバーの Terrapin の項目を押すと「ブランチ: ${SWITCHED_BRANCH}」のメニューが出る" "$SWITCHED_BRANCH"
   defaults read com.apple.finder "NSToolbar Configuration Browser" > "$OUT/finder-toolbar-after.txt" 2>&1

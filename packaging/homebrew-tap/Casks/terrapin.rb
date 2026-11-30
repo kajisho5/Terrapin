@@ -17,6 +17,8 @@ cask "terrapin" do
   depends_on macos: :sonoma
 
   app "Terrapin.app"
+  # コマンドラインの terrapin（アプリの束の中にある）を $(brew --prefix)/bin にリンクする（Cask Cookbook の binary）。
+  binary "#{appdir}/Terrapin.app/Contents/Helpers/terrapin"
 
   # 実行の順番は Homebrew が決める: early_script → launchctl → quit。
   # early_script: アプリ自身の --unregister-agent で常駐サービスの登録を外す（README のアンインストール手順と同じ）。

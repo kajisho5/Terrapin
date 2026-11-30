@@ -41,9 +41,11 @@ public actor TrackedFileCache {
     }
 
     /// 追跡ファイルと親フォルダを「変更なし」で埋めた土台。索引が前回から変わっていなければ前回と同じものを返す。
-    /// - Parameter root: リポジトリの最上位（正規化済みの絶対パス）。
-    func cleanBase(root: String, runner: GitRunner) async throws -> RollUp.CleanBase {
-        let entry = try await currentEntry(root: root, runner: runner)
+    /// - Parameters:
+    ///   - root: リポジトリの最上位（正規化済みの絶対パス）。
+    ///   - overrides: `git ls-files` の前に足す引数（`RepositoryConfigGuard` の `-c` の並び）。
+    func cleanBase(root: String, runner: GitRunner, overrides: [String] = []) async throws -> RollUp.CleanBase {
+        let entry = try await currentEntry(root: root, runner: runner, overrides: overrides)
         if let cleanBase = entry.cleanBase { return cleanBase }
         let built = RollUp.CleanBase(tracked: entry.files)
         // 待ちの間に別の呼び出しが取り直していたら、その一覧には付けない（作った土台は今回の結果としては正しい）。
@@ -53,14 +55,15 @@ public actor TrackedFileCache {
         return built
     }
 
-    private func currentEntry(root: String, runner: GitRunner) async throws -> Entry {
+    private func currentEntry(root: String, runner: GitRunner, overrides: [String] = []) async throws -> Entry {
         let indexPath = try await resolveIndexPath(root: root, runner: runner)
         // 一覧を取る「前」に索引の様子を読む。取っている最中に索引が変わっても、次回は必ず取り直しになる。
         let signature = try Self.signature(ofFileAt: indexPath)
         if let entry = entries[root], entry.signature == signature { return entry }
 
         let invalidationsBefore = invalidationCount
-        let result = try await runner.run(StatusService.trackedArguments, in: root, readOnly: true)
+        // `git ls-files` も索引を読むときに fsmonitor のフックを動かしうる（確かめた事実）ので、同じ引数を足す。
+        let result = try await runner.run(overrides + StatusService.trackedArguments, in: root, readOnly: true)
         let files = StatusService.parseTrackedFiles(result.stdout)
         refreshCount += 1
         let entry = Entry(signature: signature, files: files, cleanBase: nil, generation: refreshCount)

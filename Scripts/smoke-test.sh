@@ -375,6 +375,50 @@ done
 defaults delete "$ID" appearance >> "$OUT/commands.log" 2>&1
 record INFO "Mac 付属の git: $(/usr/bin/git --version 2>&1 | head -n 1)"
 
+echo "== 7g. コマンドラインの terrapin（docs/CLI.md）"
+CLI="$APP/Contents/Helpers/terrapin"
+check "アプリの束の中に terrapin があり実行できる" test -x "$CLI"
+{ echo "--- cli"; codesign -dv "$CLI" 2>&1; } >> "$OUT/bundle.txt"
+app_short="$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Contents/Info.plist")"
+app_build="$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APP/Contents/Info.plist")"
+cli_version="$("$CLI" --version 2>> "$OUT/commands.log")"
+echo "terrapin --version: ${cli_version:-（出力なし）}" | tee -a "$OUT/commands.log"
+check "terrapin --version がアプリのバージョンと一致する" test "$cli_version" = "terrapin ${app_short} (${app_build})"
+# status --json: 常駐が持つ状態を JSON で返す。ブランチと変更の数を git の答えと比べる（JSON は macOS 付属の JavaScript で読む）。
+# 状態の読み直し（ファイル監視のあと）が終わっていないことがあるので、合うまで少し待つ。
+expected_branch="$(git -C "$REPO" rev-parse --abbrev-ref HEAD 2>> "$OUT/commands.log")"
+expected_total="$(git -C "$REPO" status --porcelain --untracked-files=normal 2>> "$OUT/commands.log" | wc -l | tr -d ' ')"
+expected="1|${expected_branch}|${expected_total}"
+cli_status=""; parsed=""
+for _ in 1 2 3 4 5; do
+  "$CLI" status --json "$REPO" > "$OUT/cli-status.json" 2>> "$OUT/commands.log"; cli_status=$?
+  parsed="$(osascript -l JavaScript -e 'function run(argv) { var o = JSON.parse(argv[0]); return [o.schemaVersion, o.branch, o.changes.total].join("|"); }' "$(cat "$OUT/cli-status.json")" 2>> "$OUT/commands.log")"
+  if [ "$cli_status" -eq 0 ] && [ "$parsed" = "$expected" ]; then break; fi
+  sleep 3
+done
+cat "$OUT/cli-status.json" >> "$OUT/commands.log"
+echo "status --json: ${parsed:-（読めない）} / git: ${expected}" | tee -a "$OUT/commands.log"
+check "terrapin status --json が成功で終わる" test "$cli_status" -eq 0
+check "terrapin status --json のブランチ名と変更の数が git と合う" test "$parsed" = "$expected"
+before="$(show_log | grep -c "commit window opened" || true)"
+"$CLI" commit "$REPO" >> "$OUT/commands.log" 2>&1; cli_commit=$?
+check "terrapin commit が成功で終わる" test "$cli_commit" -eq 0
+opened=""
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+  sleep 2
+  if [ "$(show_log | grep -c "commit window opened" || true)" -gt "$before" ]; then opened=1; break; fi
+done
+if [ -n "$opened" ]; then record PASS "terrapin commit で Commit 画面が開く"; else record FAIL "terrapin commit で Commit 画面が開く"; fi
+sleep 2
+screencapture -x "$OUT/cli-commit.png" >> "$OUT/commands.log" 2>&1
+NOT_REPO="$(mktemp -d)"
+"$CLI" status --json "$NOT_REPO" >> "$OUT/commands.log" 2>&1; outside_status=$?
+"$CLI" commit "$NOT_REPO" >> "$OUT/commands.log" 2>&1; outside_commit=$?
+echo "リポジトリの外の終了コード: status ${outside_status} / commit ${outside_commit}" | tee -a "$OUT/commands.log"
+check "リポジトリの外では terrapin status が 0 以外で終わる" test "$outside_status" -ne 0
+check "リポジトリの外では terrapin commit が 0 以外で終わる" test "$outside_commit" -ne 0
+rm -rf "$NOT_REPO"
+
 echo "== 8. 画面キャプチャ（取れた場合のみ）"
 sleep 2
 if screencapture -x "$OUT/screen.png" >> "$OUT/commands.log" 2>&1 && [ -s "$OUT/screen.png" ]; then

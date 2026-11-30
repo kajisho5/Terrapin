@@ -305,6 +305,25 @@ struct GitError: Error { let arguments: [String]; let exitCode: Int32; let stder
 - 監視の対象: 元の設計書は「現在 Finder で開かれているリポジトリのみ」としていた。実装は、**一度開かれたリポジトリの監視を、閉じても止めない**。止まるのは、リポジトリでなくなったときと、覚えている数（30）を超えて古いものから手放すときだけ（開かれているものは手放さない）。この食い違いが意図したものかは、コードから読み取れない（**未確認**）。
 - 画面から書き込み操作をしたあとは、この監視を待たずに読み直す（6.2）。
 
+### 6.4 自動の読み取りとリポジトリの設定（`RepositoryConfigGuard`）
+Finder でフォルダを開くだけで、Terrapin は利用者の操作なしに git を動かす。リポジトリの `.git/config` は、そのリポジトリを置いた人が自由に書ける（zip で受け取ったものなど）。git 自身も「信頼できない `.git` の中で git を実行するのは安全でない」と書いている（https://git-scm.com/docs/git#_security ）。そこで、**自動の読み取りでは、リポジトリの設定に書かれたプログラムを動かさない**。
+
+- 自動の読み取り（`RepositoryStore` → `StatusService`）が動かす git: `status --porcelain=v2 --branch -z -unormal [--ignored=matching]`、未追跡のフォルダに絞った `--literal-pathspecs status ...`、`ls-files -z`（`TrackedFileCache`）、`rev-parse --git-path index`。どれも `--no-optional-locks` つき。途中の操作は `.git` の中のファイルを見るだけで、git を動かさない。
+- git 2.43.0 で確かめた事実（印のファイルを作るプログラムで試した）: `status` は、リポジトリの設定の `core.fsmonitor` のフック（`include.path` 先・`config.worktree`・サブモジュールの設定のものも）と、属性と組み合わせた `filter.<名前>.clean` / `process`（サブモジュールのものも）を動かした。`ls-files` も fsmonitor のフックを動かした。フック（`core.hooksPath` を含む）・`core.pager`・`diff.external`・textconv・`core.sshCommand`・`core.editor`・`credential.helper`・`remote.*.uploadpack` などは動かなかった。`rev-parse`・`git config` は何も動かさなかった。
+- 直し方: 読む前に `git config --show-scope -z --get-regexp` でリポジトリの設定（local・worktree の範囲）を、`git config --file <共通の .git>/modules/**/config --includes` でサブモジュールの設定を読み、`status` と `ls-files` に `-c` を足す（`-c` はどの設定ファイルより優先され、サブモジュールの中の git にも引き継がれる）。
+  - `core.fsmonitor`: 最後に効く値がリポジトリの設定のフック（真偽値でない）か、サブモジュールにフックがあれば `-c core.fsmonitor=false`。組み込みの監視（`true`。「高速化」タブが書く）はそのまま。
+  - フィルター: リポジトリの設定やサブモジュールが書いた clean・smudge・process だけを、利用者自身の範囲（system・global・command）の値か空にし、`required` をその範囲の値か false にする。空の `process` は同じ名前の `clean` も止めるので、書かれていない項目には触らない。`git lfs install`（global に書く）の LFS はそのまま動く。
+  - 名前に `=` を含むフィルターは `-c` で上書きできないので、そのリポジトリの自動の読み取りを止める（バッジが出ない。ログに残る）。
+- 信頼: 設定の「高速化」タブに「このリポジトリの設定にあるプログラムは、自動の読み取りでは使っていません」と、見つかった設定を出す。「このリポジトリを信頼する…」（確認つき）で、自動の読み取りでもそのまま使う。保存先は Terrapin の設定（`Preferences.trustedRepositoryRoots`）で、リポジトリの中には書かない。
+- 利用者が押した操作（Commit・Diff・Pull など、画面を開いてからの読み取りも）は止めない（ターミナルの git と同じ。止めると LFS やフックを使う普通の使い方が壊れる）。
+- 限界: サブモジュールの本体が `<パス>/.git` のフォルダにある古い形（`.git/modules` に移されていないもの）は見つけない。`include.path` 先のファイルだけが変わったサブモジュールの設定は、元のファイルが変わるまで読み直さない。Mac 付属の git（2.39 系）での動きは未確認。
+
+### 6.5 競合の印の確かめ
+「解決済みにする」（`HistoryOperations.markResolved`）は、`git add` の前に作業ツリーのファイルを読み、競合の印が残っていれば `ConflictMarkersRemainError`（ファイルと行）で止める。画面は既存の確認（`HistoryAlerts.confirm`）で何行目かを出し、「それでも解決済みにする」を選べる（`git add` は印があっても通し、TortoiseGit の Resolved も `git add` をするだけで、印に似た行を本当に書いた文書もあるため）。
+- 印の形は `MergeText.conflictMarkerLines`（3 者比較のエディタの保存と同じ判定。印の 1 行の形は `parse` と同じ）。長さは属性 `conflict-marker-size`（既定 7）。開始と終わりの印は 1 行でも数え、祖先（`|||||||`）と区切り（`=======`）は開始の印のあとだけ数える（見出しの下線や罫線で止めないため。`git diff --check` はこれらも印として出す）。
+- 確かめないもの: 無いファイル（削除で解決）、普通のファイルでないもの、属性が `-diff`（`binary`）のもの、先頭 8000 バイトに NUL があるもの。
+- 「自分側を採用」「相手側を採用」（`takeSide`）と、3 者比較のエディタの「塊ごとに選ぶ」保存は確かめない（中身を片方の側や選んだ側で置き換えるため）。
+
 ## 7. Finder Sync Extension
 
 ### 7.1 ショートカットメニュー

@@ -76,6 +76,29 @@ final class MergeEditorUITests: TerrapinUITestCase {
         waitUntilGone(conflicts.buttons["conflicts-merge-editor"])
     }
 
+    /// 競合の画面の「解決済みにする」を、git の書いた印が残ったまま押すと、何行目に残っているかを出して止まる。
+    /// キャンセルなら競合したまま。「それでも解決済みにする」を選べば、印の行を残したまま解決済みになる。
+    func testMarkResolvedWithMarkersAsksFirst() throws {
+        try makeReadmeConflict()
+        let app = launch(action: "conflicts")
+        defer { app.terminate() }
+        let conflicts = waitForWindow(app, title: "進行中の操作 — sample-shop")
+        let resolved = conflicts.buttons["conflicts-resolved"]
+        XCTAssertTrue(resolved.waitForExistence(timeout: 30), "競合したファイルの行に「解決済みにする」が出ない")
+
+        waitUntilEnabled(resolved)
+        resolved.click()
+        // 確認が出る（出なければ、このボタンが見つからずに止まる）。
+        pressAlertButton(app, title: "キャンセル", excluding: "conflicts-resolved")
+        XCTAssertEqual(try unmergedPaths(), ["README.md"], "キャンセルしたのに解決済みになった")
+
+        waitUntilEnabled(resolved)
+        resolved.click()
+        pressAlertButton(app, title: "それでも解決済みにする", excluding: "conflicts-resolved")
+        waitUntil("README.md が解決済みになる") { (try? self.unmergedPaths()) == [] }
+        XCTAssertTrue(try read("README.md").contains("<<<<<<<"), "印の行はファイルに残ったまま（中身は変えない）")
+    }
+
     /// 「自分→相手の順で両方」を選んで保存すると、自分側（main）の行のあとに相手側の行が並ぶ。
     func testChooseOursThenTheirsComposesBothSides() throws {
         try makeReadmeConflict()

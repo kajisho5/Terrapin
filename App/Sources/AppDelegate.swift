@@ -164,12 +164,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let propagate = Preferences.propagateUntracked
         let showIgnored = Preferences.showIgnoredBadge
         let userGitPath = Preferences.gitPath
+        let trustedRoots = Preferences.trustedRepositoryRoots
         let repositories = self.repositories
         let loginEnvironment = self.loginEnvironment
         DispatchQueue.global(qos: .userInitiated).async {
             let askPassScript = Self.installAskPassScript()
             let gitPath = GitBinaryLocator().locate(userPath: userGitPath)
-            Task { await repositories.configure(gitPath: gitPath, propagateUntracked: propagate, showIgnoredBadge: showIgnored) }
+            Task {
+                await repositories.configure(
+                    gitPath: gitPath, propagateUntracked: propagate, showIgnoredBadge: showIgnored, trustedRoots: trustedRoots
+                )
+            }
             // 常駐サービスとして起動すると PATH が最小限になる。ターミナルと同じ結果になるよう、
             // ログインシェルの PATH と SSH の設定を引き継いだ環境で git を動かす（取得は起動後の 1 回だけ）。
             Task {

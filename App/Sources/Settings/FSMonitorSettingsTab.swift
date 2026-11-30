@@ -34,9 +34,12 @@ struct FSMonitorSettingsTab: View {
                         .accessibilityIdentifier("settings-fsmonitor-empty")
                 }
                 ForEach(model.rows) { row in
-                    FSMonitorRow(row: row, isBusy: model.busyRoot == row.root, isLocked: model.busyRoot != nil) { enabled in
-                        Task { await model.setEnabled(enabled, root: row.root) }
-                    }
+                    FSMonitorRow(
+                        row: row, isBusy: model.busyRoot == row.root, isLocked: model.busyRoot != nil,
+                        isTrusted: model.trustedRoots.contains(row.root),
+                        onChange: { enabled in Task { await model.setEnabled(enabled, root: row.root) } },
+                        onTrustChange: { trusted in Task { await model.setTrusted(trusted, root: row.root) } }
+                    )
                 }
                 if let error = model.errorText {
                     Text(error)
@@ -59,7 +62,9 @@ private struct FSMonitorRow: View {
     let row: FSMonitorSettingsModel.Row
     let isBusy: Bool
     let isLocked: Bool
+    let isTrusted: Bool
     let onChange: (Bool) -> Void
+    let onTrustChange: (Bool) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -105,9 +110,57 @@ private struct FSMonitorRow: View {
                     .textSelection(.enabled)
                     .accessibilityIdentifier("settings-fsmonitor-state-\(row.root)")
             }
+            if let programs = row.programs, !programs.isEmpty {
+                programsNote(programs)
+            }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("settings-fsmonitor-row-\(row.root)")
+    }
+
+    /// リポジトリの設定にあるプログラムを、自動の読み取りで使っているかどうか（事実の表示）と、信頼の切り替え。
+    @ViewBuilder
+    private func programsNote(_ programs: RepositoryProgramSettings) -> some View {
+        Text(isTrusted
+             ? "このリポジトリを信頼しています。設定にあるプログラムを、自動の読み取りでも使っています。"
+             : "このリポジトリの設定にあるプログラムは、自動の読み取りでは使っていません。")
+            .font(.footnote)
+            .foregroundStyle(isTrusted ? Color.secondary : Color.orange)
+            .accessibilityIdentifier("settings-fsmonitor-programs-\(row.root)")
+        Text(Self.programsList(programs))
+            .font(.system(.footnote, design: .monospaced))
+            .foregroundStyle(.secondary)
+            .lineLimit(4)
+            .truncationMode(.middle)
+            .textSelection(.enabled)
+            .accessibilityIdentifier("settings-fsmonitor-programs-list-\(row.root)")
+        if isTrusted {
+            Button("信頼をやめる") { onTrustChange(false) }
+                .disabled(isLocked)
+                .accessibilityIdentifier("settings-fsmonitor-untrust-\(row.root)")
+        } else {
+            Button("このリポジトリを信頼する…") { confirmTrust(programs) }
+                .disabled(isLocked)
+                .help("Watchman など、自分で設定したプログラムのときだけ信頼してください。")
+                .accessibilityIdentifier("settings-fsmonitor-trust-\(row.root)")
+        }
+    }
+
+    private func confirmTrust(_ programs: RepositoryProgramSettings) {
+        let confirmed = HistoryAlerts.confirm(
+            message: "このリポジトリを信頼しますか？",
+            informative: "信頼すると、Finder でフォルダを開いたときなど、Terrapin が自動で状態を読むときにも、"
+                + "このリポジトリの設定にある次のプログラムが動きます。\n\n" + Self.programsList(programs)
+                + "\n\nWatchman など、自分で設定したプログラムのときだけ信頼してください。"
+                + "信頼は Terrapin の設定に保存し、リポジトリの中には書きません。",
+            confirmTitle: "信頼する"
+        )
+        if confirmed { onTrustChange(true) }
+    }
+
+    /// 見つかった設定を 1 行ずつ（名前 = 値（場所））。
+    static func programsList(_ programs: RepositoryProgramSettings) -> String {
+        programs.entries.map { "\($0.key) = \($0.value)（\($0.location)）" }.joined(separator: "\n")
     }
 
     private static func countText(_ count: Int?) -> String {

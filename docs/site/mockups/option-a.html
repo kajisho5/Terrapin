@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terrapin — 案 A 右クリックの目次</title>
+<style>
+:root{
+  --ink:#25262B; --ink2:#4A4B52; --paper:#F2ECDF; --paper2:#E8E1D1; --yellow:#F7CB46;
+  --line:rgba(37,38,43,.18);
+  --sans:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans CJK JP",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  --hl:0; /* 見本用: ハイライトの行（0 始まり） */
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--paper);color:var(--ink);-webkit-text-size-adjust:100%}
+body{font-family:var(--sans);font-size:16px;line-height:1.85;line-break:strict;overflow-wrap:anywhere;
+  font-feature-settings:"palt" 0;text-autospace:normal;text-wrap:pretty}
+a{color:inherit}
+.nb{display:inline-block}
+.menu,.sub,.feat dd,.sec-h{font-variant-ligatures:none}
+.wrap{max-width:1280px;margin:0 auto;padding:0 20px}
+
+/* 頭 */
+header{background:var(--yellow);}
+.bar{display:flex;align-items:center;gap:12px;height:56px}
+.bar .mark{width:32px;height:32px;display:block}
+.bar .name{font-weight:700;font-size:17px;letter-spacing:.01em}
+.bar nav{margin-left:auto;display:flex;gap:6px;font-size:13px}
+.seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:6px;overflow:hidden}
+.seg span{padding:2px 9px;line-height:1.6}
+.seg .on{background:var(--ink);color:var(--yellow)}
+
+.hero{background:var(--yellow);padding:28px 0 56px}
+.hero .grid{display:grid;gap:32px}
+.kicker{font-family:var(--mono);font-size:12.5px;letter-spacing:.06em;text-transform:uppercase}
+h1{font-size:clamp(30px,8.4vw,54px);line-height:1.32;font-weight:800;letter-spacing:-.01em;margin-top:10px;font-feature-settings:"palt" 1}
+.lead{margin-top:18px;font-size:16.5px;max-width:34em}
+.status{margin-top:22px;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;font-size:14px}
+.btn{display:inline-flex;align-items:center;gap:10px;border:2px solid var(--ink);padding:9px 16px;border-radius:8px;font-weight:700;background:transparent}
+.btn[aria-disabled=true]{opacity:1}
+.btn small{font-weight:500;font-family:var(--mono);font-size:12px}
+.status .note{color:var(--ink2)}
+
+/* メニュー（文言は Finder の右クリックの実物と同じ） */
+.menu-cap{font-size:12.5px;margin:0 0 8px;color:var(--ink2)}
+.menu{position:relative;font-family:var(--mono);font-size:clamp(15px,4.3vw,22px);line-height:1;
+  border-top:2px solid var(--ink);border-bottom:2px solid var(--ink)}
+.menu a{display:flex;justify-content:space-between;gap:12px;text-decoration:none;padding:15px 4px;border-bottom:1px solid var(--line);position:relative;z-index:1}
+.menu a:last-child{border-bottom:0}
+.menu .k{font-family:var(--sans);font-size:12.5px;align-self:center;white-space:nowrap}
+.menu .hlbar{position:absolute;left:-8px;right:-8px;height:calc(100% / 4);top:calc(var(--hl) * 100% / 4);background:var(--ink);border-radius:4px;z-index:0;
+  transition:top .25s}
+.menu a:nth-of-type(1){color:var(--yellow)}
+.menu[data-hl="1"] a:nth-of-type(1){color:var(--ink)}
+.menu[data-hl="1"] a:nth-of-type(2){color:var(--yellow)}
+.menu[data-hl="3"] a:nth-of-type(1){color:var(--ink)}
+.menu[data-hl="3"] a:nth-of-type(4){color:var(--yellow)}
+.sub{margin:14px 0 0 auto;width:min(100%,520px);border:2px solid var(--ink);border-radius:6px;background:var(--paper);font-size:14px;padding:6px 0}
+.sub h3{font-size:11.5px;font-weight:700;color:var(--ink2);padding:6px 14px 2px;letter-spacing:.04em}
+.sub p{font-family:var(--mono);font-size:13px;line-height:1.75;padding:0 14px 6px;border-bottom:1px solid var(--line)}
+.sub p:last-child{border-bottom:0}
+
+/* 本文 */
+section{padding:60px 0;border-bottom:1px solid var(--line)}
+.sec-h{display:flex;align-items:baseline;gap:14px;font-family:var(--mono);font-size:13px;margin-bottom:10px}
+.sec-h .item{background:var(--ink);color:var(--yellow);padding:3px 9px;border-radius:4px}
+h2{font-size:clamp(24px,6.4vw,38px);line-height:1.4;font-weight:800;font-feature-settings:"palt" 1}
+.body{margin-top:16px;max-width:36em}
+
+.shot{margin-top:26px;border:2px solid var(--ink);border-radius:8px;overflow:hidden;background:#fff}
+.shot img{display:block;width:100%;height:auto}
+figcaption{font-size:12.5px;color:var(--ink2);margin-top:8px}
+
+.badges{margin-top:24px;display:grid;grid-template-columns:repeat(2,1fr);gap:0;border-top:1.5px solid var(--ink)}
+.badges div{display:flex;gap:10px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--line);font-size:15px}
+.badges svg{width:22px;height:24px;flex:none}
+
+.feat{margin-top:24px;border-top:2px solid var(--ink)}
+.feat div{display:grid;grid-template-columns:1fr;gap:4px;padding:14px 0;border-bottom:1px solid var(--line)}
+.feat dt{font-weight:800}
+.feat dd{font-family:var(--mono);font-size:13.5px;line-height:1.8}
+
+.env{margin-top:22px;width:100%;border-collapse:collapse;font-size:14.5px}
+.env th,.env td{text-align:left;padding:10px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.env th{font-weight:700;width:40%}
+.tag{display:inline-block;font-size:12px;border:1.5px solid var(--ink);border-radius:4px;padding:0 6px;line-height:1.7;margin-left:4px}
+.tag.y{background:var(--yellow)}
+ul.plain{margin-top:16px;padding-left:1.1em}
+ul.plain li{margin:4px 0}
+
+footer{padding:36px 0 60px;font-size:13px;color:var(--ink2)}
+footer .row{display:flex;flex-wrap:wrap;gap:8px 20px}
+
+@media (min-width:900px){
+  .wrap{padding:0 56px}
+  .hero{padding:48px 0 80px}
+  .hero .grid{grid-template-columns:1fr 1.05fr;align-items:start;gap:64px}
+  .sub{position:relative;margin-top:-6px;margin-right:-24px}
+  .badges{grid-template-columns:repeat(3,1fr)}
+  .feat div{grid-template-columns:12em 1fr}
+  .cols{display:grid;grid-template-columns:1fr 1.2fr;gap:56px;align-items:start}
+}
+@media (prefers-reduced-motion:reduce){.menu .hlbar{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <img class="mark" src="../../design/icons/final/app-64.png" alt="" width="32" height="32">
+    <span class="name">Terrapin</span>
+    <nav aria-label="表示の切り替え">
+      <span class="seg" role="group" aria-label="言語"><span class="on">日本語</span><span>EN</span></span>
+    </nav>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap grid">
+    <div>
+      <p class="kicker">Git client for the macOS Finder</p>
+      <h1><span class="nb">Finder で</span><span class="nb">右クリック。</span><br><span class="nb">そこが Git の入り口。</span></h1>
+      <p class="lead">Terrapin は、Finder のファイルとフォルダに Git の状態のバッジを出し、右クリックのメニューから Commit・Pull・Push・Log などの画面を開く、Mac 用の Git クライアントです。</p>
+      <div class="status">
+        <span class="btn" aria-disabled="true">ダウンロード <small>準備中</small></span>
+        <span class="note">最初のバージョン 0.1.0 は未公開です。</span>
+      </div>
+    </div>
+    <div>
+      <p class="menu-cap">Finder でリポジトリの中を右クリックしたときの項目（文言は実物と同じ）</p>
+      <div class="menu" data-hl="0" style="--hl:0">
+        <span class="hlbar" aria-hidden="true"></span>
+        <a href="#commit">Git Commit -&gt; "main"...<span class="k">Commit の画面</span></a>
+        <a href="#all">Git Sync (Pull / Push)...<span class="k">操作の一覧</span></a>
+        <a href="#badge">Diff<span class="k">状態とバッジ</span></a>
+        <a href="#env">Terrapin ▸<span class="k">動く環境</span></a>
+      </div>
+      <div class="sub" aria-label="Terrapin のサブメニューの中身">
+        <h3>通信</h3><p>Pull... ／ Push... ／ Fetch...</p>
+        <h3>調べる</h3><p>Show Log ／ Show Reflog ／ Blame ／ Revert...</p>
+        <h3>参照</h3><p>Switch / Checkout... ／ Merge... ／ Rebase... ／ Revision Graph</p>
+        <h3>構造</h3><p>Submodules... ／ Worktrees... ／ Git LFS...</p>
+        <h3>設定</h3><p>Settings...</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<main>
+<section id="badge">
+  <div class="wrap cols">
+    <div>
+      <p class="sec-h"><span class="item">Finder</span>バッジ</p>
+      <h2><span class="nb">状態は、</span><span class="nb">ファイルの角に出る</span><span class="nb">六角形で。</span></h2>
+      <p class="body">変更・追加・競合・未追跡・無視・変更なしの 6 種類です。フォルダには、中で一番大事な状態が伝わります（競合 → 変更 → 追加の順）。</p>
+      <div class="badges" role="list">
+        <div role="listitem"><svg viewBox="-12 -13 24 26"><path d="M0,-11 L10,-5.5 L10,5.5 L0,11 L-10,5.5 L-10,-5.5Z" fill="#E5484D" stroke="#fff" stroke-width="1.5"/><text y="4.5" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">!</text></svg>競合</div>
+        <div role="listitem"><svg viewBox="-12 -13 24 26"><path d="M0,-11 L10,-5.5 L10,5.5 L0,11 L-10,5.5 L-10,-5.5Z" fill="#F08A24" stroke="#fff" stroke-width="1.5"/><path d="M-4,4 L3,-3 L5,-1 L-2,6 L-5,6Z" fill="#fff"/></svg>変更</div>
+        <div role="listitem"><svg viewBox="-12 -13 24 26"><path d="M0,-11 L10,-5.5 L10,5.5 L0,11 L-10,5.5 L-10,-5.5Z" fill="#2F81F7" stroke="#fff" stroke-width="1.5"/><path d="M-5,0H5M0,-5V5" stroke="#fff" stroke-width="2.4"/></svg>追加</div>
+        <div role="listitem"><svg viewBox="-12 -13 24 26"><path d="M0,-11 L10,-5.5 L10,5.5 L0,11 L-10,5.5 L-10,-5.5Z" fill="#8B93A1" stroke="#fff" stroke-width="1.5"/><text y="4.5" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">?</text></svg>未追跡</div>
+        <div role="listitem"><svg viewBox="-12 -13 24 26"><path d="M0,-11 L10,-5.5 L10,5.5 L0,11 L-10,5.5 L-10,-5.5Z" fill="#6F6F76" stroke="#fff" stroke-width="1.5"/><path d="M-5,0H5" stroke="#fff" stroke-width="2.4"/></svg>無視</div>
+        <div role="listitem"><svg viewBox="-12 -13 24 26"><path d="M0,-11 L10,-5.5 L10,5.5 L0,11 L-10,5.5 L-10,-5.5Z" fill="#2FA84F" stroke="#fff" stroke-width="1.5"/><path d="M-5,0 L-1.5,3.5 L5,-3.5" fill="none" stroke="#fff" stroke-width="2.4"/></svg>変更なし</div>
+      </div>
+    </div>
+    <figure>
+      <div class="shot"><img src="img/finder-badges.png" alt="Finder のアイコン表示。ファイルとフォルダの右下に六角形のバッジが付いている" width="675" height="225"></div>
+      <figcaption>実際の画面（GitHub Actions の Mac で撮影。macOS 26）</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="commit">
+  <div class="wrap">
+    <p class="sec-h"><span class="item">Git Commit -&gt; "main"...</span>日々の操作</p>
+    <h2><span class="nb">左に一覧、</span><span class="nb">右に差分、</span><span class="nb">下にメッセージ。</span></h2>
+    <p class="body">Commit の画面では、ファイルを選んで差分を見ながら書けます。ハンク単位で選んでコミットすることもできます。</p>
+    <figure>
+      <div class="shot"><picture><source media="(min-width:700px)" srcset="img/commit-light.png"><img src="img/commit-light-crop.png" alt="Commit の画面。左にファイルの一覧、右に差分、下にコミットメッセージの欄" width="620" height="300"></picture></div>
+      <figcaption>実際の画面（Commit — sample-shop）。スマートフォンでは左上を切り出して大きく見せる</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="all">
+  <div class="wrap">
+    <p class="sec-h"><span class="item">Terrapin ▸</span>すべての操作</p>
+    <h2><span class="nb">Mac に入っている git を、</span><span class="nb">そのまま呼びます。</span></h2>
+    <dl class="feat">
+      <div><dt>日々の操作</dt><dd>Commit（ハンク単位の選択を含む）、Diff、Pull / Push / Fetch / Sync、Revert、Add、Stash、Clean up、Clone、Init</dd></div>
+      <div><dt>履歴</dt><dd>Show Log、Reflog、Blame、Revision Graph、<span class="nb">Repo-browser</span>、Bisect</dd></div>
+      <div><dt>ブランチと参照</dt><dd>Switch / Checkout、ブランチ・タグの作成、Merge、対話式の Rebase、Cherry-pick、途中の操作の続行・中止、競合の解決</dd></div>
+      <div><dt>そのほか</dt><dd>Submodule、Worktree、Git LFS、パッチの作成と適用、Export、Remotes、クライアント側フック、認証の入力（askpass）</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section id="env">
+  <div class="wrap cols">
+    <div>
+      <p class="sec-h"><span class="item">Settings...</span>動く環境</p>
+      <h2><span class="nb">macOS 14 以降。</span><br><span class="nb">ただし 14 は</span><span class="nb">未確認です。</span></h2>
+      <table class="env">
+        <tr><th>macOS 26.7.2</th><td>テスト・ビルド・画面操作 <span class="tag y">確認済み</span></td></tr>
+        <tr><th>macOS 15.8.2</th><td>テスト・ビルド・疎通確認 <span class="tag y">確認済み</span></td></tr>
+        <tr><th>macOS 14</th><td>対応の下限 <span class="tag">未確認</span></td></tr>
+        <tr><th>Git</th><td>Xcode のコマンドラインツール、または Homebrew の git</td></tr>
+      </table>
+    </div>
+    <div>
+      <h3 style="font-size:17px;margin-top:8px">まだ確かめていないこと</h3>
+      <ul class="plain">
+        <li>Finder の右クリックメニューを実際に押す操作</li>
+        <li>認証つきの通信（HTTPS のパスワード、ssh の鍵）</li>
+        <li>署名・公証をした dmg での動作</li>
+        <li>長時間の安定性</li>
+      </ul>
+      <p class="body" style="font-size:14px">通信するのは新しいバージョンの確認だけ（1 日 1 回まで。設定で止められます）。</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap row">
+    <span>Apache License 2.0</span><a href="#">ソースコード（GitHub）</a><a href="#">変更履歴</a>
+    <span>Windows の TortoiseGit の使い勝手を手本にした、無関係の別のソフトです。</span>
+  </div>
+</footer>
+</body>
+</html>

@@ -394,4 +394,15 @@ final class AuthenticationAdviceTests: XCTestCase {
         XCTAssertNil(AuthenticationAdvice.text(for: CancellationError()))
         XCTAssertNotNil(AuthenticationAdvice.text(for: GitError(arguments: ["push"], exitCode: 128, stderr: "Permission denied (publickey).")))
     }
+
+    func testGitErrorDoesNotKeepPasswordsFromURLs() {
+        let error = GitError(
+            arguments: ["clone", "https://sample-user:sample-pass-123@git.example.invalid/sample-shop.git", "sample-shop"],
+            exitCode: 128,
+            stderr: "fatal: unable to access 'https://sample-user:sample-pass-123@git.example.invalid/sample-shop.git/'"
+        )
+        XCTAssertFalse(String(describing: error).contains("sample-pass-123"))
+        XCTAssertEqual(error.arguments[1], "https://sample-user:****@git.example.invalid/sample-shop.git")
+        XCTAssertTrue(error.stderr.contains("sample-user:****@"))
+    }
 }

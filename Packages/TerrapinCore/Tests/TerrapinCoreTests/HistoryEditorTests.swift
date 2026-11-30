@@ -107,6 +107,100 @@ final class HistoryEditorTests: XCTestCase {
         XCTAssertEqual(RebaseEditor.summary([]), "")
     }
 
+    // MARK: - autosquash
+
+    /// 件名を指定した行（ハッシュは番号を 40 文字並べたもの）。
+    private func titled(_ number: Int, _ subject: String, _ choice: RebaseChoice = .pick) -> RebaseEditorRow {
+        let hash = String(repeating: String(number), count: 40)
+        return RebaseEditorRow(id: hash, shortHash: String(hash.prefix(7)), subject: subject, originalMessage: subject, choice: choice)
+    }
+
+    private func layout(_ rows: [RebaseEditorRow]) -> [String] {
+        rows.map { "\($0.choice.title) \($0.subject)" }
+    }
+
+    func testAutosquashMovesFixupAndSquashAfterTarget() {
+        let rows = [
+            titled(1, "Add payment model"),
+            titled(2, "Add cart view"),
+            titled(3, "fixup! Add payment model"),
+            titled(4, "squash! Add cart view"),
+        ]
+        XCTAssertEqual(layout(RebaseEditor.autosquashed(rows)), [
+            "Pick Add payment model", "Fixup fixup! Add payment model",
+            "Pick Add cart view", "Squash squash! Add cart view",
+        ])
+    }
+
+    func testAutosquashKeepsOriginalOrderAmongFixupsOfSameTarget() {
+        let rows = [
+            titled(1, "Add payment model"),
+            titled(2, "squash! Add payment model"),
+            titled(3, "Add cart view"),
+            titled(4, "fixup! Add payment model"),
+        ]
+        XCTAssertEqual(layout(RebaseEditor.autosquashed(rows)), [
+            "Pick Add payment model", "Squash squash! Add payment model", "Fixup fixup! Add payment model",
+            "Pick Add cart view",
+        ])
+    }
+
+    func testAutosquashRepeatedMarkersUseFirstMarkerForChoice() {
+        let rows = [titled(1, "Add payment model"), titled(2, "Add cart view"), titled(3, "fixup! squash! Add payment model")]
+        XCTAssertEqual(layout(RebaseEditor.autosquashed(rows)), [
+            "Pick Add payment model", "Fixup fixup! squash! Add payment model", "Pick Add cart view",
+        ])
+    }
+
+    func testAutosquashMatchesExactTitleBeforeHashAndPrefix() {
+        // 「Add cart」は 2 行目の件名と完全に一致するので、先頭一致する 1 行目ではなく 2 行目へ。
+        let rows = [titled(1, "Add cart view"), titled(2, "Add cart"), titled(3, "Add receipt"), titled(4, "fixup! Add cart")]
+        XCTAssertEqual(layout(RebaseEditor.autosquashed(rows)), [
+            "Pick Add cart view", "Pick Add cart", "Fixup fixup! Add cart", "Pick Add receipt",
+        ])
+    }
+
+    func testAutosquashMatchesHashAndTitlePrefix() {
+        let rows = [
+            titled(1, "Add payment model"),
+            titled(2, "Add cart view"),
+            titled(3, "Add receipt"),
+            titled(4, "fixup! 1111111"),
+            titled(5, "squash! Add cart"),
+        ]
+        XCTAssertEqual(layout(RebaseEditor.autosquashed(rows)), [
+            "Pick Add payment model", "Fixup fixup! 1111111",
+            "Pick Add cart view", "Squash squash! Add cart",
+            "Pick Add receipt",
+        ])
+    }
+
+    func testAutosquashLeavesUnmatchedLaterTargetAmendAndNonPickRows() {
+        let rows = [
+            titled(1, "fixup! Add cart view"),        // 対象が後ろにしかない
+            titled(2, "Add cart view"),
+            titled(3, "amend! Add cart view"),        // fixup -C に当たる扱いが無いので動かさない
+            titled(4, "Add receipt"),
+            titled(5, "fixup! Add cart view", .drop), // 利用者が Drop にした行は動かさない
+            titled(6, "fixup! Unknown"),
+        ]
+        XCTAssertEqual(RebaseEditor.autosquashed(rows), rows)
+    }
+
+    func testAutosquashIgnoresMarkerWithoutSpace() {
+        let rows = [titled(1, "Add cart view"), titled(2, "Add receipt"), titled(3, "fixup!Add cart view")]
+        XCTAssertEqual(RebaseEditor.autosquashed(rows), rows)
+    }
+
+    // MARK: - Cherry-pick の並び
+
+    func testOldestFirstInsertionIndex() {
+        XCTAssertEqual(HistoryDisplay.oldestFirstInsertionIndex(isAncestorOfExisting: []), 0)
+        XCTAssertEqual(HistoryDisplay.oldestFirstInsertionIndex(isAncestorOfExisting: [false, false]), 2, "子孫が無ければ末尾")
+        XCTAssertEqual(HistoryDisplay.oldestFirstInsertionIndex(isAncestorOfExisting: [false, true, true]), 1, "最初の子孫の前")
+        XCTAssertEqual(HistoryDisplay.oldestFirstInsertionIndex(isAncestorOfExisting: [true]), 0)
+    }
+
     // MARK: - 状態の表示
 
     func testOngoingOperation() {

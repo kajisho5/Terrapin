@@ -66,12 +66,26 @@ public struct FileDiff: Equatable, Sendable {
     public let kind: Kind
     /// バイナリ、中身の変更がないリネーム、空のファイルでは空。
     public let hunks: [DiffHunk]
+    /// サブモジュール（git のファイルの種類 160000）の差分か。中身は `Subproject commit <ハッシュ>` の行になる
+    /// （読み方は `SubmoduleChange.detect(_:)`）。
+    public let isSubmodule: Bool
+    /// 変更前のファイルの種類（`100644`・`100755`・`120000` など）。git が `deleted file mode` か `old mode` の行で
+    /// 示したときだけ入る（種類が変わらない変更では nil）。
+    public let oldMode: String?
+    /// 変更後のファイルの種類。git が `new file mode` か `new mode` の行で示したときだけ入る。
+    public let newMode: String?
 
-    public init(oldPath: String?, newPath: String?, kind: Kind, hunks: [DiffHunk] = []) {
+    public init(
+        oldPath: String?, newPath: String?, kind: Kind, hunks: [DiffHunk] = [], isSubmodule: Bool = false,
+        oldMode: String? = nil, newMode: String? = nil
+    ) {
         self.oldPath = oldPath
         self.newPath = newPath
         self.kind = kind
         self.hunks = hunks
+        self.isSubmodule = isSubmodule
+        self.oldMode = oldMode
+        self.newMode = newMode
     }
 
     /// 一覧に出すパス。変更後のパスがあればそれ、削除なら変更前のパス。

@@ -11,9 +11,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let isAgent = ProcessInfo.processInfo.environment[IPCConfig.agentEnvironmentKey] == "1"
     private let store = WatchedFolderStore()
     private let repositories = RepositoryStore()
-    private lazy var settings = SettingsWindowController(model: SettingsModel(store: store, onPreferencesChanged: { [weak self] in
-        self?.configureRepositories()
-    }))
+    private lazy var settings = SettingsWindowController(model: SettingsModel(
+        store: store, repositories: repositories, writeQueue: writeQueue,
+        onPreferencesChanged: { [weak self] in self?.configureRepositories() }
+    ))
     private lazy var client = IPCConfig.machServiceName().map { HostClient(serviceName: $0) }
 
     let dialogs = DialogWindowManager()
@@ -29,9 +30,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var server: XPCServer?
     /// askpass の質問を 1 つずつ出す。
     private let askPassPresenter = AskPassPresenter()
+    #if DEBUG
+    /// 画面テスト（`--ui-test`）のときだけ使う、askpass の質問の待ち受け。
+    private var uiTestAskPassListener: UITestAskPassListener?
+    #endif
     private var statusItem: StatusItemController?
     private var pendingURLs: [URL] = []
     private var isHosting = false
+    /// git を動かす環境（ログインシェルの PATH と SSH の設定を引き継いだもの）。起動後に初めて要るときに 1 回だけ取り、
+    /// 設定を変えたとき（`configureRepositories`）も使い回す。取った値は git の場所の設定によらない
+    /// （ログインシェルの起動に git の場所は使わない）ので、git の場所を変えても取り直す必要は無い。
+    /// シェルの設定ファイル（.zprofile など）を書き換えたときは、アプリを起動し直すまで反映されない。
+    private lazy var loginEnvironment = Task.detached(priority: .userInitiated) { () -> [String: String] in
+        let captured = await LoginEnvironment.capture()
+        Log.host.notice("login environment captured: \(captured != nil, privacy: .public)")
+        return LoginEnvironment.merge(current: ProcessInfo.processInfo.environment, captured: captured)
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         AppAppearance.apply()
@@ -39,6 +53,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #if DEBUG
         // 画面操作の自動テスト用（配布用ビルドには入らない）。常駐側へ渡さず、このプロセスで画面を開く。
         if CommandLine.arguments.contains("--ui-test") {
+            // ファイル・フォルダを選ぶ対話の答えを、テストから環境変数で受け取る（渡されなければ対話は通常どおり）。
+            PanelChooser.configureForUITest(environment: ProcessInfo.processInfo.environment)
+            // 認証の質問を、このプロセスの窓に出させる（常駐の有無で窓の出るプロセスが変わらないように）。
+            // git の準備（環境変数の取り込み）より前に始める。
+            uiTestAskPassListener = UITestAskPassListener.start { [weak self] dialog, completion in
+                guard let self else {
+                    completion(nil)
+                    return
+                }
+                self.askPassPresenter.ask(dialog, completion: completion)
+            }
             startHosting(withListener: false)
             if let request = Self.uiTestRequest() { perform(request) }
             return
@@ -67,6 +92,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         // 公開中の Daemon を残さない（終わるまで待ち、間に合わなければ強制終了する）。
         GitDaemonRegistry.shared.stopAll()
+        // 拡張は Host が落ちると見ているフォルダを伝え直す（そのとき launchd が Host を起動し直す）。
+        // 利用者が終了させたときは起動し直さないよう、先に知らせる。強制終了ではここを通らないので伝え直しが動く。
+        if isAgent {
+            DistributedNotificationCenter.default().postNotificationName(
+                IPCConfig.hostWillQuit, object: nil, userInfo: nil, deliverImmediately: true
+            )
+        }
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {
@@ -128,16 +160,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let showIgnored = Preferences.showIgnoredBadge
         let userGitPath = Preferences.gitPath
         let repositories = self.repositories
+        let loginEnvironment = self.loginEnvironment
         DispatchQueue.global(qos: .userInitiated).async {
             let askPassScript = Self.installAskPassScript()
             let gitPath = GitBinaryLocator().locate(userPath: userGitPath)
             Task { await repositories.configure(gitPath: gitPath, propagateUntracked: propagate, showIgnoredBadge: showIgnored) }
             // 常駐サービスとして起動すると PATH が最小限になる。ターミナルと同じ結果になるよう、
-            // ログインシェルの PATH と SSH の設定を引き継いだ環境で git を動かす。
+            // ログインシェルの PATH と SSH の設定を引き継いだ環境で git を動かす（取得は起動後の 1 回だけ）。
             Task {
-                let captured = await LoginEnvironment.capture()
-                let environment = LoginEnvironment.merge(current: ProcessInfo.processInfo.environment, captured: captured)
-                Log.host.notice("login environment captured: \(captured != nil, privacy: .public)")
+                let environment = await loginEnvironment.value
                 let runner = gitPath.map { GitRunner(gitPath: $0, environment: environment, askPassScriptPath: askPassScript) }
                 await MainActor.run { self.gitBecameReady(runner) }
             }
@@ -361,6 +392,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         model.onCompare = { [weak self] base, target in
             self?.showCompareDiff(root: root, runner: runner, base: base, target: target)
+        }
+        model.onRebase = { [weak self] preset in
+            self?.showRebase(root: root, runner: runner, preset: preset)
         }
         var key = ref.map { "log:\(context.root):\($0)" } ?? "log:\(context.root)"
         var title = "Log — \(name)"

@@ -224,6 +224,7 @@ private struct RequestPullFooter: View {
                     .lineLimit(2)
                     .truncationMode(.middle)
                     .textSelection(.enabled)
+                    .accessibilityIdentifier("request-pull-notice")
             } else if let problem = model.inputProblem, !model.isLoading {
                 AdvancedWarning(text: problem)
             }

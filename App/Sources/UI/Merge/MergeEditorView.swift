@@ -2,9 +2,9 @@ import AppKit
 import SwiftUI
 import TerrapinCore
 
-/// 3 者比較のマージエディタ。上段の左に相手側、右に自分側、下段に結果。
+/// 3 者比較のマージエディタ。上段の左に相手側、右に自分側、下段に結果。切り替えで上段の真ん中に共通の元（base）も出せる（4 面）。
 ///
-/// 上段の 2 面は 1 つのスクロールの中に横に並べ、行の高さをそろえてあるので一緒に動く。
+/// 上段の面は 1 つのスクロールの中に横に並べ、行の高さをそろえてあるので一緒に動く。
 /// 下段は別のスクロールで、「前の競合／次の競合」や塊の見出しを押すと 3 面とも同じ競合へ移動する。
 struct MergeEditorView: View {
     @Bindable var model: MergeEditorModel
@@ -169,6 +169,10 @@ private struct MergeEditorToolbar: View {
                     .monospacedDigit()
             }
             Spacer(minLength: 8)
+            Toggle("共通の元（base）を表示", isOn: Binding(get: { model.showsBase }, set: { model.setShowsBase($0) }))
+                .toggleStyle(.checkbox)
+                .help("上段の相手側と自分側の間に、両方が分かれる前の内容（共通の元）を並べます。")
+                .accessibilityIdentifier("merge-editor-show-base")
             Picker("結果の欄", selection: Binding(get: { model.mode }, set: { onModeChange($0) })) {
                 ForEach(MergeResultMode.allCases) { mode in
                     Text(mode.title).tag(mode)
@@ -205,11 +209,16 @@ private struct MergeSidesPane: View {
     var body: some View {
         VStack(spacing: 0) {
             GeometryReader { geometry in
-                let half = max((geometry.size.width - 1) / 2, 280)
+                let columns: CGFloat = model.showsBase ? 3 : 2
+                let half = max((geometry.size.width - (columns - 1)) / columns, model.showsBase ? 220 : 280)
                 VStack(spacing: 0) {
                     HStack(spacing: 0) {
                         paneTitle("相手側（theirs）").frame(width: half, alignment: .leading)
                         Theme.separator.frame(width: 1)
+                        if model.showsBase {
+                            paneTitle("共通の元（base）").frame(width: half, alignment: .leading)
+                            Theme.separator.frame(width: 1)
+                        }
                         paneTitle("自分側（ours）").frame(width: half, alignment: .leading)
                     }
                     .background(Theme.panel)
@@ -262,6 +271,12 @@ private struct MergeSidesPane: View {
         HStack(spacing: 0) {
             MergeCellView(cell: row.theirs, background: background).frame(width: half, alignment: .leading).clipped()
             Theme.separator.frame(width: 1)
+            if model.showsBase {
+                // 共通の元は選ぶ対象ではないので、塊の中でも色を付けない。
+                MergeCellView(cell: row.base, background: .clear, identifierPrefix: "merge-editor-base-line")
+                    .frame(width: half, alignment: .leading).clipped()
+                Theme.separator.frame(width: 1)
+            }
             MergeCellView(cell: row.ours, background: background).frame(width: half, alignment: .leading).clipped()
         }
     }
@@ -276,12 +291,15 @@ private enum MergeScrollID: Hashable {
 private struct MergeCellView: View {
     let cell: MergeLineCell?
     let background: Color
+    /// 渡したときだけ、本文に「<前置き>-<行番号>」の識別子を付ける（画面操作のテスト用）。
+    var identifierPrefix: String? = nil
 
     var body: some View {
         if let cell {
             HStack(spacing: 0) {
                 MergeLineNumber(number: cell.number)
                 MergeLineText(text: cell.text)
+                    .accessibilityIdentifier(identifierPrefix.map { "\($0)-\(cell.number)" } ?? "")
             }
             .frame(maxWidth: .infinity, minHeight: MergeStyle.rowHeight, alignment: .leading)
             .background(background)

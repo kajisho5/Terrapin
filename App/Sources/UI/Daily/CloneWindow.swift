@@ -177,6 +177,7 @@ struct CloneWindowView: View {
                         .textFieldStyle(.roundedBorder)
                         .accessibilityIdentifier("clone-parent-path")
                     Button("選択...") { chooseParentFolder() }
+                        .accessibilityIdentifier("clone-choose-parent")
                 }
             }
             VStack(alignment: .leading, spacing: 4) {
@@ -232,14 +233,12 @@ struct CloneWindowView: View {
     }
 
     private func chooseParentFolder() {
-        let panel = NSOpenPanel()
-        panel.canChooseFiles = false
-        panel.canChooseDirectories = true
-        panel.canCreateDirectories = true
-        panel.allowsMultipleSelection = false
-        panel.prompt = "選択"
-        panel.directoryURL = URL(fileURLWithPath: model.parentPath, isDirectory: true)
-        if panel.runModal() == .OK, let chosen = panel.url {
+        let chosen = PanelChooser.chooseFolder(
+            prompt: "選択",
+            directoryURL: URL(fileURLWithPath: model.parentPath, isDirectory: true),
+            canCreateDirectories: true
+        )
+        if let chosen {
             model.parentPath = chosen.path
         }
     }

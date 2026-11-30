@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#383A41"/><stop offset="1" stop-color="#24252A"/></linearGradient></defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/><g transform="translate(476,582) scale(0.88)">
+  <defs><mask id="k0" maskUnits="userSpaceOnUse" x="-4000" y="-4000" width="8000" height="8000">
+    <rect x="-4000" y="-4000" width="8000" height="8000" fill="#fff"/><circle cx="-230.4" cy="-76.8" r="64" fill="#000"/><circle cx="0" cy="-192" r="64" fill="#000"/><circle cx="230.4" cy="-76.8" r="64" fill="#000"/><circle cx="399.81" cy="-89.86" r="74" fill="#000"/></mask></defs>
+  <g mask="url(#k0)" fill="none" stroke="#F2ECDF" stroke-width="56" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M-316.14,42.11 A64,64 0 0 1 -256,0 L256,0"/><path d="M-256,0 A128,128 0 0 1 -230.4,-76.8 A288,288 0 0 1 230.4,-76.8 A128,128 0 0 1 256,0"/><path d="M-208,0 L-232,64"/><path d="M208,0 L232,64"/><path d="M256,0 A160,160 0 0 0 399.81,-89.86"/></g>
+  <circle cx="-230.4" cy="-76.8" r="48" fill="#F2ECDF"/><circle cx="0" cy="-192" r="48" fill="#F2ECDF"/><circle cx="230.4" cy="-76.8" r="48" fill="#F2ECDF"/><circle cx="399.81" cy="-89.86" r="58" fill="#F7CB46"/></g></svg>

@@ -7,7 +7,7 @@ final class WatchedFolderStore {
     private static let key = "watchedFolders"
     private let defaults: UserDefaults
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = Preferences.defaults) {
         self.defaults = defaults
     }
 

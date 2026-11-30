@@ -42,6 +42,16 @@ struct CommitMessageFooter: View {
         let findings = model.lintFindings
         let links = model.issueLinks
         HStack(spacing: 10) {
+            // Conventional Commits の書き出し。1 行目の先頭に入れる（既に種類が付いていれば置き換える）。
+            Menu("種類") {
+                ForEach(ConventionalCommitType.allCases, id: \.self) { type in
+                    Button("\(type.rawValue): \(type.summary)") { model.applyCommitType(type) }
+                }
+            }
+            .controlSize(.small)
+            .fixedSize()
+            .help("1 行目の先頭に feat: fix: などの種類を入れます（Conventional Commits）")
+            .accessibilityIdentifier("commit-type-menu")
             if let reason = model.messageBlockReason {
                 Text(reason)
                     .foregroundStyle(.secondary)

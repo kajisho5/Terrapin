@@ -157,12 +157,12 @@ final class DiffServiceIntegrationTests: XCTestCase {
         XCTAssertEqual(byPath["Sources/Cart/BadgeLabel.swift"], FileDiff(
             oldPath: nil, newPath: "Sources/Cart/BadgeLabel.swift", kind: .added, hunks: [
                 DiffHunk(oldStart: 0, oldCount: 0, newStart: 1, newCount: 1, lines: [line(.added, nil, 1, "struct BadgeLabel {}")]),
-            ]
+            ], newMode: "100644"
         ))
         XCTAssertEqual(byPath["Sources/Legacy/OldCart.swift"], FileDiff(
             oldPath: "Sources/Legacy/OldCart.swift", newPath: nil, kind: .deleted, hunks: [
                 DiffHunk(oldStart: 1, oldCount: 1, newStart: 0, newCount: 0, lines: [line(.deleted, 1, nil, "struct OldCart {}")]),
-            ]
+            ], oldMode: "100644"
         ))
         XCTAssertEqual(byPath["docs/new name.md"], FileDiff(oldPath: "docs/old name.md", newPath: "docs/new name.md", kind: .renamed))
 
@@ -175,7 +175,7 @@ final class DiffServiceIntegrationTests: XCTestCase {
         ])
 
         XCTAssertEqual(byPath["Assets/logo.png"], FileDiff(oldPath: "Assets/logo.png", newPath: "Assets/logo.png", kind: .binary))
-        XCTAssertEqual(byPath["画像/アイコン 1.png"], FileDiff(oldPath: nil, newPath: "画像/アイコン 1.png", kind: .binary))
+        XCTAssertEqual(byPath["画像/アイコン 1.png"], FileDiff(oldPath: nil, newPath: "画像/アイコン 1.png", kind: .binary, newMode: "100644"))
 
         let unstaged = try await service.unstagedDiff(root: root)
         XCTAssertEqual(unstaged, [])
@@ -252,7 +252,7 @@ final class DiffServiceIntegrationTests: XCTestCase {
         XCTAssertEqual(files, [
             FileDiff(oldPath: nil, newPath: "README.md", kind: .added, hunks: [
                 DiffHunk(oldStart: 0, oldCount: 0, newStart: 1, newCount: 1, lines: [line(.added, nil, 1, "hello")]),
-            ]),
+            ], newMode: "100644"),
         ])
     }
 
@@ -399,10 +399,12 @@ final class DiffServiceIntegrationTests: XCTestCase {
                 line(.added, nil, 1, "one"),
                 line(.added, nil, 2, "two", noNewline: true),
             ]),
-        ]))
+        ], newMode: "100644"))
         XCTAssertEqual(untracked["windows.txt"]?.hunks.first?.lines.map(\.text), ["one\r", "two\r"])
-        XCTAssertEqual(untracked["empty.txt"], FileDiff(oldPath: nil, newPath: "empty.txt", kind: .added))
-        XCTAssertEqual(untracked["画像/アイコン 1.png"], FileDiff(oldPath: nil, newPath: "画像/アイコン 1.png", kind: .binary))
+        XCTAssertEqual(untracked["empty.txt"], FileDiff(oldPath: nil, newPath: "empty.txt", kind: .added, newMode: "100644"))
+        XCTAssertEqual(
+            untracked["画像/アイコン 1.png"], FileDiff(oldPath: nil, newPath: "画像/アイコン 1.png", kind: .binary, newMode: "100644")
+        )
 
         // ステージしたあとに git が出す差分と、1 件ずつ完全に一致すること。
         try await runner.run(["add", "-A"], in: root)

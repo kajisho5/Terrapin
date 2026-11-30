@@ -33,6 +33,8 @@ enum CleanupChoice: String, CaseIterable, Identifiable {
 final class CleanupWindowModel {
     var choice: CleanupChoice = .untracked
     var includeDirectories = false
+    /// サブモジュールの中も対象にする（TortoiseGit の「Submodules」）。既定は含めない。
+    var includeSubmodules = false
     private(set) var entries: [CleanupEntry] = []
     private(set) var isLoading = true
     private(set) var isWorking = false
@@ -51,7 +53,9 @@ final class CleanupWindowModel {
     }
 
     var repositoryName: String { (root as NSString).lastPathComponent }
-    var options: CleanupOptions { CleanupOptions(target: choice.target, includeDirectories: includeDirectories) }
+    var options: CleanupOptions {
+        CleanupOptions(target: choice.target, includeDirectories: includeDirectories, includeSubmodules: includeSubmodules)
+    }
     var canRun: Bool { !isWorking && !isLoading && !entries.isEmpty }
 
     @MainActor
@@ -164,6 +168,7 @@ struct CleanupWindowView: View {
         .task { await model.reload() }
         .onChange(of: model.choice) { Task { await model.reload() } }
         .onChange(of: model.includeDirectories) { Task { await model.reload() } }
+        .onChange(of: model.includeSubmodules) { Task { await model.reload() } }
     }
 
     private var options: some View {
@@ -175,6 +180,8 @@ struct CleanupWindowView: View {
             }
             .pickerStyle(.radioGroup)
             Toggle("フォルダも対象にする（-d）", isOn: $model.includeDirectories)
+            Toggle("サブモジュールの中も対象にする", isOn: $model.includeSubmodules)
+                .accessibilityIdentifier("cleanup-include-submodules")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 14)

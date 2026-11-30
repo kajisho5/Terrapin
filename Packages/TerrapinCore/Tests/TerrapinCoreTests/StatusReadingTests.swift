@@ -83,8 +83,8 @@ final class SubmoduleStatusParserTests: XCTestCase {
 }
 
 final class GitFeatureTests: XCTestCase {
-    func testMinimumSupportedCoversEveryFeature() {
-        for feature in GitFeature.allCases {
+    func testMinimumSupportedCoversEveryRequiredFeature() {
+        for feature in GitFeature.allCases where feature.isRequired {
             XCTAssertTrue(
                 GitVersion.minimumSupported.supports(feature),
                 "\(feature) は \(feature.minimumVersion) 以上が必要なのに、最低バージョン \(GitVersion.minimumSupported) が下回っている"
@@ -93,9 +93,17 @@ final class GitFeatureTests: XCTestCase {
     }
 
     func testMinimumSupportedIsTheNewestRequirement() {
-        let newest = GitFeature.allCases.map(\.minimumVersion).max()
+        let newest = GitFeature.allCases.filter(\.isRequired).map(\.minimumVersion).max()
         XCTAssertEqual(newest, GitVersion.minimumSupported)
         XCTAssertEqual(GitFeature.worktreeListNUL.minimumVersion, GitVersion(major: 2, minor: 36))
+    }
+
+    /// 組み込みのファイル監視は必須ではない（2.36 の git でもアプリは動き、その機能だけを出さない）。
+    func testBuiltinFSMonitorIsOptionalAndNeeds237() {
+        XCTAssertFalse(GitFeature.builtinFSMonitor.isRequired)
+        XCTAssertEqual(GitFeature.builtinFSMonitor.minimumVersion, GitVersion(major: 2, minor: 37))
+        XCTAssertFalse(GitVersion(major: 2, minor: 36, patch: 9).supports(.builtinFSMonitor))
+        XCTAssertTrue(GitVersion(major: 2, minor: 37).supports(.builtinFSMonitor))
     }
 
     func testSupportsComparesNumerically() {
@@ -295,6 +303,38 @@ final class TrackedFileCacheTests: StructureIntegrationTestCase {
         XCTAssertEqual(added.badge(forRelativePath: "first.txt"), .added)
         let count = await cache.refreshCount
         XCTAssertEqual(count, 2, "索引ができたら取り直す")
+    }
+
+    func testInvalidatedRepositoryIsReadAgainAndOthersAreKept() async throws {
+        let other = try await makeRepository("other-shop", files: ["a.txt": "a\n"])
+        _ = try await snapshot()
+        _ = try await snapshot(root: other)
+        let both = await cache.refreshCount
+        XCTAssertEqual(both, 2)
+
+        await cache.invalidate(root: shop)
+        let remaining = await cache.cachedRepositoryCount
+        XCTAssertEqual(remaining, 1, "捨てたリポジトリの一覧は残らない")
+        let again = try await snapshot()
+        XCTAssertEqual(again.badge(forRelativePath: "src/main.txt"), .clean)
+        let afterShop = await cache.refreshCount
+        XCTAssertEqual(afterShop, 3, "捨てたあとは読み直す")
+        _ = try await snapshot(root: other)
+        let afterOther = await cache.refreshCount
+        XCTAssertEqual(afterOther, 3, "ほかのリポジトリの一覧は捨てない")
+    }
+
+    func testInvalidateAllReadsEveryRepositoryAgain() async throws {
+        let other = try await makeRepository("other-shop", files: ["a.txt": "a\n"])
+        _ = try await snapshot()
+        _ = try await snapshot(root: other)
+        await cache.invalidateAll()
+        let remaining = await cache.cachedRepositoryCount
+        XCTAssertEqual(remaining, 0)
+        _ = try await snapshot()
+        _ = try await snapshot(root: other)
+        let count = await cache.refreshCount
+        XCTAssertEqual(count, 4, "すべて読み直す")
     }
 
     func testRepositoriesAreCachedSeparately() async throws {

@@ -2,7 +2,7 @@ import XCTest
 
 /// 調査・受け渡しの画面（Bisect・Blame・Request Pull）を実際に操作して確かめるテスト。名前はすべて架空。
 ///
-/// パッチの適用（Apply Patch）は、パッチのファイルをファイル選択の対話（NSOpenPanel）でしか選べないため対象外。
+/// パッチの適用（Apply Patch）は、ファイルを選ぶ対話を通るため PanelUITests で確かめる。
 final class InvestigationUITests: TerrapinUITestCase {
     // MARK: - Bisect
 

@@ -1,0 +1,244 @@
+#!/usr/bin/env python3
+"""テスト専用の、Basic 認証つきの git の HTTP サーバー（smart HTTP）。
+
+127.0.0.1 の空いているポートで待ち受け、git に付属の CGI（git http-backend）を呼んで
+--root の下の bare リポジトリを公開する。Clone / Fetch / Pull / Push のすべてに Basic 認証を求める。
+
+- Python 3 の標準ライブラリだけを使う。外へはつながない（127.0.0.1 だけで待ち受ける）。
+- 待ち受けを始めたら、ポート番号を --port-file に書く（書きかけを読ませないよう、別名で書いてから名前を変える）。
+  待ち受けられなかったときは理由を標準エラーに出し、終了コード 3 で終わる。
+- 受け取った認証の成否を --log に 1 行ずつ書く（例: `accepted POST /origin-shop.git/git-receive-pack`）。
+  `none`（認証なし）・`rejected`（利用者名かパスワードが違う）・`accepted` のどれか。
+  受け取ったパスワードや Authorization の中身は書かない。
+- --lifetime 秒たつと自分で終わる（テストが止められずに終わっても残らないように）。
+
+テストの中でだけ使う。利用者名・パスワードは架空のもの（sample-user / sample-pass-123）を渡す。
+"""
+
+import argparse
+import base64
+import binascii
+import os
+import signal
+import subprocess
+import sys
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+
+def parse_arguments():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--root", required=True, help="公開する bare リポジトリを置いたフォルダ")
+    parser.add_argument("--user", required=True)
+    parser.add_argument("--password", required=True)
+    parser.add_argument("--port-file", required=True, help="待ち受けたポート番号を書くファイル")
+    parser.add_argument("--log", required=True, help="認証の成否を書くファイル")
+    parser.add_argument("--git", default="git", help="git の実行ファイル（http-backend の場所を調べるのに使う）")
+    parser.add_argument("--lifetime", type=float, default=600, help="この秒数がたったら終わる")
+    return parser.parse_args()
+
+
+def locate_http_backend(git):
+    """`git --exec-path` の下の git-http-backend を探す。無ければ None。"""
+    try:
+        exec_path = subprocess.run(
+            [git, "--exec-path"], check=True, capture_output=True, text=True
+        ).stdout.strip()
+    except (OSError, subprocess.CalledProcessError) as error:
+        print(f"git --exec-path failed: {error}", file=sys.stderr)
+        return None
+    backend = os.path.join(exec_path, "git-http-backend")
+    if not os.access(backend, os.X_OK):
+        print(f"git-http-backend not found: {backend}", file=sys.stderr)
+        return None
+    return backend
+
+
+class Recorder:
+    """認証の成否をファイルに足していく。複数のスレッドから呼ばれる。"""
+
+    def __init__(self, path):
+        self.path = path
+        self.lock = threading.Lock()
+
+    def record(self, result, method, path):
+        with self.lock:
+            with open(self.path, "a", encoding="utf-8") as log:
+                log.write(f"{result} {method} {path}\n")
+
+
+def make_handler(settings):
+    class Handler(BaseHTTPRequestHandler):
+        # 1 回の応答ごとに接続を閉じる（git は 401 のあと、つなぎ直して認証を付ける）。
+        protocol_version = "HTTP/1.0"
+
+        def log_message(self, format, *args):
+            # 既定では標準エラーにアクセスの記録を出す。テストの出力を汚さないよう出さない。
+            pass
+
+        def do_GET(self):
+            self.handle_git()
+
+        def do_POST(self):
+            self.handle_git()
+
+        def authorization_result(self):
+            header = self.headers.get("Authorization")
+            if not header:
+                return "none"
+            scheme, _, encoded = header.partition(" ")
+            if scheme.lower() != "basic":
+                return "rejected"
+            try:
+                decoded = base64.b64decode(encoded.strip(), validate=True).decode("utf-8")
+            except (binascii.Error, UnicodeDecodeError):
+                return "rejected"
+            user, separator, password = decoded.partition(":")
+            if separator and user == settings.user and password == settings.password:
+                return "accepted"
+            return "rejected"
+
+        def read_body(self):
+            if self.headers.get("Transfer-Encoding", "").lower() == "chunked":
+                body = bytearray()
+                while True:
+                    size_line = self.rfile.readline()
+                    size = int(size_line.split(b";")[0].strip(), 16)
+                    if size == 0:
+                        # 最後の空のチャンクのあとの、追加のヘッダーと空行を読み捨てる。
+                        while self.rfile.readline() not in (b"\r\n", b"\n", b""):
+                            pass
+                        return bytes(body)
+                    body += self.rfile.read(size)
+                    self.rfile.readline()
+            length = int(self.headers.get("Content-Length") or 0)
+            return self.rfile.read(length) if length else b""
+
+        def handle_git(self):
+            path, _, query = self.path.partition("?")
+            result = self.authorization_result()
+            settings.recorder.record(result, self.command, path)
+            if result != "accepted":
+                body = b"authentication required\n"
+                self.send_response(401)
+                self.send_header("WWW-Authenticate", 'Basic realm="terrapin-test"')
+                self.send_header("Content-Type", "text/plain")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+
+            body = self.read_body()
+            environment = {
+                "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+                "GIT_PROJECT_ROOT": settings.root,
+                "GIT_HTTP_EXPORT_ALL": "1",
+                # REMOTE_USER があると、http-backend は receive-pack（Push）を受け付ける。
+                "REMOTE_USER": settings.user,
+                "REQUEST_METHOD": self.command,
+                "PATH_INFO": path,
+                "QUERY_STRING": query,
+                "CONTENT_TYPE": self.headers.get("Content-Type", ""),
+                "CONTENT_LENGTH": str(len(body)),
+                # http-backend は HTTP_GIT_PROTOCOL を見て、プロトコル v2 で答える。
+                "HTTP_GIT_PROTOCOL": self.headers.get("Git-Protocol", ""),
+                "HTTP_CONTENT_ENCODING": self.headers.get("Content-Encoding", ""),
+                "REMOTE_ADDR": self.client_address[0],
+                "SERVER_PROTOCOL": "HTTP/1.0",
+                "GATEWAY_INTERFACE": "CGI/1.1",
+                # サーバー側のリポジトリも利用者の設定に左右されないようにする。
+                "GIT_CONFIG_GLOBAL": os.devnull,
+                "GIT_CONFIG_NOSYSTEM": "1",
+                "HOME": settings.root,
+            }
+            completed = subprocess.run(
+                [settings.backend], input=body, capture_output=True, env=environment
+            )
+            if completed.returncode != 0 and not completed.stdout:
+                message = completed.stderr or b"git http-backend failed\n"
+                self.send_response(500)
+                self.send_header("Content-Type", "text/plain")
+                self.send_header("Content-Length", str(len(message)))
+                self.end_headers()
+                self.wfile.write(message)
+                return
+            if completed.stderr:
+                sys.stderr.buffer.write(completed.stderr)
+                sys.stderr.flush()
+            self.relay_cgi_output(completed.stdout)
+
+        def relay_cgi_output(self, output):
+            # CGI の出力は「ヘッダー、空行、本文」。区切りは \r\n のことも \n のこともある。
+            for separator in (b"\r\n\r\n", b"\n\n"):
+                head, found, rest = output.partition(separator)
+                if found:
+                    break
+            else:
+                head, rest = output, b""
+            status = 200
+            reason = "OK"
+            headers = []
+            for line in head.splitlines():
+                name, _, value = line.decode("latin-1").partition(":")
+                value = value.strip()
+                if name.lower() == "status":
+                    code, _, text = value.partition(" ")
+                    status = int(code)
+                    reason = text or reason
+                elif name:
+                    headers.append((name, value))
+            self.send_response(status, reason)
+            for name, value in headers:
+                self.send_header(name, value)
+            self.send_header("Content-Length", str(len(rest)))
+            self.end_headers()
+            self.wfile.write(rest)
+
+    return Handler
+
+
+def main():
+    # 起動した側のスレッドがシグナルを止めていると、その設定を引き継いで SIGTERM が届かない
+    # （Linux の XCTest で起きた）。テストが止められるよう、終了の合図を受け取れるようにしておく。
+    signal.pthread_sigmask(signal.SIG_UNBLOCK, [signal.SIGTERM, signal.SIGINT])
+    signal.signal(signal.SIGTERM, signal.SIG_DFL)
+    arguments = parse_arguments()
+    backend = locate_http_backend(arguments.git)
+    if backend is None:
+        return 4
+
+    class Settings:
+        pass
+
+    settings = Settings()
+    settings.root = os.path.abspath(arguments.root)
+    settings.user = arguments.user
+    settings.password = arguments.password
+    settings.backend = backend
+    settings.recorder = Recorder(arguments.log)
+
+    try:
+        server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(settings))
+    except OSError as error:
+        print(f"cannot listen on 127.0.0.1: {error}", file=sys.stderr)
+        return 3
+    port = server.server_address[1]
+    temporary = arguments.port_file + ".tmp"
+    with open(temporary, "w", encoding="utf-8") as port_file:
+        port_file.write(f"{port}\n")
+    os.replace(temporary, arguments.port_file)
+
+    stopper = threading.Timer(arguments.lifetime, server.shutdown)
+    stopper.daemon = True
+    stopper.start()
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

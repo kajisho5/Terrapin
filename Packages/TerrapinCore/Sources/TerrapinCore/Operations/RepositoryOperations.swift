@@ -52,10 +52,48 @@ public struct RepositoryOperations: Sendable {
     // MARK: - ステージ
 
     /// 指定したものをステージする（未追跡の追加、変更、削除のどれも扱う）。
-    public func add(paths: [String]) async throws {
+    /// - Parameter force: 無視設定に当たるものも追加する（`git add -f`）。既定では git が断る。
+    ///   フォルダを指定したときは、その中の無視されたものは（force でなければ）黙って飛ばされる。
+    public func add(paths: [String], force: Bool = false) async throws {
         let selected = try normalized(paths)
         guard !selected.isEmpty else { return }
-        try await git(["add"], paths: selected)
+        try await git(force ? ["add", "--force"] : ["add"], paths: selected)
+    }
+
+    /// 無視設定に当たるもの（git が `-f` なしでは断るもの）を除いて追加し、除いたものを返す（返す順は指定の順）。
+    /// 右クリックの Add で、無視されたものを選んでいても、ほかのものは追加できるようにするため。
+    @discardableResult
+    public func addExceptIgnored(paths: [String]) async throws -> [String] {
+        let selected = try normalized(paths)
+        let ignored = try await ignoredPaths(selected)
+        let rest = selected.filter { !ignored.contains($0) }
+        if !rest.isEmpty { try await git(["add"], paths: rest) }
+        return ignored
+    }
+
+    /// 指定したもののうち、無視設定に当たるもの（`git check-ignore`）。追跡中のものは含まれない（git と同じ）。
+    /// 返す順は指定の順。そのまま `add` に渡すと git が断るものの一覧になる。
+    public func ignoredPaths(_ paths: [String]) async throws -> [String] {
+        let selected = try normalized(paths)
+        guard !selected.isEmpty else { return [] }
+        var input = Data()
+        for path in selected {
+            input.append(Data(path.utf8))
+            input.append(0)
+        }
+        let output: Data
+        do {
+            // check-ignore は pathspec の印（--literal-pathspecs）を受け付けない。標準入力のパスは文字どおりに読まれる。
+            output = try await runner.run(
+                ["check-ignore", "-z", "--stdin"], in: root, standardInput: input, readOnly: true
+            ).stdout
+        } catch let error as GitError where error.exitCode == 1 && error.kind != .launchFailed {
+            return []   // 「どれも無視されていない」は終了コード 1（エラーは 128）
+        }
+        let ignored = Set(String(decoding: output, as: UTF8.self).split(separator: "\0").map {
+            String($0).precomposedStringWithCanonicalMapping
+        })
+        return selected.filter { ignored.contains($0) }
     }
 
     /// 指定したもののステージを外す。作業ツリーの内容は変えない。

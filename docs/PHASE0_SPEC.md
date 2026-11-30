@@ -1,5 +1,7 @@
 # Terrapin Phase 0 詳細仕様書
 
+この文書は Phase 0 の時点の記録です。現在の実装は `DESIGN.md` を見てください。
+
 更新日: 2026-11-29
 `DESIGN.md` の Phase 0（骨格と Finder Sync の疎通確認）の仕様。**【変更】【補完】** は受領時からの差分。
 

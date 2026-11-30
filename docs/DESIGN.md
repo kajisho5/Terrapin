@@ -1,40 +1,68 @@
 # Terrapin 詳細技術設計書
 
 更新日: 2026-11-29 ／ 旧仮称: TortoiseMac
-受領した設計書に `DESIGN_REVIEW.md` の指摘を反映したもの。変更・補完した箇所には **【変更】【補完】** を付けた。
+
+この文書は、**実装を正として**書き直したものです。元の設計書と `DESIGN_REVIEW.md` の指摘は、理由として残しています。
+
+## この文書の読み方
+- 断りのない記述は、2026-11-29 時点のコードを読んで確かめたことです（**事実**）。
+- 動かして確かめたかどうかは、12・13 章と `VERIFICATION.md` に分けて書いています。
+- 根拠はあるが断定できないものは **推測**、まだ確かめていないものは **未確認** と書きます。
+- 設計の理由は「理由:」で始めます。コードや資料から読み取れない理由は書きません。
+- 図は等幅の文字で書いています。表は 3 列までです。
 
 ## 1. プロジェクト概要・スコープ
 
 ### 1.1 コンセプト
 Windows の TortoiseGit に相当する、macOS ネイティブ・オープンソースの Finder 統合型 Git クライアント。
-Finder 上のアイコンバッジ（状態表示）と右クリックメニューから、主要な Git 操作を軽量ダイアログで完結させる。
+Finder 上のアイコンバッジ（状態表示）と右クリックメニューから、Git 操作を専用の画面で行う。
 
 ### 1.2 設計原則
 - **完全ネイティブ**（Swift / SwiftUI / AppKit）: Web 技術は使わず、起動速度と低メモリ消費を最優先する。
-- **ローカルファースト・外部依存ゼロ**: クラウド連携・テレメトリ・外部 API キーは持たない。
+- **ローカルファースト・外部依存ゼロ**: クラウド連携・テレメトリ・外部 API キーは持たない。課題管理システムの連携（bugtraq）も、リンクの URL を作るだけで通信はしない。
 - **本家 Git CLI 完全準拠**: `libgit2` は採用せず、システムの `git` を非同期実行する。SSH 鍵、Credential Helper、Git LFS、Git フックの挙動を本家と一致させる。
-- **AI 実装耐性**: プロジェクト構成は XcodeGen（`project.yml`）で宣言的に管理し、コアロジックはローカル Swift Package として `swift test` 可能にする。
+- **AI 実装耐性**: プロジェクト構成は XcodeGen（`project.yml`）で宣言的に管理し、コアロジックはローカル Swift Package として `swift test` できるようにする。
 
-### 1.3 スコープ外（MVP では作らない）
-- 3-way ビジュアルマージエディタ（競合時は外部エディタ / `git mergetool` に委譲）
-- SVN 対応
-- App Store 配布（Developer ID 署名 + 公証 + Homebrew Cask / DMG 配布を前提）
+### 1.3 スコープ
+作るもの（実装済み。画面の一覧は 8.2）:
+- バッジ、右クリックメニュー、Finder のツールバーのメニュー。
+- Commit、Diff、Log、Pull / Push / Fetch、ブランチ・タグ、Stash、Merge、Rebase、Reset、Cherry-pick など、日常の Git 操作の画面。
+- **3-way マージエディタ**（競合の解決）。`App/Sources/UI/Merge/`。
+- **SVN 連携**（`git svn`）。`App/Sources/UI/Advanced/SVNWindow.swift`、操作名 `svn`。
+- Submodule、Worktree、Git LFS、Bisect、Blame、Daemon、Request Pull。
+- クライアント側フック（16 章）。
 
-### 1.4 技術選定【補完】
-| 候補 | 軽さ | 配布サイズ | 作りやすさ | 対応 OS | 将来性 | AI での書きやすさ |
-|---|---|---|---|---|---|---|
-| **Swift + SwiftUI / AppKit（採用）** | ◎ | ◎ | ○ | macOS のみ | ◎ | ○ |
-| Tauri（Rust）+ Web 画面 | ○ | ○ | ○ | Win / Mac | ○ | ◎ |
-| Electron | △ | △ | ◎ | Win / Mac | ○ | ◎ |
+作らないもの:
+- App Store 配布（Developer ID 署名 + 公証 + DMG 配布を前提）。Homebrew Cask は決まっていない（19 章）。
+
+理由（元の設計書より）: 3-way マージエディタと SVN は、はじめは MVP の外としていた。のちに実装した。
+
+### 1.4 技術選定
+
+候補の比較（元の設計書より）:
+- **Swift + SwiftUI / AppKit（採用）**: 軽さ・配布サイズが最良。対応 OS は macOS のみ。
+- Tauri（Rust）+ Web 画面: Windows / Mac 両対応。軽さと配布サイズは中程度。
+- Electron: 作りやすさは最良。軽さと配布サイズは劣る。
 
 採用理由: Finder Sync 拡張は Swift / Objective-C でしか書けず、拡張と本体で通信の型定義を共有できるため。
 
+使うもの:
 | 対象 | バージョン | 根拠 |
 |---|---|---|
 | XcodeGen | 2.46.0 | https://formulae.brew.sh/formula/xcodegen |
-| CI ランナー | `macos-26`（既定 Xcode 26.6） | https://github.com/actions/runner-images |
-| Swift | 上記 Xcode 同梱のもの（**未確認**: 着手時に CI ログで番号を確認して追記） | — |
-| 対応 OS 下限 | macOS 14.0 | — |
+| CI の実行機 | `macos-26`（Xcode 26.6） | https://github.com/actions/runner-images |
+| 下限に近い OS の確認 | `macos-15`（Xcode 16.4） | `.github/workflows/ci.yml` |
+| 対応 OS の下限 | macOS 14.0 | `project.yml`、`Config/Base.xcconfig`、各 Package.swift |
+
+動作を確認した環境（事実。2026-11-29。出典は `VERIFICATION.md`）:
+| 環境 | 確認できたこと | 備考 |
+|---|---|---|
+| macOS 26.7.2 / Xcode 26.6 / Swift 6.3.3 | テスト・ビルド・疎通確認・画面操作 | git 2.56.1、3 CPU |
+| macOS 15.8.2 / Xcode 16.4 / Swift 6.1.2 | テスト・ビルド・疎通確認 | 付属の git 2.39.5。画面操作は未実施 |
+| macOS 14 | **未確認** | 下記 |
+
+- 対応 OS の下限は macOS 14 のままです。macOS 14 で動くかは**未確認**です。GitHub の実行機が 2026-11-02 に提供終了したためです（https://github.blog/changelog/2026-10-01-github-actions-macos-14-runner-image-retirement ）。
+- Swift の言語モードは 5（`Config/Base.xcconfig` の `SWIFT_VERSION = 5.0`）。Package の最低ツールは 5.9。コンパイラは上の表のとおり 6.x で動かしている。
 
 ## 2. システムアーキテクチャ
 
@@ -42,184 +70,698 @@ Finder 上のアイコンバッジ（状態表示）と右クリックメニュ�
 Finder Sync 拡張は App Sandbox 必須で、拡張内で `git` を実行できない。責務を 2 プロセスに分ける。
 （「メモリ上限 30MB 前後」は公式の数値を確認できていない。軽く保つ方針は維持する。）
 
-**1. Host App（`Terrapin.app` / 非サンドボックス / メニューバー常駐）**
+```
+Finder
+  |  バッジ・メニューを要求
+  v
+Finder 拡張（サンドボックス。軽い。Git を実行しない）
+  |  XPC（Mach Service）
+  v
+常駐の本体（サンドボックスなし。メニューバーに常駐）
+  +- RepositoryStore : 状態の保持、ファイル監視
+  +- TerrapinCore    : git の実行
+  +- 画面（SwiftUI）
+```
+
+**1. Host App（`Terrapin.app` / サンドボックスなし / メニューバー常駐）**
 - `LSUIElement = true`（Dock に出さない）。
-- Git 実行エンジン、状態キャッシュ、FSEvents 監視、SwiftUI ダイアログを担当。
-- **【変更】** Mach Service の公開は `SMAppService.agent(plistName:)` で行う。
-  - アプリ内 `Contents/Library/LaunchAgents/` に登録用 plist を同梱し、`MachServices` に「App Group 名 + `.xpc`」を書く。
-  - 拡張が接続した時点で launchd が Host を自動起動する。ログイン時起動もこの登録で兼ねる（`SMAppService.mainApp` は使わない）。
-  - ユーザーが Finder からアプリを直接開いた場合は別プロセスになるため、**直接起動された側は agent に「設定画面を開け」と XPC で伝えて終了する**。
+- Git 実行エンジン、状態キャッシュ、FSEvents 監視、SwiftUI の画面を担当。
+- Mach Service の公開は `SMAppService.agent(plistName:)` で行う（14 章）。
+  - アプリ内 `Contents/Library/LaunchAgents/` に登録用 plist を置く。ビルドの最後に `Scripts/write-launch-agent.sh` が、テンプレートの Mach Service 名を Info.plist の値に置き換えて書き出す。
+  - 拡張が接続した時点で launchd が Host を起動する。ログイン時起動もこの登録で兼ねる（`SMAppService.mainApp` は使わない）。
+  - ユーザーが Finder からアプリを直接開くと別プロセスになる。**直接起動された側は、常駐に XPC で用件を渡して終了する**（用件が無ければ設定画面を開かせる）。
+  - 理由: `NSXPCListener(machServiceName:)` は launchd に登録された名前でしか待ち受けできない。サンドボックス内の拡張から外へつなぐ先は、LaunchAgent に置いたリスナーを App Group 名で始まる名前で公開する、が Apple DTS の案内（`DESIGN_REVIEW.md` 1-1）。
   - 根拠: https://developer.apple.com/forums/thread/703702 ／ https://developer.apple.com/documentation/servicemanagement/smappservice
 
 **2. Finder Sync Extension（`TerrapinFinderSync.appex` / App Sandbox 有効）**
-- 超軽量な UI プロキシ。Git 処理・ファイル I/O・SwiftUI はリンクしない。
-- 責務は「インメモリキャッシュからのバッジ描画」「右クリックメニュー構築」「Host への XPC 問い合わせ・アクション通知」のみ。
+- 超軽量な UI プロキシ。Git 処理・ファイル I/O・SwiftUI はリンクしない（依存は `TerrapinIPC` と `FinderSync.framework` だけ）。
+- 責務は「手元のキャッシュからのバッジ描画」「右クリックメニューとツールバーのメニューの構築」「Host への XPC 問い合わせ・操作の通知」のみ。
 
 ### 2.2 モジュール構成
-- `TerrapinCore`（Swift Package）: Git CLI ランナー、`--porcelain=v2` パーサー、パス正規化、Roll-up 計算。GUI・Finder 非依存。
-- `TerrapinIPC`（Swift Package）: XPC プロトコル定義、転送モデル、`BadgeState` 列挙型。
-- `Terrapin`（App Target）: 常駐制御、XPC サーバー、FSEvents 監視、SwiftUI ダイアログ群。
-- `TerrapinFinderSync`（Extension Target）: `FIFinderSync` サブクラス、XPC クライアント、軽量バッジキャッシュ。
+- `TerrapinCore`（Swift Package）: Git CLI ランナー、各コマンドの出力の解析、状態の計算、設定・フック・認証の入力の決まり。画面にも Finder にも依存しない。
+- `TerrapinIPC`（Swift Package）: XPC プロトコル、転送モデル、`BadgeState`、メニューの中身を決める `MenuModel`。
+- `Terrapin`（App ターゲット）: 常駐の制御、XPC サーバー、FSEvents 監視、SwiftUI の画面。
+- `TerrapinFinderSync`（拡張ターゲット）: `FIFinderSync` のサブクラス、XPC クライアント、バッジとメニュー状況の手元キャッシュ。
+- `TerrapinUITests`（テストターゲット）: 画面操作のテスト（18 章）。
+
+フォルダごとの役割:
+| 場所 | 役割 | 主な中身 |
+|---|---|---|
+| `Packages/TerrapinIPC/Sources/` | 本体と拡張の共有 | `HostServiceProtocol`、`MenuModel`、`HostClient`、`HostReconnect`、`AgentIdentity`、`AskPassIPC` |
+| `…/TerrapinCore/` の直下 | 状態の読み取り | `GitRunner`、`StatusService`、`StatusParser`、`RollUp`、`RepoSnapshot`、`TrackedFileCache`、`NULSeparatedRecords`、`FSEventFilter`、`GitBinaryLocator`、`WatchedFolderRules`、`AgentRegistrationPolicy`、`RecentRepositories` |
+| `…/TerrapinCore/Operations/` | 書き込み操作の土台 | `RepositoryQueue`、`RepositoryOperations`、`TransferOptions`、`HunkCommit`、`CommitExtras`、`LoginEnvironment`、`GitRunner+Streaming`、`AuthenticationAdvice` |
+| `…/Config/` | 設定・フック・認証の入力 | `GitConfigService`、`ClientHooks`、`ClientHookGate`、`AskPass`、`AskPassScript`、`AskPassDialog`、`Bugtraq`、`CommitTemplate`、`GitVersion` |
+| `…/Log/` `Graph/` `Diff/` | 履歴と差分 | `LogService`、`GraphLayout`、`RevisionGraph`、`DiffService`、`ImageDiffSource`、`SideBySide`、`InlineDiff` |
+| `…/History/` `Refs/` `Merge/` | 履歴の操作・参照・マージ | `MergeRebase`、`PickRevertReset`、`RebasePlan`、`Reflog`、`RepositoryState`、`Tags`、`MergeEditorService`、`MergeDocument` |
+| `…/Tools/` `Structure/` `Advanced/` `Status/` `Daily/` `CommitMessage/` | 各画面の裏側 | `Blame`、`Bisect`、`Patch`、`Cleanup`、`LFSService`、`SubmoduleService`、`WorktreeService`、`GitSVN`、`GitDaemon`、`RequestPull`、`StatusOverview`、`CommitMessageLint` |
+
+`App/Sources/` の構成:
+| 場所 | 役割 | 主な中身 |
+|---|---|---|
+| 直下 | 常駐・通信・登録 | `main.swift`、`AppDelegate*.swift`、`RepositoryStore`、`XPCServer`、`FSEventsMonitor`、`AgentRegistrar`、`CommandLineTools`、`Preferences`、`WatchedFolderStore`、`StatusItemController` |
+| `UI/` | 操作ごとの画面 | 8.2 に一覧。`DialogWindowManager`、`PanelChooser`、`Theme`、`AppAppearance` |
+| `Settings/` | 設定画面のタブ | 8.4 |
+| `AskPass/` | 認証の入力 | 15 章 |
+
+`AppDelegate+*.swift` は、操作名から画面を開く処理を分野ごとに分けたもの（Advanced / Browse / Daily / Dialogs / Files / History / Merge / Refs / Status / Structure / Tools）。
+
+### 2.3 起動のされ方
+同じ実行ファイルが、次のどれかとして動く（`main.swift`、`AppDelegate.swift`）。
+| 起動のされ方 | 見分け方 | 動き |
+|---|---|---|
+| 常駐 | 環境変数 `TERRAPIN_AGENT=1`（plist で設定） | 待ち受け・メニューバー・画面 |
+| 直接起動 | 上記なし | 常駐に用件を渡して終了。常駐と話せないときだけ自分で画面を出す |
+| askpass | 最初の引数が `--askpass` | 質問に答えて終了（15 章） |
+| 確認用 | `--ping`、`--register-agent` など | 結果を標準出力に出して終了（14 章） |
+
+画面操作のテスト用に、DEBUG ビルド限定の `--ui-test` がある（18 章）。
 
 ## 3. macOS 特有の制約と必須回避策（Must-Follow Rules）
 
-1. **FSEvents 無限ループ防止**: バックグラウンドの状態取得は必ず `git --no-optional-locks status ...` を使う。
-2. **日本語ファイル名の正規化（NFD/NFC）**: Git 実行時は `-c core.quotepath=false -c core.precomposeunicode=true` を付け、Swift 側はキャッシュのキーにするパスを `URL.standardizedFileURL.resolvingSymlinksInPath().path.precomposedStringWithCanonicalMapping` で NFC に統一する。
-3. **同期 XPC の禁止**: `requestBadgeIdentifier(for:)` では拡張内の辞書を即時参照して返す。キャッシュミスは 50ms デバウンスでまとめて XPC 問い合わせし、返答時に `setBadgeIdentifier(_:for:)` で更新する。
-4. **監視対象の明示的限定**: ユーザーが設定画面で追加したフォルダのみを `directoryURLs` に設定する。**【変更】** 追加時に「既存の監視フォルダと入れ子になっていないか」を検査して警告する（重複すると片方が動かない。根拠: https://developer.apple.com/forums/thread/806607 ）。
-5. **Host 未起動時の起動**: **【変更】** 主経路は launchd による自動起動（2.1）。XPC 接続がエラーになった場合の保険として URL スキーム `terrapin://action?...` を残す。
-6. **App Group と Mach Service の命名**: 必ず Team ID を前に付ける（ビルド設定 `TERRAPIN_TEAM_PREFIX`。仮署名のビルドでは空）。Mach Service 名は「App Group 名 + `.xpc`」。
+1. **FSEvents 無限ループ防止**: 状態を読むだけの `git` には必ず `--no-optional-locks` を付ける（`GitRunner.run` の `readOnly: true`）。`git status` が索引を書き換えて、ファイル監視をまた起こすのを防ぐため。
+2. **日本語ファイル名の正規化（NFD/NFC）**: すべての git 実行に `-c core.quotepath=false -c core.precomposeunicode=true` を付ける（`GitRunner.baseOptions`）。Swift 側はパスの比較・キャッシュのキーを `PathKey.normalize`（`standardizedFileURL.resolvingSymlinksInPath().path.precomposedStringWithCanonicalMapping`）で NFC にそろえる。git の出力のパスも NFC にする。
+3. **同期 XPC の禁止**: `requestBadgeIdentifier(for:)` は拡張内の辞書（`BadgeCache`）を即時参照して返す。手元に無いものは 50ms でまとめて XPC で問い合わせ、返答で `setBadgeIdentifier(_:for:)` を呼ぶ。右クリックメニューも、手元の `MenuContextCache` だけで作る（待たない）。
+4. **監視対象の明示的限定**: 利用者が設定画面で追加したフォルダだけを `directoryURLs` に設定する。追加時に、既存の監視フォルダと入れ子・重複していないか、ルート（`/`）でないかを検査して断る（`WatchedFolderRules`）。理由: 重複すると片方が動かない（https://developer.apple.com/forums/thread/806607 ）。
+5. **Host 未起動時の起動**: 主経路は launchd による自動起動（2.1）。XPC がエラーになったときの保険として、拡張は URL スキーム `terrapin://action?...` で本体を起こして用件を渡す（`ActionRequest`）。
+6. **App Group と Mach Service の命名**: 名前の前に Team ID を付ける（ビルド設定 `TERRAPIN_TEAM_PREFIX`。仮署名のビルドでは空）。Mach Service 名は「App Group 名 + `.xpc`」。具体的な識別子は `PHASE0_SPEC.md` 1 章。
+7. **通信相手の確認**: Team ID があるビルドでは、XPC の接続を同じ Team の署名に限る（`CodeSignature.peerRequirement`）。仮署名のビルドは確認なしで受け付け、警告をログに出す。
 
 ## 4. データモデル・ステータス伝播（Roll-up）
 
 ### 4.1 バッジ状態と優先順位
 数値が小さい状態を親フォルダに伝える。
 
-| 優先度 | BadgeID | 意味 | 色・記号 | 親フォルダへの伝播 |
-|---|---|---|---|---|
-| 1 | `conflict` | マージ競合 | 赤 `!` | 常に伝播 |
-| 2 | `modified` | 変更・削除・リネーム | オレンジ 鉛筆 | 常に伝播 |
-| 3 | `added` | 新規追加（ステージ済み） | 青 `+` | 常に伝播 |
-| 4 | `untracked` | 未追跡 | 灰 `?` | 設定で ON/OFF（既定 ON） |
-| 5 | `clean` | 変更なし | 緑 チェック | 上位状態がない場合のみ |
-| 6 | `ignored` | `.gitignore` 対象 | 濃灰 `−`（設定で非表示可） | 伝播しない |
-| 7 | `none` | Git 管理外 | バッジなし | 伝播しない |
+| 優先度 | BadgeID | 意味 |
+|---|---|---|
+| 1 | `conflict` | マージ競合 |
+| 2 | `modified` | 変更・削除・リネーム |
+| 3 | `added` | 新規追加（ステージ済み） |
+| 4 | `untracked` | 未追跡 |
+| 5 | `clean` | 変更なし |
+| 6 | `ignored` | `.gitignore` 対象 |
+| 7 | `none` | Git 管理外（バッジなし） |
+
+親フォルダへの伝播:
+- `conflict` `modified` `added`: 常に伝える。
+- `untracked`: 設定で ON/OFF（既定 ON。`Preferences.propagateUntracked`）。
+- `clean`: 上位の状態が無いときだけ（土台の値がそのまま残る）。
+- `ignored` `none`: 伝えない。
+- 「無視されたファイルのバッジを表示する」を切ると、返す直前で `ignored` を `none` にする（既定は表示。`RepositoryStore.statuses`）。
+
+色・記号は 7.4。
 
 ### 4.2 Roll-up 計算
-1. リポジトリルート単位で次を 1 回実行する。
-   `git --no-optional-locks -c core.quotepath=false -c core.precomposeunicode=true status --porcelain=v2 -z -unormal --ignored=matching`
-   - **【変更】** `-uall` → `-unormal`。未追跡フォルダは 1 行で返るので、その配下のパスは「未追跡」を引き継ぐ。未追跡ファイルが大量にあるときの遅さを避けるため。
-2. NUL 区切り出力をパースし、変更・未追跡・競合・無視のマップを作る。
-3. 追跡中の全ファイルは `git ls-files -z` から取得し（初回と `.git/index` 更新時のみ）、マップに無いものと親フォルダを `clean` とする。
-4. 変更のある各パスからルートまで親をたどり、`min(現在, 子)` で更新する。ルート自体にも付ける。
+リポジトリルート単位で、次の 2 つを**同時に**走らせる（`StatusService.snapshot` の `async let`）。
+1. 状態: `git --no-optional-locks -c core.quotepath=false -c core.precomposeunicode=true status --porcelain=v2 --branch -z -unormal --ignored=matching`
+   - `-uall` ではなく `-unormal`。未追跡フォルダは 1 行で返るので、その配下のパスは「未追跡」を引き継ぐ。理由: 未追跡ファイルが大量にあるときの遅さを避けるため（`DESIGN_REVIEW.md` 中-5。**推測**として記録されたもの）。
+   - `--branch` で、ブランチ名と上流との差（`# branch.ab`）も同じ 1 回で読む。
+2. 土台: 追跡ファイルの一覧（`git ls-files -z`）から作る「土台」。**索引が変わらない間は、前回のものを使い回す**（4.4）。
 
-### 4.3 主なデータ構造【補完】
+そのあと:
+3. 状態の出力（NUL 区切り）を解析する（`StatusParser`。切り分けは 17 章の「NUL 区切りの解析」）。
+4. 土台の上に「差分」を重ねる（`RollUp.overlay`）。差分は、`git status` に出た項目と、その親フォルダへの伝播ぶんだけ。
+5. 伝播は、変更のある各パスから親をたどり、すでに同じか上位の状態なら、そこで止める。ルート自体にも付ける。
+6. 未追跡・無視のフォルダが 1 行で返ってきたときは `inheritedDirectories` に記録する。配下のパスは、近い親から順に見て、最初に見つかった状態を引き継ぐ。
+
+### 4.3 主なデータ構造
 ```swift
+// TerrapinIPC
 enum BadgeState: String, Codable, Comparable { case conflict, modified, added, untracked, clean, ignored, none }
-struct FileStatus { let path: String; let index: Character; let worktree: Character; let renamedFrom: String? }
-struct RepoSnapshot { let root: String; let branch: String?; let badges: [String: BadgeState]; let generatedAt: Date }
-struct MenuContext: Codable { let isInsideRepo: Bool; let branch: String?; let hasChanges: Bool; let hasUntrackedSelection: Bool }
-struct GitError: Error { let command: [String]; let exitCode: Int32; let stderr: String; let kind: Kind }  // 認証失敗・競合・フック拒否 など
+
+// TerrapinCore
+struct StatusEntry { let path: String; let state: BadgeState; let isDirectory: Bool
+                     let xy: String; let originalPath: String?; let submodule: SubmoduleWorkState? }
+struct StatusReport { var branch: String?; var entries: [StatusEntry]; var ahead: Int?; var behind: Int? }
+
+struct RepoSnapshot {            // 土台と差分の 2 層
+    let root: String
+    let branch: String?          // ブランチ上にいないときは nil
+    let ahead: Int?, behind: Int?   // 上流が無いときは nil
+    let inheritedDirectories: [String: BadgeState]
+    let base: RollUp.CleanBase   // 土台。追跡ファイルと親フォルダを「変更なし」で埋めたもの。共有して変えない
+    let overlay: [String: BadgeState]   // 差分。土台と違うものだけ
+    var badges: [String: BadgeState] { get }   // 計算プロパティ。呼ばれたときだけ全件の辞書を作る
+    func badge(forAbsolutePath:) -> BadgeState // 1 件ずつ引く。土台と差分の両方を見る
+    var hasChanges: Bool { get }               // ルートの状態が added 以上に高いか
+}
+
+// TerrapinIPC（拡張へ JSON で渡す）
+struct MenuContext: Codable {
+    let isInsideRepository: Bool
+    let repositoryRoot: String?
+    let branch: String?
+    let hasChanges: Bool
+    let ahead: Int?, behind: Int?
+    let ongoingOperation: MenuOngoingOperation?   // merge / rebase / cherry-pick / revert / bisect / am
+}
+
+// TerrapinCore
+struct GitError: Error { let arguments: [String]; let exitCode: Int32; let stderr: String; let kind: Kind }
+//   Kind: launchFailed / notARepository / authenticationFailed / indexLocked / conflict / hookRejected / other
 ```
+補足:
+- `MenuContext` の `ahead` `behind` `ongoingOperation` は、JSON に無くても読める。知らない操作名は nil として読む。理由（コードのコメント）: 古い Host や新しい Host とやり取りしても、全体が読めなくなるのを避けるため。
+- `GitError.kind` は、標準エラーの**英語の文面**から推定する。git の表示が英語でないときは `other` になる。
+- 上流との差の「取り込んでいない数」は、最後に fetch した時点のもの。
+
+### 4.4 追跡ファイル一覧のキャッシュ（`TrackedFileCache`）
+- 鍵: 索引ファイルの様子（更新日時・大きさ・ファイル番号）。この 3 つがすべて前回と同じなら、前回の一覧と土台を返す。
+- ファイル番号を入れる理由（コードのコメント）: git は索引をロックファイルからの改名で書き換えるので、書き換えのたびに番号が変わる。
+- 索引の場所は `git rev-parse --git-path index` で求め、リポジトリごとに覚える。ワークツリーやサブモジュールでも正しい場所になる。
+- 一覧を取る**前**に索引の様子を読む。取っている最中に索引が変わっても、次回は必ず取り直しになる。
+- 土台は、初めて求められたときに作り、同じ鍵のあいだ共有する。取り直した回には番号（generation）を振り、古い一覧に新しい土台を誤って付けない。
+- 索引がまだ無いリポジトリ（最初のコミットもステージも無い）は、様子を nil として扱う。
+- リポジトリごとに別々に覚える。
 
 ## 5. XPC プロトコル（`TerrapinIPC`）
 
 ### 5.1 Extension → Host（`HostServiceProtocol`）
-- `beginObserving(directoryPath:)` / `endObserving(directoryPath:)`: 参照カウントで FSEvents 監視を開始・停止。
-- `requestStatuses(paths:reply:)`: `[パス: BadgeID]` を非同期で返す。
-- `queryContextMenuContext(targetPath:selectedPaths:reply:)`: キャッシュ参照のみで返す（JSON の `Data` で `MenuContext` を渡す）。
-- `executeAction(action:targetPath:selectedPaths:)`: 対応するダイアログを開く。
-- **【変更】** `requestWatchedFolders(reply:)`: 監視フォルダ一覧を返す。共有 `UserDefaults` は使わない（非サンドボックスの Host とサンドボックスの拡張で保存先が一致するか未確認のため）。
+引数は Objective-C 互換の型だけを使う。
+
+| 関数 | 呼ぶ側 | 役割 |
+|---|---|---|
+| `ping(reply:)` | 拡張・直接起動・確認用 | 疎通確認。`"pong"` を返す |
+| `beginObserving(directoryPath:)` | 拡張 | Finder で開かれたフォルダのリポジトリの監視を始める（数えて管理） |
+| `endObserving(directoryPath:)` | 拡張 | フォルダが閉じられた。開いている数を減らす |
+| `requestStatuses(paths:reply:)` | 拡張 | `[パス: BadgeID]` を非同期で返す。バッジなしは空文字 |
+| `queryMenuContext(directoryPath:reply:)` | 拡張 | フォルダの状況（`MenuContext` の JSON）を返す |
+| `triggerAction(name:targetPath:selectedPaths:)` | 拡張・直接起動 | メニューが押された。`name` は `MenuAction` の rawValue。画面を開く |
+| `requestWatchedFolders(reply:)` | 拡張 | 監視フォルダの一覧（正規化済みのパス）を返す |
+| `showSettings()` | 直接起動・確認用 | 設定画面を前面に出す |
+| `queryAgentIdentity(reply:)` | 直接起動・設定画面・確認用 | 動いている常駐のアプリの場所とバージョン（`AgentIdentity` の JSON）。拡張は呼ばない |
+| `askPass(prompt:mode:credentialHelperState:reply:)` | askpass として起動したプロセス | 認証の質問を常駐の入力欄で聞く。呼び出し元が自分と同じ実行ファイルでなければ断る |
+
+- 元の設計書の `executeAction` は `triggerAction` に、`queryContextMenuContext(targetPath:selectedPaths:)` は `queryMenuContext(directoryPath:)` になった。選択項目は拡張が自分のキャッシュで判断するので、問い合わせには送らない。
+- `requestWatchedFolders` の理由: 共有の `UserDefaults` は使わない。サンドボックスなしの Host とサンドボックスの拡張で保存先が一致するか確かめられなかったため（`DESIGN_REVIEW.md` 中-4）。
+- 古い Host は `queryAgentIdentity` を知らず、答えが返らない。呼ぶ側は時間を区切って待つ（`HostClient.queryAgentIdentity(timeout:)`。答え・エラー・時間切れのうち最初の 1 つだけを伝える）。
 
 ### 5.2 Host → Extension
-- 状態更新時は `DistributedNotificationCenter` で「リポジトリルートのパス」だけを載せて通知し、拡張側が再取得する。
-- 監視フォルダ変更時も同じ仕組みで通知し、拡張が `requestWatchedFolders` を呼び直す。
+`DistributedNotificationCenter` で通知する。中身はほとんど載せない。
+| 通知 | 載せるもの | 拡張の動き |
+|---|---|---|
+| `watchedFoldersDidChange` | なし | `requestWatchedFolders` を呼び直し、`directoryURLs` を更新 |
+| `repositoryDidChange` | リポジトリのルートのパス | 開いているフォルダの状況を取り直し、表示中の項目のバッジを問い合わせ直す |
+| `hostWillQuit` | なし | 利用者の操作で終了するので、続く途切れでは伝え直さない（5.3） |
+
+### 5.3 Host が落ちたとき（つなぎ直し）
+起動し直した Host は、どのリポジトリも覚えていない。Finder はバッジを手元に持っているので問い合わせ直さず、新しいフォルダを開くまで監視が始まらない（バッジが古いまま）。そこで拡張が伝え直す。
+1. `HostClient` が、使っていた接続の相手が終わったこと（`interruptionHandler`、またはプロキシのエラー）を知らせる。つなげなかったときは知らせない。
+2. 拡張は少し待つ。最初は 2 秒。前回の伝え直しから 60 秒以内にまた途切れたら、待ち時間を倍にする（最大 300 秒）。理由: 起動するたびに落ちる Host に、短い間隔で繰り返さないため。
+3. 待ったあと、開いているフォルダすべてについて `beginObserving` と状況の取得をやり直し、そのフォルダの中で表示中の項目のバッジを問い合わせ直す。閉じたフォルダの項目は除く。
+4. 開いているフォルダが無ければ何も送らない。理由: 送ると launchd が Host を起動するので、要るときまで待つ。
+5. 利用者が Host を終了したとき（`hostWillQuit`）は、すぐ後の途切れでは伝え直さない（10 秒以内のものだけ）。理由: 伝え直すと launchd が Host を起動し直し、終了の操作が効かなくなる。強制終了ではこの通知が出ないので、伝え直しが動く。
+
+これらは `HostReconnectPolicy` と `HostResync`（`TerrapinIPC`）にまとめてあり、単体でテストできる。
+
+### 5.4 操作が届かなかったとき
+`triggerAction` が XPC で届かないときは、拡張が `terrapin://action?name=…&target=…&selected=…` を `NSWorkspace.open` で開く。本体はその URL を同じ `ActionRequest` として処理する。
 
 ## 6. Git 実行エンジン（`TerrapinCore`）
 
 ### 6.1 環境変数とバイナリ解決
-- 検索順: ユーザー設定 → `/opt/homebrew/bin/git` → `/usr/local/bin/git` → `/usr/bin/git`
-- `/usr/bin/git` を使う前に `xcode-select -p` の終了コードを確認する。
-- ログインシェル相当の `PATH` と `SSH_AUTH_SOCK` を引き継ぐ（起動時に 1 回だけ取得）。
-- 非対話コマンドは `GIT_TERMINAL_PROMPT=0` を設定する。
+- 検索順: 利用者の設定 → `/opt/homebrew/bin/git` → `/usr/local/bin/git` → `/usr/bin/git`（`GitBinaryLocator`）。
+- `/usr/bin/git` を使う前に `xcode-select -p` の終了コードを確認する。理由: 開発ツールが無いと、実行時に OS のインストール案内が出るだけなので、候補から外す。
+- 常駐として起動すると `PATH` が最小になる。そこで、ログインシェルを起動して環境変数を取り、**`PATH` と `SSH_AUTH_SOCK` だけ**を引き継ぐ（`LoginEnvironment`。待つ上限は 3 秒。取れなければ OS の既定の `PATH`）。この取得は、起動時と、設定を変えて git を設定し直すたびに行う。
+- 通信を伴う操作（push / pull / fetch / clone / ls-remote、`remote update|show|prune`、`submodule add|update`、LFS の通信系）と、`interactive` を指定した操作は、認証の入力を許す環境で動かす（15 章）。それ以外は `GIT_TERMINAL_PROMPT=0` で、質問で止まらずに失敗させる。
 
 ### 6.2 同時実行制御
-- リポジトリルートごとに `actor` を割り当て、書き込み系（commit / pull / push / checkout）を直列化する。
-- 読み取り系は書き込み中でなければ並列可。書き込み完了後に状態を再計算する。
+- `RepositoryQueue`（1 つの `actor`）が、リポジトリのルートごとに順番を管理する。
+- 書き込み系（commit / pull / push / checkout など）は、同じリポジトリでは 1 つずつ、頼まれた順に実行する。理由: 同時に走らせると `index.lock` の取り合いで失敗する。
+- 読み取り系は、書き込み中でなければ同時に実行できる。先に待っている書き込みがあれば、その後ろに並ぶ。別のリポジトリどうしは待たない。
+- 書き込みが終わると（失敗・中止でも）登録済みの通知を呼び、`RepositoryStore.refreshNow` で状態をすぐ読み直す。ファイル監視を待たない。
+- 注意: `write` の処理の中から同じリポジトリの `write` / `read` を呼ぶと、待ち合って止まる。
 
 ### 6.3 FSEvents 監視
-- 対象は「現在 Finder で開かれているリポジトリ」のみ。
-- 受信後 300ms デバウンスして再計算する。
-- `.git/objects/`、`.git/logs/`、`*.lock` は無視。作業ツリーと `.git/HEAD`、`.git/index`、`.git/refs/` のみをきっかけにする。
+コード（`FSEventsMonitor.swift`、`RepositoryStore.swift`、`FSEventFilter.swift`）と照合した結果。
+- 単位はリポジトリのルート。FSEvents のストリームは「ファイル単位のイベント」「すぐ通知」の指定で、まとめる待ちは 0.1 秒。
+- 受け取ったパスは `FSEventFilter` で選ぶ。作業ツリーは何でも対象（`*.lock` という名前でも対象。依存関係のロックファイルが追跡されているため）。`.git` の中は次のものだけ。
+  - `HEAD`、`index`、`refs/`、`packed-refs`
+  - 途中の操作の目印: `MERGE_HEAD`、`CHERRY_PICK_HEAD`、`REVERT_HEAD`、`BISECT_LOG`、`rebase-merge`、`rebase-apply`（できた・消えたときだけ）
+  - `*.lock`、`objects/`、`logs/` などは無視。
+- **待ち方**: 最後のイベントから **300ms** 待って読み直す（デバウンス）。イベントが途切れなく続いても、最初のイベントから **2 秒**を超えては待たない（予約済みの読み直しを走らせる）。
+- つまり、元の設計書の「受信後 300ms デバウンス」は正しい。ただし、2 秒の上限と、FSEvents 側の 0.1 秒が加わる。
+- 読み直しの結果が前と同じなら、拡張には通知しない。
+- 監視の対象: 元の設計書は「現在 Finder で開かれているリポジトリのみ」としていた。実装は、**一度開かれたリポジトリの監視を、閉じても止めない**。止まるのは、リポジトリでなくなったときと、覚えている数（30）を超えて古いものから手放すときだけ（開かれているものは手放さない）。この食い違いが意図したものかは、コードから読み取れない（**未確認**）。
+- 画面から書き込み操作をしたあとは、この監視を待たずに読み直す（6.2）。
 
 ## 7. Finder Sync Extension
 
 ### 7.1 右クリックメニュー
+中身は `MenuModel.entries(context:selection:)`（`TerrapinIPC`）が決める。画面を持たないので、`swift test` で確かめられる。拡張は結果を `NSMenu` に並べるだけ。
+- **状況がまだ届いていない**: `Terrapin ▸` の中に `Settings...` だけ。理由: 誤った操作を出さないため。
 - **リポジトリ外**: `Git Clone...` ／ `Git Create repository here (init)`
-- **リポジトリ内・トップ**: `Git Commit -> "<branch>"...` ／ `Git Sync (Pull / Push)...` ／ `Diff`（変更ファイル選択時のみ）
-- **サブメニュー `Terrapin ▸`**: `Pull...` `Push...` `Fetch...` ／ `Show Log` ／ `Revert...`（変更あり時）／ `Switch / Checkout...` ／ `Create Branch...` ／ `Stash Save / Pop...` ／ `Add` `Add to .gitignore`（未追跡選択時）／ `Settings...`
+- **リポジトリ内**（上から順）:
+  1. 途中の操作の欄（7.3。あるときだけ）
+  2. `Git Commit -> "<branch>"...`（ブランチ上にいないときは `Git Commit...`）
+  3. `Git Sync (Pull / Push)...`
+  4. `Diff`（変更・追加・競合のファイルを選んだとき）
+  5. `Resolve Conflicts...`（競合のファイルを選んだとき。途中の操作の欄に出ているときは重ねない）
+  6. サブメニュー `Terrapin ▸`
 
-### 7.2 バッジ画像
-- `init()` で 6 種を登録する。
+サブメニュー `Terrapin ▸` の中身（区切り線ごと）:
+| まとまり | 項目 | 出る条件 |
+|---|---|---|
+| 通信 | `Pull...` `Push...` `Fetch...` | 常に |
+| 調べる | `Check for Modifications` `Show Log` `Show Reflog` | 常に |
+| 〃 | `Blame` | 追跡中のファイルを 1 つだけ選択 |
+| 〃 | `Properties...` | 項目を 1 つ選択 |
+| 〃 | `Revert...` | 変更あり |
+| 参照 | `Switch / Checkout...` `Create Branch...` `Create Tag...` `Merge...` `Rebase...` `Browse References...` `Revision Graph` `Repo-browser` `Remotes...` | 常に |
+| Stash | `Stash Save...` `Stash List / Pop...` | 常に |
+| 未追跡 | `Add` `Add to .gitignore...` | 未追跡の項目を選択 |
+| 追跡中 | `Rename...` `Move...` `Delete...` | 追跡中の項目を選択 |
+| そのほか | `Resolve Conflicts...` `Bisect...` `Clean up...` `Create Patch...` `Apply Patch...` `Export...` `Request Pull...` `Daemon...` `git svn...` | 常に |
+| 構造 | `Submodules...` `Worktrees...` `Git LFS...` | 常に |
+| 設定 | `Settings...` | 常に |
+
+- 選択項目の状態は、拡張の `BadgeCache` から読む。手元に無いものは「バッジなし」として扱う。
+- 操作の番号: Finder はメニュー項目の題・番号（tag）・画像しか保持しない。そこで `MenuAction` の並びの位置 + 1 を番号にする。**後から足す操作は、必ず列の末尾に足す**（番号がずれないように。コードのコメント）。
+
+### 7.2 Finder のツールバーのメニュー
+`MenuModel.toolbarEntries(context:)`。ツールバー項目の名前は `Terrapin`、ツールチップは「ブランチと同期状況」。
+- 状況が届いていない、または監視フォルダの外（対象が無い）: `Settings...` だけ。
+- リポジトリ外: `Git Clone...` ／ `Git Create repository here (init)` ／ `Settings...`
+- リポジトリ内（上から順）:
+  - 途中の操作の欄（7.3）
+  - 押せない情報の行: ブランチ名、上流との差（`↑2 ↓1`、差が無ければ「最新」。上流が無ければ行ごと出さない）、「変更あり」または「変更なし」
+  - `Git Commit -> "<branch>"...` `Git Sync (Pull / Push)...` `Pull...` `Push...`
+  - `Show Log` `Check for Modifications` `Switch / Checkout...`
+  - `Settings...`
+- 画像は `toolbar-terrapin`（テンプレート画像。`Scripts/make-toolbar-icon.py` で作る）。
+
+### 7.3 途中の操作の表示
+作業ツリーで途中になっている操作（Merge・Rebase・Cherry-pick・Revert・Bisect・`git am`）を、メニューの先頭に出す。
+- 判定は `RepositoryState.detect`。`.git` の中の目印のファイルを見るだけで、git は起動しない。状態を読み直すたびに更新する。
+- 途中の操作だけが変わったときも、拡張にメニューの状況を取り直させる（「変わった」として通知する）。
+- 欄の中身:
+  - 情報の行「<操作名> の途中です」
+  - Merge・Rebase・Cherry-pick・Revert: `Resolve Conflicts...` `Continue <操作名>...` `Abort <操作名>...`（Rebase と Cherry-pick は `Skip Current Commit...` も）。
+  - Bisect: `Bisect...`
+  - `git am`: 情報の行のみ。
+- 続行・スキップ・中止は、どれも「進行中の操作」の画面（`conflicts`）を開く。理由（コードのコメント）: 画面なしで直接実行すると、競合の残りや結果を確かめられないため。押した項目の名前で、その画面で何をするかを示す。
+- ターミナルなど外で始めた・終えた操作にも気づけるよう、目印のファイルの変化を監視する（6.3）。
+
+### 7.4 バッジ画像
+- `init()` で 6 種（`conflict` `modified` `added` `untracked` `clean` `ignored`。`none` は画像なし）を登録する。
 - **【確定】** 形は六角形（甲羅）、白フチ 1.5px、16x16 の @1x / @2x を Asset Catalog に置く。見本: `docs/design/final.png`
+- 色・記号: `conflict` 赤の `!`、`modified` オレンジの鉛筆、`added` 青の `+`、`untracked` 灰の `?`、`clean` 緑のチェック、`ignored` 濃灰の `−`。
+
+### 7.5 拡張の手元のキャッシュ
+- `BadgeCache`: パスごとのバッジ ID。Finder から高頻度で読まれるので、通信を待たずに返すために持つ。監視フォルダが変わると全部捨てる。
+- `known`: Finder から尋ねられたことのある項目（上限 20,000 件。超えたら全部捨てる）。状態が変わったときに、ここから該当分を問い合わせ直す。
+- `MenuContextCache`: 開いているフォルダごとの `MenuContext`（上限 500 件。超えたら、開いていないフォルダの分を捨てる）。覚えていない場所（サイドバーなど）は、取りに行く。今回のメニューには間に合わないが、次回から出る。
+- 監視フォルダの取得に失敗したときは、2 秒おきに 3 回までやり直す。
 
 ## 8. UI / UX
 
 ### 8.1 デザイン方針
 - **【確定】** A 案の配置（左に一覧・右に差分・下にメッセージ）＋ 六角形バッジ。見本: `docs/design/final.png`
-- ダークテーマ基準。色は macOS のセマンティックカラーを使い、ライトも破綻させない。
-- キーボード: `Esc` 閉じる ／ `⌘↩` 主要アクション ／ `⇧⌘↩` Commit & Push ／ `Space` チェック切替
-- アクション実行時は対象ダイアログを最前面に出し、リポジトリ単位でウィンドウを管理する。
+- ダーク基準。色は macOS のセマンティックカラーを使い、ライトも破綻させない。表示は設定で「Mac の設定に合わせる / ライト / ダーク」から選べる（`AppAppearance`）。
+- キーボード: `Esc` 閉じる ／ `⌘↩` 主要アクション ／ `⇧⌘↩` Commit & Push ／ `Space` チェック切替。**未確認**: 画面ごとに今のコードでどこまで効くか（キーの割り当ては画面の実装側にある）。
+- 画面は操作ごとの別ウィンドウ。`DialogWindowManager` が、**同じ名前（キー）の画面は 1 つだけ**にして、開いていれば前面に出す。キーはリポジトリのパスを含むので、別のリポジトリの画面は同時に開ける。画面は表示領域からはみ出さない大きさに収める。
+- `Esc` で閉じられるウィンドウ（`EscapeClosableWindow`）。
 
-### 8.2 MVP ダイアログ
-1. **Commit**: 上部（ブランチ、選択数、Amend、メッセージ履歴）／左（変更ファイル一覧・絞り込み）／右（Diff）／下（メッセージ、Commit、Commit & Push）
-2. **Diff ビューア**: Unified / Side by Side 切替、行番号、追加・削除の背景色、文字単位の強調
-3. **Log**: 上（ブランチ絞り込み、検索）／中（履歴テーブル）／下（変更ファイル + Diff）
-4. **Operation Progress**: 操作ごとのオプションと、実行中の標準出力・標準エラーのリアルタイム表示
-5. **Settings & Onboarding**:
-   - 拡張の有効状態を `FIFinderSyncController.isExtensionEnabled` で確認し、無効なら **【変更】** `FIFinderSyncController.showExtensionManagementInterface()` で設定画面を開く（設定の場所は OS バージョンで変わるため文言を固定しない）。
-   - **【変更】** 「会社管理の Mac では、有効と表示されていても動かないことがあります」の注記を入れる。
-   - 監視フォルダ管理（入れ子検査つき）、Git バイナリパス、未追跡の伝播 ON/OFF。
+### 8.2 画面の一覧
+操作名は `MenuAction` の rawValue（`terrapin://action?name=…` でも同じ）。「ほか」は、メニューには無く、ほかの画面から開くもの。ファイルは `App/Sources/` からの相対パス。
 
-### 8.3 部品分割と状態管理【補完】
+**コミットと差分**
+| 画面 | 開き方（操作名） | 主なファイル |
+|---|---|---|
+| Commit | `commit` | `UI/CommitWindow.swift`、`UI/Commit/` |
+| Diff（選んだファイル） | `diff` | `UI/DiffWindow.swift`、`UI/DiffViews.swift`、`UI/Diff/` |
+| Diff（コミット・2 点の比較・作業ツリーとの比較） | ほか（Log の行） | `AppDelegate+Dialogs.swift`、`UI/Log/LogCommitActions.swift` |
+| Fetch / Pull / Push / Sync | `fetch` `pull` `push` `sync` | `UI/OperationWindow.swift` |
+| 状態の一覧 | `status` | `UI/Status/StatusWindow.swift` |
+
+**履歴と調べる**
+| 画面 | 開き方（操作名） | 主なファイル |
+|---|---|---|
+| Log | `log` | `UI/Log/` |
+| Reflog | `reflog` | `UI/History/ReflogWindow.swift` |
+| Revision Graph | `revision-graph` | `UI/Graph/RevisionGraphWindow.swift` |
+| Repo-browser | `repo-browser` | `UI/Browser/RepoBrowserWindow.swift` |
+| Blame | `blame` | `UI/Tools/BlameWindow.swift` |
+| Bisect | `bisect` | `UI/Tools/BisectWindow.swift` |
+
+**ブランチ・タグ・リモート**
+| 画面 | 開き方（操作名） | 主なファイル |
+|---|---|---|
+| Switch / Checkout | `switch` | `UI/Refs/SwitchWindow.swift` |
+| Create Branch | `branch` | `UI/Refs/CreateBranchWindow.swift` |
+| Create Tag | `tag` | `UI/Refs/CreateTagWindow.swift` |
+| Browse References | `refs` | `UI/Refs/RefBrowserWindow.swift` |
+| Remotes | `remotes` | `UI/Refs/RemotesWindow.swift` |
+
+**履歴の操作と競合**
+| 画面 | 開き方（操作名） | 主なファイル |
+|---|---|---|
+| Merge | `merge` | `UI/History/MergeWindow.swift` |
+| Rebase | `rebase` | `UI/History/RebaseWindow.swift` |
+| Reset | ほか（Log の行） | `UI/History/ResetWindow.swift` |
+| Cherry-pick / Revert（コミット） | ほか（Log の行） | `UI/History/PickRevertWindow.swift` |
+| 進行中の操作（続行・スキップ・中止） | `conflicts` | `UI/History/ConflictsWindow.swift` |
+| 競合の解決（3-way マージエディタ） | ほか（進行中の操作の画面から） | `UI/Merge/` |
+
+**日常の操作とファイル**
+| 画面 | 開き方（操作名） | 主なファイル |
+|---|---|---|
+| Clone | `clone` | `UI/Daily/CloneWindow.swift` |
+| Init / Add | `init` `add` | `AppDelegate+Daily.swift`（確認の窓だけで、専用の画面は無い） |
+| Add to .gitignore | `ignore` | `UI/Daily/IgnoreWindow.swift` |
+| Revert（ファイルの変更を捨てる） | `revert` | `UI/Daily/RevertWindow.swift` |
+| Stash Save / Stash List・Pop | `stash-save` `stash-pop` | `UI/Daily/StashWindow.swift` |
+| Clean up | `cleanup` | `UI/Daily/CleanupWindow.swift` |
+| 名前を変更 / Git から削除 | `rename` `remove` | `UI/Daily/RemoveRenameWindow.swift` |
+| 移動 | `move` | `UI/Files/MoveWindow.swift` |
+| 情報（Properties） | `info` | `UI/Files/InfoWindow.swift` |
+
+**パッチ・書き出し・公開**
+| 画面 | 開き方（操作名） | 主なファイル |
+|---|---|---|
+| Create Patch / Apply Patch | `create-patch` `apply-patch` | `UI/Tools/CreatePatchWindow.swift`、`ApplyPatchWindow.swift` |
+| Export | `export` | `UI/Tools/ExportWindow.swift` |
+| Request Pull | `request-pull` | `UI/Advanced/RequestPullWindow.swift` |
+| Daemon | `daemon` | `UI/Advanced/DaemonWindow.swift` |
+| git svn（SVN） | `svn` | `UI/Advanced/SVNWindow.swift` |
+
+**構造**
+| 画面 | 開き方（操作名） | 主なファイル |
+|---|---|---|
+| Submodules | `submodules` | `UI/Structure/SubmoduleWindow.swift` |
+| Worktrees | `worktrees` | `UI/Structure/WorktreeWindow.swift` |
+| Git LFS | `lfs` | `UI/Structure/LFSWindow.swift` |
+
+**設定・認証・メニューバー**
+| 画面 | 開き方 | 主なファイル |
+|---|---|---|
+| 設定（5 つのタブ） | `settings`、メニューバー、直接起動 | `SettingsView.swift`、`Settings/` |
+| 認証の入力 | git / ssh の質問 | `AskPass/AskPassPanel.swift` |
+| メニューバーのメニュー | アイコンを押す | `StatusItemController.swift` |
+
+補足:
+- Log の行の右クリックから開く操作: Checkout、Revert、Reset、Cherry-pick、ここからブランチ・タグを作る、作業ツリーとの比較、親との比較、ブラウズ、パッチの書き出し（`handleLogAction`）。
+- Log・Diff・Commit は、さらに細かい部品に分かれる（列の設定、絞り込み、統計、画像の差分、空白の扱い、大きなファイルの注意など）。
+- 疎通確認は、このうち 32 の画面が開くことを確かめている（`VERIFICATION.md`）。画面操作のテストは 18 章。
+
+### 8.3 部品分割と状態管理
 | 部品 | 役割 |
 |---|---|
-| `FileListView` / `FileRow` | チェック、バッジ、パス、増減行数 |
-| `DiffView`（`UnifiedDiffView` / `SideBySideDiffView`） | 差分表示。Commit・Log・単体で共用 |
-| `CommitMessageEditor` | メッセージ入力と履歴 |
-| `OperationLogView` | 実行ログ表示 |
+| `DiffContentView` / `DiffHeaderBar` / `DiffOptionsBar` | 差分表示。Commit・Log・単体で共用。画像は `ImageDiffView` |
+| `CommitMessageTextView` / `CommitMessageFooter` / `CommitIssueField` | メッセージ入力、書式の注意、課題番号 |
+| `LogTable` / `LogRowView` / `LogFilterBar` | 履歴の表、行、絞り込み |
 | `BadgeIcon` | 六角バッジ（画面内表示用） |
+| `HistoryHeader` / `RefDialogHeader` / `ToolsHeader` | 分野ごとの共通の見出し・エラー表示 |
 
-- 画面ごとに `@Observable` のモデル（`CommitModel`、`LogModel`、`OperationModel`、`SettingsModel`）を 1 つ持つ。
-- Git 実行は `TerrapinCore` の `actor` 経由のみ。モデルは `@MainActor`。
-- 設定の保存は Host 側の標準 `UserDefaults`。
+- 画面ごとに `@Observable` のモデルを 1 つ持つ（`CommitWindowModel`、`LogWindowModel`、`SettingsModel` など）。
+- Git 実行は `TerrapinCore` の型（`GitRunner`、各 Service、`RepositoryQueue`）経由のみ。書き込みは `RepositoryQueue` を通す。
+- 設定の保存は Host 側の標準 `UserDefaults`（`Preferences`）。クライアント側フックの登録だけは JSON ファイル（16 章）。
+- ファイル・フォルダを選ぶ対話は、必ず `PanelChooser` を通す（18 章）。
 
-## 9. リポジトリ構成【補完】
+### 8.4 設定画面
+5 つのタブ（`SettingsView`）。
+- **一般**: Finder 拡張の状態（`FIFinderSyncController.isExtensionEnabled`）と、`showExtensionManagementInterface()` で設定画面を開くボタン。**常駐サービス**の状態、ログイン項目の設定を開く、動いている常駐の場所とバージョン、「登録し直す」（14 章）。**表示**（ライト・ダーク）。
+  - 理由: Finder 拡張の設定の場所は OS のバージョンで変わるため、文言を固定せず、API で開く（`DESIGN_REVIEW.md` 中-1）。
+  - 「会社などが管理している Mac では、『有効』と表示されていても動かないことがあります」の注記を入れている（同 中-2）。
+- **フォルダ**: 監視フォルダの追加・削除（入れ子の検査つき）。
+- **バッジ**: 未追跡を親フォルダに伝えるか、無視されたファイルのバッジを表示するか。
+- **Git**: git の場所（自動 / 手動指定）、git のバージョン、利用者の設定（global）の編集。`pull.rebase`、`core.autocrlf` などを選べる。空欄で保存すると、その項目は設定から削除される。
+- **フック**: クライアント側フックの登録（16 章）。
+
+## 9. リポジトリ構成
 ```
 Terrapin/
-├─ project.yml
-├─ Config/            Base.xcconfig / Local.xcconfig.example
-├─ App/
-│  ├─ Sources/        AppDelegate, XPCServer, FSEventsMonitor, Windows/, Views/, Models/
-│  └─ Resources/      Info.plist, Terrapin.entitlements, LaunchAgent.plist.template, Assets.xcassets
-├─ FinderSyncExtension/
-│  ├─ Sources/        FinderSync.swift, HostConnection.swift, BadgeCache.swift
-│  └─ Resources/      Info.plist, TerrapinFinderSync.entitlements, Assets.xcassets
-├─ Packages/
-│  ├─ TerrapinCore/   Sources/ Tests/
-│  └─ TerrapinIPC/    Sources/ Tests/
-├─ Scripts/           generate.sh, build.sh, notarize.sh
-├─ .github/workflows/ ci.yml
-└─ docs/
++- project.yml
++- Config/            Base.xcconfig / Local.xcconfig.example
++- App/
+|  +- Sources/        AppDelegate*, RepositoryStore, XPCServer, FSEventsMonitor, AgentRegistrar,
+|  |                  CommandLineTools, Preferences, UI/, Settings/, AskPass/
+|  +- Resources/      Info.plist, Terrapin.entitlements, LaunchAgent.plist.template
++- FinderSyncExtension/
+|  +- Sources/        FinderSync.swift, BadgeCache.swift, MenuContextCache.swift
+|  +- Resources/      Info.plist, TerrapinFinderSync.entitlements, Assets.xcassets
++- Packages/
+|  +- TerrapinCore/   Sources/ Tests/
+|  +- TerrapinIPC/    Sources/ Tests/
++- UITests/           画面操作のテスト（XCUITest）
++- Scripts/           generate.sh, build.sh, smoke-test.sh, stability-test.sh, ui-test.sh,
+|                     perf-test.sh, release-build.sh, write-launch-agent.sh, make-toolbar-icon.py
++- .github/workflows/ ci.yml, release.yml
++- docs/
 ```
-`.xcodeproj` はコミットしない（`xcodegen generate` で毎回作る）。
+- `.xcodeproj` はコミットしない（`xcodegen generate` で毎回作る）。
+- 本体のアプリはサンドボックスなし（権限は App Group だけ）。拡張はサンドボックスあり + App Group。`UITests` の実行役は、テストの中で `git` を動かすのでサンドボックスに入れない。
+- 本体の依存は `TerrapinCore`、`TerrapinIPC`、拡張（埋め込み・署名あり）。拡張の依存は `TerrapinIPC` と `FinderSync.framework` だけ。
 
 ## 10. 実装フェーズと完了条件
-- **Phase 0**: 骨格と Finder Sync の疎通確認。詳細は `PHASE0_SPEC.md`。
-- **Phase 1**: `TerrapinCore` と単体テスト。日本語ファイル名・空白入りパス・入れ子・競合・`.gitignore` を網羅した `swift test` が通る。
-- **Phase 2**: リアルタイムバッジ。編集・保存から 1 秒以内にバッジが変わる。CPU 高騰が起きない。
-- **Phase 3**: Commit、Diff、Log、Pull / Push / Fetch、Revert、Switch、Clone / Init、Settings が動き、操作後すぐバッジに反映される。
-- **Phase 4**: メモリリーク・再接続の検証、Developer ID 署名・公証スクリプト、README。
+- **Phase 0**: 骨格と Finder Sync の疎通確認。詳細は `PHASE0_SPEC.md`（Phase 0 の時点の記録）。完了。
+- **Phase 1**: `TerrapinCore` と単体テスト。日本語ファイル名・空白入りパス・入れ子・競合・`.gitignore` を網羅した `swift test` が通る。完了。
+- **Phase 2**: リアルタイムバッジ。編集・保存から 1 秒以内にバッジが変わる。CPU 高騰が起きない。完了（13 章の実測）。
+- **Phase 3**: Commit、Diff、Log、Pull / Push / Fetch、Revert、Switch、Clone / Init、Settings が動き、操作後すぐバッジに反映される。完了。さらに、8.2 の画面を実装した。
+- **Phase 4**: メモリリーク・再接続の検証、Developer ID 署名・公証スクリプト、README。仕組みは用意済み。実機での確認は 12 章の「残っているもの」。
 
 ## 11. 実装ガードレール
 - `.xcodeproj` を手で編集しない。
 - `FinderSyncExtension/` 配下から `Process` や `SwiftUI` を使わない。
 - `TerrapinCore` は、実際に `git init` した一時リポジトリでの統合テストと、固定文字列のユニットテストの両方を書く。
-- Git の `stderr` は必ず構造化エラーとしてログビューに出す。
+- Git の `stderr` は必ず構造化エラー（`GitError`）としてログビューに出す。
+- 認証の答え（パスワードなど）は、ログにもファイルにも環境変数にも残さない（15 章）。
+- ファイル・フォルダを選ぶ対話は `PanelChooser` を通す。
+- テストの確認用の経路（`--ui-test`、テスト用の保存先、`PanelChooser` の答え）は DEBUG ビルドだけに入れ、配布用には入れない。
 - 仕様の曖昧さや SDK の変更を見つけたら、推測で回避せず設計書との差分を報告する。
 
 ## 12. 未確認事項
 Phase 0 で解消したもの（詳細は `PHASE0_SPEC.md` 7章）:
 - `SMAppService.agent` の Mach Service に Finder 拡張から接続できる → **確認済み**
-- GitHub Actions のランナーで Finder 拡張を有効化し、画面キャプチャを取れる → **確認済み**
+- GitHub Actions の実行機で Finder 拡張を有効化し、画面キャプチャを取れる → **確認済み**
 - 仮署名でも App Group 経由の通信が成立する → **確認済み**（Team ID なしの名前で動作）
 
-Phase 2 で確認したもの（`macos-26` ランナー、仮署名ビルド）:
+Phase 2 で確認したもの（`macos-26`、仮署名ビルド）:
 - 状態ごとのバッジ（追加・変更・未追跡・無視・変更なし）が Finder に出る（`docs/design/phase2-ci-badges.png`）
-- 保存から状態の読み直し完了まで 529 ミリ秒（目標 1 秒以内）
+- 保存から状態の読み直し完了まで 529 ミリ秒（目標 1 秒以内。1 回の測定）
 - 何も変えない 15 秒間、読み直しは 0 回（空回りなし）
 
-残っているもの:
-1. Developer ID 署名・公証をした状態での動作。仕組みは用意済み（`.github/workflows/release.yml`、`kajisho5/runway` の `mac-notarize.yml` を利用）。runway から Secrets が配られたあとに実行して確かめる。
-2. 右クリックメニューの表示と押下、設定画面の操作（画面操作の自動化が必要）。
-3. アプリを移動・更新したときの常駐サービスの再登録（Phase 4）。
+残っているもの（詳しくは `VERIFICATION.md` (c)）:
+1. Developer ID 署名・公証をした状態での動作。仕組みは用意済み（`.github/workflows/release.yml`。共通基盤リポジトリ runway の `mac-notarize.yml` を使う）。Secrets が配られたあとに実行して確かめる。
+2. Finder の右クリックメニューとツールバーのボタンを、実際に押す操作。実行機に画面操作の許可が無いため。
+3. 認証つきの通信（HTTPS のパスワード、ssh の鍵のパスフレーズ、ホスト鍵の確認）。
+4. アプリを移動・置き換えたときの、常駐サービスの登録し直し。
+5. macOS 14 での動作。
+6. 長時間の安定性（`Scripts/stability-test.sh` は入っている。結果は読み取り中）。
+7. Git LFS のロック、実際の SVN サーバー相手の動作、Daemon の画面操作、画像の差分の見た目。
+
+## 13. 実測と確認の状況
+確認は GitHub Actions の `macos-26` で行った（2026-11-29、3 CPU）。何をどこまで確かめたかは `VERIFICATION.md` にある。
+- 実測（状態の読み取り 1 回、3 回の中央値）: 1 万ファイルは初回 0.32 秒・2 回目以降 0.09 秒・100 変更＋50 未追跡の後 0.15 秒、最大メモリ 33.6MB。10 万ファイルは初回 1.72 秒・2 回目以降 1.33 秒・変更後 0.91 秒、最大メモリ 142.0MB。参考として Linux（4 CPU）の 10 万ファイル・2 回目以降は 0.13 秒。
+- 10 万ファイルでの macOS の遅さは改善の作業中。内訳（`git status` そのものが大半）は**推測**で、裏付けていない（19 章の fsmonitor の切り替えも参照）。
+- 保存からバッジ更新までは 529 ms（疎通確認での 1 回の実測）。
+- 中核のテストと画面操作のテストの件数も `VERIFICATION.md`（TerrapinCore 837 件、TerrapinIPC 34 件、画面操作 68 本。すべて成功）。**注意**: これは確認した時点の件数。現在のコードの `func test` の数は、TerrapinCore 910、TerrapinIPC 57、画面操作 139 で、確認のあとに増えている（関数の数を数えただけで、実行結果ではない）。
+- 自動で確かめられていないこと（右クリックメニューの押下、認証つきの通信など）は `VERIFICATION.md` の (c)、人が Mac で確かめる手順は `MANUAL_CHECK.md`。
+
+## 14. 常駐の登録と登録し直し
+`AgentRegistrar`（`App/Sources/AgentRegistrar.swift`）と `AgentRegistrationPolicy`（`TerrapinCore`）。
+
+### 14.1 登録するもの
+アプリ内の `Contents/Library/LaunchAgents/<ラベル>.plist`（ビルドの最後に書き出す）。主な設定:
+- `Label`: 常駐のラベル。`BundleProgram`: `Contents/MacOS/Terrapin`（`.app` ではなく中の実行ファイル）。
+- `MachServices`: Mach Service 名（Info.plist の `XPCMachServiceName`）。
+- `EnvironmentVariables`: `TERRAPIN_AGENT=1`（常駐として動いていることの目印）。
+- `RunAtLoad`: true。`LimitLoadToSessionType`: `Aqua`（画面のあるログインのときだけ）。
+- 自動で起動し直す設定（`KeepAlive`）は**無い**。落ちたあとは、次に誰かが Mach Service に接続したとき（拡張の伝え直しなど）に launchd が起動する。
+
+### 14.2 直接起動されたときの流れ
+```
+アプリを直接起動（Finder、URL など）
+  1. 登録が enabled でなければ register()
+  2. 常駐へ ping（5 秒で打ち切り）
+        答えなし -> 単独で動く（拡張とはつながらない。設定画面で原因を見せる）
+  3. 常駐に場所とバージョンを聞く（3 秒で打ち切り）
+  4. AgentRegistrationPolicy で「そのまま」か「登録し直す」かを決める
+        登録し直す -> unregister -> register -> つなぎ直して確認
+  5. 用件（URL の操作、無ければ設定画面）を常駐へ渡す
+  6. 最後の ping の答えを待って終了（同じ接続では送った順に届く）
+```
+- 登録し直したあと enabled にならなかった（許可待ちなど）・失敗したときは、このプロセスで設定画面を出す（許可の案内のため）。
+
+### 14.3 そのままにするか、登録し直すかの決まり
+| 状況 | 判断 | 理由 |
+|---|---|---|
+| 自分が `/Volumes/` の中や App Translocation の場所から動いている | そのまま | ここで登録すると、取り出した後に常駐が起動できなくなる |
+| 常駐が問い合わせに答えない | 登録し直す | 問い合わせが無かった頃の古い常駐 |
+| 常駐のアプリが元の場所に無い | 登録し直す | 移動・削除された |
+| 同じ場所で、ビルド番号か実行ファイルが違う | 登録し直す | 置き換え前の常駐が動き続けている |
+| 同じ場所・同じビルド番号 | そのまま | 同じ |
+| 別の場所で、自分のビルド番号のほうが新しい | 登録し直す | 新しいほうに揃える |
+| 別の場所で、常駐のほうが新しい | そのまま | 古いコピーを開いただけ |
+| 別の場所で同じビルド番号 | そのまま | どちらが正しいか決められない |
+| ビルド番号が数字と点でなく、比べられない | そのまま | 新旧が分からない |
+
+### 14.4 登録し直しの手順
+- 登録済みのまま `register()` を呼んでも `kSMErrorAlreadyRegistered` になるだけなので、先に `unregister` する。解除すると、動いている常駐は終了させられる。解除の完了を待ってから登録する。
+- 解除の直後の登録が失敗する、という報告がある（https://developer.apple.com/forums/thread/768592 ）。そのため 1 秒おいて 1 度だけやり直す。
+- 設定画面の「登録し直す」は、`open -n <アプリ> --args --reregister-agent --show-settings` で**別のプロセス**を起動して任せる。理由: 常駐自身が解除すると、登録し直す前に自分が終了させられるため。
+
+### 14.5 確認用の起動オプション
+| オプション | 動き |
+|---|---|
+| `--register-agent` | 登録する（enabled なら 0） |
+| `--ping` | 常駐に ping する（`pong` なら 0） |
+| `--agent-identity` | 動いている常駐の場所とバージョンを出し、このアプリと同じなら 0（違えば 7、判断できなければ 8） |
+| `--reregister-agent` | 解除してから登録し直し、同じ確認をする。`--show-settings` を足すと設定画面も開く |
+| `--unregister-agent` | 登録を解除する（アンインストール用） |
+
+疎通確認（`smoke-test.sh`）は、同じ場所・同じバージョンと判定されること（`--agent-identity`）までを確かめている。**未確認**: 実際にアプリを移動・置き換えたあとの登録し直し。
+
+## 15. 認証の入力（askpass）の流れ
+`TerrapinCore/Config/AskPass*.swift`、`App/Sources/AskPass/`、`XPCServer.swift`。
+
+### 15.1 流れ
+```
+git / ssh が質問したい
+  | GIT_ASKPASS / SSH_ASKPASS が指すスクリプトを起動
+  v
+askpass-<ハッシュ>.sh        （Application Support/Terrapin/ に書き出したもの）
+  | exec <アプリの実行ファイル> --askpass "<質問文>"
+  v
+Terrapin --askpass           （別プロセス。常駐ではない）
+  | 質問を分類。HTTPS なら credential.helper の有無も調べる
+  | 常駐へ ping（3 秒）
+  +- 常駐が動いている -> askPass(prompt, mode, helperState) を XPC で送る
+  |     常駐が入力欄を出す（1 つずつ順に）-> 答えを XPC で返す
+  +- 届かない・断られた -> このプロセスで入力欄を出す
+  v
+答えを標準出力に 1 行（終了コード 0）／ キャンセルは終了コード 1
+  v
+git / ssh が読む
+```
+
+### 15.2 決まり
+- **スクリプト**: 本人だけが実行できる権限（0700）で、アプリの Application Support フォルダに書き出す。名前は実行ファイルの場所のハッシュ（FNV-1a）から決める。理由: 常駐のアプリと、開発中に別の場所から起動したアプリが同時に動いても、互いのスクリプトを書き換えないため。中身は実行ファイルを `--askpass` つきで呼ぶだけで、秘密は書かない。書きかけを git が実行しないよう、一時ファイルに書いて名前を置き換える。書き出しは起動のたびと、設定を変えたとき。
+- **環境変数**（通信を伴う操作のときだけ）: `GIT_ASKPASS`、`SSH_ASKPASS`、`SSH_ASKPASS_REQUIRE=force`、`GIT_TERMINAL_PROMPT=0`、`TERRAPIN_ASKPASS_GIT`（git の場所。`credential.helper` の確認用）。`DISPLAY` が空のときだけ、中身のない値を入れる（古い OpenSSH への保険。8.4 より前は `DISPLAY` が条件だった。**未確認**: この環境に ssh が無く、挙動は確かめていない）。
+- **git は askpass をシェルを通さず、パスのまま実行する**。そのため、パスは引用符で囲まずに渡し、引数つきのコマンドは書けない。だから実行ファイルを呼び直すスクリプトを挟む。git 2.43 で確かめた（`AskPassGitIntegrationTests`）。
+- **質問の分類**（`AskPassPrompt.classify`）: ユーザー名、パスワード、ssh 鍵のパスフレーズ、ssh のホスト鍵の確認、そのほか。git と ssh の**英語の決まり文句を読む**しかない。当てはまらないものは「そのほか」にして、質問文をそのまま見せる（誤判定を避けるため）。
+- **種類**（`SSH_ASKPASS_PROMPT`）: 入力（隠す欄・隠さない欄）、確認（許可する / しない。答えは `yes`）、通知（閉じるだけ）。通知は、ssh が用事を終えるとこのプロセスごと止まるので、常駐には送らず、このプロセスで出す。
+- **呼び出し元の確認**: 常駐は、`askPass` を呼んだプロセスの実行ファイルが自分と同じか確かめる（`proc_pidpath`）。違えば窓を出さず `refused` を返す。理由（コードのコメント）: 答えは利用者のパスワードなので、同じ署名でも Finder 拡張などからは受けない。
+- **表示**: 質問文の中の URL のパスワード部分（`https://user:secret@host`）は `****` に置き換える。HTTPS で `credential.helper` が未設定なら、設定の Git タブで `osxkeychain` にする案内を添える。
+- **秘密の扱い**: 質問文も答えも、ログに出さない。保存しない。
+- 実装は、画面に依存しない部分を `TerrapinCore`（分類、窓の中身の決定、スクリプトの書き出し、`credential.helper` の確認）、画面を `App/Sources/AskPass/` に分けている。
+
+**未確認**: 実際の認証つきの通信（`VERIFICATION.md` (c)）。
+
+## 16. クライアント側フック
+TortoiseGit の Client Side Hook Scripts に相当する。git 標準の `.git/hooks` とは別に、アプリが操作の前後に実行する、利用者登録のプログラム。`TerrapinCore/Config/ClientHooks.swift`、`ClientHookGate.swift`、`App/Sources/Settings/Hooks*.swift`。
+
+- **種類**: `start-commit`、`pre-commit`、`post-commit`、`pre-push`、`post-push`、`pre-rebase`。
+- **登録**: `~/Library/Application Support/Terrapin/hooks.json`（`version: 1`）。呼ぶたびに読み直す。ファイルが無ければ「登録なし」。読めないときは、登録の内容が分からないので**操作を止める**。保存は一時ファイル経由で置き換える。
+- **1 件の中身**: 種類、対象のフォルダ（そのフォルダとその下のリポジトリで有効。フォルダ単位で比べる）、実行ファイルの絶対パス、引数の配列、「終わるまで待つか」、「失敗したら操作を止めるか」、有効・無効。
+- **コマンド**: 実行ファイルと引数の配列で持つ。**シェルを通さず**、文字列を連結してコマンドを組み立てない。相対パスは断る（リポジトリの中身に左右されて、意図しないものを実行しないため）。
+- **渡すもの**: 登録した引数の後ろに、必ずこの順で 3 つ付ける（TortoiseGit と同じ並び）: ①対象ファイルの一覧を 1 行 1 件で書いた一時ファイル、②メッセージを書いた一時ファイル（無い操作では空文字）、③作業フォルダ。一時ファイルは本人だけが読める場所に置き、待たないフックが終わったあとで消す。環境変数は git と同じもの（ログインシェルから引き継いだ `PATH` など）。
+- **止め方**: 待つフックが失敗し、かつ「失敗したら操作を止める」なら、そこで打ち切る。前に実行する種類は操作を実行せず、後に実行する種類は「操作は済んでいます」と知らせる。
+- **呼ぶ場所**:
+  - Commit 画面: 画面を開いたとき（`start-commit`）、コミットの前（`pre-commit`）、後（`post-commit`）。
+  - Push と Sync（`OperationWindow`）: 送る前（`pre-push`）、後（`post-push`）。Sync では、Pull を済ませてから `pre-push` を実行する（送る内容が決まるのは Pull のあとのため）。
+  - `start-commit` が失敗しても、「止める」設定のものでなければ、コミットはできる（画面にメッセージが出る）。
+  - Fetch と Pull では実行しない（設定画面にもそう書いてある）。
+  - **`pre-rebase` は、登録はできるが、実行する場所がコードに見つからない**（未接続。Rebase の画面や `TerrapinCore` のどこからも呼ばれていない）。
+
+## 17. 速度の設計
+大きなリポジトリ（10 万ファイル）でも、状態の読み取りを速くするための設計。実測は 13 章。
+
+### 17.1 土台と差分
+- 追跡ファイルは、編集しただけでは増減しない。毎回の読み取りで、追跡ファイル全部を作り直す必要はない。
+- そこで、結果を 2 層に分ける。
+  - **土台**（`RollUp.CleanBase`）: 追跡中の全ファイルと、その親フォルダを「変更なし」で埋めたもの。索引が変わらない間は共有し、変えない。
+  - **差分**（`overlay`）: `git status` に出た項目と、その親フォルダへの伝播ぶんだけ。毎回作るが小さい。
+- 引くときは、差分、土台、引き継ぎ（未追跡・無視のフォルダ）の順に見る。結果は、全部を 1 つの辞書で持った場合と同じになる（`RollUpEquivalenceTests` で確かめている）。
+- 全件の辞書（`badges`）は、呼ばれたときだけ作る。毎回の読み取りでは使わない。
+- 2 つのスナップショットを比べるとき、土台が同じものなら差分だけを比べる。理由: 読み直しの結果が前と同じかを、大きな辞書を作らずに決めるため。
+- `git status` と `git ls-files` は並行して実行する（4.2）。
+
+### 17.2 NUL 区切りの解析
+- git の `-z` の出力は、NUL（0 のバイト）で区切られる。大きな出力を 1 バイトずつ Swift で回すと遅い（最適化なしのビルドでは特に）。
+- そこで、区切りの探索と「ASCII だけか」の判定を、C ライブラリの `strcspn` / `strlen` に任せる（`NULSeparatedRecords`）。結果は 1 バイトずつ調べた場合と同じ。
+- 文字列は 1 件につき 1 回だけ作る。ASCII だけのパスは、NFC にそろえても変わらないので、正規化を飛ばす。日本語・濁点つき・不正なバイトを含むものは、1 件ずつ正規化する。
+
+### 17.3 そのほか
+- `--no-optional-locks`（3 章）。索引への書き戻しを避け、監視の空回りを防ぐ。
+- ファイル監視のデバウンスと、変更なしなら通知しないこと（6.3）。
+- 拡張側で、同期の通信をしないこと、50ms でまとめて問い合わせること（3 章）。
+- 覚えておくリポジトリは 30 まで（`RepositoryStore.maxRepositories`）。
+
+## 18. テストと確認の仕組み
+持ち主は Mac を持っていないので、確認は GitHub Actions の Mac の実行機だけで行う。結果は `VERIFICATION.md`、人が確かめる手順は `MANUAL_CHECK.md`。
+
+| 種類 | 何を確かめるか | 入口 |
+|---|---|---|
+| 中核のテスト | Git まわりの動きと、本体と拡張の共有部分 | `swift test --package-path Packages/TerrapinCore`（と `TerrapinIPC`） |
+| 疎通確認 | 本体・常駐・拡張がつながって動くか | `Scripts/smoke-test.sh` |
+| 安定性の確認 | 落ちたあとの立ち直り、メモリ、空回り | `Scripts/stability-test.sh` |
+| 画面操作のテスト | ボタンを押して、結果の Git の状態まで | `Scripts/ui-test.sh`（`UITests/`） |
+| 速度計測 | 1 万・10 万ファイルでの読み取り | `Scripts/perf-test.sh` |
+
+### 18.1 中核のテスト
+- `TerrapinCore` のテストは、固定文字列のユニットテストと、実際に `git init` した一時リポジトリでの統合テストの両方（11 章）。ファイル名の付け方で、解析・計算・統合・画面の表示の決まりが分かれている。
+- `TerrapinIPC` のテストは、メニューの中身（`MenuModel`）、つなぎ直しの決まり（`HostReconnectPolicy`）、転送モデルなど。画面にも Finder にも依存しない。`HostServiceProtocol` と `HostClient` は Apple のプラットフォームのときだけビルドされる（`#if canImport(ObjectiveC)`）。
+- 件数は 13 章。
+
+### 18.2 疎通確認
+`smoke-test.sh` は、ビルドしたアプリを入れ、次を順に確かめる。
+- アプリ内に登録用ファイルと拡張がある。常駐が登録でき、`ping` が通る。
+- 常駐を止めても、接続すると自動で起動し直す。
+- 動いている常駐が、このアプリと同じ場所・バージョンだと判定される。認証用のスクリプトが 0700 で置かれる。
+- 拡張が登録・有効化・起動され、状態を受け取りバッジを付ける。右クリック用の状況とツールバー用の情報も受け取る。監視フォルダが拡張に伝わる。
+- 保存から 1 秒以内に読み直され、何も変えない 15 秒は読み直しが起きない。
+- URL で渡した操作が届く。Commit・Diff・Pull・Log など多くの画面が開く。ダーク表示でも開く。
+- 画面キャプチャを取る（取れた場合のみ）。
+- 拡張のログに出す文字列を疎通確認が探しているので、ログの文言は変えない（`FinderSync.swift` のコメント）。
+
+### 18.3 安定性の確認
+`stability-test.sh`。疎通確認のあとに動かす。
+1. 常駐を強制終了（kill -9）しても、拡張の伝え直しで起動し直し、バッジの更新が動く（5 回）。
+2. 拡張を落としても、起動し直した拡張と常駐の通信が再開する。
+3. 書き換え・コミット・ブランチの切り替えを 300 回ほど続けても、メモリが増え続けず、止めれば CPU も落ち着く。メモリは「最後が最初の 2 倍かつ +150MB」を両方超えたら失敗。CPU は止めたあとの 15 秒で 1.5 秒を超えたら失敗。
+4. 画面を 10 個続けて開いても、常駐が落ちない。
+- CI では `continue-on-error`。初めて実機で動かす確認なので、まず結果を集める扱い。**未確認**: 結果は読み取り中。
+
+### 18.4 画面操作のテスト
+- XCUITest（`UITests/`）。実際にボタンを押して、結果の Git の状態まで確かめる。つなぐ先は、同じ実行機に作る手元のリポジトリだけ。
+- 起動のしかた: `--ui-test --action <操作名> --target <リポジトリ> [--selected <パス>]...`。本体は常駐側に渡さず、**そのプロセスで画面を開く**（`AppDelegate`）。
+- テストごとに一時フォルダに新しいリポジトリを作る。git は `GIT_CONFIG_GLOBAL=/dev/null` など、利用者の設定に左右されない環境で動かす。名前はすべて架空。
+- 範囲は `VERIFICATION.md` の表（コミット、Push、ブランチ・タグ、リモート、ログ・差分、Reset 系、マージ・競合・Rebase、Stash、ファイル操作、Clean up、Clone、調べる、状態一覧・Worktree・Submodule、Repo-browser・Revision graph）。
+
+### 18.5 テスト時の保存先の分離
+画面操作のテストが、利用者の設定を書き換えないように、DEBUG ビルドを `--ui-test` で起動したときだけ、保存先を切り替える。配布用には入らない。
+- 設定（`Preferences`）: 専用の `UserDefaults`（`<Bundle ID>.ui-test-preferences`）を使い、起動のたびに空にする。監視フォルダも同じ保存先なので、常駐側の設定も汚さない。「開き直しても設定が残る」ことを確かめるテストだけは、環境変数 `TERRAPIN_UITEST_KEEP_PREFERENCES=1` で空にしない。
+- クライアント側フックの登録: 環境変数 `TERRAPIN_UITEST_HOOKS_PATH` が指す場所。
+- Commit 画面の保存（下書きなど）: 一時フォルダの `terrapin-ui-test-state/` の下に、対象のリポジトリごとに分ける。
+- 履歴の列の設定も、テスト時は専用の保存先を使う。
+
+### 18.6 対話の入口 `PanelChooser`
+- ファイル・フォルダを選ぶ対話（`NSOpenPanel` / `NSSavePanel`）の入口。アプリの中で対話を出すときは、必ずここを通す。
+- 通常は今までどおり対話を出す。DEBUG ビルドで `--ui-test` かつ環境変数 `TERRAPIN_UITEST_PANEL_ANSWERS` があるときだけ、対話を出さず、答えを順に返す。理由: 画面操作のテストは、システムの対話を操作できないため。
+- 答えは `|` 区切りのパスの列。1 回の対話に 1 つずつ使う。空の要素は「キャンセル」。使い切ったあともキャンセル。パスに `|` は使えない。
+- 種類は、ファイル 1 つ・ファイル複数（テストでは 1 つ）・フォルダ・保存先。
+
+### 18.7 速度計測
+- `perf-test.sh` が、`PerformanceMeasurementTests` を `TERRAPIN_PERF=1` で動かす。既定は 1 万と 10 万ファイル（`TERRAPIN_PERF_SIZES` で変える）。
+- 結果は `perf-output/`（`perf.txt`、`perf.md`、`raw.log`）。CI では合否を決めず、失敗しても全体は落とさない。
+- アプリと同じ `--no-optional-locks` 付きの読みと、外した読み、git の設定ごとの読み（untracked cache、fsmonitor）を比べる項目がある。使えない環境では `seconds=NA`。
+
+### 18.8 CI と配布
+- `ci.yml`: プルリクエストで、パッケージのテスト・速度計測・アプリのビルド・疎通確認・安定性の確認・画面操作のテストを `macos-26` で行う。`main` への push では、下限に近い OS（`macos-15`、Xcode 16.4）でのテストと疎通確認を行う（失敗しても全体は赤にしない）。
+- `release.yml`: 署名・公証・dmg 化（共通基盤の `mac-notarize.yml`）のあと、できた dmg のアプリで疎通確認を行い、タグのときはリリースに添付する。**未確認**: 署名・公証をした状態での動作（Secrets が揃ってから）。
+
+## 19. 決まっていないこと・持ち主の判断待ち
+| 項目 | 状態 | 備考 |
+|---|---|---|
+| ライセンス | 未決定 | リポジトリに `LICENSE` ファイルは無い |
+| アプリアイコン | 案を作成中 | 案の画像は `docs/design/icon-option-*.png` |
+| 最初の公開バージョン | 未決定 | 現在の設定値は 0.1.0（ビルド番号 1。`Config/Base.xcconfig`）。公開用に決めた値ではない |
+| 自動アップデートの方式 | 未決定 | コードに仕組みは無い |
+| Homebrew Cask での配布 | 未決定 | 1.3 の元の方針。リポジトリに Cask の定義は無い |
+| 「大きなリポジトリを速くする」切り替え | 実装中 | 下記 |
+
+「大きなリポジトリを速くする」切り替え:
+- 内容: git の fsmonitor（git 自身のファイル監視の仕組み）を、**利用者が選んだリポジトリにだけ**有効にする。
+- 現状: このブランチのコードには、アプリの設定として入っていない。fsmonitor が出てくるのは、速度計測のテスト（`PerformanceMeasurementTests`）だけ。
+- 効果は**未確認**（`VERIFICATION.md` の 10 万ファイルの遅さの内訳が、裏付けのない推測のため）。
+- 注意: `--no-optional-locks` は索引への書き戻しを避ける（3 章）。fsmonitor や untracked cache は、git が索引に情報を書き戻して効くので、この指定との関係を確かめる必要がある（速度計測の `locked` / `nolock` の比較はそのため）。**推測**。

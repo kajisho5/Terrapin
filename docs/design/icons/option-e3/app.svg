@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3C3E46"/><stop offset="1" stop-color="#202126"/></linearGradient></defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/><defs><filter id="sh" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="22"/></filter></defs>
+  <ellipse cx="512" cy="696" rx="300" ry="30" fill="#000" opacity=".32" filter="url(#sh)"/><g transform="translate(478,590) scale(0.88)"><path d="M-256,0 A128,128 0 0 1 -230.4,-76.8 A288,288 0 0 1 230.4,-76.8 A128,128 0 0 1 256,0 Z" fill="#4E5059"/>
+  <defs><mask id="k8" maskUnits="userSpaceOnUse" x="-4000" y="-4000" width="8000" height="8000">
+    <rect x="-4000" y="-4000" width="8000" height="8000" fill="#fff"/><circle cx="0" cy="-192" r="72" fill="#000"/><circle cx="402.17" cy="-94.92" r="82" fill="#000"/></mask></defs>
+  <g mask="url(#k8)" fill="none" stroke="#F2ECDF" stroke-width="72" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M-304.5,28 A56,56 0 0 1 -256,0 L256,0"/><path d="M-256,0 A128,128 0 0 1 -230.4,-76.8 A288,288 0 0 1 230.4,-76.8 A128,128 0 0 1 256,0"/><path d="M-146.28571428571428,0 L-146.28571428571428,72"/><path d="M146.28571428571428,0 L146.28571428571428,72"/><path d="M256,0 A160,160 0 0 0 402.17,-94.92"/></g>
+  <circle cx="0" cy="-192" r="56" fill="#F2ECDF"/><circle cx="402.17" cy="-94.92" r="66" fill="#F7CB46"/></g></svg>

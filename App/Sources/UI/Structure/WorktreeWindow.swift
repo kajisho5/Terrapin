@@ -269,6 +269,7 @@ private struct WorktreeTopBar: View {
             .accessibilityIdentifier("worktree-create-toggle")
             Button("不要な登録を掃除") { prune() }
                 .disabled(model.isWorking)
+                .accessibilityIdentifier("worktree-prune")
                 .help("フォルダが消えたワークツリーの登録を取り除きます（git worktree prune）。")
             Button {
                 Task { await model.load() }
@@ -359,7 +360,9 @@ private struct WorktreeCreateForm: View {
                     TextField("親フォルダ", text: $model.parentPath)
                         .textFieldStyle(.roundedBorder)
                         .font(Theme.monospaced)
+                        .accessibilityIdentifier("worktree-parent-path")
                     Button("選択...") { chooseParentFolder() }
+                        .accessibilityIdentifier("worktree-choose-parent")
                 }
             }
             VStack(alignment: .leading, spacing: 4) {
@@ -374,14 +377,12 @@ private struct WorktreeCreateForm: View {
     }
 
     private func chooseParentFolder() {
-        let panel = NSOpenPanel()
-        panel.canChooseFiles = false
-        panel.canChooseDirectories = true
-        panel.canCreateDirectories = true
-        panel.allowsMultipleSelection = false
-        panel.prompt = "選択"
-        panel.directoryURL = URL(fileURLWithPath: model.parentPath, isDirectory: true)
-        if panel.runModal() == .OK, let chosen = panel.url {
+        let chosen = PanelChooser.chooseFolder(
+            prompt: "選択",
+            directoryURL: URL(fileURLWithPath: model.parentPath, isDirectory: true),
+            canCreateDirectories: true
+        )
+        if let chosen {
             model.parentPath = chosen.path
         }
     }
@@ -491,10 +492,12 @@ private struct WorktreeMarks: View {
             if row.worktree.isLocked {
                 StructureMark(text: "ロック中", color: Theme.badgeColor(.modified))
                     .help(row.worktree.lockReason ?? "理由は書かれていません。")
+                    .accessibilityIdentifier("worktree-locked-\(row.folderName)")
             }
             if row.worktree.isPrunable {
                 StructureMark(text: "実体なし", color: Theme.badgeColor(.conflict))
                     .help(row.worktree.prunableReason ?? "フォルダが見つかりません。")
+                    .accessibilityIdentifier("worktree-prunable-\(row.folderName)")
             }
         }
     }

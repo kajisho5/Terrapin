@@ -292,6 +292,7 @@ private struct BisectProgressView: View {
                 Button("Bad") { Task { await model.mark(.bad) } }
                     .accessibilityIdentifier("bisect-bad")
                 Button("Skip") { Task { await model.mark(.skip) } }
+                    .accessibilityIdentifier("bisect-skip")
                 if model.isWorking { ProgressView().controlSize(.small) }
             }
             .controlSize(.large)

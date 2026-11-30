@@ -96,6 +96,26 @@ class TerrapinUITestCase: XCTestCase {
         return app
     }
 
+    /// ファイル・フォルダを選ぶ対話の答えを渡して起動する。対話は出ず、開かれるたびに `panelAnswers` を先頭から 1 つずつ使う
+    /// （アプリの `PanelChooser`。空文字は「キャンセル」、使い切った後もキャンセル）。
+    /// - Parameters:
+    ///   - target: `--target` に渡すフォルダ。nil ならテスト用のリポジトリ。
+    ///   - selecting: `--selected` に渡す、リポジトリの中の相対パス。
+    func launchAnsweringPanels(
+        action: String, panelAnswers: [String], target: URL? = nil, selecting relativePaths: [String] = []
+    ) -> XCUIApplication {
+        XCTAssertFalse(panelAnswers.contains { $0.contains("|") }, "答えのパスに | は使えない（区切りに使う）")
+        let app = XCUIApplication()
+        var arguments = ["--ui-test", "--action", action, "--target", (target ?? repo).path]
+        for path in relativePaths { arguments += ["--selected", repo.appendingPathComponent(path).path] }
+        app.launchArguments = arguments
+        app.launchEnvironment = gitEnvironment.merging(
+            ["TERRAPIN_UITEST_PANEL_ANSWERS": panelAnswers.joined(separator: "|")]
+        ) { _, new in new }
+        app.launch()
+        return app
+    }
+
     /// タイトルの画面が開くまで待つ。
     func waitForWindow(_ app: XCUIApplication, title: String, timeout: TimeInterval = 30) -> XCUIElement {
         let window = app.windows[title]

@@ -24,9 +24,11 @@ public struct GitError: Error, Equatable, Sendable {
     public let kind: Kind
 
     public init(arguments: [String], exitCode: Int32, stderr: String, kind: Kind? = nil) {
-        self.arguments = arguments
+        // URL にパスワードを埋めた指定（`https://user:secret@host`）で失敗したとき、
+        // この値がログや画面に出てもパスワードが漏れないよう、ここで伏せておく。
+        self.arguments = arguments.map(AskPassPrompt.redactingURLPasswords)
         self.exitCode = exitCode
-        self.stderr = stderr
+        self.stderr = AskPassPrompt.redactingURLPasswords(stderr)
         self.kind = kind ?? Self.classify(stderr)
     }
 

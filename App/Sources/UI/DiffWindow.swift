@@ -1,3 +1,4 @@
+import AppKit
 import Observation
 import SwiftUI
 import TerrapinCore
@@ -18,6 +19,8 @@ final class DiffWindowModel {
     var mode: DiffMode = .unified
     /// 空白の扱いと文脈の行数。変えると読み直す（画面の `.task(id:)` から）。
     var options: DiffOptions = .standard
+    /// 空白とタブを印で見せるか（表示だけ。読み直さない）。
+    var showsWhitespace = false
     /// 読み込んだ回数。画像の比較を読み直すきっかけに使う。
     private(set) var loadCount = 0
 
@@ -110,6 +113,44 @@ final class DiffWindowModel {
             : "内容の変更はありません。"
     }
 
+    // MARK: - 差分の文字（コピーと保存）
+
+    /// 表示している差分（すべてのファイル）を unified 形式にした文字。変更の無いファイルは含まない。
+    var exportText: String {
+        DiffExport.unifiedText(items.compactMap(\.diff))
+    }
+
+    /// コピー・保存できる差分があるか。
+    var canExport: Bool {
+        !isLoading && errorText == nil && !exportText.isEmpty
+    }
+
+    /// 保存するときに最初に入れておくファイル名。
+    var defaultExportFileName: String {
+        let name = (root as NSString).lastPathComponent
+        if let comparison {
+            return "\(name)-\(LogDisplay.shortRevision(comparison.base))..\(LogDisplay.shortRevision(comparison.target)).diff"
+        }
+        if let commit { return "\(name)-\(LogDisplay.shortRevision(commit)).diff" }
+        return "\(name).diff"
+    }
+
+    func copyExportText() {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(exportText, forType: .string)
+    }
+
+    /// - Throws: 書き込めないとき、Foundation のエラーをそのまま投げる。
+    func saveExportText(to url: URL) throws {
+        try Data(exportText.utf8).write(to: url, options: .atomic)
+    }
+
+    /// サブモジュールの差分の、間のコミットの数。
+    @MainActor
+    func countSubmoduleCommits(_ change: SubmoduleChange) async throws -> SubmoduleCommitCount {
+        try await service.submoduleCommitCount(root: root, change: change)
+    }
+
     /// 選んだ画像ファイルの、変更前と変更後を取り出す。
     @MainActor
     func loadImagePair(for file: FileDiff) async throws -> ImageDiffPair {
@@ -188,7 +229,10 @@ struct DiffWindowView: View {
         VStack(spacing: 0) {
             DiffHeaderBar(path: model.selection, mode: $model.mode)
             Divider()
-            DiffOptionsBar(options: $model.options)
+            DiffOptionsBar(
+                options: $model.options, showsWhitespace: $model.showsWhitespace, canExport: model.canExport,
+                onCopy: { model.copyExportText() }, onSave: { saveExportText() }
+            )
             Divider()
             if let errorText = model.errorText {
                 ErrorTextView(text: errorText)
@@ -219,13 +263,31 @@ struct DiffWindowView: View {
                             load: { try await model.loadImagePair(for: file) }
                         )
                     } else {
-                        DiffContentView(file: model.selectedDiff, mode: model.mode, emptyText: model.emptyDiffText)
+                        DiffContentView(
+                            file: model.selectedDiff, mode: model.mode, emptyText: model.emptyDiffText,
+                            showsWhitespace: model.showsWhitespace,
+                            countSubmoduleCommits: { try await model.countSubmoduleCommits($0) }
+                        )
                     }
                 }
             }
         }
         // 最初の読み込みと、空白の扱い・文脈の行数を変えたときの読み直し。
         .task(id: model.options) { await model.load() }
+    }
+
+    /// 保存先を選んで、差分の文字を書く。
+    private func saveExportText() {
+        guard let url = PanelChooser.chooseSaveLocation(
+            suggestedName: model.defaultExportFileName, title: "差分を保存",
+            message: "表示している差分を unified 形式で保存します。"
+        ) else { return }
+        do {
+            try model.saveExportText(to: url)
+            Log.host.notice("diff saved to file")
+        } catch {
+            HistoryAlerts.showError(title: "差分を保存できませんでした", text: String(describing: error))
+        }
     }
 }
 

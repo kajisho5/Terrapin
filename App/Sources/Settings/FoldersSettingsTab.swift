@@ -19,6 +19,7 @@ struct FoldersSettingsTab: View {
                             .lineLimit(1)
                             .truncationMode(.middle)
                             .help(path)
+                            .accessibilityIdentifier("settings-folder-\(path)")
                         Spacer(minLength: 8)
                         Button {
                             model.remove(path)
@@ -27,13 +28,16 @@ struct FoldersSettingsTab: View {
                         }
                         .buttonStyle(.borderless)
                         .help("監視をやめる")
+                        .accessibilityIdentifier("settings-folder-remove-\(path)")
                     }
                 }
                 Button("フォルダを追加…") { model.addFolder() }
+                    .accessibilityIdentifier("settings-folders-add")
                 if let message = model.message {
                     Text(message)
                         .font(.footnote)
                         .foregroundStyle(.orange)
+                        .accessibilityIdentifier("settings-folders-message")
                 }
             }
         }

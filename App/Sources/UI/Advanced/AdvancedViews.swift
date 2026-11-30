@@ -126,10 +126,7 @@ enum AdvancedText {
     /// 文字列をファイルに保存する場所を選ばせて書く。キャンセルなら nil、書けなければ投げる。
     @MainActor
     static func save(_ text: String, suggestedName: String) throws -> String? {
-        let panel = NSSavePanel()
-        panel.nameFieldStringValue = suggestedName
-        panel.canCreateDirectories = true
-        guard panel.runModal() == .OK, let url = panel.url else { return nil }
+        guard let url = PanelChooser.chooseSaveLocation(suggestedName: suggestedName, canCreateDirectories: true) else { return nil }
         try text.write(to: url, atomically: true, encoding: .utf8)
         return url.path
     }

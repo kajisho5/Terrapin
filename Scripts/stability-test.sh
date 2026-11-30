@@ -4,8 +4,8 @@
 #       Finder 拡張を有効にして監視フォルダ（~/terrapin-smoke）を Finder で開いてあること。
 # 使い方: Scripts/stability-test.sh [結果の出力先]
 # 確かめること:
-#   1. 常駐を kill -9 で落としても、次の問い合わせで launchd が起動し直し、バッジの更新が動く（5 回）
-#   2. Finder 拡張を落としても、Finder が起動し直し、常駐との通信が再開する
+#   1. 常駐を kill -9 で落としても、拡張の伝え直しで launchd が起動し直し、バッジの更新が動く（5 回）
+#   2. Finder 拡張を落としても、起動し直した拡張と常駐との通信が再開する（Finder が自分から起動し直すかは記録だけ）
 #   3. 書き換え・コミット・ブランチの切り替えを 300 回ほど続けても、メモリが増え続けず、止めれば CPU も落ち着く
 #   4. 画面を 10 個続けて開いても常駐が落ちない
 # ランナーには画面操作の許可が無い前提なので、System Events は使わない。
@@ -111,6 +111,25 @@ ensure_agent() { # 常駐が動いていなければ --ping で起動する
   if [ -z "$(agent_pid)" ]; then "$BIN" --ping >> "$CMDLOG" 2>&1; sleep 1; fi
 }
 elapsed() { echo "$(( $(date +%s) - started_at ))"; }
+# 拡張が落ちたあと、Finder は拡張を自分からは起動し直さなかった（初めての実機の結果:
+# 20:04:11 に落としてから、フォルダを開いても 6 分近く起動せず、20:10:08 に terrapin:// の URL で
+# Terrapin.app のプロセスが起動した直後に起動した。smoke-test.sh の 7e でも URL を開くたびに拡張が起動し直している）。
+# そこで、利用者が取りうる順に起こす: 1) フォルダを開いて待つ 2) Terrapin を起動する 3) Finder を起動し直す。
+# どれで起動したかを EXT_HOW に入れる。WAIT_BASE には呼ぶ前の「extension launched」の数を入れておく。
+EXT_SELF_WAIT=30
+wake_extension() { # wake_extension <開くフォルダ>
+  EXT_HOW="Finder が自分から"
+  open "$1" >> "$CMDLOG" 2>&1
+  if wait_until_increased "$EXT_SELF_WAIT" count_log "extension launched"; then return 0; fi
+  EXT_HOW="Terrapin を起動したとき"
+  open -g "$APP" >> "$CMDLOG" 2>&1
+  if wait_until_increased 30 count_log "extension launched"; then return 0; fi
+  EXT_HOW="Finder を起動し直したとき"
+  killall Finder >> "$CMDLOG" 2>&1
+  sleep 5
+  open "$1" >> "$CMDLOG" 2>&1
+  wait_until_increased 45 count_log "extension launched"
+}
 
 if [ ! -x "$BIN" ]; then
   record FAIL "アプリが $APP に入っている（先に smoke-test.sh を実行する）"
@@ -124,11 +143,35 @@ ensure_agent
 
 echo "== 1. 常駐の強制終了からの立ち直り（5 回）"
 # 常駐は KeepAlive を持たないので、落ちたあとは次の問い合わせで launchd が起動し直す。
-# 起動し直した常駐はリポジトリを何も覚えていないので、Finder で新しいフォルダを開いて
-# 拡張から問い合わせを起こす（これで監視が始まる）。開くフォルダは無視される build/ の下に作り、
-# git の状態を変えないようにする。
+# 起動し直した常駐はリポジトリを何も覚えていない。拡張は接続が途切れたことを知ると、少し待ってから
+# 開いているフォルダの監視を頼み直す（HostReconnectPolicy）。ここではフォルダを開かずにそれを待つ。
+# 待ち時間: 伝え直しは 2 秒後から、前回から 60 秒以内にまた途切れると倍になる（2, 4, 8, 16, 32 秒）。
+# 5 回目でも間に合うよう 45 秒待つ。来なければ、前の方法（新しいフォルダを開いて拡張から問い合わせる）で
+# 起動し直し、残りの確認を続ける。開くフォルダは無視される build/ の下に作り、git の状態を変えないようにする。
+# 初めての実機の結果では、常駐が起動し直すたびに新しい拡張のプロセスも起動していた（それが監視を頼んでいた）。
+# 伝え直しが拡張の古いプロセスからか新しいプロセスからかは問わない（どちらでも利用者には同じ）。
+RESYNC_WAIT=45
 NOTE="$REPO/recover-note.txt"
+# 伝え直すのは動いている拡張なので、落とす前に拡張が動いていることを確かめる。動いていなければ起こしてから始める。
+# （2 回目の実機の結果: 疎通確認の最後に画面を開いたあと、21:10:03 に拡張のプロセスが常駐との接続を閉じて終わり、
+# このスクリプトを始めた時点で拡張が 1 つも動いていなかった。そのため 1 回目は伝え直す拡張がいなかった）
+ensure_extension() { # ensure_extension <何回目>
+  local pid
+  pid="$(extension_pid)"
+  if [ -n "$pid" ]; then
+    echo "[$1] 落とす前の拡張の pid: $pid" >> "$CMDLOG"
+    return 0
+  fi
+  WAIT_BASE="$(count_log "extension launched")"
+  if wake_extension "$REPO"; then
+    sleep 3   # 起動した拡張が常駐とつながり、開いているフォルダを伝えるのを待つ
+    record INFO "[$1 回目] 落とす前に Finder 拡張が動いていなかったので起こした（${EXT_HOW}、pid $(extension_pid)）"
+  else
+    record FAIL "[$1 回目] 落とす前に Finder 拡張が動いている"
+  fi
+}
 for round in 1 2 3 4 5; do
+  ensure_extension "$round"
   old="$(agent_pid)"
   if [ -z "$old" ]; then
     record FAIL "[$round 回目] 落とす前に常駐が動いている"
@@ -141,14 +184,20 @@ for round in 1 2 3 4 5; do
   else
     record FAIL "[$round 回目] kill -9 で常駐が止まった（pid ${old}）"
   fi
-  dir="$REPO/build/recover-$round"
-  mkdir -p "$dir"
-  open "$dir" >> "$CMDLOG" 2>&1
-  how="拡張からの問い合わせ"
-  if ! wait_for_new_agent 20 "$old"; then
-    how="--ping"
-    "$BIN" --ping >> "$CMDLOG" 2>&1
-    wait_for_new_agent 10 "$old"
+  how="拡張からの伝え直し"
+  if wait_for_new_agent "$RESYNC_WAIT" "$old"; then
+    record PASS "[$round 回目] フォルダを開かなくても、拡張の伝え直しで常駐が起動し直す"
+  else
+    record FAIL "[$round 回目] フォルダを開かなくても、拡張の伝え直しで常駐が起動し直す"
+    dir="$REPO/build/recover-$round"
+    mkdir -p "$dir"
+    open "$dir" >> "$CMDLOG" 2>&1
+    how="フォルダを開いた拡張からの問い合わせ"
+    if ! wait_for_new_agent 20 "$old"; then
+      how="--ping"
+      "$BIN" --ping >> "$CMDLOG" 2>&1
+      wait_for_new_agent 10 "$old"
+    fi
   fi
   new="$(agent_pid)"
   echo "[$round] pid: $old -> ${new:-なし}（${how}）" >> "$CMDLOG"
@@ -158,7 +207,7 @@ for round in 1 2 3 4 5; do
     record FAIL "[$round 回目] launchd が常駐を起動し直した"
     continue
   fi
-  sleep 3   # 拡張の問い合わせで状態を読み込み、ファイル監視が始まるのを待つ
+  sleep 3   # 拡張の頼みで状態を読み込み、ファイル監視が始まるのを待つ
   # 未追跡のファイルを足す・消すを交互に行い、毎回「状態が変わった」読み直しになるようにする。
   WAIT_BASE="$(count_changed_refresh)"
   if [ -f "$NOTE" ]; then rm -f "$NOTE"; else echo "round $round" > "$NOTE"; fi
@@ -191,19 +240,22 @@ else
   pkill -9 -f "$EXT_EXEC" >> "$CMDLOG" 2>&1
   sleep 2
   check "Finder 拡張のプロセスが止まった" test "$(extension_pid)" != "$ext_old"
+  # Finder が自分から起動し直すかは OS の都合で、製品では変えられない。結果を集める段階なので INFO にする。
+  # 製品の確認は「起動し直した拡張が常駐とつながり直し、状態を受け取る」こと（下の 3 つ）。
+  mkdir -p "$REPO/build/extension-restart"
   WAIT_BASE="$launched_before"
-  if ! wait_until_increased 20 count_log "extension launched"; then
-    # Finder が自分から起動し直さないときは、フォルダを開いて拡張が要る状況を作る。
-    mkdir -p "$REPO/build/extension-restart"
-    open "$REPO/build/extension-restart" >> "$CMDLOG" 2>&1
-    wait_until_increased 30 count_log "extension launched"
-  fi
+  wake_extension "$REPO/build/extension-restart"
   ext_new="$(extension_pid)"
-  echo "拡張の pid: $ext_old -> ${ext_new:-なし}" >> "$CMDLOG"
-  if [ -n "$ext_new" ] && [ "$ext_new" != "$ext_old" ] && [ "$(count_log "extension launched")" -gt "$launched_before" ]; then
-    record PASS "Finder が拡張を起動し直した（pid ${ext_new}）"
+  echo "拡張の pid: $ext_old -> ${ext_new:-なし}（${EXT_HOW}）" >> "$CMDLOG"
+  if [ "$EXT_HOW" = "Finder が自分から" ]; then
+    record INFO "Finder は落ちた拡張を自分から起動し直した（${EXT_SELF_WAIT} 秒以内）"
   else
-    record FAIL "Finder が拡張を起動し直した"
+    record INFO "Finder は落ちた拡張を ${EXT_SELF_WAIT} 秒では起動し直さなかった"
+  fi
+  if [ -n "$ext_new" ] && [ "$ext_new" != "$ext_old" ] && [ "$(count_log "extension launched")" -gt "$launched_before" ]; then
+    record PASS "拡張が起動し直した（${EXT_HOW}、pid ${ext_new}）"
+  else
+    record FAIL "拡張が起動し直した（フォルダを開く・Terrapin の起動・Finder の再起動のどれでも起動しない）"
   fi
   WAIT_BASE="$pong_before"
   check "起動し直した拡張 → 常駐の ping が pong を返す" wait_until_increased 30 count_log "extension] ping -> pong"
@@ -235,11 +287,23 @@ echo "# 架空の庭アプリ" > "$STRESS/README.md"
 stress_git add -A
 stress_git commit -q -m "はじめのコミット"
 stress_git branch feature/watering
-open "$STRESS" >> "$CMDLOG" 2>&1
-sleep 5
+# 初めての実機の結果では、2. で落とした拡張がここでも起動しておらず、常駐がこのリポジトリを監視しないまま
+# 300 回の操作が進んだ（読み直し 0 回）。拡張のメモリと CPU も測れなかった。
+# そこで、拡張が動いていることと、常駐がこのリポジトリを監視し始めたことを確かめてから操作する。
 ensure_agent
+watch_base="$(count_log "watching: $STRESS")"
+if [ -z "$(extension_pid)" ]; then
+  WAIT_BASE="$(count_log "extension launched")"
+  wake_extension "$STRESS"
+  record INFO "計測の前に拡張を起こした（${EXT_HOW}）"
+fi
+WAIT_BASE="$watch_base"
+open "$STRESS" >> "$CMDLOG" 2>&1
+check "計測の前に、常駐がこのリポジトリを監視し始める（Finder で開いてから 30 秒以内）" wait_until_increased 30 count_log "watching: $STRESS"
+sleep 2
 host_pid="$(agent_pid)"
 ext_pid="$(extension_pid)"
+check "計測の前に常駐と拡張が動いている" test -n "$host_pid" -a -n "$ext_pid"
 sample_memory() { # sample_memory <見出し>
   local h e
   h="$(rss_kb "$host_pid")"; e="$(rss_kb "$ext_pid")"
@@ -266,8 +330,9 @@ sample_memory "操作の直後（$i 回）"
 refresh_last="$(count_log "refreshed in")"
 record INFO "操作のあいだの読み直し: $((refresh_last - refresh_first)) 回"
 check "操作のあいだ状態が読み直される" test "$refresh_last" -gt "$refresh_first"
-check "操作のあいだ常駐が落ちない（pid が変わらない）" test "$(agent_pid)" = "$host_pid"
-check "操作のあいだ拡張が落ちない（pid が変わらない）" test "$(extension_pid)" = "$ext_pid"
+# pid が空同士でも等しくなってしまうので、空でないことも確かめる（初めての実機では拡張が無いのに PASS になっていた）。
+check "操作のあいだ常駐が落ちない（pid が変わらない）" test -n "$host_pid" -a "$(agent_pid)" = "$host_pid"
+check "操作のあいだ拡張が落ちない（pid が変わらない）" test -n "$ext_pid" -a "$(extension_pid)" = "$ext_pid"
 
 # 空回りの確認: 予約済みの読み直し（最大 2 秒待ち）が終わるまで少し待ってから 15 秒間を測る。
 sleep 5

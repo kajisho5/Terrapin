@@ -69,6 +69,8 @@ final class OperationWindowModel {
 
     let kind: OperationKind
     let root: String
+    /// Push で、ブランチの代わりに送るタグ（参照ブラウザのタグの「Push...」から開いたとき）。nil ならブランチを送る。
+    let pushTag: String?
 
     // MARK: 共通のオプション
 
@@ -140,10 +142,11 @@ final class OperationWindowModel {
 
     init(
         kind: OperationKind, root: String, runner: GitRunner, queue: RepositoryQueue,
-        hookStorePath: String = ClientHookGate.defaultStorePath
+        hookStorePath: String = HooksModel.storePath, pushTag: String? = nil
     ) {
         self.kind = kind
         self.root = root
+        self.pushTag = kind == .push ? pushTag : nil
         self.runner = runner
         self.operations = RepositoryOperations(runner: runner, root: root)
         self.queue = queue
@@ -152,6 +155,13 @@ final class OperationWindowModel {
     }
 
     var repositoryName: String { (root as NSString).lastPathComponent }
+    /// 画面の上に出す説明。タグを送るときはそのタグの名前を出す。
+    var explanation: String {
+        guard let pushTag else { return kind.explanation }
+        return "タグ「\(pushTag)」をリモートへ送ります。ブランチは送りません。"
+    }
+    /// 送受信の予定（コミットの一覧）を見せるか。タグだけを送るときは比べるブランチが無いので見せない。
+    var showsPlan: Bool { kind.showsPlan && pushTag == nil }
     var isRunning: Bool { phase == .running }
     var hasMultipleRemotes: Bool { remotes.count > 1 }
 
@@ -170,6 +180,11 @@ final class OperationWindowModel {
     }
 
     var pushOptions: PushOptions {
+        if let pushTag {
+            return PushOptions(
+                remote: remote.isEmpty ? nil : remote, force: force, recurseSubmodules: submodules.recursion, tag: pushTag
+            )
+        }
         // 現在のブランチを選んでいるときは名指ししない（git の既定どおり上流へ送る）。
         var local: String? = Self.nonEmpty(localBranch)
         if pushAllBranches || local == currentBranch { local = nil }
@@ -290,7 +305,7 @@ final class OperationWindowModel {
     /// 送受信の予定を読み直す。リモート側のブランチ名が入力されていればそれと、なければ上流と比べる。
     @MainActor
     func loadPlan() async {
-        guard kind.showsPlan else { return }
+        guard showsPlan else { return }
         planGeneration += 1
         let generation = planGeneration
         isLoadingPlan = true
@@ -439,7 +454,7 @@ struct OperationWindowView: View {
                 OperationOptionsPane(model: model)
                 Divider()
             }
-            if model.phase == .idle && model.kind.showsPlan {
+            if model.phase == .idle && model.showsPlan {
                 TransferPlanView(model: model)
             } else {
                 OperationLogView(lines: model.lines)
@@ -466,7 +481,7 @@ struct OperationWindowView: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text("\(model.kind.rawValue) — \(model.repositoryName)")
                     .font(.system(size: 14, weight: .semibold))
-                Text(model.kind.explanation)
+                Text(model.explanation)
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
             }
@@ -488,6 +503,7 @@ struct OperationWindowView: View {
             Spacer()
             if model.isRunning {
                 Button("中止") { model.cancel() }
+                    .accessibilityIdentifier("operation-cancel-button")
             } else {
                 Button("閉じる") { onClose() }
                     .keyboardShortcut(.cancelAction)
@@ -531,7 +547,12 @@ private struct OperationOptionsPane: View {
             switch model.kind {
             case .fetch: FetchOptionsForm(model: model)
             case .pull: PullOptionsForm(model: model)
-            case .push: PushOptionsForm(model: model)
+            case .push:
+                if let tag = model.pushTag {
+                    PushTagOptionsForm(model: model, tag: tag)
+                } else {
+                    PushOptionsForm(model: model)
+                }
             case .sync: SyncOptionsForm(model: model)
             }
             if let loadError = model.loadError {
@@ -598,6 +619,7 @@ private struct IntegrationPicker: View {
             .pickerStyle(.segmented)
             .labelsHidden()
             .fixedSize()
+            .accessibilityIdentifier("operation-integration")
         }
     }
 }
@@ -642,6 +664,7 @@ private struct TagFetchPicker: View {
             }
             .labelsHidden()
             .fixedSize()
+            .accessibilityIdentifier("operation-fetch-tags")
         }
     }
 }
@@ -683,6 +706,7 @@ private struct PruneToggle: View {
 
     var body: some View {
         Toggle("リモートで消されたブランチを手元からも消す（prune）", isOn: $model.prune)
+            .accessibilityIdentifier("operation-prune")
     }
 }
 
@@ -757,6 +781,31 @@ private struct PushOptionsForm: View {
                 }
                 .padding(.top, 6)
             }
+        }
+    }
+}
+
+/// タグを 1 つ送るときのオプション。ブランチの指定は使わない。
+private struct PushTagOptionsForm: View {
+    @Bindable var model: OperationWindowModel
+    let tag: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            OptionRow("送るタグ") {
+                Text(tag)
+                    .font(Theme.monospaced)
+                    .textSelection(.enabled)
+                    .accessibilityIdentifier("push-tag-name")
+            }
+            if !model.hasMultipleRemotes {
+                OptionRow("送り先") {
+                    Text(model.remote.isEmpty ? "リモートが登録されていません" : model.remote)
+                        .font(Theme.monospaced)
+                        .foregroundStyle(model.remote.isEmpty ? Color.red : Color.primary)
+                }
+            }
+            ForcePicker(model: model)
         }
     }
 }
@@ -965,6 +1014,7 @@ private struct OperationLogView: View {
                         Text(line.text.isEmpty ? " " : line.text)
                             .textSelection(.enabled)
                             .id(line.id)
+                            .accessibilityIdentifier("operation-log-line")
                     }
                 }
                 .font(Theme.monospaced)

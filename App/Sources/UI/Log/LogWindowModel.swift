@@ -54,6 +54,8 @@ struct LogRow: Identifiable {
     /// 並べ替え済みの参照ラベル。
     let refs: [CommitRef]
     let dateText: String
+    /// メッセージから拾った課題番号（bugtraq の設定が無いリポジトリでは空）。
+    var issues: [BugtraqIssueReference] = []
 
     var id: String { commit.hash }
 }
@@ -73,6 +75,11 @@ final class LogWindowModel {
     @ObservationIgnored var onAction: (LogAction, Commit) -> Void = { _, _ in }
     /// 2 つのコミットを比べるときに呼ばれる。base が古い側（一覧の下）、target が新しい側。どちらも完全なハッシュ。
     @ObservationIgnored var onCompare: (_ base: String, _ target: String) -> Void = { _, _ in }
+    /// 右クリックの「Squash」「Reword」で、対話式 Rebase の画面を開くときに呼ばれる。
+    @ObservationIgnored var onRebase: (LogRebasePreset) -> Void = { _ in }
+
+    /// 隠している列を保存する UserDefaults のキー。
+    static let hiddenColumnsKey = "LogHiddenColumns"
 
     // MARK: 履歴
 
@@ -102,6 +109,18 @@ final class LogWindowModel {
     var isStatsShown = false
     /// 統計の画面の中身。開くたびに、そのときの条件で作り直す。
     private(set) var statsModel: LogStatsModel?
+    /// メッセージ・作者の検索語の解釈。変えるときは `setSearchMatching(_:)` を使う。
+    private(set) var searchMatching: LogSearchMatching = .fixedStrings
+    /// 検索で大文字小文字を区別しないか。変えるときは `setSearchIgnoresCase(_:)` を使う。
+    private(set) var searchIgnoresCase = true
+    /// 「参照へ移動」の選択肢（ブランチとタグ）。
+    private(set) var jumpTargets: [LogJumpTarget] = []
+    /// 隠している列。UserDefaults に保存する。
+    private(set) var columns = LogColumnVisibility(storedValue: Preferences.defaults.string(forKey: LogWindowModel.hiddenColumnsKey))
+    /// 課題管理システムとの連携設定。設定が無いリポジトリでは nil（課題番号の列を出さない）。
+    private(set) var bugtraq: BugtraqConfig?
+    /// bugtraq の設定を読めなかった・正規表現が不正だったときの理由。
+    private(set) var bugtraqErrorText: String?
 
     // MARK: 選択中のコミット
 
@@ -145,6 +164,7 @@ final class LogWindowModel {
     @ObservationIgnored private var detailTask: Task<Void, Never>?
     @ObservationIgnored private var containmentTask: Task<Void, Never>?
     @ObservationIgnored private var jumpTask: Task<Void, Never>?
+    @ObservationIgnored private var hasLoadedBugtraq = false
 
     /// - Parameters:
     ///   - initialScope: 最初に出す表示範囲。参照ブラウザから開くときは、選んだ参照（refs/heads/main など）を渡す。
@@ -182,6 +202,16 @@ final class LogWindowModel {
         query.maxCount = nil
         query.skip = 0
         return query
+    }
+
+    /// 課題番号の列を出すか（bugtraq の設定があり、隠していないとき）。
+    var showsIssueColumn: Bool {
+        bugtraqErrorText == nil && LogDisplay.showsIssueColumn(bugtraq: bugtraq, visibility: columns)
+    }
+
+    /// 課題番号の列を選べるか（bugtraq の設定があるリポジトリだけ）。
+    var hasIssueColumn: Bool {
+        bugtraq?.isEnabled == true
     }
 
     /// 比べる 2 つ（選択中と、⌘ クリックで選んだもの）がそろっていれば、古い側と新しい側。
@@ -254,6 +284,76 @@ final class LogWindowModel {
         reload()
     }
 
+    func setSearchMatching(_ value: LogSearchMatching) {
+        guard value != searchMatching else { return }
+        searchMatching = value
+        if usesTextSearch { reload() }
+    }
+
+    func setSearchIgnoresCase(_ value: Bool) {
+        guard value != searchIgnoresCase else { return }
+        searchIgnoresCase = value
+        if usesTextSearch { reload() }
+    }
+
+    /// 検索語の解釈が効く検索（メッセージ・作者の検索欄か、絞り込みの作者）をしているか。
+    private var usesTextSearch: Bool {
+        let searching = LogDisplay.isFiltering(searchText: searchText) && (searchField == .message || searchField == .author)
+        return searching || !filter.author.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// 列を出す・隠す。設定は UserDefaults に残し、次に開いたときも同じにする。
+    func setColumn(_ column: LogColumn, shown: Bool) {
+        guard columns.isShown(column) != shown else { return }
+        columns.set(column, shown: shown)
+        Preferences.defaults.set(columns.storedValue, forKey: Self.hiddenColumnsKey)
+    }
+
+    /// 「参照へ移動」。その参照の指すコミットの行まで読み進めて選ぶ。
+    func jump(toRef target: LogJumpTarget) {
+        jump(to: target.commitHash)
+    }
+
+    /// 課題を既定のブラウザで開く。http / https 以外は開かない（URL は TerrapinCore でも確かめている）。
+    func openIssue(_ reference: BugtraqIssueReference) {
+        guard let url = reference.url, let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" else {
+            HistoryAlerts.showError(title: "課題を開けません", text: "課題の URL が http / https ではないため開きません。")
+            return
+        }
+        if !NSWorkspace.shared.open(url) {
+            HistoryAlerts.showError(title: "課題を開けません", text: "課題の URL を開けませんでした: \(url.absoluteString)")
+        }
+    }
+
+    // MARK: - 対話式 Rebase へ
+
+    /// 「このコミットのメッセージを修正」の指示。親が 1 つのコミットだけ。
+    func rewordPreset(for commit: Commit) -> LogRebasePreset? {
+        LogRebasePreset.reword(commit)
+    }
+
+    /// 「このコミットからここまでを 1 つにまとめる」の指示。右クリックした行が選択中か印の行なら、その 2 つの間を、
+    /// そうでなければ選択中の行と右クリックした行の間をまとめる。一続きでないときは nil。
+    func squashPreset(for commit: Commit) -> LogRebasePreset? {
+        let other: String?
+        if commit.hash == selectedHash {
+            other = markedHash
+        } else if commit.hash == markedHash {
+            other = selectedHash
+        } else {
+            other = selectedHash
+        }
+        guard let other, let first = commits.firstIndex(where: { $0.hash == commit.hash }),
+              let second = commits.firstIndex(where: { $0.hash == other }),
+              let range = LogRebasePreset.range(in: commits, between: first, and: second)
+        else { return nil }
+        return LogRebasePreset.squash(newestFirst: range)
+    }
+
+    func openRebase(_ preset: LogRebasePreset) {
+        onRebase(preset)
+    }
+
     /// 絞り込みをすべてやめる（検索欄はそのまま）。
     func clearFilter() {
         guard filter != LogFilter() else { return }
@@ -269,7 +369,7 @@ final class LogWindowModel {
         let generation = historyGeneration
         let query = LogDisplay.query(
             scope: scope, searchText: searchText, searchField: searchField, pageSize: Self.pageSize, skip: 0,
-            pathFilter: pathFilter, filter: filter
+            pathFilter: pathFilter, filter: filter, matching: searchMatching, ignoresCase: searchIgnoresCase
         )
         // パスで絞った履歴も、作者・期間などで絞った履歴も親が抜けるので、検索と同じく図を出さない。
         let filtering = LogDisplay.isFiltering(searchText: searchText) || pathFilter != nil || filter.isActive
@@ -292,11 +392,14 @@ final class LogWindowModel {
 
         Task { @MainActor [weak self] in
             guard let self else { return }
+            await self.loadBugtraqIfNeeded()
             do {
                 let list = try await self.logService.branches(root: self.root)
+                let tags = try await HistoryOperations(root: self.root, runner: self.runner).tags()
                 let page = try await self.logService.commits(root: self.root, query: query)
                 guard generation == self.historyGeneration else { return }
                 self.branches = list
+                self.jumpTargets = LogDisplay.jumpTargets(branches: list, tags: tags)
                 self.appliedQuery = query
                 self.isShowingFilteredResults = filtering
                 self.fetchedCount = page.count
@@ -469,6 +572,19 @@ final class LogWindowModel {
 
     // MARK: - 内部
 
+    /// bugtraq の設定（git の設定と `.tgitconfig`）を、開いたときに 1 回だけ読む。
+    @MainActor
+    private func loadBugtraqIfNeeded() async {
+        guard !hasLoadedBugtraq else { return }
+        hasLoadedBugtraq = true
+        do {
+            let loaded = try await GitConfigService(runner: runner).bugtraqConfig(repositoryRoot: root)
+            bugtraq = loaded.isEnabled ? loaded : nil
+        } catch {
+            bugtraqErrorText = "課題管理システムとの連携設定（bugtraq）を読めません。\n" + CommitWindowModel.describe(error)
+        }
+    }
+
     private func reloadAfterTyping() {
         searchTask?.cancel()
         searchTask = Task { @MainActor [weak self] in
@@ -524,13 +640,24 @@ final class LogWindowModel {
         let now = Date()
         var built: [LogRow] = []
         built.reserveCapacity(newCommits.count)
+        // 正規表現の設定の誤りは全コミットで同じなので、見つけたら理由を出して課題番号の列をやめる。
+        var issueConfig = bugtraqErrorText == nil ? bugtraq : nil
         for (index, commit) in newCommits.enumerated() {
             var graph: GraphRow?
             if let layout, index < layout.rows.count { graph = layout.rows[index] }
-            built.append(LogRow(
+            var row = LogRow(
                 index: index, commit: commit, graph: graph, refs: LogDisplay.orderedRefs(commit.refs),
                 dateText: LogDisplay.listDate(commit.authorDate, now: now)
-            ))
+            )
+            if let config = issueConfig {
+                do {
+                    row.issues = try LogDisplay.issues(in: commit, bugtraq: config)
+                } catch {
+                    bugtraqErrorText = "課題番号を探せません（bugtraq の設定を確かめてください）。\n" + CommitWindowModel.describe(error)
+                    issueConfig = nil
+                }
+            }
+            built.append(row)
         }
         rows = built
     }

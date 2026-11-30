@@ -225,4 +225,37 @@ final class HistoryParserTests: XCTestCase {
         try touch("rebase-merge/end", "5\n")
         XCTAssertEqual(RepositoryState.detect(markers: markers), .rebasing(RebaseProgress(isInteractive: true, current: 4, total: 5)))
     }
+
+    func testGitDirectoryFromDotGitFile() {
+        XCTAssertEqual(
+            RepositoryState.gitDirectory(fromDotGitFile: "gitdir: /tmp/sample-shop/.git/worktrees/hotfix\n", root: "/tmp/hotfix"),
+            "/tmp/sample-shop/.git/worktrees/hotfix"
+        )
+        XCTAssertEqual(
+            RepositoryState.gitDirectory(fromDotGitFile: "gitdir: ../.git/modules/lib\n", root: "/tmp/sample-shop/lib"),
+            "/tmp/sample-shop/.git/modules/lib", "相対パスは最上位からの相対"
+        )
+        XCTAssertNil(RepositoryState.gitDirectory(fromDotGitFile: "something else\n", root: "/tmp/x"))
+        XCTAssertNil(RepositoryState.gitDirectory(fromDotGitFile: "gitdir: \n", root: "/tmp/x"))
+    }
+
+    func testDetectFromRootReadsDotGitFolderAndFile() throws {
+        let base = FileManager.default.temporaryDirectory.appendingPathComponent("terrapin-root-\(UUID().uuidString)").path
+        defer { try? FileManager.default.removeItem(atPath: base) }
+        let main = base + "/sample-shop"
+        let linked = base + "/sample-shop-hotfix"
+        let linkedGitDir = main + "/.git/worktrees/hotfix"
+        try FileManager.default.createDirectory(atPath: linkedGitDir, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(atPath: linked, withIntermediateDirectories: true)
+        try Data("gitdir: \(linkedGitDir)\n".utf8).write(to: URL(fileURLWithPath: linked + "/.git"))
+
+        XCTAssertEqual(RepositoryState.detect(root: main), .normal)
+        XCTAssertEqual(RepositoryState.detect(root: linked), .normal)
+        try Data().write(to: URL(fileURLWithPath: linkedGitDir + "/MERGE_HEAD"))
+        XCTAssertEqual(RepositoryState.detect(root: linked), .merging)
+        XCTAssertEqual(RepositoryState.detect(root: main), .normal, "別の作業ツリーの目印は見ない")
+        try Data().write(to: URL(fileURLWithPath: main + "/.git/BISECT_LOG"))
+        XCTAssertEqual(RepositoryState.detect(root: main), .bisecting)
+        XCTAssertEqual(RepositoryState.detect(root: base), .normal, ".git が無ければ途中の操作なし")
+    }
 }

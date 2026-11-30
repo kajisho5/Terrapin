@@ -67,6 +67,19 @@ extension HistoryOperations {
         }
     }
 
+    /// `ancestor` が `descendant` の祖先か（同じコミットも祖先に含める。`git merge-base --is-ancestor` と同じ）。
+    public func isAncestor(_ ancestor: String, of descendant: String) async throws -> Bool {
+        let first = try await resolveCommit(ancestor)
+        let second = try await resolveCommit(descendant)
+        do {
+            try await runner.run(["merge-base", "--is-ancestor", first, second], in: root, readOnly: true)
+            return true
+        } catch let error as GitError where error.exitCode == 1 && error.kind != .launchFailed {
+            // `--is-ancestor` は「祖先ではない」ときだけ終了コード 1 を返す。
+            return false
+        }
+    }
+
     /// 名前が指すオブジェクトのハッシュ。無ければ nil。
     private func verify(_ name: String) async throws -> String? {
         do {

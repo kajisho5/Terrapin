@@ -9,7 +9,7 @@ struct MergeLineCell: Equatable {
     let text: String
 }
 
-/// 上段の 1 行。相手側と自分側を横に並べる。
+/// 上段の 1 行。相手側と自分側（と、出すときは共通の元）を横に並べる。
 struct MergePaneRow: Identifiable, Equatable {
     enum Kind: Equatable {
         /// 両方の側で同じ行。
@@ -23,6 +23,8 @@ struct MergePaneRow: Identifiable, Equatable {
     let id: Int
     let kind: Kind
     let theirs: MergeLineCell?
+    /// 共通の元（base）の行。共通の元の面を出さないときは常に nil。
+    let base: MergeLineCell?
     let ours: MergeLineCell?
 }
 
@@ -95,6 +97,8 @@ final class MergeEditorModel {
     private(set) var scrollRequest = 0
 
     private(set) var paneRows: [MergePaneRow] = []
+    /// 上段に共通の元（base）の面を出すか（3 面 ⇄ 4 面）。変えるときは `setShowsBase(_:)` を使う。
+    private(set) var showsBase = false
 
     private let service: MergeEditorService
     private let queue: RepositoryQueue
@@ -136,7 +140,7 @@ final class MergeEditorModel {
             let loaded = try await queue.read(root: root) { try await service.load(path: path) }
             session = loaded
             choices = loaded.document.initialChoices
-            paneRows = Self.paneRows(loaded.document)
+            paneRows = Self.paneRows(loaded.document, includeBase: showsBase)
             mode = .choose
             currentConflict = loaded.document.conflictCount > 0 ? 0 : nil
             scrollRequest += 1
@@ -144,6 +148,15 @@ final class MergeEditorModel {
             loadErrorText = Self.describe(error)
         }
         isLoading = false
+    }
+
+    /// 共通の元（base）の面を出す・隠す。上段の行を並べ直す。
+    func setShowsBase(_ value: Bool) {
+        guard value != showsBase else { return }
+        showsBase = value
+        if let document = session?.document {
+            paneRows = Self.paneRows(document, includeBase: value)
+        }
     }
 
     // MARK: - 選択
@@ -278,35 +291,20 @@ final class MergeEditorModel {
         return HistoryText.describe(error)
     }
 
-    static func paneRows(_ document: MergeDocument) -> [MergePaneRow] {
-        var rows: [MergePaneRow] = []
-        var theirsNumber = 0
-        var oursNumber = 0
-        var conflict = 0
-        func cell(_ line: String?, _ number: inout Int) -> MergeLineCell? {
-            guard let line else { return nil }
-            number += 1
-            return MergeLineCell(number: number, text: MergeText.content(of: line))
+    /// 上段の行。並べ方は `MergeText.alignedRows` に任せる（共通の元の面を出すときは、その行も並べる）。
+    static func paneRows(_ document: MergeDocument, includeBase: Bool) -> [MergePaneRow] {
+        func cell(_ cell: MergeAlignedRow.Cell?) -> MergeLineCell? {
+            cell.map { MergeLineCell(number: $0.number, text: $0.text) }
         }
-        for segment in document.segments {
-            switch segment {
-            case .common(let lines):
-                for line in lines {
-                    let theirs = cell(line, &theirsNumber)
-                    let ours = cell(line, &oursNumber)
-                    rows.append(MergePaneRow(id: rows.count, kind: .common, theirs: theirs, ours: ours))
-                }
-            case .conflict(let block):
-                rows.append(MergePaneRow(id: rows.count, kind: .header(conflict: conflict), theirs: nil, ours: nil))
-                for offset in 0..<max(block.theirs.count, block.ours.count, 1) {
-                    let theirs = cell(block.theirs.indices.contains(offset) ? block.theirs[offset] : nil, &theirsNumber)
-                    let ours = cell(block.ours.indices.contains(offset) ? block.ours[offset] : nil, &oursNumber)
-                    rows.append(MergePaneRow(id: rows.count, kind: .conflict(conflict: conflict), theirs: theirs, ours: ours))
-                }
-                conflict += 1
+        return MergeText.alignedRows(document, includeBase: includeBase).enumerated().map { offset, row in
+            let kind: MergePaneRow.Kind
+            switch row.kind {
+            case .common: kind = .common
+            case .header(let conflict): kind = .header(conflict: conflict)
+            case .conflict(let conflict): kind = .conflict(conflict: conflict)
             }
+            return MergePaneRow(id: offset, kind: kind, theirs: cell(row.theirs), base: cell(row.base), ours: cell(row.ours))
         }
-        return rows
     }
 
     static func resultRows(_ document: MergeDocument, choices: [MergeChoice]) -> [MergeResultRow] {

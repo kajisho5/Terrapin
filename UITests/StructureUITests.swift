@@ -19,7 +19,16 @@ extension TerrapinUITestCase {
 
     /// 識別子で部品を探す（種類を問わない。一覧の行や Label のように、種類が環境で変わりうるもの向け）。
     func anyElement(_ identifier: String, in window: XCUIElement) -> XCUIElement {
-        window.descendants(matching: .any)[identifier].firstMatch
+        identified(identifier, in: window.descendants(matching: .any))
+    }
+
+    /// `query` の中で識別子が `identifier` の部品。
+    /// 文字列での照会（`query["…"]`）は 128 文字を超える文字列を受け付けず、照会のたびに例外になる（XCUITest の制限。
+    /// 例外の文面が、identifier の述語で照会するよう案内している）。監視フォルダの行のように絶対パスを含む識別子は
+    /// 一時フォルダの深さだけで 128 文字を超えるので、そのときは identifier の述語で絞る。短い識別子はこれまでどおり。
+    func identified(_ identifier: String, in query: XCUIElementQuery) -> XCUIElement {
+        guard identifier.utf16.count > 128 else { return query[identifier].firstMatch }
+        return query.matching(NSPredicate(format: "identifier == %@", identifier)).firstMatch
     }
 
     /// 表示されている文字（label か value）に `text` を含む部品。
@@ -78,6 +87,13 @@ extension TerrapinUITestCase {
         let button = window.buttons[title].firstMatch
         XCTAssertTrue(button.waitForExistence(timeout: 5), "切り替えの「\(title)」が見つからない")
         button.click()
+    }
+
+    /// 設定画面のタブを選ぶ。macOS 26 の実行機では、設定画面のタブは Tab として見えた（radioButton では見つからなかった）。
+    func chooseSettingsTab(_ title: String, in window: XCUIElement) {
+        let tab = window.tabs[title].firstMatch
+        XCTAssertTrue(tab.waitForExistence(timeout: 10), "設定画面のタブ「\(title)」が見つからない")
+        tab.click()
     }
 
     /// リポジトリの中のファイルを読む。

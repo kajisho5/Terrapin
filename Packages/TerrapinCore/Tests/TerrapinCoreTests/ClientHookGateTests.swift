@@ -205,4 +205,27 @@ final class ClientHookGateTests: XCTestCase {
     func testKindsBeforeAndAfter() {
         XCTAssertEqual(ClientHookKind.allCases.filter(\.runsBeforeOperation), [.startCommit, .preCommit, .prePush, .preRebase])
     }
+
+    // MARK: - pre-rebase
+
+    func testRebaseMessageHasUpstreamThenBranch() {
+        XCTAssertEqual(ClientHookRebase.message(upstream: "main", branch: "feature/payment"), "main\nfeature/payment\n")
+        XCTAssertEqual(ClientHookRebase.message(upstream: "origin/main", branch: nil), "origin/main\nHEAD\n", "detached HEAD")
+        XCTAssertEqual(ClientHookRebase.message(upstream: "main", branch: ""), "main\nHEAD\n")
+    }
+
+    /// pre-rebase フックには、空の対象ファイル一覧と、載せ替え先・ブランチを書いたメッセージのファイルが渡る。
+    func testPreRebaseHookReceivesUpstreamAndBranch() async throws {
+        let path = try script("rebase-check.sh", #"""
+        echo "files=$(wc -l < "$1" | tr -d ' ')"
+        cat "$2"
+        """#)
+        let gate = try gate([hook(path, kind: .preRebase)])
+        let report = try await gate.run(
+            .preRebase, repositoryRoot: root, files: [],
+            message: ClientHookRebase.message(upstream: "main", branch: "feature/payment")
+        )
+        XCTAssertEqual(report.result.outcomes.count, 1)
+        XCTAssertEqual(report.result.outcomes[0].stdout, "files=0\nmain\nfeature/payment\n")
+    }
 }

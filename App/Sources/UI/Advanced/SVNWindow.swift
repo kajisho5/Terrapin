@@ -544,14 +544,12 @@ private struct SVNCloneForm: View {
     }
 
     private func chooseParent() {
-        let panel = NSOpenPanel()
-        panel.canChooseFiles = false
-        panel.canChooseDirectories = true
-        panel.canCreateDirectories = true
-        panel.allowsMultipleSelection = false
-        panel.prompt = "選択"
-        panel.directoryURL = URL(fileURLWithPath: model.cloneParent, isDirectory: true)
-        if panel.runModal() == .OK, let chosen = panel.url {
+        let chosen = PanelChooser.chooseFolder(
+            prompt: "選択",
+            directoryURL: URL(fileURLWithPath: model.cloneParent, isDirectory: true),
+            canCreateDirectories: true
+        )
+        if let chosen {
             model.cloneParent = chosen.path
         }
     }

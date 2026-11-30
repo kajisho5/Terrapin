@@ -190,6 +190,63 @@ final class RepositoryOperationsTests: XCTestCase {
         XCTAssertEqual(codes["a.txt"], ".M")
     }
 
+    func testAddUntrackedFolderSkipsIgnoredFilesInside() async throws {
+        try await commitBase()
+        try ops.write(".gitignore", "*.log\n")
+        try ops.write("Sources/Payment/Cart.swift", "c\n")
+        try ops.write("Sources/Payment/内訳 表示.swift", "d\n")
+        try ops.write("Sources/Payment/trace.log", "t\n")
+
+        let ignored = try await ops.ignoredPaths(["Sources/Payment"])
+        XCTAssertEqual(ignored, [], "フォルダ自体は無視されていない")
+        try await ops.add(paths: ["Sources/Payment"])
+        let codes = try await ops.statusCodes()
+        XCTAssertEqual(codes["Sources/Payment/Cart.swift"], "A.")
+        XCTAssertEqual(codes["Sources/Payment/内訳 表示.swift"], "A.")
+        XCTAssertNil(codes["Sources/Payment/trace.log"], "中の無視されたファイルは追加されない")
+    }
+
+    func testIgnoredFileIsRefusedUnlessForced() async throws {
+        try await commitBase()
+        try ops.write(".gitignore", "*.log\nbuild/\n")
+        try ops.write("debug 記録.log", "d\n")
+        try ops.write("build/out.bin", "b\n")
+        try ops.write("a.txt", "a2\n")
+
+        let ignored = try await ops.ignoredPaths(["a.txt", "debug 記録.log", "build", ".gitignore"])
+        XCTAssertEqual(ignored, ["debug 記録.log", "build"])
+        let none = try await ops.ignoredPaths(["a.txt"])
+        XCTAssertEqual(none, [])
+
+        let error = await expectError { try await ops.add(paths: ["debug 記録.log"]) }
+        XCTAssertNotNil(error as? GitError, "無視されたファイルは -f なしでは git が断る")
+        var codes = try await ops.statusCodes()
+        XCTAssertNil(codes["debug 記録.log"])
+
+        try await ops.add(paths: ["debug 記録.log"], force: true)
+        codes = try await ops.statusCodes()
+        XCTAssertEqual(codes["debug 記録.log"], "A.")
+        // 追跡されたものは、規則に当たっていても無視されたものとは見なされない。
+        let afterAdd = try await ops.ignoredPaths(["debug 記録.log"])
+        XCTAssertEqual(afterAdd, [])
+    }
+
+    func testAddExceptIgnoredAddsTheRestAndReportsIgnored() async throws {
+        try await commitBase()
+        try ops.write(".gitignore", "*.log\n")
+        try ops.write("a.txt", "a2\n")
+        try ops.write("記録 デバッグ.log", "d\n")
+        // Finder から届くパスは分解された形（NFD）のことがある。
+        let decomposed = "記録 デバッグ.log".decomposedStringWithCanonicalMapping
+        let ignored = try await ops.addExceptIgnored(paths: ["a.txt", decomposed])
+        XCTAssertEqual(ignored, ["記録 デバッグ.log"])
+        let codes = try await ops.statusCodes()
+        XCTAssertEqual(codes["a.txt"], "M.")
+        XCTAssertNil(codes["記録 デバッグ.log"])
+        let none = try await ops.addExceptIgnored(paths: ["b.txt"])
+        XCTAssertEqual(none, [])
+    }
+
     func testUnstageBeforeFirstCommit() async throws {
         try ops.write("a.txt", "a1\n")
         try await ops.add(paths: ["a.txt"])

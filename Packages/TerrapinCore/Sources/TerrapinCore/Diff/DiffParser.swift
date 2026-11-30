@@ -58,14 +58,27 @@ public enum DiffParser {
             } else if let rest = strip(line, "rename to ") {
                 current?.isRename = true
                 current?.movedTo = plainPath(Array(rest))
-            } else if hasPrefix(line, "new file mode ") {
+            } else if let rest = strip(line, "new file mode ") {
                 current?.isNewFile = true
-            } else if hasPrefix(line, "deleted file mode ") {
+                current?.newMode = text(rest)
+                current?.noteMode(rest)
+            } else if let rest = strip(line, "deleted file mode ") {
                 current?.isDeletedFile = true
+                current?.oldMode = text(rest)
+                current?.noteMode(rest)
+            } else if let rest = strip(line, "old mode ") {
+                current?.oldMode = text(rest)
+                current?.noteMode(rest)
+            } else if let rest = strip(line, "new mode ") {
+                current?.newMode = text(rest)
+                current?.noteMode(rest)
+            } else if let rest = strip(line, "index ") {
+                // `index <旧>..<新> <種類>`。種類はファイルの種類が変わらないときだけ付く。
+                if let space = rest.lastIndex(of: UInt8(ascii: " ")) { current?.noteMode(rest[(space + 1)...]) }
             } else if hasPrefix(line, "Binary files ") || hasPrefix(line, "GIT binary patch") {
                 current?.isBinary = true
             }
-            // それ以外（`index ...`、`old mode ...`、`similarity index ...` など）は表示に使わないので読み飛ばす。
+            // それ以外（`similarity index ...` など）は表示に使わないので読み飛ばす。
         }
         if let current { files.append(current.build()) }
         return files
@@ -86,7 +99,16 @@ public enum DiffParser {
         var isNewFile = false
         var isDeletedFile = false
         var isBinary = false
+        /// どちらかの側がサブモジュール（種類 160000）だった。
+        var isSubmodule = false
+        var oldMode: String?
+        var newMode: String?
         var hunks: [DiffHunk] = []
+
+        /// `new file mode` などに出るファイルの種類を見て、サブモジュールかどうかを覚える。
+        mutating func noteMode(_ mode: Data) {
+            if mode.elementsEqual("160000".utf8) { isSubmodule = true }
+        }
 
         func build() -> FileDiff {
             let added = isNewFile || (sawOldFileLine && oldFileLine == nil)
@@ -105,7 +127,10 @@ public enum DiffParser {
             } else {
                 kind = .modified
             }
-            return FileDiff(oldPath: oldPath, newPath: newPath, kind: kind, hunks: hunks)
+            return FileDiff(
+                oldPath: oldPath, newPath: newPath, kind: kind, hunks: hunks, isSubmodule: isSubmodule,
+                oldMode: oldMode, newMode: newMode
+            )
         }
     }
 

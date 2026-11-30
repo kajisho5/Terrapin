@@ -98,6 +98,25 @@ struct LogToolbar: View {
                 .frame(width: 220)
                 .accessibilityIdentifier("log-search")
 
+            Picker("検索語の解釈", selection: matchingBinding) {
+                ForEach(LogSearchMatching.allCases, id: \.self) { matching in
+                    Text(matching.title).tag(matching)
+                }
+            }
+            .pickerStyle(.menu)
+            .labelsHidden()
+            .fixedSize()
+            .help("メッセージと作者の検索語を、文字どおりに探すか、正規表現として読むか（ハッシュ・変更パスの検索には効きません）")
+            .accessibilityIdentifier("log-search-matching")
+
+            Toggle("大小無視", isOn: ignoresCaseBinding)
+                .toggleStyle(.checkbox)
+                .help("メッセージと作者の検索で、大文字と小文字を区別しません（-i）")
+                .accessibilityIdentifier("log-search-ignore-case")
+
+            LogJumpMenu(model: model)
+            LogColumnsMenu(model: model)
+
             Button {
                 model.isFilterBarShown.toggle()
             } label: {
@@ -141,12 +160,78 @@ struct LogToolbar: View {
         }
     }
 
+    private var matchingBinding: Binding<LogSearchMatching> {
+        Binding(get: { model.searchMatching }, set: { model.setSearchMatching($0) })
+    }
+
+    private var ignoresCaseBinding: Binding<Bool> {
+        Binding(get: { model.searchIgnoresCase }, set: { model.setSearchIgnoresCase($0) })
+    }
+
     private var searchFieldBinding: Binding<LogSearchField> {
         Binding(get: { model.searchField }, set: { model.changeSearchField($0) })
     }
 
     private var searchTextBinding: Binding<String> {
         Binding(get: { model.searchText }, set: { model.updateSearchText($0) })
+    }
+}
+
+/// 上の帯の「参照へ移動」。ブランチやタグを選ぶと、その行まで読み進めて選ぶ。
+struct LogJumpMenu: View {
+    @Bindable var model: LogWindowModel
+
+    var body: some View {
+        Menu {
+            section("ローカルブランチ", kind: .localBranch)
+            section("リモートブランチ", kind: .remoteBranch)
+            section("タグ", kind: .tag)
+        } label: {
+            Image(systemName: "arrow.down.to.line")
+        }
+        .fixedSize()
+        .disabled(model.jumpTargets.isEmpty)
+        .help("参照へ移動（ブランチやタグの指すコミットの行まで読み進めて選びます）")
+        .accessibilityIdentifier("log-jump-menu")
+    }
+
+    @ViewBuilder
+    private func section(_ title: String, kind: LogJumpTarget.Kind) -> some View {
+        let targets = model.jumpTargets.filter { $0.kind == kind }
+        if !targets.isEmpty {
+            Section(title) {
+                ForEach(targets) { target in
+                    Button(target.name) { model.jump(toRef: target) }
+                }
+            }
+        }
+    }
+}
+
+/// 上の帯の「表示する列」。設定は UserDefaults に残る。
+struct LogColumnsMenu: View {
+    @Bindable var model: LogWindowModel
+
+    var body: some View {
+        Menu {
+            toggle(.author)
+            toggle(.date)
+            toggle(.hash)
+            if model.hasIssueColumn {
+                toggle(.issue)
+            }
+        } label: {
+            Image(systemName: "rectangle.split.3x1")
+        }
+        .fixedSize()
+        .help("表示する列")
+        .accessibilityIdentifier("log-columns-menu")
+    }
+
+    private func toggle(_ column: LogColumn) -> some View {
+        Toggle(column.title + "の列", isOn: Binding(
+            get: { model.columns.isShown(column) }, set: { model.setColumn(column, shown: $0) }
+        ))
     }
 }
 
@@ -157,8 +242,19 @@ struct LogHistoryPane: View {
     var body: some View {
         let graphWidth = model.showsGraph ? LogLayout.graphWidth(columnCount: model.graphColumnCount) : LogLayout.leadingInset
         VStack(spacing: 0) {
-            LogColumnHeader(graphWidth: graphWidth)
+            LogColumnHeader(graphWidth: graphWidth, columns: model.columns, showsIssue: model.showsIssueColumn)
             Divider()
+            if let bugtraqError = model.bugtraqErrorText {
+                Text(bugtraqError)
+                    .font(.system(size: 11))
+                    .foregroundStyle(Theme.removedText)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .accessibilityIdentifier("log-bugtraq-error")
+                Divider()
+            }
             content(graphWidth: graphWidth)
         }
         .background(Color(nsColor: .textBackgroundColor))
@@ -233,7 +329,7 @@ struct LogTable: View {
     private func rowView(_ row: LogRow) -> some View {
         LogRowView(
             row: row, graphWidth: graphWidth, isSelected: row.id == model.selectedHash, isFocused: isFocused,
-            isMarked: row.id == model.markedHash
+            isMarked: row.id == model.markedHash, columns: model.columns, showsIssue: model.showsIssueColumn
         )
             .onTapGesture {
                 // ⌘ を押しながらのクリックは、比べる相手に選ぶ（選択中のコミットと 2 つで比べるため）。
@@ -246,7 +342,7 @@ struct LogTable: View {
             }
             .onAppear { model.rowAppeared(at: row.index) }
             .contextMenu {
-                LogRowContextMenu(commit: row.commit, model: model)
+                LogRowContextMenu(commit: row.commit, issues: row.issues, model: model)
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("log-row-\(row.id)")
@@ -263,6 +359,8 @@ struct LogTable: View {
 /// 行の右クリックメニュー。
 struct LogRowContextMenu: View {
     let commit: Commit
+    /// その行のメッセージから拾った課題番号。
+    var issues: [BugtraqIssueReference] = []
     let model: LogWindowModel
 
     var body: some View {
@@ -285,6 +383,40 @@ struct LogRowContextMenu: View {
         actionButton(.revert)
         actionButton(.cherryPick)
         actionButton(.reset)
+        Divider()
+        rebaseButtons
+        issueButtons
+    }
+
+    /// 対話式 Rebase の画面を、該当の行を Squash / Reword にした状態で開く。
+    @ViewBuilder
+    private var rebaseButtons: some View {
+        let squash = model.squashPreset(for: commit)
+        Button("このコミットからここまでを 1 つにまとめる（Squash）...") {
+            if let squash { model.openRebase(squash) }
+        }
+        .disabled(squash == nil)
+        .help("選択中の行と、比較の相手に選んだ行（または右クリックした行）の間の、一続きのコミットを 1 つにまとめます。")
+        .accessibilityIdentifier("log-menu-squash")
+        let reword = model.rewordPreset(for: commit)
+        Button("このコミットのメッセージを修正（Reword）...") {
+            if let reword { model.openRebase(reword) }
+        }
+        .disabled(reword == nil)
+        .accessibilityIdentifier("log-menu-reword")
+    }
+
+    /// メッセージに課題番号があれば「課題を開く」。番号が複数なら番号ごとに出す。
+    @ViewBuilder
+    private var issueButtons: some View {
+        let openable = issues.filter { $0.url != nil }
+        if !openable.isEmpty {
+            Divider()
+            ForEach(openable, id: \.id) { issue in
+                Button(openable.count == 1 ? "課題を開く（\(issue.id)）" : "課題 \(issue.id) を開く") { model.openIssue(issue) }
+                    .accessibilityIdentifier("log-menu-open-issue-\(issue.id)")
+            }
+        }
     }
 
     /// 2 つ選んで比べる。右クリックした行が選択中か印の行なら、その 2 つを、そうでなければ選択中の行と比べる。

@@ -67,9 +67,24 @@ extension AppDelegate {
         ) { _ in
             RefBrowserView(model: model, onShowLog: showLog, onCompare: { [weak self] base, target in
                 self?.showCompareDiff(root: root, runner: runner, base: base, target: target)
+            }, onPushTag: { [weak self] tag in
+                self?.showPushTag(root: root, runner: runner, tag: tag)
             })
         }
         Log.host.notice("ref-browser window opened")
+    }
+
+    /// 既存のタグを 1 つ送る Push 画面を開く（参照ブラウザのタグの「Push...」から）。
+    func showPushTag(root: String, runner: GitRunner, tag: String) {
+        let name = (root as NSString).lastPathComponent
+        let model = OperationWindowModel(kind: .push, root: root, runner: runner, queue: writeQueue, pushTag: tag)
+        dialogs.show(
+            key: "operation:\(OperationKind.push.rawValue):\(root):tag:\(tag)", title: "\(OperationKind.push.rawValue) — \(name)",
+            size: NSSize(width: 640, height: 440), minSize: NSSize(width: 460, height: 300)
+        ) { close in
+            OperationWindowView(model: model, onClose: close)
+        }
+        Log.host.notice("operation window opened: push tag")
     }
 
     func showRemotes(for request: ActionRequest) {

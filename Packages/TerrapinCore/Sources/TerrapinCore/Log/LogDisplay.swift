@@ -201,12 +201,17 @@ public enum LogDisplay {
     ///     「変更パス」の検索をしない（git にはパスの指定を両方とも満たすものに絞る方法が無いため。画面でも選ばせない）。
     ///   - filter: 作者・期間・マージ・最初の親の絞り込み。
     ///   - calendar: 期間の「日」の区切りを決める（テストで固定できるように引数で受け取る）。
+    ///   - matching: メッセージ・作者の検索語の解釈。既定は文字どおり。
+    ///   - ignoresCase: 大文字小文字を区別しないか。既定は区別しない。
     public static func query(
         scope: LogScopeChoice, searchText: String, searchField: LogSearchField, pageSize: Int, skip: Int,
-        pathFilter: LogPathFilter? = nil, filter: LogFilter = LogFilter(), calendar: Calendar = .current
+        pathFilter: LogPathFilter? = nil, filter: LogFilter = LogFilter(), calendar: Calendar = .current,
+        matching: LogSearchMatching = .fixedStrings, ignoresCase: Bool = true
     ) -> LogQuery {
         let trimmed = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        var query = LogQuery(scope: scope.queryScope, maxCount: pageSize, skip: skip)
+        var query = LogQuery(
+            scope: scope.queryScope, maxCount: pageSize, skip: skip, searchMatching: matching, ignoresCase: ignoresCase
+        )
         if let pathFilter {
             query.path = pathFilter.path
             query.followsRenames = !pathFilter.isFolder

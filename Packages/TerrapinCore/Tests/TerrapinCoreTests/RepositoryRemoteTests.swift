@@ -203,6 +203,26 @@ final class RepositoryRemoteTests: XCTestCase {
         XCTAssertEqual(fetched, firstHead)
     }
 
+    /// タグだけを送ると、リモートにタグが増え、まだ送っていないブランチのコミットは送られない。
+    func testPushSingleExistingTag() async throws {
+        let (first, _) = try await makeTwoClones()
+        let remoteMain = try await first.output(["rev-parse", "origin/main"])
+        try first.write("README.md", "v2\n")
+        try await first.commit(message: "公開前", paths: ["README.md"])
+        try await first.output(["tag", "--no-sign", "v1.0"])
+        let tagged = try await first.output(["rev-parse", "v1.0^{commit}"])
+
+        try await first.push(PushOptions(remote: "origin", tag: "v1.0"))
+
+        let remoteTag = try await sandbox.runner.run(["rev-parse", "v1.0^{commit}"], in: remote)
+        XCTAssertEqual(String(decoding: remoteTag.stdout, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines), tagged)
+        let remoteBranch = try await sandbox.runner.run(["rev-parse", "main"], in: remote)
+        XCTAssertEqual(
+            String(decoding: remoteBranch.stdout, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines), remoteMain,
+            "ブランチは送られない"
+        )
+    }
+
     func testPushSetUpstreamNeedsBranchAndRemote() async throws {
         let (first, _) = try await makeTwoClones()
         let head = try await first.output(["rev-parse", "HEAD"])

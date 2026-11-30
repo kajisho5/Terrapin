@@ -18,7 +18,7 @@ public enum TransferOptionsError: Error, Equatable, Sendable {
         case .conflicting(let first, let second):
             return "\(first) と \(second) は一緒に指定できません。"
         case .remoteRequired:
-            return "ブランチを指定するときは、リモートも指定してください。"
+            return "ブランチやタグを指定するときは、リモートも指定してください。"
         case .invalidDepth(let depth):
             return "取得する深さには 1 以上を指定してください（指定: \(depth)）。"
         }
@@ -70,11 +70,13 @@ public struct PushOptions: Equatable, Sendable {
     public var force: PushForce
     /// nil なら指定しない（git の設定に任せる）。
     public var recurseSubmodules: SubmoduleRecursion?
+    /// このタグだけを送る（`refs/tags/<名前>`）。nil ならブランチを送る。ブランチの指定・`--all`・`--tags` とは一緒に使えない。
+    public var tag: String?
 
     public init(
         remote: String? = nil, localBranch: String? = nil, remoteBranch: String? = nil, allBranches: Bool = false,
         tags: PushTagMode = .none, setUpstream: Bool = false, force: PushForce = .none,
-        recurseSubmodules: SubmoduleRecursion? = nil
+        recurseSubmodules: SubmoduleRecursion? = nil, tag: String? = nil
     ) {
         self.remote = remote
         self.localBranch = localBranch
@@ -84,11 +86,12 @@ public struct PushOptions: Equatable, Sendable {
         self.setUpstream = setUpstream
         self.force = force
         self.recurseSubmodules = recurseSubmodules
+        self.tag = tag
     }
 
-    /// ブランチを名指しで送るか（`ローカル:リモート` の形を付けるか）。
+    /// ブランチを名指しで送るか（`ローカル:リモート` の形を付けるか）。タグを送るときは付けない。
     var needsRefspec: Bool {
-        !allBranches && (localBranch != nil || remoteBranch != nil || setUpstream)
+        tag == nil && !allBranches && (localBranch != nil || remoteBranch != nil || setUpstream)
     }
 
     /// 組み合わせの誤りを確かめる。
@@ -99,8 +102,16 @@ public struct PushOptions: Equatable, Sendable {
                 throw TransferOptionsError.conflicting("--all", "ブランチの指定")
             }
         }
+        if tag != nil {
+            if allBranches { throw TransferOptionsError.conflicting("--all", "タグの指定") }
+            if tags == .all { throw TransferOptionsError.conflicting("--tags", "タグの指定") }
+            if localBranch != nil || remoteBranch != nil || setUpstream {
+                throw TransferOptionsError.conflicting("タグの指定", "ブランチの指定")
+            }
+            if remote == nil { throw TransferOptionsError.remoteRequired }
+        }
         if needsRefspec || (allBranches && setUpstream), remote == nil { throw TransferOptionsError.remoteRequired }
-        for name in [remote, localBranch, remoteBranch].compactMap({ $0 }) { try TransferNames.validate(name) }
+        for name in [remote, localBranch, remoteBranch, tag].compactMap({ $0 }) { try TransferNames.validate(name) }
     }
 
     /// `git push` の引数。
@@ -130,6 +141,7 @@ public struct PushOptions: Equatable, Sendable {
             let target = options.remoteBranch ?? local
             arguments.append("refs/heads/\(local):refs/heads/\(target)")
         }
+        if let tag = options.tag { arguments.append("refs/tags/\(tag):refs/tags/\(tag)") }
         return arguments
     }
 }

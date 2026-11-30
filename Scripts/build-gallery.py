@@ -1,0 +1,234 @@
+#!/usr/bin/env python3
+"""画面の見た目を撮るテスト（UITests/ScreenshotGalleryUITests.swift）の画像から、一覧のページを作る。
+
+使い方: python3 Scripts/build-gallery.py [集めた画像のフォルダ] [出力先]
+  既定は build/gallery-raw → build/gallery（index.html と images/）。
+
+集めた画像のフォルダ（Scripts/ui-test.sh が作る）には、次のどちらか、または両方が入っている。
+  - attachments/: `xcrun xcresulttool export attachments` の結果。manifest.json の
+    suggestedHumanReadableName（添付の名前で始まる）で、どの画面の画像かを見分ける。
+  - container/: 実行役のコンテナに保存されたファイル（<id>--<light|dark>.png と、
+    gallery-meta--<id>--<明るさ>.json、gallery-findings--<id>--<明るさ>.json）。
+標準ライブラリだけを使う。
+"""
+
+import datetime
+import html
+import json
+import os
+import re
+import shutil
+import sys
+
+NAME = r"(?P<id>[a-z0-9]+(?:-[a-z0-9]+)*)--(?P<appearance>light|dark)"
+ATTACHMENT_NAME = re.compile(r"^(?P<kind>gallery|gallery-meta|gallery-findings)--" + NAME)
+CONTAINER_IMAGE = re.compile(r"^" + NAME + r"\.png$")
+CONTAINER_JSON = re.compile(r"^(?P<kind>gallery-meta|gallery-findings)--" + NAME + r"\.json$")
+APPEARANCES = [("light", "ライト"), ("dark", "ダーク")]
+
+
+def read_json(path):
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return json.load(handle)
+    except (OSError, ValueError) as error:
+        print(f"gallery: {path} を読めない: {error}", file=sys.stderr)
+        return None
+
+
+class Collection:
+    """(画面の id, 明るさ) ごとに、画像・見出しなど・指摘を集める。先に見つかったものを使う。"""
+
+    def __init__(self):
+        self.images = {}
+        self.meta = {}
+        self.findings = {}
+
+    def add(self, kind, key, path):
+        if kind in ("gallery", "image"):
+            self.images.setdefault(key, path)
+        elif kind == "gallery-meta":
+            if key not in self.meta:
+                value = read_json(path)
+                if isinstance(value, dict):
+                    self.meta[key] = value
+        elif kind == "gallery-findings":
+            if key not in self.findings:
+                value = read_json(path)
+                if isinstance(value, list):
+                    self.findings[key] = value
+
+
+def exported_attachments(node):
+    """manifest.json の中から、書き出されたファイル名と添付の名前の組を探す（形の違いに耐えるよう、入れ子を全部見る）。"""
+    if isinstance(node, dict):
+        exported = node.get("exportedFileName")
+        name = node.get("suggestedHumanReadableName") or node.get("name")
+        if isinstance(exported, str) and isinstance(name, str):
+            yield exported, name
+        for value in node.values():
+            yield from exported_attachments(value)
+    elif isinstance(node, list):
+        for value in node:
+            yield from exported_attachments(value)
+
+
+def collect(source):
+    collection = Collection()
+    for folder, _, files in sorted(os.walk(source)):
+        if "manifest.json" in files:
+            manifest = read_json(os.path.join(folder, "manifest.json"))
+            for exported, name in exported_attachments(manifest):
+                match = ATTACHMENT_NAME.match(name)
+                path = os.path.join(folder, exported)
+                if match and os.path.isfile(path):
+                    collection.add(match["kind"], (match["id"], match["appearance"]), path)
+        for file in sorted(files):
+            path = os.path.join(folder, file)
+            image = CONTAINER_IMAGE.match(file)
+            if image:
+                collection.add("image", (image["id"], image["appearance"]), path)
+                continue
+            data = CONTAINER_JSON.match(file)
+            if data:
+                collection.add(data["kind"], (data["id"], data["appearance"]), path)
+    return collection
+
+
+def build(collection, output):
+    keys = set(collection.images) | set(collection.meta) | set(collection.findings)
+    screens = {}
+    for screen_id, appearance in keys:
+        meta = collection.meta.get((screen_id, appearance), {})
+        screen = screens.setdefault(screen_id, {"id": screen_id, "title": screen_id, "order": 10**6})
+        if meta.get("title"):
+            screen["title"] = str(meta["title"])
+        if isinstance(meta.get("order"), int):
+            screen["order"] = meta["order"]
+    ordered = sorted(screens.values(), key=lambda screen: (screen["order"], screen["id"]))
+
+    images_folder = os.path.join(output, "images")
+    shutil.rmtree(output, ignore_errors=True)
+    os.makedirs(images_folder)
+    for (screen_id, appearance), path in collection.images.items():
+        shutil.copyfile(path, os.path.join(images_folder, f"{screen_id}--{appearance}.png"))
+
+    findings = []
+    for screen in ordered:
+        for appearance, label in APPEARANCES:
+            for item in collection.findings.get((screen["id"], appearance), []):
+                if not isinstance(item, dict):
+                    continue
+                findings.append({
+                    "screen": screen, "appearance": label,
+                    "severity": str(item.get("severity", "要確認")),
+                    "element": str(item.get("element", "")), "reason": str(item.get("reason", "")),
+                })
+    findings.sort(key=lambda item: (item["severity"] != "不具合", item["screen"]["order"], item["appearance"]))
+    missing = [
+        (screen, label) for screen in ordered for appearance, label in APPEARANCES
+        if (screen["id"], appearance) not in collection.images
+    ]
+
+    with open(os.path.join(output, "index.html"), "w", encoding="utf-8") as handle:
+        handle.write(render(ordered, collection, findings, missing))
+    return ordered, findings, missing
+
+
+def render(screens, collection, findings, missing):
+    escape = html.escape
+    definite = sum(1 for item in findings if item["severity"] == "不具合")
+    created = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+    parts = [
+        "<!doctype html>",
+        '<html lang="ja">',
+        "<head>",
+        '<meta charset="utf-8">',
+        '<meta name="viewport" content="width=device-width, initial-scale=1">',
+        "<title>Terrapin 画面一覧</title>",
+        "<style>",
+        ":root { color-scheme: light dark; --text: #1d1d1f; --muted: #6e6e73; --line: #d2d2d7; --bg: #ffffff;"
+        " --warn: #b3261e; }",
+        "@media (prefers-color-scheme: dark) { :root { --text: #f5f5f7; --muted: #a1a1a6; --line: #424245;"
+        " --bg: #1c1c1e; --warn: #ff8a80; } }",
+        "body { margin: 0; background: var(--bg); color: var(--text);"
+        " font: 15px/1.6 -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Noto Sans JP', sans-serif; }",
+        "main { max-width: 760px; margin: 0 auto; padding: 16px; }",
+        "h1 { font-size: 20px; margin: 8px 0 4px; }",
+        "h2 { font-size: 17px; margin: 32px 0 8px; padding-top: 16px; border-top: 1px solid var(--line); }",
+        "p.note, figcaption, .muted { color: var(--muted); font-size: 13px; }",
+        "figure { margin: 0 0 16px; }",
+        "img { display: block; width: 100%; height: auto; border: 1px solid var(--line); }",
+        "table { width: 100%; border-collapse: collapse; font-size: 13px; }",
+        "th, td { text-align: left; vertical-align: top; padding: 6px 4px; border-bottom: 1px solid var(--line);"
+        " overflow-wrap: anywhere; }",
+        ".definite { color: var(--warn); font-weight: 600; }",
+        "nav a { margin-right: 10px; white-space: nowrap; }",
+        "a { color: inherit; }",
+        "</style>",
+        "</head>",
+        "<body>",
+        "<main>",
+        "<h1>Terrapin 画面一覧</h1>",
+        f'<p class="note">{len(screens)} 画面・作成 {escape(created)}。各画面の窓だけを、ライトとダークの順に並べています。</p>',
+        f"<h2>指摘の一覧（{len(findings)} 件・うち不具合 {definite} 件）</h2>",
+        '<p class="note">識別子の付いた部品の位置から機械的に確かめた結果です。「不具合」は窓の外に完全に出ている部品と、'
+        "重なっているボタン。「要確認」は一部が窓の外に出ている、または幅か高さが 0 の部品で、画像を見て判断してください。</p>",
+    ]
+    if findings:
+        parts.append("<table><thead><tr><th>画面</th><th>部品</th><th>理由</th></tr></thead><tbody>")
+        for item in findings:
+            screen = item["screen"]
+            css = ' class="definite"' if item["severity"] == "不具合" else ""
+            parts.append(
+                f'<tr><td><a href="#{escape(screen["id"])}">{escape(screen["title"])}</a>'
+                f'<br><span class="muted">{escape(item["appearance"])}</span></td>'
+                f"<td>{escape(item['element'])}</td>"
+                f"<td><span{css}>{escape(item['severity'])}</span> {escape(item['reason'])}</td></tr>"
+            )
+        parts.append("</tbody></table>")
+    else:
+        parts.append("<p>指摘はありません。</p>")
+    if missing:
+        parts.append(f"<h2>撮れなかった画像（{len(missing)} 件）</h2><ul>")
+        for screen, label in missing:
+            parts.append(f'<li><a href="#{escape(screen["id"])}">{escape(screen["title"])}</a>（{escape(label)}）</li>')
+        parts.append("</ul>")
+
+    parts.append("<h2>画面</h2><nav>")
+    for screen in screens:
+        parts.append(f'<a href="#{escape(screen["id"])}">{escape(screen["title"])}</a>')
+    parts.append("</nav>")
+    for screen in screens:
+        parts.append(f'<section id="{escape(screen["id"])}"><h2>{escape(screen["title"])}</h2>')
+        for appearance, label in APPEARANCES:
+            if (screen["id"], appearance) not in collection.images:
+                parts.append(f'<p class="note">{escape(label)}: 画像なし</p>')
+                continue
+            source = f"images/{screen['id']}--{appearance}.png"
+            parts.append(
+                f'<figure><img src="{escape(source)}" loading="lazy" alt="{escape(screen["title"])}（{escape(label)}）">'
+                f"<figcaption>{escape(label)}</figcaption></figure>"
+            )
+        parts.append("</section>")
+    parts += ["</main>", "</body>", "</html>", ""]
+    return "\n".join(parts)
+
+
+def main(arguments):
+    source = arguments[1] if len(arguments) > 1 else "build/gallery-raw"
+    output = arguments[2] if len(arguments) > 2 else "build/gallery"
+    if not os.path.isdir(source):
+        print(f"gallery: 画像のフォルダ {source} が無い", file=sys.stderr)
+        return 1
+    screens, findings, missing = build(collect(source), output)
+    definite = sum(1 for item in findings if item["severity"] == "不具合")
+    print(f"gallery: {len(screens)} 画面・指摘 {len(findings)} 件（不具合 {definite} 件）・撮れなかった画像 {len(missing)} 件")
+    print(f"gallery: {os.path.join(output, 'index.html')}")
+    for item in findings:
+        print(f"  [{item['severity']}] {item['screen']['title']}（{item['appearance']}） {item['element']}: {item['reason']}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

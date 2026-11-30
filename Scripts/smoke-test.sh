@@ -347,6 +347,34 @@ else
 fi
 record INFO "右クリックメニューの表示と押下は自動では確認していない"
 
+echo "== 9. Finder の画面テスト用の状態（Scripts/finder-ui-test.sh が使う）"
+# 画面テストの実行役はサンドボックスの中で動き、監視フォルダに書けないため、ここで用意しておく。
+# 監視フォルダの中に、変更・追加・未追跡・変更なしのファイルを 1 つずつ持つリポジトリと、リポジトリではないフォルダを作る。
+FINDER_REPO="$WATCHED/finder-shop"
+FINDER_OUTSIDE="$WATCHED/finder-outside"
+rm -rf "$FINDER_REPO" "$FINDER_OUTSIDE"
+mkdir -p "$FINDER_REPO" "$FINDER_OUTSIDE"
+finder_git() { git -C "$FINDER_REPO" -c user.name="Test User" -c user.email="test@example.invalid" "$@" >> "$OUT/commands.log" 2>&1; }
+finder_ready=1
+echo "v1" > "$FINDER_REPO/README.md"
+echo "v1" > "$FINDER_REPO/CartView.swift"
+finder_git init -b main || finder_ready=""
+finder_git add -A || finder_ready=""
+finder_git commit -m "first" || finder_ready=""
+echo "v2" > "$FINDER_REPO/CartView.swift"            # 変更
+echo "new" > "$FINDER_REPO/BadgeLabel.swift"         # 追加（ステージ済み）
+finder_git add BadgeLabel.swift || finder_ready=""
+echo "memo" > "$FINDER_REPO/memo.txt"                # 未追跡
+echo "outside" > "$FINDER_OUTSIDE/readme.txt"        # リポジトリの外
+git -C "$FINDER_REPO" status --porcelain > "$OUT/finder-state.txt" 2>&1
+cat "$OUT/finder-state.txt"
+if [ -n "$finder_ready" ] && grep -q "^ M CartView.swift" "$OUT/finder-state.txt" && grep -q "^A  BadgeLabel.swift" "$OUT/finder-state.txt" \
+   && grep -q "^?? memo.txt" "$OUT/finder-state.txt"; then
+  record PASS "Finder の画面テスト用のリポジトリ（変更・追加・未追跡）を用意した"
+else
+  record FAIL "Finder の画面テスト用のリポジトリ（変更・追加・未追跡）を用意した"
+fi
+
 show_log > "$OUT/terrapin.log"
 log show --last 15m --predicate 'process == "pkd" OR process == "FinderSyncExtensionHost" OR eventMessage CONTAINS[c] "terrapin"' 2>/dev/null | tail -n 400 > "$OUT/system.log"
 

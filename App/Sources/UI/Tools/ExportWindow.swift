@@ -141,6 +141,7 @@ private struct ExportForm: View {
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 .frame(width: 200)
+                .accessibilityIdentifier("export-format")
             }
             ExportDestinationSection(model: model)
             VStack(alignment: .leading, spacing: 4) {
@@ -221,16 +222,15 @@ private struct ExportDestinationSection: View {
                     .truncationMode(.middle)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("export-output-path")
                 Button("選ぶ…") { chooseDestination() }
+                    .accessibilityIdentifier("export-choose-destination")
             }
         }
     }
 
     private func chooseDestination() {
-        let panel = NSSavePanel()
-        panel.nameFieldStringValue = model.defaultFileName
-        panel.canCreateDirectories = true
-        guard panel.runModal() == .OK, let url = panel.url else { return }
+        guard let url = PanelChooser.chooseSaveLocation(suggestedName: model.defaultFileName, canCreateDirectories: true) else { return }
         model.setOutputPath(url.path)
     }
 }
@@ -254,8 +254,10 @@ private struct ExportFooter: View {
                     .foregroundStyle(.green)
                     .font(.system(size: 12))
                     .textSelection(.enabled)
+                    .accessibilityIdentifier("export-result")
             case .failed(let text):
                 ToolsErrorBox(text: text)
+                    .accessibilityIdentifier("export-error")
             }
             HStack(spacing: 10) {
                 Spacer()
@@ -268,6 +270,7 @@ private struct ExportFooter: View {
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.return, modifiers: .command)
                     .disabled(!model.canExport)
+                    .accessibilityIdentifier("export-run")
             }
         }
         .padding(.horizontal, 14)

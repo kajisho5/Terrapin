@@ -10,8 +10,18 @@ final class HooksModel {
     /// 読み込みに失敗した状態。壊れたファイルを上書きしないよう、保存を止める。
     private(set) var loadFailed = false
 
+    /// 画面操作の自動テストで、保存先を一時ファイルに変えるための環境変数（`--ui-test` のときだけ見る）。
+    static let uiTestStorePathKey = "TERRAPIN_UITEST_HOOKS_PATH"
+
     static var storePath: String {
-        NSHomeDirectory() + "/Library/Application Support/Terrapin/hooks.json"
+        #if DEBUG
+        // 自動テストが利用者の hooks.json を書き換えないよう、テストが指定した場所に保存する（配布用ビルドには入らない）。
+        if CommandLine.arguments.contains("--ui-test"),
+           let path = ProcessInfo.processInfo.environment[uiTestStorePathKey], !path.isEmpty {
+            return path
+        }
+        #endif
+        return ClientHookGate.defaultStorePath
     }
 
     func load() {

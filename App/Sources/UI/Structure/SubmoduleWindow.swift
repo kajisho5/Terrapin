@@ -253,24 +253,30 @@ private struct SubmoduleOptionsBar: View {
         HStack(spacing: 14) {
             Toggle("未初期化なら初期化（--init）", isOn: $model.updateInitialize)
                 .toggleStyle(.checkbox)
+                .accessibilityIdentifier("submodule-option-init")
             Toggle("入れ子も（--recursive）", isOn: $model.updateRecursive)
                 .toggleStyle(.checkbox)
+                .accessibilityIdentifier("submodule-option-recursive")
             Toggle("リモートの最新へ（--remote）", isOn: $model.updateRemote)
                 .toggleStyle(.checkbox)
+                .accessibilityIdentifier("submodule-option-remote")
             Spacer(minLength: 8)
             Button("選んだものを Update") {
                 guard let row = model.selectedRow else { return }
                 Task { await model.update(paths: [row.id]) }
             }
             .disabled(model.isWorking || model.selectedRow == nil)
+            .accessibilityIdentifier("submodule-update-selected")
             Button("すべて Update") {
                 Task { await model.update(paths: []) }
             }
             .disabled(model.isWorking || model.rows.isEmpty)
+            .accessibilityIdentifier("submodule-update-all")
             Button("すべて Sync") {
                 Task { await model.sync(paths: []) }
             }
             .disabled(model.isWorking || model.rows.isEmpty)
+            .accessibilityIdentifier("submodule-sync-all")
         }
         .font(.system(size: 12))
         .padding(.horizontal, 14)
@@ -396,6 +402,7 @@ private struct SubmoduleRowView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             SubmoduleStateLabel(state: submodule.state)
+                .accessibilityIdentifier("submodule-state-\(submodule.path)")
                 .frame(width: SubmoduleColumns.state, alignment: .leading)
             Text(StructureText.shortHash(submodule.recordedCommit))
                 .font(.system(size: 11, design: .monospaced))

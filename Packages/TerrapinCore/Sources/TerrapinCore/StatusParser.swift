@@ -52,10 +52,17 @@ public enum StatusParser {
     /// NUL 区切りの出力を読む。
     public static func parse(_ data: Data) throws -> StatusReport {
         var report = StatusReport()
-        let records = data.split(separator: 0, omittingEmptySubsequences: true).map { String(decoding: $0, as: UTF8.self) }
+        // 区切りと ASCII の判定はバイト列のまま行う。ASCII だけの行は、後でパスを正規化するときに Foundation を通さない。
+        var records: [String] = []
+        var asciiFlags: [Bool] = []
+        NULSeparatedRecords.forEach(in: data) { bytes, isASCII in
+            records.append(NULSeparatedRecords.string(bytes))
+            asciiFlags.append(isASCII)
+        }
         var index = 0
         while index < records.count {
             let record = records[index]
+            let isASCII = asciiFlags[index]
             index += 1
             guard let kind = record.first else { continue }
             switch kind {
@@ -70,24 +77,27 @@ public enum StatusParser {
                 }
             case "1":
                 let fields = try split(record, fieldCount: 8)
-                report.entries.append(changed(path: fields.rest, xy: fields.head[1], sub: fields.head[2], originalPath: nil))
+                report.entries.append(changed(
+                    path: fields.rest, xy: fields.head[1], sub: fields.head[2], originalPath: nil, isASCII: isASCII
+                ))
             case "2":
                 let fields = try split(record, fieldCount: 9)
                 guard index < records.count else { throw StatusParseError(record: record) }
-                let original = records[index]
+                let original = normalize(records[index], isASCII: asciiFlags[index])
                 index += 1
                 report.entries.append(changed(
-                    path: fields.rest, xy: fields.head[1], sub: fields.head[2], originalPath: normalize(original)
+                    path: fields.rest, xy: fields.head[1], sub: fields.head[2], originalPath: original, isASCII: isASCII
                 ))
             case "u":
                 let fields = try split(record, fieldCount: 10)
                 report.entries.append(StatusEntry(
-                    path: normalize(fields.rest), state: .conflict, xy: fields.head[1], submodule: submoduleState(fields.head[2])
+                    path: normalize(fields.rest, isASCII: isASCII), state: .conflict, xy: fields.head[1],
+                    submodule: submoduleState(fields.head[2])
                 ))
             case "?":
-                report.entries.append(listed(record, state: .untracked, xy: "??"))
+                report.entries.append(listed(record, state: .untracked, xy: "??", isASCII: isASCII))
             case "!":
-                report.entries.append(listed(record, state: .ignored, xy: "!!"))
+                report.entries.append(listed(record, state: .ignored, xy: "!!", isASCII: isASCII))
             default:
                 throw StatusParseError(record: record)
             }
@@ -111,7 +121,9 @@ public enum StatusParser {
         return (parts.prefix(fieldCount).map(String.init), String(parts[fieldCount]))
     }
 
-    private static func changed(path: String, xy: String, sub: String, originalPath: String?) -> StatusEntry {
+    private static func changed(
+        path: String, xy: String, sub: String, originalPath: String?, isASCII: Bool
+    ) -> StatusEntry {
         let submodule = submoduleState(sub)
         // 新規にステージしたものは「追加」、それ以外の変更・削除・リネームは「変更」。
         var state: BadgeState = xy.first == "A" ? .added : .modified
@@ -119,7 +131,9 @@ public enum StatusParser {
         if let submodule, xy.first == ".", submodule.hasUntracked, !submodule.commitChanged, !submodule.trackedModified {
             state = .untracked
         }
-        return StatusEntry(path: normalize(path), state: state, xy: xy, originalPath: originalPath, submodule: submodule)
+        return StatusEntry(
+            path: normalize(path, isASCII: isASCII), state: state, xy: xy, originalPath: originalPath, submodule: submodule
+        )
     }
 
     /// `<sub>` 欄を読む。`N...`（サブモジュールではない）なら nil。
@@ -129,14 +143,15 @@ public enum StatusParser {
         return SubmoduleWorkState(commitChanged: flags[1] == "C", trackedModified: flags[2] == "M", hasUntracked: flags[3] == "U")
     }
 
-    private static func listed(_ record: String, state: BadgeState, xy: String) -> StatusEntry {
+    private static func listed(_ record: String, state: BadgeState, xy: String, isASCII: Bool) -> StatusEntry {
         var path = String(record.dropFirst(2))
         let isDirectory = path.hasSuffix("/")
         if isDirectory { path.removeLast() }
-        return StatusEntry(path: normalize(path), state: state, isDirectory: isDirectory, xy: xy)
+        return StatusEntry(path: normalize(path, isASCII: isASCII), state: state, isDirectory: isDirectory, xy: xy)
     }
 
-    private static func normalize(_ path: String) -> String {
-        path.precomposedStringWithCanonicalMapping
+    /// パスを正規化（NFC）する。行全体が ASCII だけなら、その一部であるパスも変わらないので Foundation を通さない。
+    private static func normalize(_ path: String, isASCII: Bool) -> String {
+        NULSeparatedRecords.normalizedPath(path, isASCII: isASCII)
     }
 }

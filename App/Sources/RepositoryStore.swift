@@ -14,12 +14,21 @@ actor RepositoryStore {
 
     private struct Entry {
         var snapshot: RepoSnapshot?
+        /// 途中の操作（メニューの先頭に出す）。状態を読み直すたびに、`.git` の中の目印のファイルから決める。
+        var ongoingOperation: MenuOngoingOperation?
+        /// Finder が開いている、このリポジトリの中のフォルダの数（拡張の beginObserving / endObserving）。
         var observers = 0
+        /// 最後に見られた時刻（問い合わせ、または Finder が閉じた時刻）。監視を止めるか（`MonitorIdlePolicy`）と、
+        /// 30 件を超えたときに手放す順に使う。
         var lastAccess = Date()
         var monitor: FSEventsMonitor?
         var loading: Task<Outcome, Never>?
         var debounce: Task<Void, Never>?
         var pendingSince: Date?
+        /// 見られなくなったリポジトリの監視を止めるかを、あとで確かめる予約。
+        var idleCheck: Task<Void, Never>?
+        /// 見られないまま時間がたったので、監視を止めて状態を捨てた。次に問い合わせられたときに読み直して監視を再開する。
+        var isIdleStopped = false
     }
 
     /// 最後の変更からこの時間だけ待って読み直す。
@@ -45,7 +54,9 @@ actor RepositoryStore {
             return
         }
         service = StatusService(
-            runner: GitRunner(gitPath: gitPath), propagateUntracked: propagateUntracked, trackedFileCache: trackedFileCache
+            runner: GitRunner(gitPath: gitPath), propagateUntracked: propagateUntracked, trackedFileCache: trackedFileCache,
+            // 無視のバッジを出さないなら、無視されたファイルを集めない（大きなリポジトリで git status が速くなる）。
+            includeIgnored: showIgnoredBadge
         )
         Log.host.notice("git: \(gitPath, privacy: .public)")
         for root in entries.keys { await refresh(root, since: Date()) }
@@ -82,19 +93,33 @@ actor RepositoryStore {
         return MenuContext(
             isInsideRepository: true, repositoryRoot: root,
             branch: snapshot?.branch, hasChanges: snapshot?.hasChanges ?? false,
-            ahead: snapshot?.ahead, behind: snapshot?.behind
+            ahead: snapshot?.ahead, behind: snapshot?.behind,
+            ongoingOperation: entries[root]?.ongoingOperation,
+            // 競合は優先度がいちばん高いので、最上位のバッジが競合なら、どこかに競合したファイルが残っている。
+            hasConflicts: snapshot?.badge(forRelativePath: "") == .conflict
         )
+    }
+
+    /// 状態を覚えているリポジトリの最上位（設定画面「高速化」の一覧に使う）。
+    func knownRoots() -> [String] {
+        Array(entries.keys)
     }
 
     func beginObserving(directory: String) async {
         guard let root = RepositoryLocator.findRoot(for: directory) else { return }
         entries[root, default: Entry()].observers += 1
+        entries[root]?.idleCheck?.cancel()
+        entries[root]?.idleCheck = nil
         _ = await snapshot(for: root)
     }
 
+    /// Finder がフォルダを閉じた。どこからも開かれていなくなったら、`MonitorIdlePolicy.idleLimit` だけ待って監視を止める
+    /// （すぐには止めない。フォルダを行き来するたびに読み直しが起きないように）。
     func endObserving(directory: String) {
         guard let root = RepositoryLocator.findRoot(for: directory), let count = entries[root]?.observers, count > 0 else { return }
         entries[root]?.observers = count - 1
+        entries[root]?.lastAccess = Date()
+        if count - 1 == 0 { scheduleIdleCheck(root, after: MonitorIdlePolicy.idleLimit) }
     }
 
     // MARK: - 読み込み
@@ -133,15 +158,43 @@ actor RepositoryStore {
         let old = entries[root]?.snapshot
         switch outcome {
         case .loaded(let new):
+            let resumed = entries[root]?.isIdleStopped == true
+            entries[root]?.isIdleStopped = false
             entries[root]?.snapshot = new
+            // 目印のファイルを見るだけなので git は起動しない。途中の操作だけが変わったときも、
+            // 拡張にメニューの状況を取り直させるため「変わった」として扱う。
+            let oldOperation = entries[root]?.ongoingOperation
+            let newOperation = Self.menuOperation(RepositoryState.detect(root: root))
+            entries[root]?.ongoingOperation = newOperation
             startMonitor(for: root)
             evictIfNeeded(keeping: root)
-            return (new, new != old)
+            if resumed {
+                // 監視を止めていた間の変更は知らされていない。拡張が覚えているバッジとメニューの状況を取り直させる。
+                DistributedNotificationCenter.default().postNotificationName(
+                    IPCConfig.repositoryDidChange, object: root, userInfo: nil, deliverImmediately: true
+                )
+            }
+            return (new, new != old || newOperation != oldOperation)
         case .gone:
             entries[root]?.snapshot = nil
+            // リポジトリでなくなったので、追跡ファイルの一覧も要らない。
+            await trackedFileCache.invalidate(root: root)
             return (nil, old != nil)
         case .failed:
             return (old, false)
+        }
+    }
+
+    /// 中核の状態を、拡張へ渡すメニューの欄の値にする。
+    private static func menuOperation(_ state: RepositoryState) -> MenuOngoingOperation? {
+        switch state {
+        case .normal: return nil
+        case .merging: return .merge
+        case .rebasing: return .rebase
+        case .applyingPatches: return .applyingPatches
+        case .cherryPicking: return .cherryPick
+        case .reverting: return .revert
+        case .bisecting: return .bisect
         }
     }
 
@@ -151,7 +204,8 @@ actor RepositoryStore {
     }
 
     private func refresh(_ root: String, since eventTime: Date) async {
-        guard entries[root] != nil else { return }
+        // 監視を止めたリポジトリは読み直さない（どこからも見られていない。次に問い合わせられたときに読み直す）。
+        guard let entry = entries[root], !entry.isIdleStopped else { return }
         entries[root]?.pendingSince = nil
         // 進行中の読み込みは変更前の内容かもしれないので、終わるのを待ってから読み直す。
         if let running = entries[root]?.loading { _ = await running.value }
@@ -162,6 +216,7 @@ actor RepositoryStore {
         if result.snapshot == nil {
             // リポジトリでなくなった。監視をやめて忘れる。
             entries[root]?.monitor?.stop()
+            entries[root]?.idleCheck?.cancel()
             entries[root] = nil
         }
         DistributedNotificationCenter.default().postNotificationName(
@@ -178,6 +233,45 @@ actor RepositoryStore {
             Task { await self?.fileSystemChanged(root) }
         }
         Log.path("watching:", root)
+        // Finder で開かれずに問い合わせだけで読み込んだときも、見られないまま監視が続かないようにする。
+        if entries[root]?.observers == 0 { scheduleIdleCheck(root, after: MonitorIdlePolicy.idleLimit) }
+    }
+
+    private func scheduleIdleCheck(_ root: String, after seconds: TimeInterval) {
+        guard entries[root] != nil else { return }
+        entries[root]?.idleCheck?.cancel()
+        entries[root]?.idleCheck = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(max(seconds, 1) * 1_000_000_000))
+            guard !Task.isCancelled else { return }
+            await self?.idleCheckFired(root)
+        }
+    }
+
+    private func idleCheckFired(_ root: String) {
+        guard let entry = entries[root] else { return }
+        entries[root]?.idleCheck = nil
+        let decision = MonitorIdlePolicy.decide(
+            observers: entry.observers, isWatching: entry.monitor != nil, isLoading: entry.loading != nil,
+            lastSeen: entry.lastAccess, now: Date()
+        )
+        switch decision {
+        case .keepWatching, .notWatching:
+            return
+        case .checkAgain(let seconds):
+            scheduleIdleCheck(root, after: seconds)
+        case .stop:
+            // 監視を止め、古くなる状態も捨てる（バッジの問い合わせに古い状態を返さないため）。
+            // 追跡ファイルの一覧は、索引が変わっていなければ次に読むときにそのまま使えるので残す。
+            entries[root]?.monitor?.stop()
+            entries[root]?.monitor = nil
+            entries[root]?.debounce?.cancel()
+            entries[root]?.debounce = nil
+            entries[root]?.pendingSince = nil
+            entries[root]?.snapshot = nil
+            entries[root]?.ongoingOperation = nil
+            entries[root]?.isIdleStopped = true
+            Log.path("idle, monitor stopped:", root)
+        }
     }
 
     private func fileSystemChanged(_ root: String) {
@@ -208,7 +302,11 @@ actor RepositoryStore {
             guard let candidate else { return }
             candidate.value.monitor?.stop()
             candidate.value.debounce?.cancel()
-            entries[candidate.key] = nil
+            candidate.value.idleCheck?.cancel()
+            let evicted = candidate.key
+            entries[evicted] = nil
+            // 手放したリポジトリの追跡ファイルの一覧（大きなリポジトリでは数十 MB）も捨てる。
+            Task { [trackedFileCache] in await trackedFileCache.invalidate(root: evicted) }
         }
     }
 }

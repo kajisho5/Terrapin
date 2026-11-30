@@ -310,6 +310,9 @@ struct RefBrowserView: View {
     let onShowLog: (String) -> Void
     /// 「HEAD との差分を見る」で、比べる元（選んだ参照の完全な名前）と比べる先（HEAD）を知らせる。
     let onCompare: (_ base: String, _ target: String) -> Void
+    /// タグの「Push...」で、そのタグを送る Push 画面を開く（引数はタグの短い名前）。
+    /// nil なら、リモートを選んですぐに送る（Push 画面は開かない）。
+    var onPushTag: ((String) -> Void)? = nil
 
     var body: some View {
         VStack(spacing: 0) {
@@ -318,7 +321,7 @@ struct RefBrowserView: View {
             HSplitView {
                 RefCategoryList(model: model)
                     .frame(minWidth: 170, idealWidth: 210, maxWidth: 300)
-                RefRowList(model: model, onShowLog: onShowLog, onCompare: onCompare)
+                RefRowList(model: model, onShowLog: onShowLog, onCompare: onCompare, onPushTag: onPushTag)
                     .frame(minWidth: 420, maxWidth: .infinity)
             }
             if let errorText = model.errorText {
@@ -386,6 +389,7 @@ private struct RefRowList: View {
     @Bindable var model: RefBrowserModel
     let onShowLog: (String) -> Void
     let onCompare: (String, String) -> Void
+    let onPushTag: ((String) -> Void)?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -403,7 +407,7 @@ private struct RefRowList: View {
                         RefRowView(row: row, aheadBehind: model.aheadBehind[row.name], aheadBehindError: model.aheadBehindErrors[row.name])
                             .onAppear { model.requestAheadBehind(for: row) }
                             .contextMenu {
-                                RefRowMenu(model: model, row: row, onShowLog: onShowLog, onCompare: onCompare)
+                                RefRowMenu(model: model, row: row, onShowLog: onShowLog, onCompare: onCompare, onPushTag: onPushTag)
                             }
                     }
                 }
@@ -522,6 +526,7 @@ private struct RefRowMenu: View {
     let row: RefBrowserModel.Row
     let onShowLog: (String) -> Void
     let onCompare: (String, String) -> Void
+    let onPushTag: ((String) -> Void)?
 
     var body: some View {
         switch row.kind {
@@ -637,6 +642,10 @@ private struct RefRowMenu: View {
     }
 
     private func pushTag() {
+        if let onPushTag {
+            onPushTag(row.name)
+            return
+        }
         guard let remote = chooseRemote(title: "タグ「\(row.name)」を Push", actionTitle: "Push") else { return }
         Task { await model.pushTag(row, remote: remote) }
     }

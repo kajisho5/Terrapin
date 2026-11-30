@@ -1,5 +1,42 @@
 import Foundation
 
+/// 作業ツリーで途中になっている操作（Merge・Rebase などの途中）。メニューの先頭に出すために使う。
+/// rawValue は Host と拡張のあいだの JSON に入る名前なので変えない。
+public enum MenuOngoingOperation: String, Codable, CaseIterable, Sendable {
+    case merge
+    case rebase
+    case cherryPick = "cherry-pick"
+    case revert
+    case bisect
+    /// `git am` でパッチを当てている途中。
+    case applyingPatches = "am"
+
+    /// 画面に出す名前（Git の用語のまま）。
+    public var title: String {
+        switch self {
+        case .merge: return "Merge"
+        case .rebase: return "Rebase"
+        case .cherryPick: return "Cherry-pick"
+        case .revert: return "Revert"
+        case .bisect: return "Bisect"
+        case .applyingPatches: return "git am"
+        }
+    }
+
+    /// 「進行中の操作」の画面（action `conflicts`）で続行・中止できるか。Bisect と git am はできない。
+    public var isResumableInConflictsWindow: Bool {
+        switch self {
+        case .merge, .rebase, .cherryPick, .revert: return true
+        case .bisect, .applyingPatches: return false
+        }
+    }
+
+    /// スキップできるか（rebase と cherry-pick のみ。「進行中の操作」の画面と同じ）。
+    public var canSkip: Bool {
+        self == .rebase || self == .cherryPick
+    }
+}
+
 /// 右クリックされた場所の状況。Host が答え、拡張が覚えておく（メニューは待たずに返す必要があるため）。
 public struct MenuContext: Codable, Equatable, Sendable {
     public let isInsideRepository: Bool
@@ -12,10 +49,16 @@ public struct MenuContext: Codable, Equatable, Sendable {
     /// JSON に無くても読めるよう省略可能にしてある（この項目を知らない古い Host とやり取りしても壊れない）。
     public let ahead: Int?
     public let behind: Int?
+    /// 途中になっている操作。無ければ nil。
+    /// JSON に無い（この項目を知らない古い Host）ときと、知らない名前（新しい Host が足した操作）のときも nil として読む。
+    public let ongoingOperation: MenuOngoingOperation?
+    /// 競合したファイル（`git status` の unmerged）が残っているか。途中の操作が無くても残ることがある（stash pop の競合など）。
+    /// JSON に無い（この項目を知らない古い Host）ときは false として読む。
+    public let hasConflicts: Bool
 
     public init(
         isInsideRepository: Bool, repositoryRoot: String?, branch: String?, hasChanges: Bool,
-        ahead: Int? = nil, behind: Int? = nil
+        ahead: Int? = nil, behind: Int? = nil, ongoingOperation: MenuOngoingOperation? = nil, hasConflicts: Bool = false
     ) {
         self.isInsideRepository = isInsideRepository
         self.repositoryRoot = repositoryRoot
@@ -23,6 +66,26 @@ public struct MenuContext: Codable, Equatable, Sendable {
         self.hasChanges = hasChanges
         self.ahead = ahead
         self.behind = behind
+        self.ongoingOperation = ongoingOperation
+        self.hasConflicts = hasConflicts
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case isInsideRepository, repositoryRoot, branch, hasChanges, ahead, behind, ongoingOperation, hasConflicts
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        isInsideRepository = try container.decode(Bool.self, forKey: .isInsideRepository)
+        repositoryRoot = try container.decodeIfPresent(String.self, forKey: .repositoryRoot)
+        branch = try container.decodeIfPresent(String.self, forKey: .branch)
+        hasChanges = try container.decode(Bool.self, forKey: .hasChanges)
+        ahead = try container.decodeIfPresent(Int.self, forKey: .ahead)
+        behind = try container.decodeIfPresent(Int.self, forKey: .behind)
+        // 名前は文字列のまま読み、知らない名前は nil にする（列挙型として読むと、知らない名前で全体が読めなくなるため）。
+        ongoingOperation = try container.decodeIfPresent(String.self, forKey: .ongoingOperation)
+            .flatMap(MenuOngoingOperation.init(rawValue:))
+        hasConflicts = try container.decodeIfPresent(Bool.self, forKey: .hasConflicts) ?? false
     }
 
     public static let outside = MenuContext(isInsideRepository: false, repositoryRoot: nil, branch: nil, hasChanges: false)
@@ -121,12 +184,22 @@ public enum MenuModel {
         /// ファイル 1 つだけを選んでいるか（行ごとの履歴を見る Blame 用）。
         let hasSingleTrackedSelection = selection.count == 1 && hasTrackedSelection
 
-        var top: [MenuEntry] = [
+        // 途中の操作があれば、その情報と続きの操作を先頭に出す。
+        var top: [MenuEntry] = ongoingEntries(context.ongoingOperation)
+        top += [
             .action(.commit, title: context.branch.map { "Git Commit -> \"\($0)\"..." } ?? "Git Commit..."),
             .action(.sync, title: "Git Sync (Pull / Push)..."),
         ]
         if hasChangedSelection { top.append(.action(.diff, title: "Diff")) }
-        if hasConflictSelection { top.append(.action(.conflicts, title: "Resolve Conflicts...")) }
+        // Resolve Conflicts... はメニュー全体で 1 回だけ出す。出す場所は、途中の操作の欄 → 最上位（競合したファイルを選んだとき）
+        // → 下位メニュー（途中の操作は無いが競合したファイルが残っているとき。stash pop の競合など）の順に決める。
+        // 競合も途中の操作も無いときは出さない（開いても「途中の操作はありません」と出るだけのため）。
+        let resolveInOngoing = context.ongoingOperation?.isResumableInConflictsWindow == true
+        let resolveAtTop = !resolveInOngoing && hasConflictSelection
+        let resolveInSubmenu = !resolveInOngoing && !resolveAtTop && context.hasConflicts
+        if resolveAtTop {
+            top.append(.action(.conflicts, title: "Resolve Conflicts..."))
+        }
 
         var sub: [MenuEntry] = [
             .action(.pull, title: "Pull..."),
@@ -164,9 +237,9 @@ public enum MenuModel {
                 .action(.remove, title: "Delete..."),
             ]
         }
+        sub.append(.separator)
+        if resolveInSubmenu { sub.append(.action(.conflicts, title: "Resolve Conflicts...")) }
         sub += [
-            .separator,
-            .action(.conflicts, title: "Resolve Conflicts..."),
             .action(.bisect, title: "Bisect..."),
             .action(.cleanup, title: "Clean up..."),
             .action(.createPatch, title: "Create Patch..."),
@@ -205,7 +278,8 @@ public enum MenuModel {
                 settings,
             ]
         }
-        var entries: [MenuEntry] = [.info(title: context.branch.map { "ブランチ: \($0)" } ?? "ブランチ: （ブランチ上にいません）")]
+        var entries: [MenuEntry] = ongoingEntries(context.ongoingOperation)
+        entries += [.info(title: context.branch.map { "ブランチ: \($0)" } ?? "ブランチ: （ブランチ上にいません）")]
         if let text = upstreamText(ahead: context.ahead, behind: context.behind) {
             entries.append(.info(title: "上流との差: \(text)"))
         }
@@ -223,6 +297,33 @@ public enum MenuModel {
             .separator,
             settings,
         ]
+        return entries
+    }
+
+    // MARK: - 途中の操作
+
+    /// 途中の操作の情報の行（例: 「Merge の途中です」）。
+    public static func ongoingTitle(_ operation: MenuOngoingOperation) -> String {
+        "\(operation.title) の途中です"
+    }
+
+    /// 右クリックとツールバーのメニューの先頭に出す、途中の操作の欄（最後に区切り線）。途中の操作が無ければ空。
+    ///
+    /// 続行・スキップ・中止は、画面なしで直接実行すると競合の残りや結果を確かめられないため、
+    /// どれも「進行中の操作」の画面（`conflicts`）を開く。押した項目の名前で、その画面で何をするかを示す。
+    /// Bisect の途中なら Bisect の画面（`bisect`）を出す。
+    public static func ongoingEntries(_ operation: MenuOngoingOperation?) -> [MenuEntry] {
+        guard let operation else { return [] }
+        var entries: [MenuEntry] = [.info(title: ongoingTitle(operation))]
+        if operation.isResumableInConflictsWindow {
+            entries.append(.action(.conflicts, title: "Resolve Conflicts..."))
+            entries.append(.action(.conflicts, title: "Continue \(operation.title)..."))
+            if operation.canSkip { entries.append(.action(.conflicts, title: "Skip Current Commit...")) }
+            entries.append(.action(.conflicts, title: "Abort \(operation.title)..."))
+        } else if operation == .bisect {
+            entries.append(.action(.bisect, title: "Bisect..."))
+        }
+        entries.append(.separator)
         return entries
     }
 

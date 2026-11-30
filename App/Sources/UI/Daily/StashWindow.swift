@@ -124,7 +124,16 @@ final class StashListModel {
     private(set) var isWorking = false
     private(set) var errorText: String?
     private(set) var noticeText: String?
+    /// Pop / Apply が競合で止まったときの案内。止まっていなければ nil。
+    private(set) var conflictGuide: ConflictGuide?
     var selection: Int?
+
+    /// 競合で止まったときに出す中身。
+    struct ConflictGuide: Equatable {
+        /// 止まった stash の番号（一覧に残っている）。
+        let index: Int
+        let paths: [String]
+    }
 
     let root: String
     private let runner: GitRunner
@@ -162,6 +171,7 @@ final class StashListModel {
         isWorking = true
         errorText = nil
         noticeText = nil
+        conflictGuide = nil
         let operations = self.operations
         do {
             try await queue.write(root: root) {
@@ -180,33 +190,37 @@ final class StashListModel {
             case .drop: noticeText = "stash@{\(index)} を削除しました。"
             }
         } catch {
-            var text = DailyErrorText.describe(error)
-            if action != .drop, let conflicts = await conflictSummary() {
-                text += "\n\n" + conflicts
+            errorText = DailyErrorText.describe(error)
+            // 競合で止まったとき、git は stash を消さずに残す（Pop でも）。その旨と、解決の画面への入口を出す。
+            if action != .drop {
+                let paths = await conflictedPaths()
+                if !paths.isEmpty { conflictGuide = ConflictGuide(index: index, paths: paths) }
             }
-            if action == .pop {
-                text += "\n\n競合したときは退避は一覧に残ります。競合を解決してから、不要になれば Drop してください。"
-            }
-            errorText = text
         }
         isWorking = false
         await load()
     }
 
     /// 競合しているファイルの一覧（git は競合の詳細を標準出力に出すため、状態から求める）。
+    /// 状態を読めなかったときは、その理由をエラーの欄に足して空を返す。
     @MainActor
-    private func conflictSummary() async -> String? {
-        guard let result = try? await runner.run(StatusService.statusArguments, in: root, readOnly: true),
-              let report = try? StatusParser.parse(result.stdout) else { return nil }
-        let paths = report.entries.filter { $0.state == .conflict }.map(\.path)
-        guard !paths.isEmpty else { return nil }
-        return "競合しているファイル:\n" + paths.map { "  " + $0 }.joined(separator: "\n")
+    private func conflictedPaths() async -> [String] {
+        do {
+            let result = try await runner.run(StatusService.statusArguments, in: root, readOnly: true)
+            let report = try StatusParser.parse(result.stdout)
+            return report.entries.filter { $0.state == .conflict }.map(\.path)
+        } catch {
+            errorText = (errorText.map { $0 + "\n\n" } ?? "") + "競合の状態を読めませんでした: " + DailyErrorText.describe(error)
+            return []
+        }
     }
 }
 
 struct StashListView: View {
     @Bindable var model: StashListModel
     let onClose: () -> Void
+    /// 競合の解決の画面（進行中の操作）を開く。nil なら案内にボタンを出さない。
+    var onOpenConflicts: (() -> Void)? = nil
 
     var body: some View {
         VStack(spacing: 0) {
@@ -216,7 +230,7 @@ struct StashListView: View {
             )
             Divider()
             list
-            if model.noticeText != nil || model.errorText != nil {
+            if model.noticeText != nil || model.errorText != nil || model.conflictGuide != nil {
                 Divider()
                 VStack(alignment: .leading, spacing: 6) {
                     if let noticeText = model.noticeText {
@@ -224,6 +238,9 @@ struct StashListView: View {
                             .font(.system(size: 12))
                             .foregroundStyle(Color.green)
                             .accessibilityIdentifier("stash-list-notice")
+                    }
+                    if let guide = model.conflictGuide {
+                        conflictGuide(guide)
                     }
                     if let errorText = model.errorText {
                         DailyErrorBox(text: errorText)
@@ -278,6 +295,27 @@ struct StashListView: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
         .background(Theme.panel)
+    }
+
+    /// 競合で止まったときの案内。stash は残っていること、競合しているファイル、解決の画面への入口。
+    private func conflictGuide(_ guide: StashListModel.ConflictGuide) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("競合で止まりました。stash@{\(guide.index)} は消えずに一覧に残っています。競合を解決してから、不要になれば Drop してください。")
+                .font(.system(size: 12))
+                .foregroundStyle(Color.orange)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("stash-conflict-guide")
+            Text("競合しているファイル: " + guide.paths.joined(separator: ", "))
+                .font(Theme.monospaced)
+                .lineLimit(3)
+                .truncationMode(.middle)
+                .textSelection(.enabled)
+                .accessibilityIdentifier("stash-conflict-paths")
+            if let onOpenConflicts {
+                Button("競合の解決を開く") { onOpenConflicts() }
+                    .accessibilityIdentifier("stash-conflict-open")
+            }
+        }
     }
 
     private func confirmDrop() {

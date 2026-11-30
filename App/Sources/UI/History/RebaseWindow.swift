@@ -22,23 +22,42 @@ final class RebaseWindowModel {
     private(set) var completedText: String?
     private(set) var errorText: String?
     private(set) var hasOngoingOperation = false
+    /// pre-rebase フックが「止める」ほどではない失敗をしたときの知らせ（Rebase は実行した）。
+    private(set) var hookNotice: String?
     var upstream = ""
+    /// `fixup!` / `squash!` で始まるコミットを、対象のコミットの後ろへ並べ替えてまとめる（git の --autosquash と同じ規則）。
+    private(set) var autosquash = false
+    /// autosquash を入れる前の行（切ったときに戻す）。
+    private var rowsBeforeAutosquash: [RebaseEditorRow]?
 
     let root: String
     private let runner: GitRunner
     private let logService: LogService
     private let operations: HistoryOperations
     private let queue: RepositoryQueue
+    /// Rebase を始める前に実行するクライアント側フック（設定の「フック」タブで登録した pre-rebase）。
+    private let hooks: ClientHookGate
     /// 現在のブランチの上流（例: origin/main）。
     private var trackingBranch: String?
     private var loadGeneration = 0
+    /// 履歴画面から開いたときの初めの指示。対象を最初に読み込んだときに 1 回だけ行に当てる。
+    private var preset: LogRebasePreset?
 
-    init(root: String, runner: GitRunner, queue: RepositoryQueue) {
+    /// - Parameter preset: 履歴画面の右クリック（Squash・Reword）から開くときの初めの指示。nil なら今までどおり。
+    /// - Parameter hookStorePath: フックの登録の保存先（Commit・Push と同じ。画面テストでは専用の場所）。
+    init(
+        root: String, runner: GitRunner, queue: RepositoryQueue, preset: LogRebasePreset? = nil,
+        hookStorePath: String = HooksModel.storePath
+    ) {
         self.root = root
         self.runner = runner
         self.logService = LogService(runner: runner)
         self.operations = HistoryOperations(root: root, runner: runner)
         self.queue = queue
+        // フックは git と同じ環境（ログインシェルから引き継いだ PATH など）で動かす。
+        self.hooks = ClientHookGate(storePath: hookStorePath, environment: runner.baseEnvironment)
+        self.preset = preset
+        if let preset { upstream = preset.upstream }
     }
 
     var repositoryName: String { (root as NSString).lastPathComponent }
@@ -103,9 +122,15 @@ final class RebaseWindowModel {
             guard generation == loadGeneration else { return }
             rows = RebaseEditor.rows(newestFirst: commits)
             originalOrder = rows.map(\.id)
+            rowsBeforeAutosquash = nil
+            if autosquash {
+                rowsBeforeAutosquash = rows
+                rows = RebaseEditor.autosquashed(rows)
+            }
             mergeCount = RebaseEditor.mergeCount(newestFirst: commits)
             pushedCount = pushed
             loadedUpstream = target
+            applyPresetIfNeeded(upstream: target)
         } catch {
             guard generation == loadGeneration else { return }
             rows = []
@@ -116,6 +141,20 @@ final class RebaseWindowModel {
             errorText = HistoryText.describe(error)
         }
         isLoading = false
+    }
+
+    /// 履歴画面からの初めの指示を、その載せ替え先で読み込んだ行に 1 回だけ当てる。
+    /// 指示のコミットが行に無い（現在のブランチに含まれない）ときは、その旨をエラー欄に出す。
+    @MainActor
+    private func applyPresetIfNeeded(upstream target: String) {
+        guard let preset, preset.upstream == target else { return }
+        self.preset = nil
+        let applied = preset.applied(to: rows)
+        rows = applied.rows
+        if !applied.missing.isEmpty {
+            let hashes = applied.missing.map { HistoryDisplay.shortHash($0) }.joined(separator: ", ")
+            errorText = "履歴画面で選んだコミット（\(hashes)）は、現在のブランチの載せ替えの対象にありません。現在のブランチを確かめてください。"
+        }
     }
 
     /// 対象のうち、上流ブランチにすでにあるコミットの数。上流が無ければ nil。
@@ -151,8 +190,31 @@ final class RebaseWindowModel {
         rows = RebaseEditor.moved(rows, id: id, by: offset)
     }
 
+    /// autosquash を入れる・切る。入れると、いまの行に git の --autosquash と同じ並べ替えをする。
+    /// 切ると、入れる前の行（並びと扱い）に戻す。
+    func setAutosquash(_ enabled: Bool) {
+        guard enabled != autosquash else { return }
+        autosquash = enabled
+        if enabled {
+            rowsBeforeAutosquash = rows
+            rows = RebaseEditor.autosquashed(rows)
+        } else if let before = rowsBeforeAutosquash {
+            rows = before
+            rowsBeforeAutosquash = nil
+        }
+    }
+
+    /// autosquash で並びか扱いが変わった行の数。
+    var autosquashedCount: Int {
+        guard autosquash, let before = rowsBeforeAutosquash else { return 0 }
+        let byID = Dictionary(uniqueKeysWithValues: before.map { ($0.id, $0.choice) })
+        return rows.filter { byID[$0.id] != $0.choice }.count
+    }
+
     /// 並びと扱いを読み込んだときに戻す。
     func resetEdits() {
+        autosquash = false
+        rowsBeforeAutosquash = nil
         let byID = Dictionary(uniqueKeysWithValues: rows.map { ($0.id, $0) })
         rows = originalOrder.compactMap { id in
             guard let row = byID[id] else { return nil }
@@ -190,6 +252,20 @@ final class RebaseWindowModel {
         errorText = nil
         completedText = nil
         hasOngoingOperation = false
+        hookNotice = nil
+        // pre-rebase フック（TortoiseGit と同じく、Rebase を始める前に 1 回）。載せ替え先と載せ替えるブランチは
+        // メッセージのファイルに 1 行ずつ書いて渡す（ClientHookRebase）。「止める」フックが失敗したら、Rebase を始めない。
+        do {
+            let report = try await hooks.run(
+                .preRebase, repositoryRoot: root, files: [],
+                message: ClientHookRebase.message(upstream: target, branch: currentBranch)
+            )
+            hookNotice = report.failureSummary
+        } catch {
+            errorText = HistoryText.describe(error)
+            isRunning = false
+            return false
+        }
         let operations = self.operations
         let plan: RebasePlan? = usesPlan ? RebaseEditor.plan(rows, upstream: target) : nil
         var needsConflictWindow = false
@@ -234,6 +310,8 @@ struct RebaseWindowView: View {
             )
             Divider()
             RebaseUpstreamBar(model: model)
+            Divider()
+            RebaseAutosquashBar(model: model)
             Divider()
             RebaseRowList(model: model)
             Divider()
@@ -303,6 +381,31 @@ private struct RebaseUpstreamBar: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
+    }
+}
+
+/// autosquash の切り替え。
+private struct RebaseAutosquashBar: View {
+    @Bindable var model: RebaseWindowModel
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Toggle(
+                "autosquash（「fixup! 」「squash! 」で始まるコミットを、対象のコミットの後ろへ並べ替えてまとめる）",
+                isOn: Binding(get: { model.autosquash }, set: { model.setAutosquash($0) })
+            )
+            .disabled(model.isRunning || model.isLoading)
+            .accessibilityIdentifier("rebase-autosquash")
+            Spacer(minLength: 8)
+            if model.autosquash {
+                Text(model.autosquashedCount == 0 ? "まとめるコミットはありません" : "\(model.autosquashedCount) 件をまとめます")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("rebase-autosquash-count")
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
     }
 }
 
@@ -441,8 +544,13 @@ private struct RebaseMessages: View {
             if let completed = model.completedText {
                 HistoryDoneText(text: completed)
             }
+            if let hookNotice = model.hookNotice {
+                HistoryProblemText(text: hookNotice)
+                    .accessibilityIdentifier("rebase-hook-notice")
+            }
             if let errorText = model.errorText {
                 HistoryErrorBox(text: errorText)
+                    .accessibilityIdentifier("rebase-error")
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

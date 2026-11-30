@@ -3,7 +3,9 @@ import Foundation
 /// ログインシェルの環境変数を取得する。
 ///
 /// 常駐サービスとして起動したアプリは `PATH` が `/usr/bin:/bin:/usr/sbin:/sbin` だけになり、
-/// Homebrew の git や、利用者が設定した認証まわりのコマンドが見つからないため。起動時に 1 回だけ使う。
+/// Homebrew の git や、利用者が設定した認証まわりのコマンドが見つからないため。
+/// ログインシェルの起動は遅い（設定ファイルによっては数秒）ので、呼ぶ側は結果を覚えて使い回す
+/// （常駐は `AppDelegate.loginEnvironment` で起動後に 1 回だけ取り、設定画面の各タブもそれぞれ初回だけ取る）。
 public enum LoginEnvironment {
     /// シェルの応答を待つ上限（秒）。
     public static let defaultTimeout: TimeInterval = 3

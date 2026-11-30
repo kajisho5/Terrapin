@@ -1,12 +1,25 @@
 #!/bin/bash
 # 画面を実際に操作するテスト（XCUITest）を実行する。全文は uitest.log に残し、画面には要点だけ出す。
+# 画面の見た目を撮るテスト（ScreenshotGallery*）の画像は、終わったあと build/gallery-raw に集める
+# （一覧のページにするのは Scripts/build-gallery.py）。
+# 引数はそのまま xcodebuild に渡す（例: -skip-testing:TerrapinUITests/ScreenshotGalleryMoreUITests）。引数なしなら全部。
 set -uo pipefail
 cd "$(dirname "$0")/.."
+result_bundle=build/uitest.xcresult
+gallery_raw=build/gallery-raw
+# 撮った画像は、結果バンドルの添付から取り出す（実行役はサンドボックスの中で動き、書いたファイルは
+# 実行役のコンテナの中にしか置けないため。コンテナのフォルダは取り出せなかったときの予備にする）。
+rm -rf "$result_bundle" "$gallery_raw"
+for folder in "$HOME"/Library/Containers/*/Data/Library/Caches/terrapin-gallery; do
+  [ -d "$folder" ] && rm -rf "$folder"
+done
 xcodebuild test \
   -project Terrapin.xcodeproj \
   -scheme Terrapin \
   -derivedDataPath build \
   -destination 'platform=macOS' \
+  -resultBundlePath "$result_bundle" \
+  ${1+"$@"} \
   > uitest.log 2>&1
 status=$?
 # 失敗の内容と件数は必ず画面に出す（テストが増えても、末尾だけを出す形では失敗の行が流れてしまうため）。
@@ -15,4 +28,20 @@ grep -E "error:|Test Case .* failed" uitest.log | sort -u || echo "（なし）"
 echo "== 件数"
 grep -E "Executed [0-9]+ test|\*\* TEST" uitest.log | sort -u | tail -n 6
 echo "== 通ったテスト: $(grep -cE "Test Case .* passed" uitest.log) 本"
+
+# 画面の見た目の画像を集める（結果バンドルの添付と、実行役のコンテナの両方。重なりは build-gallery.py が除く）。
+# 集められなくてもテストの結果（終了コード）は変えない。
+mkdir -p "$gallery_raw"
+if [ -d "$result_bundle" ] && xcrun xcresulttool export attachments \
+    --path "$result_bundle" --output-path "$gallery_raw/attachments" > "$gallery_raw/export.log" 2>&1; then
+  echo "== 画面の画像（結果バンドルの添付）: $(find "$gallery_raw/attachments" -name '*.png' | wc -l | tr -d ' ') 枚（失敗時の画像を含む）"
+else
+  echo "== 画面の画像（結果バンドルの添付）: 取り出せなかった（$gallery_raw/export.log）"
+fi
+for folder in "$HOME"/Library/Containers/*/Data/Library/Caches/terrapin-gallery; do
+  [ -d "$folder" ] || continue
+  mkdir -p "$gallery_raw/container"
+  cp -R "$folder"/. "$gallery_raw/container/" || echo "（${folder} を写せなかった）"
+done
+echo "== 画面の画像（実行役のコンテナ）: $(find "$gallery_raw" -path '*container*' -name '*.png' | wc -l | tr -d ' ') 枚"
 exit "$status"

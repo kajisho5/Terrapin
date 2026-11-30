@@ -3,8 +3,11 @@ import Foundation
 /// 差分を git から読み取って `FileDiff` にまとめる。
 public struct DiffService: Equatable, Sendable {
     /// 差分を出すすべての実行に付けるオプション。利用者の設定（色、外部の差分ツール、パスの前置き、
-    /// リネーム検出の有無）で出力の形が変わらないようにする。
-    public static let diffOptions = ["--no-color", "--no-ext-diff", "-M", "--src-prefix=a/", "--dst-prefix=b/"]
+    /// リネーム検出の有無、サブモジュールの出し方の `diff.submodule`）で出力の形が変わらないようにする。
+    /// サブモジュールは `Subproject commit <ハッシュ>` の行で出させる（`SubmoduleChange` がこの形を読む）。
+    public static let diffOptions = [
+        "--no-color", "--no-ext-diff", "-M", "--src-prefix=a/", "--dst-prefix=b/", "--submodule=short",
+    ]
 
     /// `git diff` の呼び出し。`git diff` は `--no-optional-locks` を付けても、更新時刻だけ変わったファイルが
     /// あると索引を書き直す。書き直すとファイル監視が再び起きるので、設定で止める。
@@ -90,16 +93,21 @@ public struct DiffService: Equatable, Sendable {
         let newPath = path.precomposedStringWithCanonicalMapping
         let attributes = try FileManager.default.attributesOfItem(atPath: absolutePath)
         let data: Data
+        let mode: String
         if attributes[.type] as? FileAttributeType == .typeSymbolicLink {
             // git はリンクそのもの（リンク先のパス文字列）を中身として扱う。
             data = Data(try FileManager.default.destinationOfSymbolicLink(atPath: absolutePath).utf8)
+            mode = "120000"
         } else {
             data = try Data(contentsOf: URL(fileURLWithPath: absolutePath))
+            // git と同じく、持ち主が実行できるファイルを 100755、それ以外を 100644 とする。
+            let permissions = (attributes[.posixPermissions] as? NSNumber)?.intValue ?? 0
+            mode = permissions & 0o100 != 0 ? "100755" : "100644"
         }
         if data.prefix(Self.binaryProbeLength).contains(0) {
-            return FileDiff(oldPath: nil, newPath: newPath, kind: .binary)
+            return FileDiff(oldPath: nil, newPath: newPath, kind: .binary, newMode: mode)
         }
-        return FileDiff(oldPath: nil, newPath: newPath, kind: .added, hunks: Self.allAddedHunks(data))
+        return FileDiff(oldPath: nil, newPath: newPath, kind: .added, hunks: Self.allAddedHunks(data), newMode: mode)
     }
 
     /// ファイルの中身をそのまま「全行が追加」のハンク 1 つにする。空のファイルはハンクなし。

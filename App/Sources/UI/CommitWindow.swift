@@ -74,8 +74,24 @@ final class CommitWindowModel {
     /// Amend にしたときに入れた直前のメッセージ。手を加えずに Amend をやめたら、ひな形に戻すために覚えておく。
     var amendLoadedMessage: String?
 
+    // 画面が覚えておくもの（書きかけのメッセージ・既定でチェックを付けないファイル・コミット後の扱い）。
+    /// 「コミットの対象から外す」の印を付けたファイル。既定でチェックを付けない（変更は残る）。
+    private(set) var excludedPaths: Set<String> = []
+    /// コミットしたあとに画面を閉じるか、開いたままにするか。既定は閉じる（今までどおり）。
+    private(set) var afterCommit: CommitAfterAction = .close
+    /// 画面を開いたままにしたときの「コミットしました」などの知らせ。
+    private(set) var noticeText: String?
+    private let store: CommitWindowStore
+    /// 保存してあるものを読み終えた。読む前の入力欄の変化で、書きかけを消さないための印。
+    private var storedStateLoaded = false
+    /// 最後に保存した書きかけ（同じ内容を何度も書かないため）。
+    private var savedDraft: CommitMessageDraft?
+    /// 保存ファイルを読めなかった。理由は開いたときに出したので、入力のたびに書こうとして同じ失敗を重ねない。
+    private var storeUnreadable = false
+
     let root: String
-    private let runner: GitRunner
+    /// 大きなファイルの注意（Commit/CommitLargeFileNotice.swift）からも使う。
+    let runner: GitRunner
     private let operations: RepositoryOperations
     private let queue: RepositoryQueue
     /// コミットの前後に実行するクライアント側フック（設定の「フック」タブで登録したもの）。
@@ -84,11 +100,15 @@ final class CommitWindowModel {
     private(set) var diffGeneration = 0
     private var startCommitDone = false
 
-    init(root: String, runner: GitRunner, queue: RepositoryQueue, hookStorePath: String = ClientHookGate.defaultStorePath) {
+    init(
+        root: String, runner: GitRunner, queue: RepositoryQueue, hookStorePath: String = HooksModel.storePath,
+        store: CommitWindowStore = .forApp
+    ) {
         self.root = root
         self.runner = runner
         self.operations = RepositoryOperations(runner: runner, root: root)
         self.queue = queue
+        self.store = store
         // フックは git と同じ環境（ログインシェルから引き継いだ PATH など）で動かす。
         self.hooks = ClientHookGate(storePath: hookStorePath, environment: runner.baseEnvironment)
     }
@@ -188,7 +208,9 @@ final class CommitWindowModel {
     /// 画面を開いたとき: 一覧を読み、そのあと start-commit フックを 1 度だけ実行する。
     @MainActor
     func open() async {
+        let storeProblem = loadStoredState()
         await load()
+        if let storeProblem { errorText = Self.joined(errorText, storeProblem) }
         guard !startCommitDone else { return }
         startCommitDone = true
         await loadMessageAssist()
@@ -234,7 +256,8 @@ final class CommitWindowModel {
             branch = report.branch
             files = report.entries.filter { $0.state != .ignored }.map { entry in
                 // 追跡中の変更は最初からチェックを入れ、未追跡と競合は利用者に選んでもらう。
-                let initial = entry.state == .modified || entry.state == .added
+                // 「コミットの対象から外す」の印を付けたファイルは、追跡中でもチェックを入れない。
+                let initial = Self.checksByDefault(entry.state) && !excludedPaths.contains(entry.path)
                 return FileItem(
                     id: entry.path, state: entry.state, isDirectory: entry.isDirectory, originalPath: entry.originalPath,
                     isChecked: previous[entry.path] ?? initial, count: counts[entry.path]
@@ -297,6 +320,34 @@ final class CommitWindowModel {
         hunkChoices[path] = nil
     }
 
+    /// 印が無いときに、最初からチェックを入れる状態か（追跡中の変更）。
+    static func checksByDefault(_ state: BadgeState) -> Bool {
+        state == .modified || state == .added
+    }
+
+    /// 「コミットの対象から外す（変更は残す）」の印を付ける・外す。リポジトリごとに覚え、次に開いたときも既定でチェックを付けない。
+    /// `git update-index --skip-worktree` とは違い、git には何も記録しない（この画面での既定のチェックだけが変わる）。
+    func setExcluded(_ path: String, _ excluded: Bool) {
+        do {
+            try store.setExcluded(path, excluded, for: root)
+        } catch {
+            errorText = Self.describe(error)
+            return
+        }
+        if excluded { excludedPaths.insert(path) } else { excludedPaths.remove(path) }
+        guard let item = files.first(where: { $0.id == path }) else { return }
+        setChecked(path, excluded ? false : Self.checksByDefault(item.state))
+    }
+
+    func setAfterCommit(_ action: CommitAfterAction) {
+        do {
+            try store.setAfterCommit(action)
+            afterCommit = action
+        } catch {
+            errorText = Self.describe(error)
+        }
+    }
+
     func toggleSelected() {
         guard let selection, let index = files.firstIndex(where: { $0.id == selection }) else { return }
         files[index].isChecked.toggle()
@@ -329,6 +380,7 @@ final class CommitWindowModel {
         guard canCommit else { return false }
         isWorking = true
         errorText = nil
+        noticeText = nil
         defer { isWorking = false }
         // リネームは元の名前も渡さないと、削除側がコミットに入らない。
         var paths: [String] = []
@@ -384,6 +436,8 @@ final class CommitWindowModel {
                 }
             }
             hunkChoices = [:]
+            // コミットしたので、書きかけはもう要らない。
+            clearDraft()
         } catch {
             errorText = Self.joined(notices.isEmpty ? nil : notices.joined(separator: "\n\n"), Self.describe(error))
             return false
@@ -424,6 +478,7 @@ final class CommitWindowModel {
 
     static func describe(_ error: Error) -> String {
         if let hook = error as? ClientHookGateError { return hook.message }
+        if let store = error as? CommitWindowStoreError { return store.message }
         if let config = error as? GitConfigError { return describeConfig(config) }
         if let cleanup = error as? CommitMessageCleanupError { return cleanup.message }
         if let extras = error as? CommitExtrasError { return extras.message }
@@ -463,6 +518,79 @@ extension CommitWindowModel {
         } catch {
             errorText = Self.joined(errorText, "課題管理システムとの連携設定（bugtraq）を読めません。\n" + Self.describe(error))
         }
+    }
+
+    // MARK: 書き出しの種類（Conventional Commits）
+
+    /// 1 行目の先頭に `feat:` などを入れる（既に種類が付いていれば置き換える）。
+    func applyCommitType(_ type: ConventionalCommitType) {
+        message = type.apply(to: message)
+    }
+
+    // MARK: 書きかけ・保存してあるもの
+
+    /// 保存してあるもの（対象外の印・コミット後の扱い・書きかけ）を読む。画面を開いたときに 1 度だけ。
+    /// - Returns: 読めなかったときの説明（コミットはできるので、画面に出すだけ）。
+    @MainActor
+    func loadStoredState() -> String? {
+        guard !storedStateLoaded else { return nil }
+        defer { storedStateLoaded = true }
+        do {
+            excludedPaths = try store.excludedPaths(for: root)
+            afterCommit = try store.afterCommit()
+            if let draft = try store.draft(for: root), message.isEmpty {
+                message = draft.text
+                messageFromTemplate = draft.fromTemplate
+                savedDraft = draft
+                noticeText = "前に書きかけていたメッセージを戻しました。"
+            }
+            return nil
+        } catch {
+            storeUnreadable = true
+            return "Commit 画面の保存ファイルを読めません（書きかけ・対象外の印は使えません）。\n" + Self.describe(error)
+        }
+    }
+
+    /// 入力欄が変わったとき（画面から呼ぶ）: 書きかけとして残すものなら保存し、残さないものなら保存を消す。
+    func messageDidChange() {
+        guard storedStateLoaded, !storeUnreadable else { return }
+        let draft = CommitMessageDraft.toSave(
+            message: message, fromTemplate: messageFromTemplate,
+            isUntouchedTemplate: isUntouchedTemplate, amendLoadedMessage: amendLoadedMessage
+        )
+        guard draft != savedDraft else { return }
+        do {
+            try store.saveDraft(draft, for: root)
+            savedDraft = draft
+        } catch {
+            errorText = Self.describe(error)
+        }
+    }
+
+    func clearDraft() {
+        do {
+            try store.saveDraft(nil, for: root)
+            savedDraft = nil
+        } catch {
+            errorText = Self.describe(error)
+        }
+    }
+
+    /// 「画面を開いたままにする」でコミットしたあと: 入力を空に（ひな形があれば入れ直し）、一覧を読み直して知らせる。
+    @MainActor
+    func prepareForNextCommit() async {
+        amend = false
+        amendLoadedMessage = nil
+        issueText = ""
+        if let template, !template.isEmpty {
+            message = template
+            messageFromTemplate = true
+        } else {
+            message = ""
+            messageFromTemplate = false
+        }
+        await load()
+        noticeText = "コミットしました。続けて次のコミットを作れます。"
     }
 
     /// 「最近のメッセージ」から選んだ文面を入れる。ひな形から書き始めたものではなくなる。
@@ -616,6 +744,7 @@ struct CommitWindowView: View {
             CommitBottomBar(model: model, onCommit: { commit(thenPush: false) }, onCommitAndPush: { commit(thenPush: true) })
         }
         .task { await model.open() }
+        .onChange(of: model.message) { model.messageDidChange() }
     }
 
     private func commit(thenPush: Bool) {
@@ -623,7 +752,10 @@ struct CommitWindowView: View {
         if model.shouldConfirmMissingIssue() && !CommitIssueConfirmation.confirm() { return }
         Task {
             guard await model.commit() else { return }
-            onClose()
+            switch model.afterCommit {
+            case .close: onClose()
+            case .keepOpen: await model.prepareForNextCommit()
+            }
             if thenPush { onPush() }
         }
     }
@@ -645,6 +777,17 @@ private struct CommitTopBar: View {
             ))
             .toggleStyle(.switch)
             .controlSize(.small)
+            Picker("コミット後", selection: Binding(
+                get: { model.afterCommit },
+                set: { model.setAfterCommit($0) }
+            )) {
+                Text("閉じる").tag(CommitAfterAction.close)
+                Text("画面を開いたままにする").tag(CommitAfterAction.keepOpen)
+            }
+            .pickerStyle(.menu)
+            .fixedSize()
+            .help("コミットしたあとに、この画面を閉じるか、開いたままにして続けてコミットするか")
+            .accessibilityIdentifier("commit-after-action")
             Menu("最近のメッセージ") {
                 if model.recentMessages.isEmpty {
                     Text("まだありません")
@@ -706,7 +849,9 @@ private struct CommitFileList: View {
                     set: { path in Task { await model.select(path) } }
                 )) {
                     ForEach(model.visibleFiles) { item in
-                        CommitFileRow(item: item, hunkSummary: model.hunkSummary(item.id)) { model.setChecked(item.id, $0) }
+                        CommitFileRow(
+                            item: item, hunkSummary: model.hunkSummary(item.id), isExcluded: model.excludedPaths.contains(item.id)
+                        ) { model.setChecked(item.id, $0) }
                             .contextMenu { rowMenu(for: item) }
                     }
                 }
@@ -726,6 +871,12 @@ private struct CommitFileList: View {
             Button("Revert...") { confirmRevert(item) }
             Divider()
         }
+        if model.excludedPaths.contains(item.id) {
+            Button("コミットの対象に戻す") { model.setExcluded(item.id, false) }
+        } else {
+            Button("コミットの対象から外す（変更は残す）") { model.setExcluded(item.id, true) }
+        }
+        Divider()
         Button("Finder で表示") {
             NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: model.root).appendingPathComponent(item.id)])
         }
@@ -751,6 +902,8 @@ private struct CommitFileRow: View {
     let item: CommitWindowModel.FileItem
     /// 一部のハンクだけを選んでいるときの「選んだ数 / 全体」。
     let hunkSummary: (selected: Int, total: Int)?
+    /// 「コミットの対象から外す」の印が付いている。
+    let isExcluded: Bool
     let onCheck: (Bool) -> Void
 
     var body: some View {
@@ -764,7 +917,17 @@ private struct CommitFileRow: View {
                 .lineLimit(1)
                 .truncationMode(.middle)
                 .help(item.id)
+                .accessibilityIdentifier("commit-path-\(item.id)")
             Spacer(minLength: 6)
+            if isExcluded {
+                Text("対象外")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 5)
+                    .overlay(RoundedRectangle(cornerRadius: 3).stroke(Theme.separator, lineWidth: 1))
+                    .help("この画面では既定でチェックを付けません（右クリックで「コミットの対象に戻す」）")
+                    .accessibilityIdentifier("commit-excluded-mark-\(item.id)")
+            }
             if let hunkSummary {
                 Text("\(hunkSummary.selected)/\(hunkSummary.total) ハンク")
                     .font(.system(size: 11))
@@ -829,6 +992,12 @@ private struct CommitBottomBar: View {
                 }
                 .frame(maxHeight: 72)
             }
+            if let noticeText = model.noticeText {
+                Text(noticeText)
+                    .font(.system(size: 12))
+                    .foregroundStyle(Color.green)
+                    .accessibilityIdentifier("commit-notice")
+            }
             if let errorText = model.errorText {
                 ScrollView {
                     Text(errorText)
@@ -866,6 +1035,7 @@ private struct CommitBottomBar: View {
                 .disabled(!model.canCommit)
             }
         }
+        .modifier(CommitLargeFileNotice(model: model))
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
         .background(Theme.panel)
@@ -906,5 +1076,20 @@ private struct MessageEditor: View {
         .frame(height: 104)
         .background(RoundedRectangle(cornerRadius: 6).fill(Color(nsColor: .textBackgroundColor)))
         .overlay(RoundedRectangle(cornerRadius: 6).stroke(Theme.separator, lineWidth: 1))
+    }
+}
+
+extension CommitWindowStore {
+    /// アプリで使う保存先。画面テスト（`--ui-test`）では、テストごとの対象のリポジトリで分けた一時フォルダにする
+    /// （ふだんの保存先や、ほかのテストの記録に混ざらないように）。
+    static var forApp: CommitWindowStore {
+        let arguments = CommandLine.arguments
+        guard arguments.contains("--ui-test") else { return CommitWindowStore(directory: defaultDirectory) }
+        var folder = "default"
+        if let index = arguments.firstIndex(of: "--target"), arguments.indices.contains(index + 1) {
+            folder = arguments[index + 1].replacingOccurrences(of: "/", with: "_")
+        }
+        let directory = (NSTemporaryDirectory() as NSString).appendingPathComponent("terrapin-ui-test-state/" + folder)
+        return CommitWindowStore(directory: directory)
     }
 }

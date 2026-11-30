@@ -103,6 +103,14 @@ final class MergeWindowModel {
         let ref = source.trimmingCharacters(in: .whitespacesAndNewlines)
         let options = self.options
         do {
+            // Fast-forward only で早送りできないときは、git に任せて失敗させる前に、理由を日本語で出して止める
+            // （git の失敗の文面は英語で、利用者の設定やバージョンで変わるため）。
+            if options.fastForward == .only, !(try await operations.isAncestor("HEAD", of: ref)) {
+                errorText = "Fast-forward only を選んでいますが、早送りできないためマージしませんでした。"
+                    + "現在のブランチに、\(ref) に含まれていないコミットがあります。"
+                    + "マージコミットを作ってよければ「Fast-forward を許可」を、相手の上に載せ直すなら Rebase を使ってください。"
+                return false
+            }
             let result = try await queue.write(root: root) {
                 try await operations.merge(ref: ref, options: options)
             }
@@ -218,6 +226,7 @@ private struct MergeOptionsForm: View {
             }
             if let errorText = model.errorText {
                 HistoryErrorBox(text: errorText)
+                    .accessibilityIdentifier("merge-error")
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

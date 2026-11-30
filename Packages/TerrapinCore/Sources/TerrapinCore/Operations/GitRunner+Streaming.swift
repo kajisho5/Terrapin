@@ -95,12 +95,15 @@ extension GitRunner {
     /// - Parameters:
     ///   - interactive: 認証の入力を許すか（`launchEnvironment(for:interactive:)` を参照）。
     ///   - standardInput: 標準入力に渡す内容。nil のときは何も渡さない。
-    /// - Returns: 標準出力・標準エラーの全体。
-    /// - Throws: 起動できない、または終了コードが 0 以外のとき、それまでの標準エラーを持った `GitError`。
+    ///   - acceptedExitCodes: 成功として結果を返す終了コード。既定は 0 だけ。終了コードそのものが答えになる
+    ///     コマンド（`merge-tree --write-tree` の 1 は「競合あり」）で、標準出力を受け取るために足す。
+    /// - Returns: 標準出力・標準エラーの全体と終了コード。
+    /// - Throws: 起動できない、または終了コードが `acceptedExitCodes` に無いとき、それまでの標準エラーを持った `GitError`。
     @discardableResult
     public func runStreaming(
         _ arguments: [String], in directory: String, readOnly: Bool = false, interactive: Bool = false,
-        standardInput: Data? = nil, onOutput: @escaping @Sendable (GitOutputLine) -> Void
+        standardInput: Data? = nil, acceptedExitCodes: Set<Int32> = [0],
+        onOutput: @escaping @Sendable (GitOutputLine) -> Void
     ) async throws -> GitCommandResult {
         let full = Self.fullArguments(arguments, readOnly: readOnly)
         let launchEnvironment = self.launchEnvironment(for: arguments, interactive: interactive)
@@ -113,7 +116,7 @@ extension GitRunner {
                     continuation.resume(with: Result(catching: {
                         try Self.launch(
                             gitPath: gitPath, arguments: full, directory: directory, environment: launchEnvironment,
-                            standardInput: standardInput, session: session
+                            standardInput: standardInput, acceptedExitCodes: acceptedExitCodes, session: session
                         )
                     }))
                 }
@@ -161,7 +164,7 @@ extension GitRunner {
     /// 起動して終了まで待つ（呼び出したスレッドを止める）。
     private static func launch(
         gitPath: String, arguments: [String], directory: String, environment: [String: String],
-        standardInput: Data?, session: StreamingSession
+        standardInput: Data?, acceptedExitCodes: Set<Int32>, session: StreamingSession
     ) throws -> GitCommandResult {
         func launchFailure(_ error: Error) -> GitError {
             GitError(arguments: arguments, exitCode: -1, stderr: String(describing: error), kind: .launchFailed)
@@ -236,7 +239,8 @@ extension GitRunner {
 
         let stderr = String(decoding: output.stderr, as: UTF8.self)
         let status = process.terminationStatus
-        if status == 0 {
+        if session.isCancelled && status != 0 { throw CancellationError() }
+        if acceptedExitCodes.contains(status) {
             return GitCommandResult(stdout: output.stdout, stderr: stderr, exitCode: status)
         }
         if session.isCancelled { throw CancellationError() }

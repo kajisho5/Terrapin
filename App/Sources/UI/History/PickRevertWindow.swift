@@ -44,11 +44,14 @@ final class PickRevertWindowModel {
     private(set) var isAdding = false
     /// コミットを足せなかった理由。
     private(set) var addProblem: String?
+    /// 実行する前の「競合しそうか」。nil は未調査か調べ中。
+    private(set) var conflictPreview: MergePreview?
 
     private let hashes: [String]
     private let logService: LogService
     private let operations: HistoryOperations
     private let queue: RepositoryQueue
+    private let previewService: MergePreviewService
 
     init(kind: PickRevertKind, root: String, runner: GitRunner, queue: RepositoryQueue, hashes: [String]) {
         self.kind = kind
@@ -57,6 +60,7 @@ final class PickRevertWindowModel {
         self.logService = LogService(runner: runner)
         self.operations = HistoryOperations(root: root, runner: runner)
         self.queue = queue
+        self.previewService = MergePreviewService(root: root, runner: runner)
     }
 
     var repositoryName: String { (root as NSString).lastPathComponent }
@@ -78,6 +82,31 @@ final class PickRevertWindowModel {
     }
 
     var canRun: Bool { !isRunning && !isLoading && !isAdding && problem == nil }
+
+    /// 変わったら「競合しそうか」を調べ直す（画面の `.task(id:)` から。前の調べは取り消される）。
+    /// 読み込み中・実行の後・実行できない間は空（調べない）。
+    var conflictPreviewKey: [String] {
+        guard !isLoading, !isRunning, completedText == nil, problem == nil else { return [] }
+        return items.map(\.id) + ["mainline=\(mainline)"]
+    }
+
+    /// 対象のコミットをこの順に当てたら競合しそうかを、作業ツリーと索引に触れずに調べる（`git merge-tree`）。
+    /// 最初に競合しそうなコミットまで。読むだけなので書き込みの順番待ちは通さない（`MergePreviewService` の説明）。
+    @MainActor
+    func refreshConflictPreview() async {
+        conflictPreview = nil
+        guard !conflictPreviewKey.isEmpty else { return }
+        let targets = items.map(\.id)
+        let mainline = mainlineValue
+        let result: MergePreview
+        switch kind {
+        case .cherryPick: result = await previewService.cherryPick(targets, mainline: mainline)
+        case .revert: result = await previewService.revert(targets, mainline: mainline)
+        }
+        guard !Task.isCancelled else { return }
+        ConflictPreviewLog.record(result, screen: kind.rawValue)
+        conflictPreview = result
+    }
 
     /// コミットを足せるのは Cherry-pick だけ（Revert Commit は履歴画面で選んだものを打ち消す）。
     var canAddCommits: Bool { kind == .cherryPick }
@@ -357,6 +386,7 @@ private struct PickRevertOptions: View {
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
             }
+            ConflictPreviewLine(preview: model.conflictPreview, identifierPrefix: "pick-revert", sequential: true)
             if let problem = model.problem {
                 HistoryProblemText(text: problem)
             }
@@ -370,5 +400,6 @@ private struct PickRevertOptions: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
+        .task(id: model.conflictPreviewKey) { await model.refreshConflictPreview() }
     }
 }

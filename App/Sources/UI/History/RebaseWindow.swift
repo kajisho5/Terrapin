@@ -29,6 +29,8 @@ final class RebaseWindowModel {
     private(set) var autosquash = false
     /// autosquash を入れる前の行（切ったときに戻す）。
     private var rowsBeforeAutosquash: [RebaseEditorRow]?
+    /// 実行する前の「競合しそうか」。nil は未調査か調べ中。
+    private(set) var conflictPreview: MergePreview?
 
     let root: String
     private let runner: GitRunner
@@ -37,6 +39,7 @@ final class RebaseWindowModel {
     private let queue: RepositoryQueue
     /// Rebase を始める前に実行するクライアント側フック（設定の「フック」タブで登録した pre-rebase）。
     private let hooks: ClientHookGate
+    private let previewService: MergePreviewService
     /// 現在のブランチの上流（例: origin/main）。
     private var trackingBranch: String?
     private var loadGeneration = 0
@@ -54,6 +57,7 @@ final class RebaseWindowModel {
         self.logService = LogService(runner: runner)
         self.operations = HistoryOperations(root: root, runner: runner)
         self.queue = queue
+        self.previewService = MergePreviewService(root: root, runner: runner)
         // フックは git と同じ環境（ログインシェルから引き継いだ PATH など）で動かす。
         self.hooks = ClientHookGate(storePath: hookStorePath, environment: runner.baseEnvironment)
         self.preset = preset
@@ -78,6 +82,29 @@ final class RebaseWindowModel {
 
     var canRun: Bool {
         !isRunning && !isLoading && loadedUpstream != nil && !isUpstreamChanged && RebaseEditor.problems(rows).isEmpty
+    }
+
+    /// 変わったら「競合しそうか」を調べ直す（画面の `.task(id:)` から。前の調べは取り消される）。
+    /// 載せ替え先と、Drop 以外の行の並び。一覧が読み込まれていない・載せ替え先を変えて読み直していない間は空。
+    var conflictPreviewKey: [String] {
+        guard let target = loadedUpstream, !isLoading, !isRunning, !isUpstreamChanged else { return [] }
+        let applied = rows.filter { $0.choice != .drop }.map(\.id)
+        guard !applied.isEmpty else { return [] }
+        return [target] + applied
+    }
+
+    /// 一覧の行を上から順に載せ替え先へ当てたら競合しそうかを、作業ツリーと索引に触れずに調べる（`git merge-tree`）。
+    /// 最初に競合しそうなコミットまで。Squash・Fixup・Reword・Edit も、当てる変更は Pick と同じなので同じに扱う。
+    /// 読むだけなので書き込みの順番待ちは通さない（`MergePreviewService` の説明）。
+    @MainActor
+    func refreshConflictPreview() async {
+        conflictPreview = nil
+        let key = conflictPreviewKey
+        guard let target = key.first else { return }
+        let result = await previewService.rebase(onto: target, commits: Array(key.dropFirst()))
+        guard !Task.isCancelled else { return }
+        ConflictPreviewLog.record(result, screen: "rebase")
+        conflictPreview = result
     }
 
     /// 並べ替えや Pick 以外の指定があり、対話式の指示で実行する。
@@ -538,6 +565,7 @@ private struct RebaseMessages: View {
             if let pushed = model.pushedCount, pushed > 0, !model.rows.isEmpty {
                 HistoryProblemText(text: "\(pushed) 件はすでに Push 済みです。書き換えると、Push に強制 Push（Force with lease）が必要になります。")
             }
+            ConflictPreviewLine(preview: model.conflictPreview, identifierPrefix: "rebase", sequential: true)
             ForEach(model.problems, id: \.self) { problem in
                 HistoryProblemText(text: problem)
             }
@@ -556,5 +584,6 @@ private struct RebaseMessages: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
+        .task(id: model.conflictPreviewKey) { await model.refreshConflictPreview() }
     }
 }

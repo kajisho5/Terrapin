@@ -74,11 +74,17 @@ public enum GitFeature: CaseIterable, Sendable {
     /// （GitHub の「Highlights from Git 2.37」）。必須ではなく、使えないときは「大きなリポジトリを速くする」を出さない。
     /// バージョンが足りても、組み込まれていないビルドがあるので `FSMonitorSupport` でもう一段確かめる。
     case builtinFSMonitor
+    /// `git merge-tree --write-tree`（作業ツリーと索引に触れずに試し合わせる）。2.38 から（RelNotes/2.38.0）。
+    /// 必須ではなく、使えないときは Merge の画面に「競合しそうか」を出さない（`MergePreviewService`）。
+    case mergeTreeWriteTree
+    /// `git merge-tree --merge-base=<コミット>`（Cherry-pick・Revert・Rebase を 1 コミットずつ模す）。
+    /// 2.40 から（RelNotes/2.40.0）。必須ではなく、使えないときは該当の画面に「競合しそうか」を出さない。
+    case mergeTreeMergeBase
 
     /// アプリが動くのに欠かせない機能か。false の機能は、使う前にバージョンを確かめてから使う。
     public var isRequired: Bool {
         switch self {
-        case .builtinFSMonitor: return false
+        case .builtinFSMonitor, .mergeTreeWriteTree, .mergeTreeMergeBase: return false
         default: return true
         }
     }
@@ -97,6 +103,8 @@ public enum GitFeature: CaseIterable, Sendable {
         case .diffMerges: return GitVersion(major: 2, minor: 31)
         case .worktreeListNUL: return GitVersion(major: 2, minor: 36)
         case .builtinFSMonitor: return GitVersion(major: 2, minor: 37)
+        case .mergeTreeWriteTree: return GitVersion(major: 2, minor: 38)
+        case .mergeTreeMergeBase: return GitVersion(major: 2, minor: 40)
         }
     }
 }

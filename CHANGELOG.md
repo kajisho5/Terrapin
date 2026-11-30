@@ -16,6 +16,7 @@ A Git client for the Mac that adds Git status badges and a shortcut menu to Find
 - History: Show Log, Reflog, Blame, Revision Graph, Repo-browser, Bisect.
 - Branches and refs: Switch / Checkout, creating branches and tags, Merge, interactive Rebase, Cherry-pick, continuing or aborting an operation in progress, resolving conflicts.
 - Other: Submodule, Worktree, Git LFS, creating and applying patches, Export, Remotes, client-side hooks, entering credentials (askpass).
+- Conflict preview: before you run Merge, Cherry-pick, Revert or Rebase, the window says whether conflicts look likely and lists the files, without touching the working tree or the index (`git merge-tree --write-tree`). It is an estimate. Merge needs git 2.38 or later; Cherry-pick, Revert and Rebase need git 2.40 or later (the git in the Xcode command line tools is 2.39, so those three show nothing). With an older git, or when the check fails or takes too long, nothing is shown.
 - Licensed under Apache-2.0.
 
 ### Network use
@@ -60,6 +61,7 @@ Finder に Git の状態バッジとショートカットメニューを足す�
 - 履歴: Show Log、Reflog、Blame、Revision Graph、Repo-browser、Bisect。
 - ブランチと参照: Switch / Checkout、ブランチ・タグの作成、Merge、対話式の Rebase、Cherry-pick、途中の操作の続行・中止、競合の解決。
 - そのほか: Submodule、Worktree、Git LFS、パッチの作成と適用、Export、Remotes、クライアント側フック、認証の入力（askpass）。
+- 合わせる前の競合の見込み: Merge・Cherry-pick・Revert・Rebase を実行する前に、競合しそうかとそのファイルを、作業ツリーと索引に触れずに出す（`git merge-tree --write-tree`）。見込みであって約束ではない。Merge は git 2.38 以降、Cherry-pick・Revert・Rebase は git 2.40 以降が必要（Xcode のコマンドラインツールの git は 2.39 なので、この 3 つでは何も出ない）。古い git のとき、調べるのに失敗したとき、時間がかかりすぎたときは何も出さない。
 - ライセンスは Apache-2.0。
 
 ### 通信

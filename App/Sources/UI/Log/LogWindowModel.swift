@@ -3,7 +3,7 @@ import Observation
 import SwiftUI
 import TerrapinCore
 
-/// 履歴の行の右クリックから選べる操作。中身の実行は `LogWindowModel.onAction` を受け取った側が行う。
+/// 履歴の行のショートカットメニューから選べる操作。中身の実行は `LogWindowModel.onAction` を受け取った側が行う。
 /// （ハッシュ・メッセージのコピーと、2 つ選んでの比較は `LogWindowModel` が自分で扱う。）
 enum LogAction: String, CaseIterable, Identifiable {
     /// このコミットへ Switch（Switch / Checkout 画面にコミットを入れて開く）。
@@ -60,7 +60,7 @@ struct LogRow: Identifiable {
     var id: String { commit.hash }
 }
 
-/// 履歴画面（右クリックの「Log」から開く）。
+/// 履歴画面（ショートカットメニューの「Log」から開く）。
 @Observable
 final class LogWindowModel {
     static let pageSize = 200
@@ -71,11 +71,11 @@ final class LogWindowModel {
     let runner: GitRunner
     /// 履歴を絞るファイルまたはフォルダ。nil はリポジトリ全体。開いたあとは変えない。
     let pathFilter: LogPathFilter?
-    /// 右クリックの操作が選ばれたときに呼ばれる。
+    /// ショートカットメニューの操作が選ばれたときに呼ばれる。
     @ObservationIgnored var onAction: (LogAction, Commit) -> Void = { _, _ in }
     /// 2 つのコミットを比べるときに呼ばれる。base が古い側（一覧の下）、target が新しい側。どちらも完全なハッシュ。
     @ObservationIgnored var onCompare: (_ base: String, _ target: String) -> Void = { _, _ in }
-    /// 右クリックの「Squash」「Reword」で、対話式 Rebase の画面を開くときに呼ばれる。
+    /// ショートカットメニューの「Squash」「Reword」で、対話式 Rebase の画面を開くときに呼ばれる。
     @ObservationIgnored var onRebase: (LogRebasePreset) -> Void = { _ in }
 
     /// 隠している列を保存する UserDefaults のキー。
@@ -332,8 +332,8 @@ final class LogWindowModel {
         LogRebasePreset.reword(commit)
     }
 
-    /// 「このコミットからここまでを 1 つにまとめる」の指示。右クリックした行が選択中か印の行なら、その 2 つの間を、
-    /// そうでなければ選択中の行と右クリックした行の間をまとめる。一続きでないときは nil。
+    /// 「このコミットからここまでを 1 つにまとめる」の指示。ショートカットメニューを開いた行が選択中か印の行なら、その 2 つの間を、
+    /// そうでなければ選択中の行とショートカットメニューを開いた行の間をまとめる。一続きでないときは nil。
     func squashPreset(for commit: Commit) -> LogRebasePreset? {
         let other: String?
         if commit.hash == selectedHash {
@@ -489,7 +489,7 @@ final class LogWindowModel {
         }
     }
 
-    /// 右クリックの「比較の相手に選ぶ」。
+    /// ショートカットメニューの「比較の相手に選ぶ」。
     func mark(hash: String) {
         markedHash = hash == selectedHash ? nil : hash
     }

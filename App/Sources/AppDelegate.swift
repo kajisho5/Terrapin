@@ -356,7 +356,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Log.host.notice("diff window opened: \(paths.count, privacy: .public) file(s)")
     }
 
-    /// 右クリックの「Log」。ファイルかフォルダを 1 つだけ選んでいればその履歴に絞り、
+    /// ショートカットメニューの「Log」。ファイルかフォルダを 1 つだけ選んでいればその履歴に絞り、
     /// 選択なし・複数選択・リポジトリの最上位を選んだときはリポジトリ全体の履歴を開く。
     private func showSelectionLog(for request: ActionRequest) {
         guard let context = repositoryContext(for: request) else { return }

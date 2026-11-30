@@ -925,7 +925,7 @@ private struct CommitFileRow: View {
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 5)
                     .overlay(RoundedRectangle(cornerRadius: 3).stroke(Theme.separator, lineWidth: 1))
-                    .help("この画面では既定でチェックを付けません（右クリックで「コミットの対象に戻す」）")
+                    .help("この画面では既定でチェックを付けません（ショートカットメニューの「コミットの対象に戻す」で戻せます）")
                     .accessibilityIdentifier("commit-excluded-mark-\(item.id)")
             }
             if let hunkSummary {

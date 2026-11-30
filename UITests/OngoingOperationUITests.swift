@@ -163,7 +163,7 @@ final class OngoingOperationUITests: TerrapinUITestCase {
 
     // MARK: - (d) Cherry-pick の競合を解決して続行
 
-    /// 履歴画面の右クリックの Cherry-pick が競合で止まり、ファイルを手で直して「解決済みにする」→「続行」で取り込める。
+    /// 履歴画面のショートカットメニューの Cherry-pick が競合で止まり、ファイルを手で直して「解決済みにする」→「続行」で取り込める。
     func testCherryPickConflictResolvedManuallyThenContinue() throws {
         try git(["checkout", "-b", "feature/payment"])
         let paymentHead = try commitFile("payment side\n", to: "README.md", message: "Change readme on payment")
@@ -326,7 +326,7 @@ final class OngoingOperationUITests: TerrapinUITestCase {
 
     // MARK: - (h) 複数コミットの Cherry-pick
 
-    /// 右クリックで新しい方のコミットの Cherry-pick 画面を開き、古い方のコミットを欄から足すと、
+    /// ショートカットメニューから新しい方のコミットの Cherry-pick 画面を開き、古い方のコミットを欄から足すと、
     /// 古い順に並べ直されて、その順に両方が取り込まれる。
     func testCherryPickSeveralCommitsAddedInWindowAreAppliedOldestFirst() throws {
         try git(["checkout", "-b", "feature/payment"])

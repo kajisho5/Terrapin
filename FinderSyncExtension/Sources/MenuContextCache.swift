@@ -1,7 +1,7 @@
 import Foundation
 import TerrapinIPC
 
-/// 開いているフォルダごとの状況（リポジトリ内か・ブランチ名など）。右クリックメニューを待たずに作るために覚えておく。
+/// 開いているフォルダごとの状況（リポジトリ内か・ブランチ名など）。ショートカットメニューを待たずに作るために覚えておく。
 final class MenuContextCache {
     private static let maxEntries = 500
 

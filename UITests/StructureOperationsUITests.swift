@@ -107,7 +107,7 @@ final class StructureOperationsUITests: TerrapinUITestCase {
         XCTAssertEqual(try gitLine(["-C", submoduleURL.path, "config", "remote.origin.url"]), moved, "サブモジュールの origin にも反映される")
     }
 
-    /// 右クリックの「削除...」で取り除く。確認のチェックボックスの有無で、.git/modules に残る本体を消すかが変わる。
+    /// ショートカットメニューの「削除...」で取り除く。確認のチェックボックスの有無で、.git/modules に残る本体を消すかが変わる。
     private func removeSubmodule(cleaningModules: Bool) throws {
         _ = try makeCommittedSubmodule()
         let modules = repo.appendingPathComponent(".git/modules/\(submodulePath)")
@@ -161,7 +161,7 @@ final class StructureOperationsUITests: TerrapinUITestCase {
         return (app, waitForWindow(app, title: "Worktrees — sample-shop"))
     }
 
-    /// 右クリックの「ロック...」で理由を入れてロックし、「ロックを解除」で外す。
+    /// ショートカットメニューの「ロック...」で理由を入れてロックし、「ロックを解除」で外す。
     func testWorktreeLockWithReasonAndUnlock() throws {
         let folderName = "sample-shop-feature-payment"
         _ = try addWorktree(folderName, branch: "feature/payment")

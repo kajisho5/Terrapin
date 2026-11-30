@@ -1,7 +1,7 @@
 import AppKit
 import XCTest
 
-/// 履歴画面（右クリックの「Log」）の絞り込み・右クリックの操作・統計を実際に操作して確かめるテスト。名前はすべて架空。
+/// 履歴画面（ショートカットメニューの「Log」）の絞り込み・ショートカットメニューの操作・統計を実際に操作して確かめるテスト。名前はすべて架空。
 final class LogWindowUITests: TerrapinUITestCase {
     /// 履歴の中のコミット（ハッシュ）。
     private struct History {
@@ -87,9 +87,9 @@ final class LogWindowUITests: TerrapinUITestCase {
         XCTAssertTrue(row(history.merge, in: window).exists)
     }
 
-    // MARK: - 右クリック
+    // MARK: - ショートカットメニュー
 
-    /// 古いコミット（first）の右クリックから「このコミットにタグを作成...」で軽量タグを作ると、そのコミットを指すタグができる。
+    /// 古いコミット（first）のショートカットメニューから「このコミットにタグを作成...」で軽量タグを作ると、そのコミットを指すタグができる。
     func testCreateTagFromContextMenu() throws {
         let history = try makeHistory()
         let (app, window) = openLog(history)
@@ -110,11 +110,11 @@ final class LogWindowUITests: TerrapinUITestCase {
         waitUntilGone(tagWindow)
 
         XCTAssertEqual(try gitLine(["tag", "--list"]), "v0.1.0")
-        XCTAssertEqual(try gitLine(["rev-parse", "refs/tags/v0.1.0^{commit}"]), history.first, "右クリックしたコミットを指していない")
+        XCTAssertEqual(try gitLine(["rev-parse", "refs/tags/v0.1.0^{commit}"]), history.first, "ショートカットメニューを開いたコミットを指していない")
         XCTAssertEqual(try gitLine(["rev-parse", "HEAD"]), history.merge, "HEAD は動かないこと")
     }
 
-    /// 右クリックの「ハッシュをコピー」で、そのコミットの完全なハッシュがクリップボードに入る。
+    /// ショートカットメニューの「ハッシュをコピー」で、そのコミットの完全なハッシュがクリップボードに入る。
     func testCopyHashFromContextMenu() throws {
         let history = try makeHistory()
         let pasteboard = NSPasteboard.general

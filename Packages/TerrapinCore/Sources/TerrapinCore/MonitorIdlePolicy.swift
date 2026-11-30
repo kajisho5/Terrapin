@@ -3,7 +3,7 @@ import Foundation
 /// どこからも見られていないリポジトリの、ファイル監視（FSEvents）を止めるかどうかの決め方。
 ///
 /// 「見られている」は、Finder がそのリポジトリの中のフォルダを開いている（拡張の `beginObservingDirectory` から
-/// `endObservingDirectory` までの数が 1 以上）こと。閉じたあとも、バッジや右クリックのメニューの問い合わせが来れば
+/// `endObservingDirectory` までの数が 1 以上）こと。閉じたあとも、バッジやショートカットメニューの問い合わせが来れば
 /// その時刻から数え直す。常駐（`RepositoryStore`）は、止めたリポジトリを次に問い合わせられたときに読み直し、監視を再開する。
 public enum MonitorIdlePolicy {
     /// 見られなくなってから監視を止めるまでの時間（秒）。

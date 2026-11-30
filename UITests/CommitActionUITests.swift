@@ -1,6 +1,6 @@
 import XCTest
 
-/// コミットを指定して開く画面（履歴画面の右クリックの Reset・Cherry-pick・Revert Commit）と、
+/// コミットを指定して開く画面（履歴画面のショートカットメニューの Reset・Cherry-pick・Revert Commit）と、
 /// Reflog の画面を実際に操作して確かめるテスト。名前はすべて架空。
 final class CommitActionUITests: TerrapinUITestCase {
     /// 履歴画面を開き、`hashes` の行がすべて出るまで待つ。
@@ -97,7 +97,7 @@ final class CommitActionUITests: TerrapinUITestCase {
 
     // MARK: - Cherry-pick
 
-    /// 「すべてのブランチ」で別のブランチのコミットを出し、右クリックの「Cherry-pick」で -x を付けて取り込むと、
+    /// 「すべてのブランチ」で別のブランチのコミットを出し、ショートカットメニューの「Cherry-pick」で -x を付けて取り込むと、
     /// 現在のブランチに同じ変更の新しいコミットができ、メッセージに元のハッシュが書き足される。
     func testCherryPickFromOtherBranchWithRecordOrigin() throws {
         let first = try gitLine(["rev-parse", "HEAD"])
@@ -143,7 +143,7 @@ final class CommitActionUITests: TerrapinUITestCase {
 
     // MARK: - Revert Commit
 
-    /// 右クリックの「Revert Commit」で、そのコミットを打ち消すコミットができ、内容が元に戻る（元のコミットは残る）。
+    /// ショートカットメニューの「Revert Commit」で、そのコミットを打ち消すコミットができ、内容が元に戻る（元のコミットは残る）。
     func testRevertCommitCreatesInverseCommit() throws {
         let first = try gitLine(["rev-parse", "HEAD"])
         try write("v2\n", to: "README.md")

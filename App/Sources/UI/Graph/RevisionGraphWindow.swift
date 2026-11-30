@@ -146,9 +146,9 @@ struct RevisionGraphWindowView: View {
     let onShowLog: (String) -> Void
     /// その時点のファイルを Repository Browser で見る。引数は完全なハッシュ。
     let onBrowse: (String) -> Void
-    /// 節点の右クリックの「ここへ Switch」。引数は完全なハッシュ。
+    /// 節点のショートカットメニューの「ここへ Switch」。引数は完全なハッシュ。
     var onSwitch: (String) -> Void = { _ in }
-    /// 節点の右クリックの「ここからブランチを作成」。
+    /// 節点のショートカットメニューの「ここからブランチを作成」。
     var onCreateBranch: (Commit) -> Void = { _ in }
 
     var body: some View {

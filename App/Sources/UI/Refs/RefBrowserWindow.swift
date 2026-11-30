@@ -520,7 +520,7 @@ private struct RefRowView: View {
     }
 }
 
-/// 行の右クリックの中身。取り消せない操作は確認してから実行する。
+/// 行のショートカットメニューの中身。取り消せない操作は確認してから実行する。
 private struct RefRowMenu: View {
     let model: RefBrowserModel
     let row: RefBrowserModel.Row

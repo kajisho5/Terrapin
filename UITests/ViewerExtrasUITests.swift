@@ -234,7 +234,7 @@ final class ViewerExtrasUITests: TerrapinUITestCase {
         app.terminate()
     }
 
-    /// bugtraq の設定があるリポジトリでは課題番号の列が出て、メッセージの番号が入る。右クリックに「課題を開く」が出る。
+    /// bugtraq の設定があるリポジトリでは課題番号の列が出て、メッセージの番号が入る。ショートカットメニューに「課題を開く」が出る。
     func testHistoryIssueColumn() throws {
         try git(["config", "bugtraq.url", "https://issues.example.com/%BUGID%"])
         try git(["config", "bugtraq.logregex", "#(\\d+)"])
@@ -248,7 +248,7 @@ final class ViewerExtrasUITests: TerrapinUITestCase {
         // ブラウザは開かず、メニューに出ることだけを確かめる。
         let row = historyRow(fix, in: window)
         row.rightClick()
-        XCTAssertTrue(app.menuItems["課題を開く（12）"].firstMatch.waitForExistence(timeout: 10), "右クリックに「課題を開く」が出ない")
+        XCTAssertTrue(app.menuItems["課題を開く（12）"].firstMatch.waitForExistence(timeout: 10), "ショートカットメニューに「課題を開く」が出ない")
         window.typeKey(.escape, modifierFlags: [])
     }
 
@@ -323,7 +323,7 @@ final class ViewerExtrasUITests: TerrapinUITestCase {
         XCTAssertFalse(diff.staticTexts["diff-file-CartView.swift"].exists, "古い側で足したファイルは差分に入らない")
     }
 
-    /// 右クリックの「このコミットへ Switch...」で Switch の画面がそのコミットを入れて開き、Switch するとブランチから離れる。
+    /// ショートカットメニューの「このコミットへ Switch...」で Switch の画面がそのコミットを入れて開き、Switch するとブランチから離れる。
     func testSwitchToCommitFromHistoryDetachesHead() throws {
         let first = try gitLine(["rev-parse", "HEAD"])
         let readme = try commitFile("v2\n", to: "README.md", message: "Update readme")
@@ -382,7 +382,7 @@ final class ViewerExtrasUITests: TerrapinUITestCase {
         XCTAssertFalse(zoomOut.isEnabled, "いちばん小さい段階では縮小できない")
     }
 
-    /// 節点の右クリックの「ここからブランチを作成...」で名前を入れると、その節点のコミットを指すブランチができる（切り替えない）。
+    /// 節点のショートカットメニューの「ここからブランチを作成...」で名前を入れると、その節点のコミットを指すブランチができる（切り替えない）。
     func testRevisionGraphCreateBranchFromContextMenu() throws {
         let hashes = try makeGraphBranches()
         let app = launch(action: "revision-graph")
@@ -400,7 +400,7 @@ final class ViewerExtrasUITests: TerrapinUITestCase {
         create.click()
 
         waitUntil("ブランチができる") { ((try? self.localBranches()) ?? []).contains("feature/graph") }
-        XCTAssertEqual(try gitLine(["rev-parse", "feature/graph"]), hashes.mainTipFull, "右クリックした節点を指していない")
+        XCTAssertEqual(try gitLine(["rev-parse", "feature/graph"]), hashes.mainTipFull, "ショートカットメニューを開いた節点を指していない")
         XCTAssertEqual(try currentBranch(), "main", "作ったブランチには切り替えない")
     }
 }

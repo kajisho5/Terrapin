@@ -4,7 +4,7 @@ import SwiftUI
 import TerrapinCore
 import TerrapinIPC
 
-/// 単体の差分画面（右クリックの「Diff」、コミット 1 件、2 つのコミットの比較で使う）。
+/// 単体の差分画面（ショートカットメニューの「Diff」、コミット 1 件、2 つのコミットの比較で使う）。
 @Observable
 final class DiffWindowModel {
     struct Item: Identifiable, Equatable {

@@ -356,7 +356,7 @@ struct LogTable: View {
     }
 }
 
-/// 行の右クリックメニュー。
+/// 行のショートカットメニュー。
 struct LogRowContextMenu: View {
     let commit: Commit
     /// その行のメッセージから拾った課題番号。
@@ -396,7 +396,7 @@ struct LogRowContextMenu: View {
             if let squash { model.openRebase(squash) }
         }
         .disabled(squash == nil)
-        .help("選択中の行と、比較の相手に選んだ行（または右クリックした行）の間の、一続きのコミットを 1 つにまとめます。")
+        .help("選択中の行と、比較の相手に選んだ行（またはショートカットメニューを開いた行）の間の、一続きのコミットを 1 つにまとめます。")
         .accessibilityIdentifier("log-menu-squash")
         let reword = model.rewordPreset(for: commit)
         Button("このコミットのメッセージを修正（Reword）...") {
@@ -419,7 +419,7 @@ struct LogRowContextMenu: View {
         }
     }
 
-    /// 2 つ選んで比べる。右クリックした行が選択中か印の行なら、その 2 つを、そうでなければ選択中の行と比べる。
+    /// 2 つ選んで比べる。ショートカットメニューを開いた行が選択中か印の行なら、その 2 つを、そうでなければ選択中の行と比べる。
     @ViewBuilder
     private var compareButtons: some View {
         let pair = pairForComparison
@@ -442,7 +442,7 @@ struct LogRowContextMenu: View {
         if commit.hash == model.selectedHash || commit.hash == model.markedHash {
             return model.markedComparison
         }
-        // 選択中でも印でもない行を右クリックしたときは、選択中の行と比べる。
+        // 選択中でも印でもない行をショートカットメニューを開いたときは、選択中の行と比べる。
         guard let selected = model.selectedHash,
               let selectedIndex = model.rows.firstIndex(where: { $0.id == selected }),
               let index = model.rows.firstIndex(where: { $0.id == commit.hash })

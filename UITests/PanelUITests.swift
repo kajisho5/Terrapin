@@ -402,7 +402,7 @@ final class PanelUITests: TerrapinUITestCase {
 
         let parentField = window.textFields["clone-parent-path"]
         XCTAssertTrue(parentField.waitForExistence(timeout: 15))
-        waitUntil("保存先の既定は右クリックしたフォルダ") { self.shownText(parentField).contains("workspace") }
+        waitUntil("保存先の既定はショートカットメニューを開いたフォルダ") { self.shownText(parentField).contains("workspace") }
 
         let choose = window.buttons["clone-choose-parent"]
         XCTAssertTrue(choose.waitForExistence(timeout: 10))

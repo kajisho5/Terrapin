@@ -138,7 +138,7 @@ cask "terrapin" do
 
   url "https://github.com/<owner>/Terrapin/releases/download/v#{version}/Terrapin-#{version}.dmg"
   name "Terrapin"
-  desc "Finder extension with Git status badges and context menus"
+  desc "Finder extension with Git status badges and shortcut menus"
   homepage "https://github.com/<owner>/Terrapin"
 
   livecheck do
@@ -273,7 +273,7 @@ end
 ### 公開前に済ませておくこと
 誰かの Mac での手動確認が要るものを先に書きます。
 1. **Mac の実機での確認**（`docs/MANUAL_CHECK.md`、20 分）。特に次は自動では確かめられていません（`docs/VERIFICATION.md` の (c)）:
-   - Finder の右クリックメニューとツールバーを実際に押す。
+   - Finder のショートカットメニューとツールバーを実際に押す。
    - ブランチの切り替えやコミットのあとのバッジの変化。
    - 認証つきの Push・Pull（パスワード、ssh の鍵、ホスト鍵）。
    - アプリを移動・置き換えたあとの、常駐サービスの登録し直し。
@@ -290,7 +290,7 @@ end
 ```markdown
 ## Terrapin 0.1.0
 
-Finder に Git の状態バッジと右クリックメニューを足す、Mac 用の Git クライアントです。
+Finder に Git の状態バッジとショートカットメニューを足す、Mac 用の Git クライアントです。
 最初の試験的な公開です。0.x の間は、設定や動きが変わることがあります。
 
 ### 動く環境

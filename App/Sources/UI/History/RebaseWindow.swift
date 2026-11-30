@@ -43,7 +43,7 @@ final class RebaseWindowModel {
     /// 履歴画面から開いたときの初めの指示。対象を最初に読み込んだときに 1 回だけ行に当てる。
     private var preset: LogRebasePreset?
 
-    /// - Parameter preset: 履歴画面の右クリック（Squash・Reword）から開くときの初めの指示。nil なら今までどおり。
+    /// - Parameter preset: 履歴画面のショートカットメニュー（Squash・Reword）から開くときの初めの指示。nil なら今までどおり。
     /// - Parameter hookStorePath: フックの登録の保存先（Commit・Push と同じ。画面テストでは専用の場所）。
     init(
         root: String, runner: GitRunner, queue: RepositoryQueue, preset: LogRebasePreset? = nil,

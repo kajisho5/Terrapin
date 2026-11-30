@@ -105,7 +105,7 @@ Linux では表を引かずにいつも鍵（今の日本語の文）を返す�
   https://developer.apple.com/documentation/xcode/localizing-package-resources ）は使わない。`swift test` を Mac で動かすと
   `Bundle.module` は実行機の言語（CI では英語）で表を選ぶので、日本語の文を確かめている今のパッケージのテストが落ちる。
   Linux の Foundation で `.xcstrings` と `Bundle.module` の言語の選び方が Mac と同じになる保証も無い。
-- この形なら、パッケージのテスト（Linux の TerrapinCore 1,092 本・TerrapinIPC 71 本、Mac の CI も）は今までどおり日本語の文で通り、
+- この形なら、パッケージのテスト（Linux でも Mac の CI でも）は今までどおり日本語の文で通り、
   アプリの中では、アプリが選んだ言語（Mac の設定とアプリの持つ言語から決まる）にそろう。
 
 ## 検査（Scripts/check-localization.py）

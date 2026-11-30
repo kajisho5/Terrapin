@@ -16,6 +16,12 @@ import Foundation
 //   plist は `<git の実行用フォルダ>/git --exec-path=… for-each-repo --config=maintenance.repo maintenance run --schedule=<頻度>` を動かす
 //   （`start` を実行した git がそのまま使われ、登録したすべてのリポジトリをまとめて手入れする）。
 // - `git maintenance stop`: launchd の登録を外して 3 つの plist を消す。`maintenance.repo` の一覧はそのまま。
+//   頻度ごとに `launchctl bootout` を実行してから plist を消す（builtin/gc.c の `launchctl_remove_plist`）。ただし 3 つを `||` でつないでいるので、
+//   bootout が 1 つ失敗すると（読み込まれていない plist の bootout は失敗する）、その plist を消したところで止まり、失敗で終わる。
+//   launchctl を実行できないときは、消す前に「failed to start launchctl」で止まる（`launchctl_boot_plist` の `die`）。
+// - `start` は頻度の順（hourly → daily → weekly）に、plist を書く → bootout（失敗は無視）→ bootstrap を行う。
+//   bootstrap に失敗するとその場で止まり、書いた plist を片づけない（`launchctl_schedule_plist` の `die`。2.36.0・2.43.0・master で同じ）。
+//   つまり失敗のあとに残るのは「読み込まれた plist が 0〜2 個」と「読み込まれていない plist が 1 個」。
 // - `git maintenance unregister`: `maintenance.repo` からそのリポジトリを消すだけ。裏の仕組み（launchd）は止めない。
 //   登録されていないと「repository '…' is not registered」で終了コード 128（`--force` は 2.39 から。ここでは使わない）。
 // - `start`・`stop` は、リポジトリの中で実行する必要がある（予定を書き換える間の鍵をリポジトリの中に作るため。RelNotes/2.30.0）。
@@ -100,15 +106,24 @@ public enum MaintenanceScheduler {
     }
 }
 
-/// 登録の失敗。git のメッセージと、元に戻せずに残った設定を持つ。
+/// 登録の失敗。git のメッセージと、元に戻せずに残ったものを持つ。
 public struct MaintenanceError: Error, Equatable, Sendable, CustomStringConvertible {
     public let detail: String
     /// 失敗のあと元に戻そうとして、戻せなかったリポジトリの設定の名前（戻せたら空）。
     public let leftoverSettings: [String]
+    /// 失敗した登録が書き、片づけられずに残った plist のパス（片づけられたら空）。Issue #104。
+    public let leftoverPlists: [String]
+
+    public init(detail: String, leftoverSettings: [String], leftoverPlists: [String] = []) {
+        self.detail = detail
+        self.leftoverSettings = leftoverSettings
+        self.leftoverPlists = leftoverPlists
+    }
 
     public var description: String {
-        guard !leftoverSettings.isEmpty else { return detail }
-        return detail + "\n" + tr("（元に戻せなかったもの: \(leftoverSettings.joined(separator: ", "))）")
+        let leftover = leftoverSettings + leftoverPlists
+        guard !leftover.isEmpty else { return detail }
+        return detail + "\n" + tr("（元に戻せなかったもの: \(leftover.joined(separator: ", "))）")
     }
 }
 
@@ -146,6 +161,11 @@ public struct MaintenanceService: Sendable {
     public init(runner: GitRunner, scheduler: String? = nil) {
         self.runner = runner
         self.scheduler = scheduler
+    }
+
+    /// git が plist の置き場所を求めるときの `HOME`（実行役が git に渡す環境変数。無ければ利用者のホーム）。
+    var home: String {
+        runner.baseEnvironment["HOME"].flatMap { $0.isEmpty ? nil : $0 } ?? NSHomeDirectory()
     }
 
     // MARK: - 読み取り
@@ -216,13 +236,16 @@ public struct MaintenanceService: Sendable {
     /// 裏での取得（prefetch。通信）は動かさない: `maintenance.prefetch.enabled` がどこにも無ければ、
     /// 先にこのリポジトリの設定へ `false` を書く（利用者が自分で決めた値があれば、それを変えない）。
     /// - Returns: この登録で、リポジトリの設定（local）に新しく増えた値。外すときに `unregister(root:restoring:)` へ渡すと元に戻せる。
-    /// - Throws: `MaintenanceError`（git が失敗したとき。途中まで書いた設定と一覧は、元に戻してから投げる）。
+    /// - Throws: `MaintenanceError`（git が失敗したとき。途中まで書いた設定と一覧は、元に戻してから投げる。
+    ///   登録の前に plist が 1 つも無かったときは、git が書いた plist も片づける。前からあった plist には触らない）。
     @discardableResult
     public func register(root: String) async throws -> [MaintenanceLocalSetting] {
         let before = try await settings(Self.localSettingsArguments, root: root)
         let effective = try await settings(Self.effectiveSettingsArguments, root: root)
         let path = try await maintenancePath(root: root)
         let wasRegistered = try await registeredPaths(in: root).contains(path)
+        // 前から plist があるとき（ほかのリポジトリやターミナルでの登録）は、失敗しても plist に触らない。
+        let hadPlists = !MaintenanceScheduler.installedPlists(home: home).isEmpty
         do {
             if effective[.prefetchEnabled] == nil {
                 try await runner.run(Self.disablePrefetchArguments, in: root)
@@ -231,7 +254,8 @@ public struct MaintenanceService: Sendable {
         } catch let error as GitError {
             // `start` は、一覧と設定を書いたあとで裏の仕組みへの登録に失敗することがある。書かれたものを外してから知らせる。
             let leftover = await rollBack(root: root, path: path, before: before, wasRegistered: wasRegistered)
-            throw MaintenanceError(detail: Self.detail(of: error), leftoverSettings: leftover)
+            let plists = hadPlists ? [] : await removeLeftoverPlists(root: root)
+            throw MaintenanceError(detail: Self.detail(of: error), leftoverSettings: leftover, leftoverPlists: plists)
         }
         let after = try await settings(Self.localSettingsArguments, root: root)
         return MaintenanceLocalSetting.allCases.filter { before[$0] == nil && after[$0] != nil }
@@ -263,6 +287,32 @@ public struct MaintenanceService: Sendable {
                 try await runner.run(Self.unsetArguments(setting), in: root)
             } catch {
                 leftover.append(setting.rawValue)
+            }
+        }
+        return leftover
+    }
+
+    /// 失敗した登録が残した plist を片づける。片づけられずに残った plist のパスを返す。
+    /// **登録の前に plist が 1 つも無かったときにだけ呼ぶこと**（残っているのは、失敗した `start` が書いたものだけ）。
+    ///
+    /// まず `git maintenance stop` を実行する。失敗の前に launchd へ読み込まれた plist があれば、これで外れる
+    /// （ファイルを消すだけでは、読み込まれた登録がログアウトまで残る）。
+    /// `stop` は、読み込まれていない plist に出会うと失敗で終わり、launchctl を実行できなければ消す前に止まるので、
+    /// 終了コードでは片づいたかどうかが分からない。結果はファイルの有無で確かめ、残ったファイルは
+    /// git が書く 3 つの名前に限って消す（残るのは、launchd に読み込めなかったもの）。
+    private func removeLeftoverPlists(root: String) async -> [String] {
+        guard !MaintenanceScheduler.installedPlists(home: home).isEmpty else { return [] }
+        do {
+            try await runner.run(Self.stopArguments, in: root)
+        } catch {
+            // 上に書いたとおり、ここでの失敗は「片づけられなかった」を意味しない。下でファイルを確かめる。
+        }
+        var leftover: [String] = []
+        for plist in MaintenanceScheduler.installedPlists(home: home) {
+            do {
+                try FileManager.default.removeItem(atPath: plist)
+            } catch {
+                leftover.append(plist)
             }
         }
         return leftover

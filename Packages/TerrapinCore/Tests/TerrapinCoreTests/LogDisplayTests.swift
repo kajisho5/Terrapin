@@ -133,6 +133,54 @@ final class LogDisplayTests: XCTestCase {
         )
     }
 
+    func testShortenedInMiddleKeepsShortNames() {
+        XCTAssertEqual(LogDisplay.shortenedInMiddle("main", limit: 18), "main")
+        XCTAssertEqual(LogDisplay.shortenedInMiddle("feature/payment", limit: 18), "feature/payment")
+        XCTAssertEqual(LogDisplay.shortenedInMiddle("origin/feature/pay", limit: 18), "origin/feature/pay", "ちょうど上限")
+        XCTAssertEqual(LogDisplay.shortenedInMiddle("", limit: 18), "")
+    }
+
+    func testShortenedInMiddleCutsLongNames() {
+        let long = "feature/very-long-branch-name-for-payment"
+        let short = LogDisplay.shortenedInMiddle(long, limit: 18)
+        XCTAssertEqual(short, "feature/v…-payment")
+        XCTAssertEqual(short.count, 18)
+        // 上限が偶数・奇数のどちらでも、幅は上限を超えない。
+        for limit in 3...45 {
+            let result = LogDisplay.shortenedInMiddle(long, limit: limit)
+            XCTAssertLessThanOrEqual(result.count, limit, "上限 \(limit): \(result)")
+            if limit < long.count {
+                XCTAssertTrue(result.contains("…"), "上限 \(limit): \(result)")
+                XCTAssertTrue(long.hasPrefix(String(result.prefix { $0 != "…" })))
+            } else {
+                XCTAssertEqual(result, long)
+            }
+        }
+    }
+
+    /// 全角の文字は 2 と数える（見出しの幅が、半角の名前と同じくらいになるように）。
+    func testShortenedInMiddleCountsWideCharactersAsTwo() {
+        XCTAssertEqual(LogDisplay.shortenedInMiddle("支払い方法の選択画面", limit: 20), "支払い方法の選択画面", "幅 20 でちょうど")
+        XCTAssertEqual(LogDisplay.shortenedInMiddle("支払い方法の選択画面を作り直す", limit: 18), "支払い方…作り直す")
+        let mixed = LogDisplay.shortenedInMiddle("feature/checkout-支払い方法の選択画面-and-refactor", limit: 18)
+        XCTAssertEqual(mixed, "feature/c…refactor")
+        let width = mixed.reduce(0) { $0 + LogDisplay.columns(of: $1) }
+        XCTAssertLessThanOrEqual(width, 18)
+    }
+
+    func testScopeBranchTitle() {
+        let hash = String(repeating: "a", count: 40)
+        let branches = BranchList(
+            current: "main",
+            local: [Branch(name: "feature/payment", fullName: "refs/heads/feature/payment", isRemote: false, commitHash: hash)],
+            remote: [Branch(name: "origin/main", fullName: "refs/remotes/origin/main", isRemote: true, commitHash: hash)]
+        )
+        XCTAssertEqual(LogDisplay.scopeBranchTitle("refs/heads/feature/payment", branches: branches), "feature/payment")
+        XCTAssertEqual(LogDisplay.scopeBranchTitle("refs/remotes/origin/main", branches: branches), "origin/main")
+        XCTAssertEqual(LogDisplay.scopeBranchTitle("refs/tags/v0.2.0", branches: branches), "v0.2.0", "一覧に無いものは短い名前")
+        XCTAssertEqual(LogDisplay.scopeBranchTitle(String(repeating: "b", count: 40), branches: branches), "bbbbbbbb")
+    }
+
     func testExtraScopeTitle() {
         let hash = String(repeating: "a", count: 40)
         let branches = BranchList(

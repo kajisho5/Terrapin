@@ -6,13 +6,17 @@ cd "$(dirname "$0")/.."
 : "${APPLE_TEAM_ID:?APPLE_TEAM_ID が無い}"
 
 EXTRA=()
-if [ "${GITHUB_REF_TYPE:-}" = "tag" ]; then
+# リリースのタグ名。手動実行で渡されたもの（RELEASE_TAG。release.yml の prepare が形を確かめる）を先に見て、
+# 無ければ、タグを付けて始めたときのタグ名を使う。
+TAG="${RELEASE_TAG:-}"
+if [ -z "$TAG" ] && [ "${GITHUB_REF_TYPE:-}" = "tag" ]; then TAG="${GITHUB_REF_NAME}"; fi
+if [ -n "$TAG" ]; then
   # アプリのバージョンは「数字をピリオドで区切った形」だけにする（Apple の決まり）。
   # 試験用のタグ（v0.0.1-test など）のハイフン以降は、アプリのバージョンには入れない。
-  VERSION="${GITHUB_REF_NAME#v}"
+  VERSION="${TAG#v}"
   VERSION="${VERSION%%-*}"
   case "$VERSION" in
-    *[!0-9.]*|"") echo "::error::タグからバージョンを読めない: ${GITHUB_REF_NAME}"; exit 1 ;;
+    *[!0-9.]*|"") echo "::error::タグからバージョンを読めない: ${TAG}"; exit 1 ;;
   esac
   EXTRA+=("MARKETING_VERSION=${VERSION}")
 fi

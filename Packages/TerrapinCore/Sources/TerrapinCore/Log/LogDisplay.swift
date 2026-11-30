@@ -336,6 +336,51 @@ public enum LogDisplay {
         return shortRevision(name)
     }
 
+    /// 表示範囲のメニューの見出しに出す、ブランチやタグの名前の長さの上限（半角の文字数。全角は 2 と数える）。
+    /// 見出しは名前の幅に合わせて広がるので、長い名前で上の帯が窓からはみ出さないよう、ここで中間を省略する。
+    /// 18 は、窓の最小の幅（640）で、見出しが約 180 ポイントに収まる長さ。
+    public static let scopeTitleLimit = 18
+
+    /// 表示範囲のメニューの見出しに出す名前。一覧にあるブランチはその短い名前、それ以外（タグ・ハッシュなど）は `shortRevision`。
+    public static func scopeBranchTitle(_ fullName: String, branches: BranchList) -> String {
+        (branches.local + branches.remote).first { $0.fullName == fullName }?.name ?? shortRevision(fullName)
+    }
+
+    /// 長い名前の中間を「…」に置き換えて、幅を `limit`（半角の文字数。全角は 2）以内にする。短ければそのまま返す。
+    /// 先頭と末尾を同じくらい残す（ブランチ名は `feature/` などの分類と、末尾の言葉の両方で見分けるため）。
+    public static func shortenedInMiddle(_ text: String, limit: Int) -> String {
+        let widths = text.map(columns(of:))
+        guard widths.reduce(0, +) > limit, limit >= 3 else { return text }
+        // 「…」に 1 を使い、残りを先頭と末尾に分ける（奇数のときは先頭を 1 多くする）。
+        let budget = limit - 1
+        let characters = Array(text)
+        var head = 0
+        var used = 0
+        while head < characters.count, used + widths[head] <= (budget + 1) / 2 {
+            used += widths[head]
+            head += 1
+        }
+        var tail = characters.count
+        used = 0
+        while tail > head, used + widths[tail - 1] <= budget / 2 {
+            used += widths[tail - 1]
+            tail -= 1
+        }
+        return String(characters[..<head]) + "…" + String(characters[tail...])
+    }
+
+    /// 文字の幅（半角を 1 として）。漢字・かな・ハングル・全角の記号・絵文字は 2。
+    static func columns(of character: Character) -> Int {
+        guard let value = character.unicodeScalars.first?.value else { return 1 }
+        switch value {
+        case 0x1100...0x115F, 0x2E80...0xA4CF, 0xAC00...0xD7A3, 0xF900...0xFAFF, 0xFE30...0xFE4F,
+             0xFF00...0xFF60, 0xFFE0...0xFFE6, 0x1F300...0x1FAFF, 0x20000...0x3FFFD:
+            return 2
+        default:
+            return 1
+        }
+    }
+
     /// 参照やコミットの、画面に出す短い名前。`refs/heads/`・`refs/remotes/`・`refs/tags/` を外し、
     /// 完全なハッシュは先頭 8 文字にする。それ以外（`HEAD~2` など）はそのまま。
     public static func shortRevision(_ name: String) -> String {

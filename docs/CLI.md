@@ -4,9 +4,9 @@
 
 `terrapin` opens Terrapin's windows from the terminal, and prints the state Terrapin knows about a repository. It is installed inside the app, at `Terrapin.app/Contents/Helpers/terrapin`, and is signed together with the app.
 
-`terrapin` never commits, pushes or changes anything by itself. It opens the window, and you press the button there. To change a repository without a window, use `git`.
+`terrapin` never commits, pushes or changes a repository by itself. It opens the window, and you press the button there. To change a repository without a window, use `git`. Two commands have no window because they change nothing in the repository: `open-remote-page` opens the page in your browser, and `copy-remote-link` puts the link on the clipboard.
 
-The messages of `terrapin` itself (help and errors) are in English only, whatever the Mac's language. The windows it opens are the app's windows, so they follow the app's language (English or Japanese).
+The messages of `terrapin` itself (help and errors) are in English only, whatever the Mac's language. The windows it opens are the app's windows, so they follow the app's language.
 
 ## Usage
 
@@ -29,6 +29,11 @@ terrapin --version                  # Show the version of Terrapin (the same as 
 - `add`: it runs `git add` as soon as you choose it, without a confirmation window. Use `git add`, or select the files in the Commit window.
 - `status` (Check for Modifications): the name is used by `terrapin status`, which prints the state.
 
+Three actions do not open a window of their own:
+
+- `open-remote-page [<path>]` opens the page of a file or folder on the remote (origin) in your browser, and `copy-remote-link [<path>]` copies that link. Give at most one path. With no path, the current folder is used.
+- `safe-directory [<path>]` is for a folder that git refuses because a different user owns it. It shows a confirmation, and adds only that repository to `safe.directory` in your global Git settings if you agree.
+
 ### Paths
 
 - With no path, the current folder is used.
@@ -44,6 +49,8 @@ terrapin --version                  # Show the version of Terrapin (the same as 
 The window commands send the request to Terrapin's background agent, the same way the Finder extension does. If the agent is stopped, it is started automatically. If it cannot be reached (for example, it has never been registered), `terrapin` opens Terrapin with the request, as a `terrapin://action` URL, and Terrapin opens the window.
 
 `terrapin status` only asks the background agent. If the agent cannot be reached, or has not read the state of the repository yet, it fails with exit status 1. It never makes up the values in another way.
+
+If git refuses the folder because a different user owns it (`safe.directory`), `terrapin status` also fails with exit status 1 and says so. `terrapin safe-directory` opens the confirmation that adds that one folder to your global Git settings.
 
 ## `terrapin status --json`
 
@@ -127,9 +134,9 @@ Errors are written to standard error, starting with `terrapin: `.
 
 `terrapin` は、ターミナルから Terrapin の画面を開き、Terrapin が知っているリポジトリの状態を出すコマンドです。アプリの中（`Terrapin.app/Contents/Helpers/terrapin`）に入っていて、アプリと一緒に署名されます。
 
-`terrapin` は、自分では何もコミット・送信・変更しません。画面を開き、ボタンはその画面で人が押します。画面を使わずにリポジトリを変えるときは `git` を使ってください。
+`terrapin` は、自分ではリポジトリを変えません。コミットも送信もしません。画面を開き、ボタンはその画面で人が押します。画面を使わずにリポジトリを変えるときは `git` を使ってください。画面を開かない命令が 2 つあります。どちらもリポジトリを変えません。`open-remote-page` はブラウザでページを開き、`copy-remote-link` はリンクをクリップボードに入れます。
 
-`terrapin` 自身の文言（使い方と誤りの文）は、Mac の言語にかかわらず英語だけです。`terrapin` が開く窓はアプリの窓なので、アプリの言語（英語か日本語）で出ます。
+`terrapin` 自身の文言（使い方と誤りの文）は、Mac の言語にかかわらず英語だけです。`terrapin` が開く窓はアプリの窓なので、アプリの言語で出ます。
 
 ## 使い方
 
@@ -152,6 +159,11 @@ terrapin --version                  # Terrapin のバージョンを出す（ア
 - `add`: 選ぶとすぐに `git add` を実行し、確認の画面がありません。`git add` を使うか、Commit の画面でファイルを選んでください。
 - `status`（Check for Modifications）: 名前を、状態を出す `terrapin status` に使っています。
 
+次の 3 つは専用の画面を開きません。
+
+- `open-remote-page [<パス>]` は、ファイルかフォルダのリモート（origin）のページをブラウザで開きます。`copy-remote-link [<パス>]` は、そのリンクをコピーします。パスは 1 つまでです。省くと今いるフォルダを使います。
+- `safe-directory [<パス>]` は、持ち主が今の利用者と違うために git が断るフォルダで使います。確認を出し、同意したときだけ、そのリポジトリ 1 つを利用者の Git の設定（global）の `safe.directory` に足します。
+
 ### パス
 
 - パスを省くと、今いるフォルダを使います。
@@ -167,6 +179,8 @@ terrapin --version                  # Terrapin のバージョンを出す（ア
 画面を開く命令は、Finder 拡張と同じく、Terrapin の常駐サービスに用件を渡します。常駐が止まっていれば自動で起動します。つながらないとき（一度も登録されていないなど）は、用件を `terrapin://action` の URL にして Terrapin を開き、Terrapin が画面を開きます。
 
 `terrapin status` は常駐サービスにだけ聞きます。常駐につながらないとき、またはそのリポジトリの状態をまだ読めていないときは、終了コード 1 で失敗します。ほかの方法で値を作って返すことはしません。
+
+フォルダの持ち主が今の利用者と違うために git が断ったとき（`safe.directory`）も、終了コード 1 で失敗し、その理由を出します。`terrapin safe-directory` は、そのフォルダ 1 つだけを利用者の Git の設定（global）に足す確認を開きます。
 
 ## `terrapin status --json`
 

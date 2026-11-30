@@ -33,10 +33,15 @@ extension HistoryOperations {
         public var autosquash: Bool
         /// ブランチの中のマージを保ったまま付け替える（`--rebase-merges`）。
         public var rebaseMerges: Bool
+        /// 載せ替える範囲を指しているほかのブランチも一緒に動かす（`--update-refs`。git 2.38 以降）。
+        /// true は `--update-refs`、false は `--no-update-refs`（利用者の設定 `rebase.updateRefs` より優先）、
+        /// nil は何も付けない（2.38 より前の git はこの指定を知らないので、付けると失敗する）。
+        public var updateRefs: Bool?
 
-        public init(autosquash: Bool = false, rebaseMerges: Bool = false) {
+        public init(autosquash: Bool = false, rebaseMerges: Bool = false, updateRefs: Bool? = nil) {
             self.autosquash = autosquash
             self.rebaseMerges = rebaseMerges
+            self.updateRefs = updateRefs
         }
     }
 
@@ -85,8 +90,58 @@ extension HistoryOperations {
             arguments.append("--no-autosquash")
         }
         if options.rebaseMerges { arguments.append("--rebase-merges") }
+        if let updateRefs = options.updateRefs { arguments.append(updateRefs ? "--update-refs" : "--no-update-refs") }
         if let onto { arguments += ["--onto", onto] }
         return arguments + ["--end-of-options", upstream]
+    }
+
+    // MARK: - 上に積んだブランチ（--update-refs）
+
+    /// 利用者の設定 `rebase.updateRefs` が真か（画面の選択肢の初めの値に使う）。設定が無ければ false。
+    public func rebaseUpdateRefsConfigured() async throws -> Bool {
+        do {
+            let result = try await runner.run(["config", "--type=bool", "--get", "rebase.updateRefs"], in: root, readOnly: true)
+            return String(decoding: result.stdout, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines) == "true"
+        } catch let error as GitError where error.exitCode == 1 {
+            // 設定が無いとき、git config --get は終了コード 1 で何も出さない。
+            return false
+        }
+    }
+
+    /// `git rebase --update-refs <upstream>` が一緒に動かすブランチ（載せ替える順。同じコミットなら名前の順）。
+    ///
+    /// git と同じ決まりで選ぶ（sequencer.c の `todo_list_add_update_ref_commands`）: 載せ替えるコミット
+    /// （`upstream..HEAD` のうちマージでないもの）を指している `refs/heads/` のブランチで、現在のブランチと、
+    /// どこかのワークツリーで開いているブランチは除く。
+    /// 対話式でない Rebase では、載せ替え先にすでに同じ変更があるコミットを git が飛ばすので、そのコミットだけを
+    /// 指しているブランチは実際には動かない（ここでは区別しない）。
+    public func stackedBranches(upstream: String) async throws -> [StackedBranch] {
+        let listed = try await runner.run(
+            ["rev-list", "--no-merges", "--reverse", "--end-of-options", upstream + "..HEAD"], in: root, readOnly: true
+        )
+        let order = String(decoding: listed.stdout, as: UTF8.self).split(separator: "\n").map(String.init)
+        guard !order.isEmpty else { return [] }
+        var position: [String: Int] = [:]
+        for (index, hash) in order.enumerated() { position[hash] = index }
+        // ワークツリーで開いているブランチは、パスそのものではなく「開いているか」だけを受け取る（パスに改行があっても壊れない）。
+        let refs = try await runner.run(
+            ["for-each-ref", "--format=%(objectname) %(if)%(worktreepath)%(then)1%(else)0%(end) %(refname)", "refs/heads"],
+            in: root, readOnly: true
+        )
+        return Self.parseStackedBranches(String(decoding: refs.stdout, as: UTF8.self), position: position)
+    }
+
+    /// `stackedBranches` の for-each-ref の出力（`<ハッシュ> <開いていれば 1> <参照名>` の行）を読む。
+    static func parseStackedBranches(_ text: String, position: [String: Int]) -> [StackedBranch] {
+        var found: [(order: Int, branch: StackedBranch)] = []
+        for line in text.split(separator: "\n") {
+            let fields = line.split(separator: " ", maxSplits: 2, omittingEmptySubsequences: false)
+            guard fields.count == 3, fields[1] == "0", fields[2].hasPrefix("refs/heads/") else { continue }
+            let hash = String(fields[0])
+            guard let order = position[hash] else { continue }
+            found.append((order, StackedBranch(name: String(fields[2].dropFirst("refs/heads/".count)), commit: hash)))
+        }
+        return found.sorted { ($0.order, $0.branch.name) < ($1.order, $1.branch.name) }.map(\.branch)
     }
 
     /// 現在のブランチの `upstream` より後のコミットを、`onto`（nil なら `upstream`）の上に付け替える。
@@ -132,9 +187,15 @@ extension HistoryOperations {
         try removeIfPresent(directory)
         do {
             try FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true)
-            let todo = try Self.writeTodo(plan: plan, hashes: hashes, directory: directory, gitPath: runner.gitPath)
+            // 指示を丸ごと置き換えるので、git が足す update-ref の行も消える。一緒に動かすブランチは、こちらの指示に書く。
+            var stacked: [StackedBranch] = []
+            if plan.updateRefs == true { stacked = try await stackedBranches(upstream: plan.upstream) }
+            let todo = try Self.writeTodo(
+                plan: plan, hashes: hashes, directory: directory, gitPath: runner.gitPath, stackedBranches: stacked
+            )
             let editorRunner = Self.quietEditorRunner(runner, sequenceEditor: "cp " + Self.shellQuoted(todo))
             var arguments = ["rebase", "--interactive", "--reapply-cherry-picks", "--no-autosquash"]
+            if let updateRefs = plan.updateRefs { arguments.append(updateRefs ? "--update-refs" : "--no-update-refs") }
             if let onto = plan.onto { arguments += ["--onto", onto] }
             arguments += ["--end-of-options", plan.upstream]
             let result = try await runSequenced(arguments, startsNew: true, using: editorRunner)
@@ -186,7 +247,9 @@ extension HistoryOperations {
     }
 
     /// 指示の一覧とメッセージのファイルを書き、指示のファイルのパスを返す。
-    static func writeTodo(plan: RebasePlan, hashes: [String], directory: String, gitPath: String) throws -> String {
+    static func writeTodo(
+        plan: RebasePlan, hashes: [String], directory: String, gitPath: String, stackedBranches: [StackedBranch] = []
+    ) throws -> String {
         var messages: [Int: String] = [:]
         for (index, step) in plan.steps.enumerated() {
             guard case .reword(let message) = step.action else { continue }
@@ -195,16 +258,33 @@ extension HistoryOperations {
             messages[index] = file
         }
         let todo = directory + "/todo"
-        let text = todoText(plan: plan, hashes: hashes, messageFiles: messages, gitPath: gitPath)
+        let text = todoText(
+            plan: plan, hashes: hashes, messageFiles: messages, gitPath: gitPath, stackedBranches: stackedBranches
+        )
         try Data(text.utf8).write(to: URL(fileURLWithPath: todo))
         return todo
     }
 
     /// 指示の一覧の本文。`messageFiles` は手順の番号 → reword のメッセージを書いたファイル。
-    static func todoText(plan: RebasePlan, hashes: [String], messageFiles: [Int: String], gitPath: String) -> String {
+    ///
+    /// `stackedBranches` のブランチは、指していたコミットの手順の後ろに `update-ref` の行を書く（git の `--update-refs` と同じ行）。
+    /// そのコミットにまとめる squash / fixup が続くときは、その後ろに書く（git が autosquash で並べ替えたときと同じ位置。
+    /// まとめた後のコミットをブランチが指す）。Drop にしたコミットを指していたブランチは、その位置の直前のコミットを指す。
+    static func todoText(
+        plan: RebasePlan, hashes: [String], messageFiles: [Int: String], gitPath: String, stackedBranches: [StackedBranch] = []
+    ) -> String {
+        var refsByCommit: [String: [String]] = [:]
+        for branch in stackedBranches { refsByCommit[branch.commit, default: []].append(branch.refName) }
         var lines: [String] = []
+        /// まだ書いていない update-ref の行（後ろに squash / fixup が続く間は持ち越す）。
+        var pendingRefs: [String] = []
         for (index, step) in plan.steps.enumerated() {
             let hash = hashes[index]
+            if step.action != .squash && step.action != .fixup {
+                lines += pendingRefs.map { "update-ref " + $0 }
+                pendingRefs = []
+            }
+            defer { pendingRefs += refsByCommit[hash] ?? [] }
             switch step.action {
             case .pick: lines.append("pick " + hash)
             case .squash: lines.append("squash " + hash)
@@ -222,6 +302,7 @@ extension HistoryOperations {
                 }
             }
         }
+        lines += pendingRefs.map { "update-ref " + $0 }
         return lines.joined(separator: "\n") + "\n"
     }
 }

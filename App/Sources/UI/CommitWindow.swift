@@ -483,10 +483,15 @@ final class CommitWindowModel {
         if let cleanup = error as? CommitMessageCleanupError { return cleanup.message }
         if let extras = error as? CommitExtrasError { return extras.message }
         if let hunk = error as? HunkCommitError { return hunk.message }
-        if let git = error as? GitError {
-            return git.stderr.isEmpty ? tr("git の実行に失敗しました（終了コード \(git.exitCode)）。") : git.stderr
-        }
+        if let git = error as? GitError { return describeGit(git) }
         return String(describing: error)
+    }
+
+    /// git の失敗を画面に出す文にする（git の標準エラーをそのまま。無ければ終了コード）。
+    /// フォルダの持ち主が違うために断られたとき（safe.directory）は、理由と直し方の案内を足す。
+    static func describeGit(_ git: GitError) -> String {
+        let text = git.stderr.isEmpty ? tr("git の実行に失敗しました（終了コード \(git.exitCode)）。") : git.stderr
+        return SafeDirectory.appendingAdvice(to: text, error: git)
     }
 }
 

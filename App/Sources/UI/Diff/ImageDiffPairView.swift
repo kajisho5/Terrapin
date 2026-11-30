@@ -55,7 +55,7 @@ struct ImageDiffLoaderView: View {
     static func describe(_ error: Error) -> String {
         if let error = error as? ImageDiffError { return ImageDiffDisplay.message(for: error) }
         if let error = error as? GitError {
-            return error.stderr.isEmpty ? tr("git の実行に失敗しました（終了コード \(error.exitCode)）。") : error.stderr
+            return CommitWindowModel.describeGit(error)
         }
         return String(describing: error)
     }

@@ -232,6 +232,8 @@ struct MenuContext: Codable {
     let hasChanges: Bool
     let ahead: Int?, behind: Int?
     let ongoingOperation: MenuOngoingOperation?   // merge / rebase / cherry-pick / revert / bisect / am
+    let hasRemotePage: Bool                       // origin の URL から Web のページの場所が分かるか
+    let hasOwnershipProblem: Bool                 // 持ち主が違うため、git が状態の読み取りを断った（6.7）
 }
 
 // TerrapinCore
@@ -239,7 +241,7 @@ struct GitError: Error { let arguments: [String]; let exitCode: Int32; let stder
 //   Kind: launchFailed / notARepository / authenticationFailed / indexLocked / conflict / hookRejected / other
 ```
 補足:
-- `MenuContext` の `ahead` `behind` `ongoingOperation` は、JSON に無くても読める。知らない操作名は nil として読む。理由（コードのコメント）: 古い Host や新しい Host とやり取りしても、全体が読めなくなるのを避けるため。
+- `MenuContext` の `ahead` `behind` `ongoingOperation` は、JSON に無くても読める。知らない操作名は nil として読む。理由（コードのコメント）: 古い Host や新しい Host とやり取りしても、全体が読めなくなるのを避けるため。`hasRemotePage` と `hasOwnershipProblem` は JSON に無ければ false として読む。
 - `GitError.kind` は、標準エラーの**英語の文面**から推定する。git の表示が英語でないときは `other` になる。
 - 上流との差の「取り込んでいない数」は、最後に fetch した時点のもの。
 
@@ -315,6 +317,7 @@ struct GitError: Error { let arguments: [String]; let exitCode: Int32; let stder
 - 単位はリポジトリのルート。FSEvents のストリームは「ファイル単位のイベント」「すぐ通知」の指定で、まとめる待ちは 0.1 秒。
 - 受け取ったパスは `FSEventFilter` で選ぶ。作業ツリーは何でも対象（`*.lock` という名前でも対象。依存関係のロックファイルが追跡されているため）。`.git` の中は次のものだけ。
   - `HEAD`、`index`、`refs/`、`packed-refs`
+  - `config`（origin の URL が変わると、ショートカットメニューに「リモートのページを開く」を出すかが変わるため）
   - 途中の操作の目印: `MERGE_HEAD`、`CHERRY_PICK_HEAD`、`REVERT_HEAD`、`BISECT_LOG`、`rebase-merge`、`rebase-apply`（できた・消えたときだけ）
   - `*.lock`、`objects/`、`logs/` などは無視。
 - **待ち方**: 最後のイベントから **300ms** 待って読み直す（デバウンス）。イベントが途切れなく続いても、最初のイベントから **2 秒**を超えては待たない（予約済みの読み直しを走らせる）。
@@ -353,12 +356,43 @@ Merge・Cherry-pick・Revert・Rebase の画面に、実行する前に「競合
 - 限界（コードのコメントより）: 改行コードや `.gitattributes` のマージドライバが関わると、実際の操作と結果が違うことがある（**推測**）。サブモジュールは指しているコミットの食い違いだけを見る。Git LFS のファイルはポインタで比べる（**推測**）。Rebase は上流にすでにある同じパッチのコミットを飛ばさずに当てる。
 - テスト: `MergePreviewIntegrationTests`（実際に `git init` したリポジトリ。Linux の git で動かす）。Mac での結果は**未確認**。
 
+### 6.7 持ち主の違うフォルダ（`safe.directory`）
+外付けのディスクや、ほかの利用者が作ったフォルダでは、git が「持ち主が違う」と断って何も読ませない（Issue #80）。Terrapin はこの確認を自分では外さない。理由と直し方を出し、足すかどうかは利用者が決める。
+- 見分け方（`SafeDirectory.detect`、`TerrapinCore/Config/SafeDirectory.swift`）: git の文面の最後にある `git config --global --add safe.directory <パス>` の行で見分け、足すパスもこの行から取る。説明の文（2.36〜2.37 は「unsafe repository」、2.38 からは「detected dubious ownership」）は git の表示の言語で変わる。この行は訳のある言語（2.43.0 の de・fr・es・zh_CN・zh_TW で確かめた）でもそのまま残る。Terrapin は git の表示を英語に固定していない（常駐は launchd から起動するので、ふつうは `LANG` が無く英語になる）。パスは git の `sq_quote_buf_pretty` の引用を元に戻して読む。
+- 偽の行への備え: git は文面の 1 行目にフォルダのパスをそのまま出すので、名前に改行とコマンドの形の文字を入れたフォルダは、偽のコマンドの行を文面に混ぜられる。そのときはコマンドの行が 2 つ以上になるので、行がちょうど 1 つのときだけ受け取る（git 2.43.0 で、そういう名前のフォルダを作って確かめた）。足す操作では、案内されたパスでもう一度確かめ、同じパスが案内されなければ何も足さない（`SafeDirectoryError.unconfirmedPath`）。
+- 画面のエラー: git の失敗を文にする所（`CommitWindowModel.describeGit`。各画面の `describe` がここを通る）で、git の文面の後ろに理由と、そのフォルダだけを足すコマンドを足す（`SafeDirectory.appendingAdvice`）。設定は書き換えない。
+- Finder: 常駐の状態の読み取り（`RepositoryStore`）がこの断りで失敗すると、今まではログに 1 行残るだけで、バッジもメニューの状況も出なかった。いまは `MenuContext.hasOwnershipProblem` で拡張に伝え、ショートカットメニューとツールバーのメニューに、理由の行と `Trust This Folder (safe.directory)...` だけを出す（7.1、7.2）。「リモートのページを開く」「リモートのリンクをコピー」も出さず、覚えていた `hasRemotePage` は false に戻す。バッジは出せない（git が何も読ませないため）。
+- 足す操作（操作名 `safe-directory`、`AppDelegate.performSafeDirectory`）: 新しい窓は作らず、確認のダイアログで済ませる。表示を英語に固定した `git rev-parse --git-dir` で、断られていることを確かめる（`SafeDirectoryService.check`）。足す値と意味と取り消し方を見せ、「信頼して足す」を押したときだけ `git config --global --add safe.directory <パス>` を動かす。足すのはリポジトリの最上位 1 つで、`*` と `<フォルダ>/*` は `SafeDirectoryService.add` が断る。同じ値がすでにあれば書き足さない。足したあとでもう一度確かめ、まだ断られていればその旨を出す。
+- 書く先: `safe.directory` は「保護された設定」（system・global・command の範囲）に書いたものだけが効くので、利用者の設定（global）に書く。Terrapin の設定に覚えて `-c` で渡す方法は採らなかった。ターミナルの git と結果が食い違うため。
+- コマンドライン: `terrapin status` は、読めていないときの文とは別の文で、この理由を出す（終了コード 1）。
+- テスト: `SafeDirectoryTests`（文面の読み取り）と `SafeDirectoryIntegrationTests`。後者は git の公式のテスト（t/t0033-safe-directory.sh）と同じ `GIT_TEST_ASSUME_DIFFERENT_OWNER=1` で、持ち主が違うものとして扱わせる。画面は `SafeDirectoryUITests`（同じ環境変数をアプリに渡す）。本当に持ち主の違うフォルダ（外付けのディスクなど）での動きは**未確認**。
+- 根拠: https://git-scm.com/docs/git-config#Documentation/git-config.txt-safedirectory 、git のソースの `setup.c`・`quote.c`（v2.36.0・v2.43.0）。
+
+### 6.8 Rebase で上に積んだブランチも動かす（`--update-refs`）
+Rebase の画面の「この上に作ったブランチも動かす」（Issue #85）。載せ替えるコミットを指しているほかの手元のブランチを、載せ替えた後のコミットへ一緒に動かす。
+- git のバージョン: `--update-refs` は git 2.38 から（RelNotes/2.38.0）。`GitFeature.rebaseUpdateRefs`（必須ではない）で確かめ、古い git では選択肢を無効にして「git 2.38 以降で使えます」と理由を出す。macOS 14・15 付属の git は 2.39 系なので使える。
+- 動くブランチの一覧（`HistoryOperations.stackedBranches`）: git と同じ決まり（`sequencer.c` の `todo_list_add_update_ref_commands`）で選ぶ。`upstream..HEAD` のマージでないコミットを指している `refs/heads/` のブランチのうち、現在のブランチと、どこかのワークツリーで開いているブランチを除いたもの。画面は対象を読み込んだときに選択肢の下へ名前を出し、実行の確認にも出す。
+- 選択肢の初めの値は利用者の設定 `rebase.updateRefs`。使える git では入・切のどちらも `--update-refs` / `--no-update-refs` で明示する（設定ではなく画面の選択どおりに動く）。使えない git には何も付けない。
+- 対話式（並べ替え・Squash・Reword・Drop があるとき）: Terrapin は git の指示の一覧を自分の一覧で丸ごと置き換えるので、git が足す `update-ref` の行も消える。そこで、自分の一覧に `update-ref refs/heads/<名前>` を書く。行を書く位置は、指していたコミットの手順と、それにまとめる Squash / Fixup の後ろ（git が autosquash で並べ替えたときと同じ）。Drop にしたコミットを指していたブランチは、その位置の直前のコミットを指す。
+- 競合で止まっている間はブランチは動かず、続行して終わったときに動く。中止すれば元のまま（git の動き。テストで確かめた）。
+- 限界: 対話式でない Rebase では、載せ替え先にすでに同じ変更があるコミットを git が飛ばす。そのコミットだけを指しているブランチは、一覧に出ても実際には動かない。Pull の Rebase にはこの選択肢を足していない。
+- 識別子: `rebase-update-refs`（選択肢）、`rebase-update-refs-branches`（ブランチの名前）、`rebase-update-refs-unavailable`（使えない理由）。
+- 根拠: https://git-scm.com/docs/git-rebase （`--update-refs`）、https://github.com/git/git/blob/v2.38.0/Documentation/RelNotes/2.38.0.txt 。
+
+### 6.9 クリップボードのパッチと Stash のパッチ
+Issue #83。
+- 「パッチの適用」の「クリップボードから」: クリップボードの文字を `ClipboardPatch`（`TerrapinCore/Tools/Patch.swift`）で整えて一時ファイルに書き、あとはファイルを選んだときと同じ道（`git apply --check` で確かめてから適用）を通す。整えるのは 3 つだけ。先頭の BOM を除く。見出しの行がどれも CRLF で終わっていれば、全部の行を LF に戻す。最後に改行が無ければ足す。前後の説明の文や ``` の囲みは git が読み飛ばすので触らない（git 2.43.0 で確かめた）。パッチらしくない中身（`diff --git` も、`---`・`+++`・`@@` の組も無い）は、何も書かずに理由を出す。一時ファイルは別のパッチを選んだときと画面を閉じたときに消す。
+- Stash の一覧の「パッチとして保存…」: `git stash show --include-untracked -p --binary` の出力を保存する（`RepositoryOperations.stashPatch`）。読むだけで、Stash は一覧に残る。`--include-untracked`（git 2.32 から）を付けるので、未追跡のファイルも退避した Stash では、そのファイルも「新しいファイル」としてパッチに入る。付けないと、未追跡のファイルが抜けたパッチになる。利用者の設定で `git apply` が読めない形にならないよう、`--no-ext-diff`・`--no-textconv`・`--no-color` と接頭辞（`a/`・`b/`）も指定する。索引に載せていたかどうかの区別は、パッチには残らない。
+- 識別子: `apply-patch-clipboard`、`apply-patch-file`（一覧の行）、`stash-list-save-patch`。
+- 根拠: https://git-scm.com/docs/git-stash （`show`）、https://git-scm.com/docs/git-apply 。
+
 ## 7. Finder Sync Extension
 
 ### 7.1 ショートカットメニュー
 中身は `MenuModel.entries(context:selection:)`（`TerrapinIPC`）が決める。画面を持たないので、`swift test` で確かめられる。拡張は結果を `NSMenu` に並べるだけ。
 - **状況がまだ届いていない**: `Terrapin ▸` の中に `Settings...` だけ。理由: 誤った操作を出さないため。
 - **リポジトリ外**: `Git Clone...` ／ `Git Create repository here (init)`
+- **持ち主の違うフォルダ**（git が状態の読み取りを断った。6.7）: 押せない情報の行「持ち主の違うフォルダのため、git が状態を読ませません」、`Trust This Folder (safe.directory)...`、`Terrapin ▸` の中に `Settings...` だけ。理由: ほかの操作も同じ理由で失敗するため。
 - **リポジトリ内**（上から順）:
   1. 途中の操作の欄（7.3。あるときだけ）
   2. `Git Commit -> "<branch>"...`（ブランチ上にいないときは `Git Commit...`）
@@ -390,6 +424,7 @@ Merge・Cherry-pick・Revert・Rebase の画面に、実行する前に「競合
 `MenuModel.toolbarEntries(context:)`。ツールバー項目の名前は `Terrapin`、ツールチップは「ブランチと同期状況」。
 - 状況が届いていない、または監視フォルダの外（対象が無い）: `Settings...` だけ。
 - リポジトリ外: `Git Clone...` ／ `Git Create repository here (init)` ／ `Settings...`
+- 持ち主の違うフォルダ（6.7）: 同じ情報の行、`Trust This Folder (safe.directory)...`、`Settings...` だけ。ブランチ名や「変更なし」は出さない（読めた値ではないため）。
 - リポジトリ内（上から順）:
   - 途中の操作の欄（7.3）
   - 押せない情報の行: ブランチ名、上流との差（`↑2 ↓1`、差が無ければ「最新」。上流が無ければ行ごと出さない）、「変更あり」または「変更なし」
@@ -478,6 +513,7 @@ Merge・Cherry-pick・Revert・Rebase の画面に、実行する前に「競合
 |---|---|---|
 | Clone | `clone` | `UI/Daily/CloneWindow.swift` |
 | Init / Add | `init` `add` | `AppDelegate+Daily.swift`（確認の窓だけで、専用の画面は無い） |
+| 持ち主の違うフォルダを信頼する | `safe-directory` | `AppDelegate+Daily.swift`（確認の窓だけで、専用の画面は無い。6.7） |
 | Add to .gitignore | `ignore` | `UI/Daily/IgnoreWindow.swift` |
 | Revert（ファイルの変更を捨てる） | `revert` | `UI/Daily/RevertWindow.swift` |
 | Stash Save / Stash List・Pop | `stash-save` `stash-pop` | `UI/Daily/StashWindow.swift` |
@@ -513,6 +549,7 @@ Merge・Cherry-pick・Revert・Rebase の画面に、実行する前に「競合
 - Log の行のショートカットメニューから開く操作: Checkout、Revert、Reset、Cherry-pick、ここからブランチ・タグを作る、作業ツリーとの比較、親との比較、ブラウズ、パッチの書き出し（`handleLogAction`）。
 - Stash Save は、Finder で選んだファイルがあれば「選んだ N 個のファイルだけ」「すべての変更」を選べる（`git stash push -- <パス>`。パスごとに `:(literal)` を付ける）。Reset のモードは Soft・Mixed・Hard・Keep で、Keep が止まったら重なったファイルを `HistoryError.resetKeepBlocked` で出す。
 - Log の検索の対象に「増減した文字（-S）」「変更行の正規表現（-G）」がある（中止すると git も止める）。行と変更ファイルのショートカットメニューの「リモートで開く」「リンクをコピー」の URL は、TerrapinCore の `RemoteWebRepository` が origin から組み立てる（https だけ。資格情報は除き、種類の分からないホストでは項目を出さない）。
+- Finder のショートカットメニューの「リモートのページを開く」「リモートのリンクをコピー」も、同じ `RemoteWebRepository` を使う。拡張は git を動かさない。常駐（`RepositoryStore`）が、状態を読み直すたびに origin を読み、Web のページの場所が分かるかを覚えて `MenuContext.hasRemotePage` で拡張に伝える（メニューを開くたびには git を動かさない）。項目が押されたら、常駐が HEAD のコミットのハッシュを読み、選んだものがそのコミットにあるかを `git ls-tree` で確かめてから、URL を組み立てる（`RemoteWebRepository.pageURL`）。ファイルは blob、フォルダは tree、リポジトリの最上位はそのコミットでの最上位のフォルダのページ。HEAD のコミットに無いもの（追加しただけのファイルなど）とサブモジュールでは、理由を出して開かない。
 - Log・Diff・Commit は、さらに細かい部品に分かれる（列の設定、絞り込み、統計、画像の差分、空白の扱い、大きなファイルの注意など）。
 - 疎通確認は、このうち 32 の画面が開くことを確かめている（`VERIFICATION.md`）。画面操作のテストは 18 章。
 
@@ -557,7 +594,7 @@ Merge・Cherry-pick・Revert・Rebase の画面に、実行する前に「競合
 - 通信の一覧は次のとおり。コードの走査と読みで確かめ、通信の API を `UpdateNotifier.swift` の外に書くと CI が失敗する。
   - 利用者が押さずに外へ出る通信は、新しいバージョンの確認（オンのときだけ）だけ。
   - 利用者の操作で Mac の `git` が行う通信は、Clone、Fetch、Pull、Push、Sync、ブランチ・タグの Push と削除、Submodule の追加・更新、Git LFS の取得・ロック・実体の取得、`git svn`。どれも `App/Sources/UI/` の画面から、利用者が押したときだけ動く。画面を開いただけでは Fetch などは動かず、送るものと受け取るものの一覧は手元の履歴の件数だけから作る。認証の質問は git が起動する askpass が受け、同じ Mac の XPC（画面操作のテストでは Unix ソケット）で常駐の画面に渡す。
-  - 利用者の操作で別のプログラムが行う通信は、ブラウザで開く課題管理システムの URL とリリースのページ（`NSWorkspace.shared.open`）、`git daemon` の待ち受け（既定は 127.0.0.1 だけ）、利用者が登録したクライアント側フック。
+  - 利用者の操作で別のプログラムが行う通信は、ブラウザで開く課題管理システムの URL・リリースのページ・リモート（origin）のページ（`NSWorkspace.shared.open`）、`git daemon` の待ち受け（既定は 127.0.0.1 だけ）、利用者が登録したクライアント側フック。
   - 通信にあたらないものは XPC（同じ Mac の Mach サービス）、FSEvents、`Process` で呼ぶ `git`・`/usr/bin/open`・`xcode-select`・`/usr/bin/tar`。
 - 確かめられていない範囲: Mac の実機で通信を観測していない。macOS 自体の通信と、起動後に 1 回だけ起動するログインシェル（利用者のシェルの設定ファイルが動く）、git が呼ぶ credential helper や ssh は、走査の外にある。
 - 画面操作のテストでは通信しない（18.5）。既定がオフなので、自動の確認は始まらない。確かめるテストは `UpdateCheckTests`（既定・保存された値）と `UpdateCheckUITests`（画面の既定、開き直しても残る）。

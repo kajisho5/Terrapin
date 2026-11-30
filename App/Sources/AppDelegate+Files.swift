@@ -3,7 +3,7 @@ import SwiftUI
 import TerrapinCore
 import TerrapinIPC
 
-/// ファイル単位の画面（移動・情報）を開く処理。
+/// ファイル単位の画面（移動・情報）を開く処理と、リモートのページを開く処理。
 extension AppDelegate {
     // MARK: - 移動
 
@@ -62,5 +62,51 @@ extension AppDelegate {
             )
         }
         Log.host.notice("info window opened")
+    }
+
+    // MARK: - リモートのページ
+
+    /// 選んだファイル・フォルダ 1 つ（選択が無ければショートカットメニューを開いたフォルダ）の、リモート（origin）の
+    /// Web のページを既定のブラウザで開く。`copy` が true なら、開かずに URL をクリップボードに入れる。
+    ///
+    /// Terrapin は通信しない。URL（https だけ。TerrapinCore の `RemoteWebRepository` が組み立て、資格情報を除いたもの）を
+    /// ブラウザかクリップボードに渡すだけ。対象のリポジトリは、選んだもの自身から決める（サブモジュールの中を選んだときは、そのサブモジュール）。
+    func performRemotePage(for request: ActionRequest, copy: Bool) {
+        guard let runner = gitRunner else {
+            Log.host.error("git is not ready; action ignored: \(request.name, privacy: .public)")
+            return
+        }
+        guard request.selectedPaths.count <= 1 else {
+            Log.host.error("remote page needs a single item")
+            return
+        }
+        let item = request.selectedPaths.first ?? request.targetPath
+        guard let root = RepositoryLocator.findRoot(for: item) else {
+            Log.host.error("not inside a repository; action ignored: \(request.name, privacy: .public)")
+            return
+        }
+        guard let path = item == root ? "" : relativePaths([item], in: root).first else {
+            Log.host.error("remote page target is outside the repository")
+            return
+        }
+        Task { @MainActor in
+            do {
+                let url = try await RemoteWebRepository.pageURL(root: root, path: path, runner: runner)
+                if copy {
+                    let pasteboard = NSPasteboard.general
+                    pasteboard.clearContents()
+                    pasteboard.setString(url.absoluteString, forType: .string)
+                    Log.host.notice("remote link copied")
+                } else if NSWorkspace.shared.open(url) {
+                    Log.host.notice("remote page opened")
+                } else {
+                    DailyAlert.notify(title: tr("リモートのページを開けません"), message: tr("URL を開けませんでした: \(url.absoluteString)"))
+                }
+            } catch let error as RemotePageError {
+                DailyAlert.notify(title: copy ? tr("リモートのリンクを作れません") : tr("リモートのページを開けません"), message: error.message)
+            } catch {
+                DailyAlert.showError(title: copy ? tr("リモートのリンクを作れません") : tr("リモートのページを開けません"), error: error)
+            }
+        }
     }
 }

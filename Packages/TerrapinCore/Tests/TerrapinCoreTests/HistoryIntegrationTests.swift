@@ -455,6 +455,168 @@ final class HistoryIntegrationTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: workDirectory), "用意したファイルは片付ける")
     }
 
+    // MARK: - 上に積んだブランチ（--update-refs。Issue #85）
+
+    /// `--update-refs` の無い git（2.38 より前）では、この組のテストを飛ばす。
+    private func requireUpdateRefs() async throws {
+        let version = try await GitConfigService(runner: runner).gitVersion(in: root)
+        guard version.supports(.rebaseUpdateRefs) else {
+            throw XCTSkip("git \(version) には rebase --update-refs が無い")
+        }
+    }
+
+    /// main（base、main の変更）と、base から積んだ c1・c2（feature/payment）・c3・c4（feature/payment-ui。現在のブランチ）を作る。
+    /// - Returns: c1〜c4 のハッシュ。
+    private func makeStackedBranches() async throws -> [String] {
+        try write("cart.txt", "base\n")
+        try await commitAll("base")
+        _ = try await git(["checkout", "-q", "-b", "feature/payment"])
+        var hashes: [String] = []
+        for number in 1...4 {
+            if number == 3 { _ = try await git(["checkout", "-q", "-b", "feature/payment-ui"]) }
+            try write("c\(number).txt", "\(number)\n")
+            try await commitAll("c\(number)")
+            hashes.append(try await hash("HEAD"))
+        }
+        _ = try await git(["checkout", "-q", "main"])
+        try write("main.txt", "main\n")
+        try await commitAll("main: 文言")
+        _ = try await git(["checkout", "-q", "feature/payment-ui"])
+        return hashes
+    }
+
+    func testStackedBranchesListsOnlyBranchesGitWouldMove() async throws {
+        let c = try await makeStackedBranches()
+        // 範囲の外（main）、現在のブランチ、別のワークツリーで開いているブランチは動かない。
+        _ = try await git(["branch", "feature/payment-copy", c[1]])
+        _ = try await git(["branch", "feature/first-step", c[0]])
+        _ = try await git(["branch", "feature/open-elsewhere", c[2]])
+        _ = try await git(["worktree", "add", "-q", base + "/sample-shop-worktree", "feature/open-elsewhere"])
+
+        let stacked = try await sut.stackedBranches(upstream: "main")
+        XCTAssertEqual(stacked, [
+            StackedBranch(name: "feature/first-step", commit: c[0]),
+            StackedBranch(name: "feature/payment", commit: c[1]),
+            StackedBranch(name: "feature/payment-copy", commit: c[1]),
+        ])
+        XCTAssertEqual(stacked.first?.refName, "refs/heads/feature/first-step")
+        let none = try await sut.stackedBranches(upstream: "HEAD")
+        XCTAssertEqual(none, [], "載せ替えるコミットが無ければ空")
+    }
+
+    func testRebaseUpdateRefsMovesStackedBranch() async throws {
+        try await requireUpdateRefs()
+        let c = try await makeStackedBranches()
+        let result = try await ops().rebase(upstream: "main", options: .init(updateRefs: true))
+        XCTAssertEqual(result, .completed)
+
+        let mainHash = try await hash("main")
+        let payment = try await hash("feature/payment")
+        XCTAssertNotEqual(payment, c[1], "積んだブランチも動く")
+        let head2 = try await hash("HEAD~2")
+        XCTAssertEqual(payment, head2, "載せ替えた後の c2 を指す")
+        let base = try await sut.mergeBase("feature/payment", "main")
+        XCTAssertEqual(base, mainHash, "積んだブランチも main の上に載る")
+        let paymentSubjects = try await subjects("feature/payment")
+        XCTAssertEqual(paymentSubjects, ["c2", "c1", "main: 文言", "base"])
+        let headSubjects = try await subjects()
+        XCTAssertEqual(headSubjects, ["c4", "c3", "c2", "c1", "main: 文言", "base"])
+    }
+
+    func testRebaseNoUpdateRefsLeavesStackedBranchEvenWhenConfigured() async throws {
+        try await requireUpdateRefs()
+        let c = try await makeStackedBranches()
+        _ = try await git(["config", "rebase.updateRefs", "true"])
+        let configured = try await sut.rebaseUpdateRefsConfigured()
+        XCTAssertTrue(configured)
+
+        let result = try await ops().rebase(upstream: "main", options: .init(updateRefs: false))
+        XCTAssertEqual(result, .completed)
+        let payment = try await hash("feature/payment")
+        XCTAssertEqual(payment, c[1], "--no-update-refs は設定より優先され、積んだブランチは元のコミットのまま")
+    }
+
+    func testRebaseUpdateRefsConfiguredIsFalseWithoutSetting() async throws {
+        try await makeDivergedBranches()
+        let configured = try await sut.rebaseUpdateRefsConfigured()
+        XCTAssertFalse(configured)
+    }
+
+    /// 競合で止まっている間は積んだブランチは動かず、続行して終わったときに動く。
+    func testRebaseUpdateRefsMovesBranchAfterConflictIsResolved() async throws {
+        try await requireUpdateRefs()
+        let c = try await makeStackedBranches()
+        // 現在のブランチの先頭が、main と同じファイルの同じ行を変えるようにする。
+        try write("main.txt", "feature\n")
+        try await commitAll("c5: main.txt")
+
+        var result = try await ops().rebase(upstream: "main", options: .init(updateRefs: true))
+        XCTAssertEqual(result, .conflicted(["main.txt"]))
+        var payment = try await hash("feature/payment")
+        XCTAssertEqual(payment, c[1], "止まっている間は動かない")
+
+        try write("main.txt", "resolved\n")
+        _ = try await git(["add", "main.txt"])
+        result = try await ops().rebaseContinue()
+        XCTAssertEqual(result, .completed)
+        payment = try await hash("feature/payment")
+        let head3 = try await hash("HEAD~3")
+        XCTAssertEqual(payment, head3)
+    }
+
+    /// 中止すると、積んだブランチも元のまま。
+    func testRebaseUpdateRefsAbortLeavesStackedBranch() async throws {
+        try await requireUpdateRefs()
+        let c = try await makeStackedBranches()
+        try write("main.txt", "feature\n")
+        try await commitAll("c5: main.txt")
+        let result = try await ops().rebase(upstream: "main", options: .init(updateRefs: true))
+        XCTAssertEqual(result, .conflicted(["main.txt"]))
+        try await sut.rebaseAbort()
+        let payment = try await hash("feature/payment")
+        XCTAssertEqual(payment, c[1])
+    }
+
+    /// 対話式の指示（Reword・Fixup）でも、積んだブランチが「まとめた後のコミット」を指す。
+    func testInteractiveRebasePlanUpdateRefsMovesStackedBranch() async throws {
+        try await requireUpdateRefs()
+        let c = try await makeStackedBranches()
+        let plan = RebasePlan(upstream: "main", steps: [
+            RebaseStep(commit: c[0], action: .pick),
+            RebaseStep(commit: c[1], action: .reword(message: "c2 の新しい件名")),
+            RebaseStep(commit: c[2], action: .fixup),
+            RebaseStep(commit: c[3], action: .pick),
+        ], updateRefs: true)
+        let result = try await ops().rebase(plan: plan)
+        XCTAssertEqual(result, .completed)
+
+        let headSubjects = try await subjects()
+        XCTAssertEqual(headSubjects, ["c4", "c2 の新しい件名", "c1", "main: 文言", "base"])
+        let payment = try await hash("feature/payment")
+        let head1 = try await hash("HEAD~1")
+        XCTAssertEqual(payment, head1, "Reword と Fixup を終えた後のコミットを指す")
+        XCTAssertNotEqual(payment, c[1])
+        let state = try await sut.state()
+        XCTAssertEqual(state, .normal)
+    }
+
+    /// 対話式の指示で `updateRefs` を false にすると、設定が真でも積んだブランチは動かない。
+    func testInteractiveRebasePlanWithoutUpdateRefsLeavesStackedBranch() async throws {
+        try await requireUpdateRefs()
+        let c = try await makeStackedBranches()
+        _ = try await git(["config", "rebase.updateRefs", "true"])
+        let plan = RebasePlan(upstream: "main", steps: [
+            RebaseStep(commit: c[1], action: .pick),
+            RebaseStep(commit: c[0], action: .pick),
+            RebaseStep(commit: c[2], action: .pick),
+            RebaseStep(commit: c[3], action: .pick),
+        ], updateRefs: false)
+        let result = try await ops().rebase(plan: plan)
+        XCTAssertEqual(result, .completed)
+        let payment = try await hash("feature/payment")
+        XCTAssertEqual(payment, c[1])
+    }
+
     func testInteractiveRebaseEditStopsAndContinues() async throws {
         let c = try await makeFiveCommits()
         let plan = RebasePlan(upstream: "feature/cart-badge~3", steps: [

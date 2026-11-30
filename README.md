@@ -38,12 +38,12 @@ These are implemented and pass the automated checks described in `docs/VERIFICAT
 
 | Area | Main features |
 |---|---|
-| Finder | Status badges (modified, added, conflicted, untracked, ignored and more), shortcut menu, toolbar menu (branch and how far it is ahead of or behind its upstream) |
+| Finder | Status badges (modified, added, conflicted, untracked, ignored and more), shortcut menu (Git operations, and opening or copying the link to the page of a file or folder on the remote), toolbar menu (branch and how far it is ahead of or behind its upstream) |
 | Daily operations | Commit (including selecting individual hunks), Pull / Push / Fetch / Sync, Revert, Add, Stash, Clean up, Clone, Init |
 | History and diffs | Diff, Show Log, Reflog, Blame, Revision Graph, Repo-browser, Bisect |
 | Branches and integration | Switch / Checkout, creating branches and tags, Merge, interactive Rebase, Cherry-pick, continuing or aborting an operation in progress, resolving conflicts |
 | Remotes | Adding, changing and removing remotes, entering credentials (askpass) |
-| Other | Submodule, Worktree, Git LFS, creating and applying patches, Export, client-side hooks |
+| Other | Submodule, Worktree, Git LFS, creating and applying patches (also from diff text on the clipboard; a stash can be saved as a patch), Export, client-side hooks |
 
 Diff shows the changes of a file, unified or side by side.
 
@@ -61,7 +61,7 @@ Check for Modifications lists the changed, added and untracked files with the br
   <img alt="The Check for Modifications window: each file with its status, and the diff of the selected file on the right" src="docs/screenshots/status-light.png">
 </picture>
 
-Interactive Rebase lets you choose Pick, Squash and other actions for each commit and change their order.
+Interactive Rebase lets you choose Pick, Squash and other actions for each commit and change their order. It can also move the branches stacked on those commits (`--update-refs`, git 2.38 or later).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/rebase-dark.png">

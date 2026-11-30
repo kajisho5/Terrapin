@@ -328,6 +328,28 @@ public struct RepositoryOperations: Sendable {
         return Self.parseStashList(result.stdout)
     }
 
+    /// `stashPatch` が git に渡す引数（`git stash show -p --binary` に、当て直せるパッチにするための指定を足したもの）。
+    ///
+    /// - `--include-untracked`: 未追跡のファイルも退避した Stash（`-u`）では、そのファイルも「新しいファイル」として入れる
+    ///   （git 2.32 から。未追跡を含まない Stash に付けても結果は変わらない。git 2.43 で確かめた）。付けないと、
+    ///   未追跡のファイルが抜けたパッチになる。
+    /// - `--binary`: バイナリの中身も入れる（無いと「Binary files differ」だけになり、当てられない）。
+    /// - `--no-ext-diff`・`--no-textconv`・`--no-color`・接頭辞: 利用者の設定（外部の差分ツール、textconv、色、
+    ///   `diff.noprefix`・`diff.mnemonicPrefix`）で、`git apply` が読めない形になるのを防ぐ。
+    static func stashPatchArguments(index: Int) throws -> [String] {
+        [
+            "stash", "show", "--include-untracked", "-p", "--binary", "--no-color", "--no-ext-diff", "--no-textconv",
+            "--src-prefix=a/", "--dst-prefix=b/", try stashReference(index),
+        ]
+    }
+
+    /// 退避の中身を、`git apply` で当て直せるパッチにする（退避を作ったときのコミットとの差分）。読むだけで、何も変えない。
+    ///
+    /// 索引に載せていたかどうかの区別はパッチには残らない（作業ツリーの中身の差分になる）。
+    public func stashPatch(index: Int = 0) async throws -> Data {
+        try await git(Self.stashPatchArguments(index: index), readOnly: true).stdout
+    }
+
     /// 退避を作業ツリーに戻し、一覧から消す。競合したときは `GitError` になり、退避は一覧に残る。
     public func stashPop(index: Int = 0) async throws {
         try await git(["stash", "pop", try Self.stashReference(index)])

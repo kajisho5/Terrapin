@@ -549,6 +549,89 @@ final class ToolsIntegrationTests: XCTestCase {
         XCTAssertEqual(try read("メモ.txt"), "新しいメモ\n")
     }
 
+    // MARK: クリップボードのパッチ（Issue #83）
+
+    /// 3 行のファイルをコミットし、2 行目を変えたときの差分（`git diff` の出力）を返す。作業ツリーは元に戻す。
+    private func makeClipboardDiff() async throws -> String {
+        try write("cart.txt", "line1\nline2\n\nline4\n")
+        try await commitAll("Add cart")
+        try write("cart.txt", "line1\nline2 edited\n\nline4\n")
+        let diff = try await runner.run(["diff"], in: root, readOnly: true)
+        try await runner.run(["checkout", "--", "cart.txt"], in: root)
+        return String(decoding: diff.stdout, as: UTF8.self)
+    }
+
+    /// クリップボードの文字を整えてファイルに書き、既存の「確かめる → 当てる」の道で当てられる。
+    /// コピーで起きる崩れ（最後の改行が落ちる、全部の行が CRLF になる、前後に説明や ``` が付く、空の文脈の行の空白が落ちる）を通す。
+    func testClipboardPatchAppliesAfterCommonCopyDamage() async throws {
+        let diff = try await makeClipboardDiff()
+        let service = PatchService(runner: runner)
+        let damaged: [(name: String, text: String)] = [
+            ("そのまま", diff),
+            ("最後の改行なし", String(diff.dropLast())),
+            ("全部の行が CRLF", diff.replacingOccurrences(of: "\n", with: "\r\n")),
+            ("説明と囲みつき", "この差分を当ててください:\n```diff\n" + diff + "```\nよろしくお願いします"),
+            ("空の文脈の行の空白なし", diff.replacingOccurrences(of: "\n \n", with: "\n\n")),
+            ("先頭に BOM", "\u{FEFF}" + diff),
+        ]
+        for item in damaged {
+            let file = try ClipboardPatch.write(item.text, parentDirectory: base)
+            XCTAssertEqual(PatchDisplay.fileName(file), "clipboard.patch")
+            let check = try await service.check(root: root, patchFile: file)
+            XCTAssertEqual(check, PatchCheckResult(canApply: true, message: ""), item.name)
+            try await service.apply(root: root, patchFile: file)
+            XCTAssertEqual(try read("cart.txt"), "line1\nline2 edited\n\nline4\n", item.name)
+            try await runner.run(["checkout", "--", "cart.txt"], in: root)
+            try ClipboardPatch.remove(file: file)
+            XCTAssertFalse(FileManager.default.fileExists(atPath: (file as NSString).deletingLastPathComponent), item.name)
+        }
+    }
+
+    /// CRLF のファイルの差分（見出しは LF、中身の行は CRLF）は、改行を変えずに渡す。
+    func testClipboardPatchKeepsCRLFContentWhenHeadersUseLF() async throws {
+        try write("windows.txt", "line1\r\nline2\r\n")
+        try await runner.run(["config", "core.autocrlf", "false"], in: root)
+        try await commitAll("Add CRLF file")
+        try write("windows.txt", "line1\r\nline2 edited\r\n")
+        let diff = String(decoding: try await runner.run(["diff"], in: root, readOnly: true).stdout, as: UTF8.self)
+        try await runner.run(["checkout", "--", "windows.txt"], in: root)
+        XCTAssertTrue(diff.contains("+line2 edited\r\n"), "準備: 中身の行は CRLF")
+        XCTAssertEqual(ClipboardPatch.normalized(diff), diff)
+
+        let file = try ClipboardPatch.write(diff, parentDirectory: base)
+        try await PatchService(runner: runner).apply(root: root, patchFile: file)
+        XCTAssertEqual(try read("windows.txt"), "line1\r\nline2 edited\r\n")
+    }
+
+    func testClipboardTextThatIsNotAPatchIsRefusedWithoutWriting() throws {
+        for text in ["", "こんにちは", "https://example.com/sample-shop.git", "--- だけでは\nパッチではない\n"] {
+            XCTAssertNil(ClipboardPatch.normalized(text), text)
+            XCTAssertThrowsError(try ClipboardPatch.write(text, parentDirectory: base)) { error in
+                XCTAssertTrue(error is ToolsInputError, String(describing: error))
+            }
+        }
+        let left = try FileManager.default.contentsOfDirectory(atPath: base).filter { $0.hasPrefix("terrapin-clipboard-patch-") }
+        XCTAssertEqual(left, [], "断ったときは何も書かない")
+    }
+
+    func testClipboardPatchRecognizesPlainUnifiedDiff() {
+        // `diff -u` の出力（`diff --git` の見出しが無い）もパッチとして受け取る。
+        let unified = "--- a/cart.txt\n+++ b/cart.txt\n@@ -1 +1 @@\n-old\n+new"
+        XCTAssertEqual(ClipboardPatch.normalized(unified), unified + "\n")
+        XCTAssertTrue(ClipboardPatch.looksLikePatch("From 0123 Mon Sep 17 00:00:00 2001\ndiff --git a/x b/x\n"))
+        XCTAssertFalse(ClipboardPatch.looksLikePatch("+++ b/cart.txt\n@@ -1 +1 @@\n"))
+    }
+
+    /// `remove` は、`write` が作ったもの以外を消さない。
+    func testClipboardPatchRemoveLeavesOtherFilesAlone() throws {
+        let other = outputPath("keep.patch")
+        try FileManager.default.createDirectory(atPath: (other as NSString).deletingLastPathComponent, withIntermediateDirectories: true)
+        try Data("x".utf8).write(to: URL(fileURLWithPath: other))
+        try ClipboardPatch.remove(file: other)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: other))
+        try ClipboardPatch.remove(file: base + "/no-such/clipboard.patch")
+    }
+
     func testCheckReportsInapplicablePatchWithoutThrowing() async throws {
         let (baseCommit, _) = try await makePatchHistory()
         let service = PatchService(runner: runner)

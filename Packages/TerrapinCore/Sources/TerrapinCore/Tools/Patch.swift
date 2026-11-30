@@ -43,6 +43,79 @@ public enum MailboxResult: Equatable, Sendable {
     case stopped(MailboxStop)
 }
 
+/// クリップボードから受け取ったパッチの文字（チャットやメールからコピーした差分）を、git に渡せるファイルにする。
+///
+/// 確かめた事実（git 2.43.0）:
+/// - 最後の行に改行が無いと `git apply` は「corrupt patch」で断る（コピーで最後の改行が落ちやすい）。
+/// - 前後の説明の文や ``` の囲みは、`git apply` が読み飛ばす。
+/// - 全部の行が CRLF になったパッチは、見出しは読めても中身が合わずに断られる。
+/// - 空の行になった文脈の行（行頭の空白 1 つが落ちたもの）は、そのまま当てられる。
+public enum ClipboardPatch {
+    /// 書き出すファイルの名前（画面の一覧にも出る）。
+    public static let fileName = "clipboard.patch"
+
+    /// パッチらしい中身か（`diff --git` の見出し、または `---`・`+++`・`@@` の組）。
+    /// 当てられるかどうかは、このあと `git apply --check` が確かめる。
+    public static func looksLikePatch(_ text: String) -> Bool {
+        var hasOld = false, hasNew = false, hasHunk = false
+        for line in text.split(whereSeparator: \.isNewline) {
+            if line.hasPrefix("diff --git ") { return true }
+            if line.hasPrefix("--- ") { hasOld = true }
+            if line.hasPrefix("+++ ") { hasNew = true }
+            if line.hasPrefix("@@ -") { hasHunk = true }
+        }
+        return hasOld && hasNew && hasHunk
+    }
+
+    /// git に渡す形に整える。パッチらしくなければ nil。
+    ///
+    /// 変えるのは 3 つだけ: 先頭の BOM を除く。見出しの行（`diff --git`・`---`・`+++`・`@@`）がどれも CRLF で終わっていれば、
+    /// 運ぶ途中で改行が変わったものとして全部の行を LF に戻す（見出しが LF のパッチは、CRLF のファイルの差分かもしれないので触らない）。
+    /// 最後に改行が無ければ足す。
+    public static func normalized(_ text: String) -> String? {
+        var result = text
+        if result.hasPrefix("\u{FEFF}") { result.removeFirst() }
+        guard looksLikePatch(result) else { return nil }
+        // Swift は CRLF を 1 文字として扱うので、行の区切りは文字の並びではなく符号の並び（unicodeScalars）で見る。
+        let lines = result.unicodeScalars.split(separator: "\n", omittingEmptySubsequences: false)
+        let headers = lines.filter { line in
+            let text = String(String.UnicodeScalarView(line))
+            return ["diff --git ", "--- ", "+++ ", "@@ -"].contains { text.hasPrefix($0) }
+        }
+        if !headers.isEmpty, headers.allSatisfy({ $0.last == "\r" }) {
+            result = result.replacingOccurrences(of: "\r\n", with: "\n")
+        }
+        if result.unicodeScalars.last != "\n" { result += "\n" }
+        return result
+    }
+
+    /// 整えたパッチを、新しい一時フォルダのファイルに書く。
+    /// - Parameter parentDirectory: 一時フォルダを作る場所。nil ならシステムの一時フォルダ。
+    /// - Returns: 書いたファイルのパス。使い終わったら `remove(file:)` で片付ける。
+    /// - Throws: パッチらしくなければ `ToolsInputError`。
+    public static func write(_ text: String, parentDirectory: String? = nil) throws -> String {
+        guard let patch = normalized(text) else {
+            throw ToolsInputError(tr("クリップボードの中身は、パッチ（差分）として読めません。差分の文字をコピーしてから、もう一度押してください。"))
+        }
+        let parent = parentDirectory.map { URL(fileURLWithPath: $0, isDirectory: true) } ?? FileManager.default.temporaryDirectory
+        let directory = parent.appendingPathComponent("terrapin-clipboard-patch-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let file = directory.appendingPathComponent(fileName)
+        try Data(patch.utf8).write(to: file)
+        return file.path
+    }
+
+    /// `write` が作ったファイルを、一時フォルダごと消す。`write` が作ったものでなければ何もしない。
+    public static func remove(file: String) throws {
+        let directory = (file as NSString).deletingLastPathComponent
+        guard (file as NSString).lastPathComponent == fileName,
+              (directory as NSString).lastPathComponent.hasPrefix("terrapin-clipboard-patch-"),
+              FileManager.default.fileExists(atPath: directory)
+        else { return }
+        try FileManager.default.removeItem(atPath: directory)
+    }
+}
+
 public struct PatchService: Sendable {
     private let runner: GitRunner
 

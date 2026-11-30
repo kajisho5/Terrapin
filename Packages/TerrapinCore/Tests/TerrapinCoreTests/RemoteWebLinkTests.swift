@@ -224,4 +224,151 @@ final class RemoteWebLinkTests: XCTestCase {
         found = try await RemoteWebRepository.origin(root: ops.root, runner: ops.runner)
         XCTAssertNil(found)
     }
+
+    // MARK: - リポジトリの最上位のページ
+
+    func testTreePages() throws {
+        let github = try XCTUnwrap(RemoteWebRepository.parse(remoteURL: "git@github.com:example/sample-shop.git"))
+        XCTAssertEqual(github.treeURL(commit: sampleHash)?.absoluteString, "https://github.com/example/sample-shop/tree/\(sampleHash)")
+        let gitlab = try XCTUnwrap(RemoteWebRepository.parse(remoteURL: "https://gitlab.com/example/shop/sample-shop.git"))
+        XCTAssertEqual(gitlab.treeURL(commit: sampleHash)?.absoluteString, "https://gitlab.com/example/shop/sample-shop/-/tree/\(sampleHash)")
+        let bitbucket = try XCTUnwrap(RemoteWebRepository.parse(remoteURL: "git@bitbucket.org:example/sample-shop.git"))
+        XCTAssertEqual(bitbucket.treeURL(commit: sampleHash)?.absoluteString, "https://bitbucket.org/example/sample-shop/src/\(sampleHash)/")
+        XCTAssertNil(github.treeURL(commit: "main"), "ブランチ名では作らない")
+    }
+
+    // MARK: - Finder で選んだもののページ（実際に git を動かす）
+
+    private func pageError(_ ops: RepositoryOperations, _ path: String) async -> RemotePageError? {
+        do {
+            let url = try await RemoteWebRepository.pageURL(root: ops.root, path: path, runner: ops.runner)
+            XCTFail("URL が作られた: \(url.absoluteString)")
+            return nil
+        } catch let error as RemotePageError {
+            return error
+        } catch {
+            XCTFail("別のエラー: \(error)")
+            return nil
+        }
+    }
+
+    private func page(_ ops: RepositoryOperations, _ path: String) async throws -> String {
+        try await RemoteWebRepository.pageURL(root: ops.root, path: path, runner: ops.runner).absoluteString
+    }
+
+    func testPageURLPointsAtHeadCommit() async throws {
+        let sandbox = try GitSandbox()
+        defer { sandbox.remove() }
+        let ops = try await sandbox.makeRepository()
+        try await ops.output(["remote", "add", "origin", "https://kana:secret@github.com/example/sample-shop.git"])
+        try ops.write("README.md", "sample\n")
+        try ops.write("Sources/Cart/CartView.swift", "let total = 1\n")
+        try ops.write("資料/お知らせ 1.txt", "memo\n")
+        try await ops.output(["add", "-A"])
+        try await ops.output(["commit", "-m", "first"])
+        let first = try await ops.output(["rev-parse", "HEAD"])
+        let base = "https://github.com/example/sample-shop"
+
+        var found = try await page(ops, "README.md")
+        XCTAssertEqual(found, "\(base)/blob/\(first)/README.md")
+        found = try await page(ops, "Sources/Cart/CartView.swift")
+        XCTAssertEqual(found, "\(base)/blob/\(first)/Sources/Cart/CartView.swift")
+        found = try await page(ops, "Sources/Cart")
+        XCTAssertEqual(found, "\(base)/tree/\(first)/Sources/Cart", "フォルダは tree")
+        found = try await page(ops, "Sources/")
+        XCTAssertEqual(found, "\(base)/tree/\(first)/Sources", "末尾の / は除く")
+        found = try await page(ops, "資料/お知らせ 1.txt")
+        XCTAssertEqual(found, "\(base)/blob/\(first)/%E8%B3%87%E6%96%99/%E3%81%8A%E7%9F%A5%E3%82%89%E3%81%9B%201.txt")
+        found = try await page(ops, "")
+        XCTAssertEqual(found, "\(base)/tree/\(first)", "最上位は、そのコミットでの最上位のフォルダ")
+        XCTAssertFalse(found.contains("secret"), "資格情報は入れない")
+
+        // 作業ツリーだけの変更では、指すコミットは変わらない。コミットすると新しいハッシュになる（ブランチ名では指さない）。
+        try ops.write("README.md", "edited\n")
+        found = try await page(ops, "README.md")
+        XCTAssertEqual(found, "\(base)/blob/\(first)/README.md")
+        try await ops.output(["commit", "-am", "second"])
+        let second = try await ops.output(["rev-parse", "HEAD"])
+        XCTAssertNotEqual(first, second)
+        found = try await page(ops, "README.md")
+        XCTAssertEqual(found, "\(base)/blob/\(second)/README.md")
+        XCTAssertFalse(found.contains("main"))
+
+        // ブランチ上にいない（detached）ときも、同じくコミットで指す。
+        try await ops.output(["checkout", "--detach", first])
+        found = try await page(ops, "Sources/Cart")
+        XCTAssertEqual(found, "\(base)/tree/\(first)/Sources/Cart")
+    }
+
+    func testPageURLRefusesWhatIsNotInHead() async throws {
+        let sandbox = try GitSandbox()
+        defer { sandbox.remove() }
+        let ops = try await sandbox.makeRepository()
+        try await ops.output(["remote", "add", "origin", "git@gitlab.example.com:shop/sample-shop.git"])
+        var failure = await pageError(ops, "")
+        XCTAssertEqual(failure, .noCommit, "最初のコミットの前")
+
+        try ops.write(".gitignore", "build/\n")
+        try ops.write("README.md", "sample\n")
+        try await ops.output(["add", "-A"])
+        try await ops.output(["commit", "-m", "first"])
+        let head = try await ops.output(["rev-parse", "HEAD"])
+
+        try ops.write("scratch.txt", "memo\n")
+        try ops.write("build/out.txt", "x\n")
+        try ops.write("staged.txt", "new\n")
+        try await ops.output(["add", "staged.txt"])
+        failure = await pageError(ops, "scratch.txt")
+        XCTAssertEqual(failure, .notInHead(path: "scratch.txt"), "未追跡")
+        failure = await pageError(ops, "build/out.txt")
+        XCTAssertEqual(failure, .notInHead(path: "build/out.txt"), "無視")
+        failure = await pageError(ops, "build")
+        XCTAssertEqual(failure, .notInHead(path: "build"), "無視されたフォルダ")
+        failure = await pageError(ops, "staged.txt")
+        XCTAssertEqual(failure, .notInHead(path: "staged.txt"), "追加しただけで、まだコミットしていない")
+        failure = await pageError(ops, "README")
+        XCTAssertEqual(failure, .notInHead(path: "README"), "名前の前の部分が同じだけのものは別物")
+        XCTAssertEqual(failure?.message.contains("README"), true)
+
+        // 作業ツリーから消しても、HEAD のコミットにあるものは指せる。
+        try ops.delete("README.md")
+        let found = try await page(ops, "README.md")
+        XCTAssertEqual(found, "https://gitlab.example.com/shop/sample-shop/-/blob/\(head)/README.md")
+    }
+
+    func testPageURLNeedsKnownRemote() async throws {
+        let sandbox = try GitSandbox()
+        defer { sandbox.remove() }
+        let ops = try await sandbox.makeRepository()
+        try ops.write("README.md", "sample\n")
+        try await ops.output(["add", "-A"])
+        try await ops.output(["commit", "-m", "first"])
+        var failure = await pageError(ops, "README.md")
+        XCTAssertEqual(failure, .noRemotePage, "origin が無い")
+        try await ops.output(["remote", "add", "origin", "git@git.example.invalid:shop/sample-shop.git"])
+        failure = await pageError(ops, "README.md")
+        XCTAssertEqual(failure, .noRemotePage, "分からないホスト")
+        try await ops.output(["remote", "add", "upstream", "git@github.com:example/sample-shop.git"])
+        failure = await pageError(ops, "README.md")
+        XCTAssertEqual(failure, .noRemotePage, "origin 以外のリモートは見ない")
+    }
+
+    func testPageURLRefusesSubmodule() async throws {
+        let sandbox = try GitSandbox()
+        defer { sandbox.remove() }
+        let library = try await sandbox.makeRepository("sample-lib")
+        try library.write("lib.txt", "v1\n")
+        try await library.output(["add", "-A"])
+        try await library.output(["commit", "-m", "lib"])
+        let ops = try await sandbox.makeRepository("sample-shop")
+        try await ops.output(["remote", "add", "origin", "git@bitbucket.org:example/sample-shop.git"])
+        try await ops.output(["-c", "protocol.file.allow=always", "submodule", "add", library.root, "vendor/sample-lib"])
+        try await ops.output(["commit", "-m", "add submodule"])
+        let head = try await ops.output(["rev-parse", "HEAD"])
+
+        let failure = await pageError(ops, "vendor/sample-lib")
+        XCTAssertEqual(failure, .submodule(path: "vendor/sample-lib"))
+        let found = try await page(ops, "vendor")
+        XCTAssertEqual(found, "https://bitbucket.org/example/sample-shop/src/\(head)/vendor/", "サブモジュールを含むフォルダは指せる")
+    }
 }

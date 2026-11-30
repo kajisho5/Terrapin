@@ -36,10 +36,30 @@ public struct RebasePlan: Equatable, Sendable {
     /// 付け替え先。nil は `upstream` の上。
     public var onto: String?
     public var steps: [RebaseStep]
+    /// 載せ替える範囲を指しているほかのブランチも一緒に動かすか（`--update-refs`。git 2.38 以降）。
+    /// nil は何も指定しない（指示を丸ごと置き換えるので、利用者の設定 `rebase.updateRefs` が真でもブランチは動かない）。
+    public var updateRefs: Bool?
 
-    public init(upstream: String, onto: String? = nil, steps: [RebaseStep]) {
+    public init(upstream: String, onto: String? = nil, steps: [RebaseStep], updateRefs: Bool? = nil) {
         self.upstream = upstream
         self.onto = onto
         self.steps = steps
+        self.updateRefs = updateRefs
     }
+}
+
+/// 載せ替える範囲（`upstream..HEAD`）のコミットを指している、ほかの手元のブランチ。
+/// `git rebase --update-refs` が一緒に動かす対象（現在のブランチと、どこかのワークツリーで開いているブランチは含まない）。
+public struct StackedBranch: Equatable, Sendable {
+    /// ブランチの短い名前（`refs/heads/` を除いたもの）。
+    public let name: String
+    /// いま指しているコミットの完全なハッシュ。
+    public let commit: String
+
+    public init(name: String, commit: String) {
+        self.name = name
+        self.commit = commit
+    }
+
+    public var refName: String { "refs/heads/" + name }
 }

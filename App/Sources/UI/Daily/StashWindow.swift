@@ -231,6 +231,25 @@ final class StashListModel {
         await load()
     }
 
+    /// 選んだ退避を、`git apply` で当て直せるパッチのファイルとして保存する（退避は一覧に残す。作業ツリーも変えない）。
+    /// 未追跡のファイルも退避した Stash では、そのファイルも「新しいファイル」としてパッチに入る。
+    @MainActor
+    func savePatch(to url: URL) async {
+        guard let index = selection, !isWorking else { return }
+        isWorking = true
+        errorText = nil
+        noticeText = nil
+        do {
+            let patch = try await operations.stashPatch(index: index)
+            try patch.write(to: url, options: .atomic)
+            noticeText = tr("stash@{\(index)} をパッチとして保存しました: \(url.path)")
+            Log.host.notice("stash patch saved")
+        } catch {
+            errorText = DailyErrorText.describe(error)
+        }
+        isWorking = false
+    }
+
     /// 競合しているファイルの一覧（git は競合の詳細を標準出力に出すため、状態から求める）。
     /// 状態を読めなかったときは、その理由をエラーの欄に足して空を返す。
     @MainActor
@@ -309,6 +328,10 @@ struct StashListView: View {
             Button("Drop...") { confirmDrop() }
                 .disabled(!model.canAct)
                 .accessibilityIdentifier("stash-list-drop")
+            Button("パッチとして保存…") { savePatch() }
+                .disabled(!model.canAct)
+                .help("選んだ Stash の中身を、パッチのファイルに書き出します。Stash は一覧に残ります。")
+                .accessibilityIdentifier("stash-list-save-patch")
             Spacer()
             if model.isWorking { ProgressView().controlSize(.small) }
             Button("閉じる") { onClose() }
@@ -346,6 +369,13 @@ struct StashListView: View {
                     .accessibilityIdentifier("stash-conflict-open")
             }
         }
+    }
+
+    private func savePatch() {
+        guard let index = model.selection,
+              let url = PanelChooser.chooseSaveLocation(suggestedName: "stash-\(index).patch")
+        else { return }
+        Task { await model.savePatch(to: url) }
     }
 
     private func confirmDrop() {

@@ -50,6 +50,58 @@ extension AppDelegate {
         Log.host.notice("stash-list window opened")
     }
 
+    // MARK: - 持ち主の違うフォルダ（safe.directory）
+
+    /// 持ち主の違うフォルダを、確認のうえで利用者の設定（global）の `safe.directory` に足す。
+    ///
+    /// 自動では足さない。git が断っていることを確かめ、足す値（そのリポジトリの最上位 1 つ）と意味を見せて、
+    /// 利用者が「信頼して足す」を押したときだけ書く。新しい窓は作らず、確認のダイアログで済ませる。
+    func performSafeDirectory(for request: ActionRequest) {
+        guard let runner = gitRunner else {
+            Log.host.error("git is not ready; safe-directory ignored")
+            return
+        }
+        let directory = request.targetPath
+        let service = SafeDirectoryService(runner: runner)
+        Task { @MainActor [weak self] in
+            do {
+                guard let problem = try await service.check(directory: directory) else {
+                    Log.host.notice("safe-directory: the folder is not refused")
+                    DailyAlert.notify(
+                        title: tr("このフォルダは、持ち主の確認で止められていません。"),
+                        message: tr("git はこのフォルダをそのまま開けます。safe.directory に足す必要はありません。")
+                    )
+                    return
+                }
+                Log.host.notice("safe-directory confirmation opened")
+                let agreed = DailyAlert.confirm(
+                    title: tr("このフォルダを信頼して、safe.directory に足しますか？"),
+                    message: SafeDirectory.confirmationText(for: problem), actionTitle: tr("信頼して足す")
+                )
+                guard agreed else {
+                    Log.host.notice("safe-directory: cancelled")
+                    return
+                }
+                try await service.add(path: problem.path)
+                if try await service.check(directory: directory) != nil {
+                    // 足した値より後ろに、一覧を空に戻す設定（値が空の safe.directory）があるときなど。
+                    Log.host.error("safe-directory: added, but the folder is still refused")
+                    DailyAlert.notify(
+                        title: tr("safe.directory に足しましたが、git はまだこのフォルダを断っています。"),
+                        message: tr("利用者の設定（git config --global --get-all safe.directory）を確かめてください。足した値: \(problem.path)")
+                    )
+                    return
+                }
+                Log.host.notice("safe-directory added")
+                if let root = RepositoryLocator.findRoot(for: directory) { self?.refreshRepositoryState(root: root) }
+                DailyAlert.notify(title: tr("safe.directory に足しました。"), message: problem.path)
+            } catch {
+                Log.host.error("safe-directory failed: \(String(describing: error), privacy: .public)")
+                DailyAlert.showError(title: tr("safe.directory を確かめられませんでした。"), error: error)
+            }
+        }
+    }
+
     // MARK: - Revert
 
     func showRevert(for request: ActionRequest) {

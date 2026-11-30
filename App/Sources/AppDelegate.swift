@@ -326,7 +326,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             showMove(for: request)
         case .info:
             showInfo(for: request)
+        case .openRemotePage:
+            performRemotePage(for: request, copy: false)
+        case .copyRemoteLink:
+            performRemotePage(for: request, copy: true)
+        case .safeDirectory:
+            performSafeDirectory(for: request)
         }
+    }
+
+    /// 操作のあと、ファイル監視を待たずに常駐の状態（バッジとメニューの状況）を読み直す。
+    func refreshRepositoryState(root: String) {
+        let repositories = self.repositories
+        Task { await repositories.refreshNow(root) }
     }
 
     /// 操作の対象になるリポジトリと git の準備を確かめる。だめなら理由をログに残して nil。

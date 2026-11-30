@@ -210,7 +210,7 @@ final class DiffWindowModel {
             }
         } catch let error as GitError {
             guard generation == loadCount else { return }
-            errorText = error.stderr.isEmpty ? tr("git の実行に失敗しました（終了コード \(error.exitCode)）。") : error.stderr
+            errorText = CommitWindowModel.describeGit(error)
         } catch {
             guard generation == loadCount else { return }
             errorText = String(describing: error)

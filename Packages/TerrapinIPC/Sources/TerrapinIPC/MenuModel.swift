@@ -82,11 +82,19 @@ public struct MenuContext: Codable, Equatable, Sendable {
     /// JSON に無い（この項目を知らない古い Host）ときも nil として読む。
     /// nil のときは、ほかの項目（branch・hasChanges など）も読めた値ではないので、表示に使う側はそれも区別すること。
     public let changes: MenuChangeCounts?
+    /// リモート（origin）の URL から、Web のページの場所が分かるか（`RemoteWebRepository` を作れるホストか）。
+    /// 分かるときだけ「リモートのページを開く」「リモートのリンクをコピー」を出す。URL そのものは渡さない（組み立てるのは Host）。
+    /// JSON に無い（この項目を知らない古い Host）ときは false として読む。
+    public let hasRemotePage: Bool
+    /// フォルダの持ち主が今の利用者と違うため、git が状態の読み取りを断った（safe.directory）。
+    /// このとき `changes` は nil で、branch なども読めた値ではない。
+    /// JSON に無い（この項目を知らない古い Host）ときは false として読む。
+    public let hasOwnershipProblem: Bool
 
     public init(
         isInsideRepository: Bool, repositoryRoot: String?, branch: String?, hasChanges: Bool,
         ahead: Int? = nil, behind: Int? = nil, ongoingOperation: MenuOngoingOperation? = nil, hasConflicts: Bool = false,
-        changes: MenuChangeCounts? = nil
+        changes: MenuChangeCounts? = nil, hasRemotePage: Bool = false, hasOwnershipProblem: Bool = false
     ) {
         self.isInsideRepository = isInsideRepository
         self.repositoryRoot = repositoryRoot
@@ -97,10 +105,14 @@ public struct MenuContext: Codable, Equatable, Sendable {
         self.ongoingOperation = ongoingOperation
         self.hasConflicts = hasConflicts
         self.changes = changes
+        self.hasRemotePage = hasRemotePage
+        self.hasOwnershipProblem = hasOwnershipProblem
     }
 
     private enum CodingKeys: String, CodingKey {
         case isInsideRepository, repositoryRoot, branch, hasChanges, ahead, behind, ongoingOperation, hasConflicts, changes
+        case hasRemotePage
+        case hasOwnershipProblem
     }
 
     public init(from decoder: Decoder) throws {
@@ -116,6 +128,8 @@ public struct MenuContext: Codable, Equatable, Sendable {
             .flatMap(MenuOngoingOperation.init(rawValue:))
         hasConflicts = try container.decodeIfPresent(Bool.self, forKey: .hasConflicts) ?? false
         changes = try container.decodeIfPresent(MenuChangeCounts.self, forKey: .changes)
+        hasRemotePage = try container.decodeIfPresent(Bool.self, forKey: .hasRemotePage) ?? false
+        hasOwnershipProblem = try container.decodeIfPresent(Bool.self, forKey: .hasOwnershipProblem) ?? false
     }
 
     public static let outside = MenuContext(isInsideRepository: false, repositoryRoot: nil, branch: nil, hasChanges: false)
@@ -167,6 +181,12 @@ public enum MenuAction: String, CaseIterable, Sendable {
     case svn
     case move
     case info
+    /// 選んだファイル・フォルダの、リモート（origin）の Web のページを既定のブラウザで開く。
+    case openRemotePage = "open-remote-page"
+    /// 同じページの URL をクリップボードに入れる。
+    case copyRemoteLink = "copy-remote-link"
+    /// 持ち主の違うフォルダを、確認のうえで `safe.directory` に足す。
+    case safeDirectory = "safe-directory"
 
     /// Finder に渡したメニュー項目から操作を引くための番号（Finder はタイトル・タグ・画像しか保持しない）。
     public var tag: Int {
@@ -194,7 +214,8 @@ public enum MenuModel {
     /// - Parameters:
     ///   - context: ショートカットメニューを開いた場所の状況。まだ分かっていないときは nil。
     ///   - selection: 選択されている項目のバッジ状態（項目を選ばずにショートカットメニューを開いたときは空）。
-    public static func entries(context: MenuContext?, selection: [BadgeState]) -> [MenuEntry] {
+    ///   - folder: 項目を選ばずに開いたときの、開いているフォルダ自身のバッジ状態。分からなければ nil。
+    public static func entries(context: MenuContext?, selection: [BadgeState], folder: BadgeState? = nil) -> [MenuEntry] {
         guard let context else {
             // 状況がまだ届いていない。誤った操作を出さないよう、設定だけにする。
             return [.submenu(title: submenuTitle, entries: [.action(.settings, title: "Settings...")])]
@@ -204,6 +225,11 @@ public enum MenuModel {
                 .action(.clone, title: "Git Clone..."),
                 .action(.initRepository, title: "Git Create repository here (init)"),
             ]
+        }
+
+        // 持ち主が違うと git が何も読ませないので、どの操作も同じ理由で失敗する。理由と直し方の入口だけを出す。
+        if context.hasOwnershipProblem {
+            return ownershipEntries() + [.submenu(title: submenuTitle, entries: [.action(.settings, title: "Settings...")])]
         }
 
         let hasChangedSelection = selection.contains { $0 == .conflict || $0 == .modified || $0 == .added }
@@ -242,6 +268,12 @@ public enum MenuModel {
         ]
         if hasSingleTrackedSelection { sub.append(.action(.blame, title: "Blame")) }
         if selection.count == 1 { sub.append(.action(.info, title: "Properties...")) }
+        if offersRemotePage(context: context, selection: selection, folder: folder) {
+            sub += [
+                .action(.openRemotePage, title: remotePageTitle),
+                .action(.copyRemoteLink, title: remoteLinkTitle),
+            ]
+        }
         if context.hasChanges { sub.append(.action(.revert, title: "Revert...")) }
         sub += [
             .separator,
@@ -290,6 +322,30 @@ public enum MenuModel {
         return top
     }
 
+    // MARK: - リモートのページ
+
+    /// 「リモートのページを開く」の項目名。
+    public static var remotePageTitle: String { tr("リモートのページを開く") }
+    /// 「リモートのリンクをコピー」の項目名。
+    public static var remoteLinkTitle: String { tr("リモートのリンクをコピー") }
+
+    /// リモートのページの 2 項目を出すか。
+    ///
+    /// - リモートのページの場所が分かるリポジトリだけ。
+    /// - 項目を 1 つ選んでいるときは、追跡中のもの（変更なし・変更・追加・競合）だけ。未追跡・無視のものはリモートに無い。
+    /// - 項目を選ばずに開いたときは、開いているフォルダが対象。そのフォルダが未追跡・無視と分かっているときは出さない。
+    /// - 2 つ以上選んでいるときは出さない（開くページを 1 つに決められない）。
+    ///
+    /// ここで出しても、HEAD のコミットに無いもの（新しく追加してまだコミットしていないものなど）は、押したときに Host が知らせる。
+    static func offersRemotePage(context: MenuContext, selection: [BadgeState], folder: BadgeState?) -> Bool {
+        guard context.hasRemotePage else { return false }
+        switch selection.count {
+        case 0: return folder != .untracked && folder != .ignored
+        case 1: return [.clean, .modified, .added, .conflict].contains(selection[0])
+        default: return false
+        }
+    }
+
     // MARK: - ツールバーのメニュー
 
     public static let toolbarItemName = "Terrapin"
@@ -308,6 +364,8 @@ public enum MenuModel {
                 settings,
             ]
         }
+        // 持ち主が違うと状態を読めていない。ブランチ名や「変更なし」は出さない（読めた値ではないため）。
+        if context.hasOwnershipProblem { return ownershipEntries() + [settings] }
         var entries: [MenuEntry] = ongoingEntries(context.ongoingOperation)
         entries += [.info(title: context.branch.map { tr("ブランチ: \($0)") } ?? tr("ブランチ: （ブランチ上にいません）"))]
         if let text = upstreamText(ahead: context.ahead, behind: context.behind) {
@@ -328,6 +386,18 @@ public enum MenuModel {
             settings,
         ]
         return entries
+    }
+
+    // MARK: - 持ち主の違うフォルダ
+
+    /// 持ち主の違うフォルダで出す情報の行。
+    public static let ownershipTitle = tr("持ち主の違うフォルダのため、git が状態を読ませません")
+    /// 確認の画面を開く項目の名前（エラーの案内の文でも、この名前で指す）。
+    public static let trustFolderTitle = "Trust This Folder (safe.directory)..."
+
+    /// 持ち主の違うフォルダで、メニューの先頭に出す欄（最後に区切り線）。
+    public static func ownershipEntries() -> [MenuEntry] {
+        [.info(title: ownershipTitle), .action(.safeDirectory, title: trustFolderTitle), .separator]
     }
 
     // MARK: - 途中の操作

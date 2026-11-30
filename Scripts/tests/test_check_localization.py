@@ -238,6 +238,21 @@ class CatalogTests(unittest.TestCase):
         self.assertIn("de の値にかながある", out)
         self.assertIn("de: %@ の数が合わない", out)
 
+    def test_chinese_value_may_equal_a_kanji_only_key(self):
+        """中国語では、漢字だけの鍵（作者など）と同じ文字が正しい訳になる。ドイツ語では鍵のままは訳の抜け。"""
+        self.write("App/Sources/View.swift", 'Text("コミット")\nlet m = tr("\\(n) 件")\nText("作者")\n')
+        strings = self.good_strings()
+        strings["作者"] = entry({"en": "Author", "ja": "作者", "zh-Hans": "作者", "de": "作者"})
+        for key, value in (("コミット", "提交"), ("%@ 件", "%@ 个")):
+            strings[key]["localizations"]["zh-Hans"] = {"stringUnit": {"state": "translated", "value": value}}
+        for key, value in (("コミット", "Commit"), ("%@ 件", "%@ Elemente")):
+            strings[key]["localizations"]["de"] = {"stringUnit": {"state": "translated", "value": value}}
+        self.save("App/Localizable.xcstrings", strings)
+        code, out = self.run_main()
+        self.assertEqual(code, 1)
+        self.assertIn("de の値が鍵（日本語）のまま", out)
+        self.assertNotIn("zh-Hans の値が鍵（日本語）のまま", out)
+
     def test_plural_variations(self):
         self.write("App/Sources/View.swift", 'Text("コミット")\nlet m = tr("\\(count: n) 件")\n')
         plural = {
@@ -260,6 +275,46 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("other が要る", out)
         self.assertIn("%@ と %lld の並びが鍵と違う", out)
+
+    def test_plural_forms_follow_each_languages_cldr_rule(self):
+        self.write("App/Sources/View.swift", 'Text("コミット")\nlet m = tr("\\(count: n) 件")\n')
+
+        def forms(**values):
+            return {"variations": {"plural": {
+                name: {"stringUnit": {"state": "translated", "value": value}} for name, value in values.items()
+            }}}
+
+        localizations = {
+            "en": forms(one="%lld item", other="%lld items"),
+            "ja": {"stringUnit": {"state": "translated", "value": "%lld 件"}},
+            "ru": forms(one="%lld объект", few="%lld объекта", many="%lld объектов", other="%lld объекта"),
+            "fr": forms(one="%lld élément", many="%lld d’éléments", other="%lld éléments"),
+            "ko": {"stringUnit": {"state": "translated", "value": "%lld개"}},
+        }
+        strings = {"コミット": entry({"en": "Commit", "ja": "コミット", "ru": "Коммит", "fr": "Commit", "ko": "커밋"}),
+                   "%lld 件": {"extractionState": "manual", "localizations": localizations}}
+        self.save("App/Localizable.xcstrings", strings)
+        self.write("App/Info.plist", PLIST.replace("<string>ja</string>", "<string>ja</string><string>ru</string>"
+                                                   "<string>fr</string><string>ko</string>"))
+        self.save("App/InfoPlist.xcstrings", {"NSLocalNetworkUsageDescription": entry({
+            "en": "Used for Git servers on the same network.", "ja": "同じネットワークの Git のサーバーに使います。",
+            "ru": "Для серверов Git.", "fr": "Pour les serveurs Git.", "ko": "Git 서버에 사용합니다.",
+        })})
+        code, out = self.run_main()
+        self.assertEqual(code, 0, out)
+
+        # ロシア語に few・many が無い（英語と同じ one・other だけ）と落とす。
+        localizations["ru"] = forms(one="%lld объект", other="%lld объекта")
+        # フランス語を複数形に分けないと落とす（形が 2 つ以上ある言語）。
+        localizations["fr"] = {"stringUnit": {"state": "translated", "value": "%lld éléments"}}
+        # 韓国語に、韓国語には無い one の形があると落とす。
+        localizations["ko"] = forms(one="%lld개", other="%lld개")
+        self.save("App/Localizable.xcstrings", strings)
+        code, out = self.run_main()
+        self.assertEqual(code, 1)
+        self.assertIn("ru の複数形の形が CLDR の決まり（one・few・many・other）と違う", out)
+        self.assertIn("fr の数の文は複数形（one・many・other）に分ける", out)
+        self.assertIn("ko の複数形の形が CLDR の決まり（other）と違う", out)
 
     def test_count_text_must_have_a_single_argument(self):
         self.write("App/Sources/View.swift", 'Text("コミット")\nlet m = tr("\\(name) に \\(count: n) 件")\n')

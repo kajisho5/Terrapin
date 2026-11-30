@@ -98,6 +98,7 @@ jobs:
           -skip-testing:TerrapinUITests/ScreenshotGalleryUITests
           -skip-testing:TerrapinUITests/ScreenshotGalleryMoreUITests
           -skip-testing:TerrapinUITests/ScreenshotGalleryEnglishUITests
+          -skip-testing:TerrapinUITests/ScreenshotGalleryLanguagesUITests
       - name: Finder の上での表示と操作（ショートカットメニュー・ツールバー・バッジ）
         # 疎通確認が用意した状態と、上の画面テストのビルドを使う。画面テストに失敗があっても動かす。
         # 結果は smoke-output/finder に残る。実行 46376268423・46385996939・46395316112 の 3 回続けて
@@ -120,7 +121,7 @@ jobs:
   # Xcode も macos-15 の既定（16.4）に固定し、Xcode 26 の SDK に頼っていないことを確かめる。
   # 画面操作のテストは時間がかかるので行わない。最初は失敗しても全体を赤にしない。
   gallery:
-    name: 画面一覧（各画面の見た目をライトとダークで撮る。英語の画面はライトだけ）
+    name: 画面一覧（各画面の見た目をライトとダークで撮る。英語とほかの言語の画面はライトだけ）
     # 各画面の画像と、はみ出し・重なりの指摘を 1 枚のページにして、成果物 gallery に残す（Issue #25）。
     # 初めて実機で動かす仕組みなので、まずは結果を集める（失敗しても全体の失敗にしない）。
     # 結果が安定したら continue-on-error を外す。
@@ -142,6 +143,7 @@ jobs:
           -only-testing:TerrapinUITests/ScreenshotGalleryUITests
           -only-testing:TerrapinUITests/ScreenshotGalleryMoreUITests
           -only-testing:TerrapinUITests/ScreenshotGalleryEnglishUITests
+          -only-testing:TerrapinUITests/ScreenshotGalleryLanguagesUITests
       - name: 画面一覧のページを作る
         if: always()
         run: python3 Scripts/build-gallery.py build/gallery-raw build/gallery

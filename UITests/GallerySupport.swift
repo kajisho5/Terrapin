@@ -17,6 +17,8 @@ struct GalleryShot {
     let title: String
     /// 一覧のページでの並び順（小さい順）。
     let order: Int
+    /// 画面の言語（言語 ID。一覧のページで言語ごとに並べる）。nil なら id から決める（`en-` で始まれば英語、ほかは日本語）。
+    var language: String? = nil
 }
 
 /// はみ出し・重なりの指摘 1 件。
@@ -223,6 +225,7 @@ class GalleryUITestCase: TerrapinUITestCase {
         let meta: [String: Any] = [
             "id": shot.id, "title": shot.title, "order": shot.order, "appearance": appearance.rawValue,
             "image": "\(name).png", "appearances": galleryAppearances.map(\.rawValue),
+            "language": shot.language ?? (shot.id.hasPrefix("en-") ? "en" : "ja"),
         ]
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]

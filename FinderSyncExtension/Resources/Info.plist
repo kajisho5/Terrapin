@@ -8,6 +8,15 @@
 	<array>
 		<string>en</string>
 		<string>ja</string>
+		<string>de</string>
+		<string>fr</string>
+		<string>es</string>
+		<string>zh-Hans</string>
+		<string>ko</string>
+		<string>pt-BR</string>
+		<string>it</string>
+		<string>zh-Hant</string>
+		<string>ru</string>
 	</array>
 	<key>CFBundleDisplayName</key>
 	<string>Terrapin</string>

@@ -405,6 +405,28 @@ def check_format(key, value, how):
 
 
 PLURAL_CATEGORIES = ("zero", "one", "two", "few", "many", "other")
+# 言語ごとの数の形（整数の cardinal）。Unicode CLDR の決まり
+# （https://www.unicode.org/cldr/charts/latest/supplemental/language_plural_rules.html ）。
+# 鍵は言語 ID か、その先頭の言語の部分（pt-BR → pt）。ここに無い言語は other だけを必須にし、形の名前だけを確かめる。
+# 形が 2 つ以上ある言語では、数の文（\(count:)）の値を必ず複数形にし、形の組をこの通りにする（足りない形・余分な形を落とす）。
+# 形が other だけの言語（日本語・中国語・韓国語）は、複数形に分けず値を 1 つにしてよい。
+PLURAL_RULES = {
+    "en": ("one", "other"),
+    "ja": ("other",),
+    "de": ("one", "other"),
+    "fr": ("one", "many", "other"),
+    "es": ("one", "many", "other"),
+    "it": ("one", "many", "other"),
+    "pt": ("one", "many", "other"),
+    "ru": ("one", "few", "many", "other"),
+    "ko": ("other",),
+    "zh": ("other",),
+}
+
+
+def plural_rule(language):
+    """その言語の数の形の組（CLDR）。分からなければ None。"""
+    return PLURAL_RULES.get(language) or PLURAL_RULES.get(language.split("-", 1)[0])
 
 
 def language_values(entry, language):
@@ -510,7 +532,9 @@ def check_catalogs(findings, errors, languages, add_missing=False):
 def check_value(table, key, language, value, how, where, errors):
     """日本語以外の 1 つの値を確かめる。"""
     key = base_key(key)
-    if value == key and JAPANESE.search(key):
+    # 中国語・韓国語では、漢字だけの鍵（作者・保存・最新など）がそのまま正しい訳になることがある。
+    # かなを含む鍵が残っていれば、下のかなの確かめで落ちる。
+    if value == key and JAPANESE.search(key) and not language.startswith(HAN_LANGUAGES):
         errors.append(f"{table}: {language} の値が鍵（日本語）のまま（{where}）: {key!r}")
     if KANA.search(value):
         errors.append(f"{table}: {language} の値にかながある（{where}）: {value!r}")
@@ -533,6 +557,7 @@ def check_entry(table, key, entry, how, where, errors, languages):
             errors.append(f"{table}: {language} の訳が無い（{where}）: {key!r}")
             continue
         names = [name for name, _ in values]
+        rule = plural_rule(language)
         if names[0].startswith("plural.") or names[0] == "variations":
             if language == KEY_LANGUAGE:
                 errors.append(f"{table}: 日本語は複数形に分けない（値は鍵と同じ文 1 つ）（{where}）: {key!r}")
@@ -541,6 +566,13 @@ def check_entry(table, key, entry, how, where, errors, languages):
                 errors.append(f"{table}: {language} の複数形は \\(count:) を使う文だけ（{where}）: {key!r}")
             if "plural.other" not in names or any(name[len("plural."):] not in PLURAL_CATEGORIES for name in names):
                 errors.append(f"{table}: {language} の複数形の分け方が正しくない（other が要る）（{where}）: {key!r}")
+            elif rule and sorted(name[len("plural."):] for name in names) != sorted(rule):
+                errors.append(
+                    f"{table}: {language} の複数形の形が CLDR の決まり（{'・'.join(rule)}）と違う"
+                    f"（今: {'・'.join(name[len('plural.'):] for name in names)}）（{where}）: {key!r}"
+                )
+        elif has_count and language != KEY_LANGUAGE and rule and len(rule) > 1:
+            errors.append(f"{table}: {language} の数の文は複数形（{'・'.join(rule)}）に分ける（{where}）: {key!r}")
         for name, u in values:
             label = f"{language}{'.' + name if name else ''}"
             if not u.get("value"):

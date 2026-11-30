@@ -25,6 +25,41 @@ ATTACHMENT_NAME = re.compile(r"^(?P<kind>gallery|gallery-meta|gallery-findings)-
 CONTAINER_IMAGE = re.compile(r"^" + NAME + r"\.png$")
 CONTAINER_JSON = re.compile(r"^(?P<kind>gallery-meta|gallery-findings)--" + NAME + r"\.json$")
 APPEARANCES = [("light", "ライト"), ("dark", "ダーク")]
+# 画面の言語（meta の language。言語 ID）。一覧のページは言語ごとにまとめ、この順に並べる（無い言語は後ろに ID の順）。
+LANGUAGES = [
+    ("ja", "日本語"), ("en", "英語"), ("de", "ドイツ語"), ("fr", "フランス語"), ("es", "スペイン語"),
+    ("zh-Hans", "中国語（簡体）"), ("ko", "韓国語"), ("pt-BR", "ポルトガル語（ブラジル）"), ("it", "イタリア語"),
+    ("zh-Hant", "中国語（繁体）"), ("ru", "ロシア語"),
+]
+LANGUAGE_NAMES = dict(LANGUAGES)
+
+
+def language_of(screen_id, meta):
+    """画面の言語。meta に無ければ id から決める（en- で始まれば英語、ほかは日本語。言語を書く前の画像のため）。"""
+    if isinstance(meta.get("language"), str) and meta["language"]:
+        return meta["language"]
+    return "en" if screen_id.startswith("en-") else "ja"
+
+
+def language_sort_key(language):
+    codes = [code for code, _ in LANGUAGES]
+    return (codes.index(language) if language in codes else len(codes), language)
+
+
+def language_name(language):
+    return LANGUAGE_NAMES.get(language, language)
+
+
+def language_summary(screens, findings):
+    """言語ごとの [(言語, 画面の数, 指摘の数, うち不具合の数)]（言語の並び順）。"""
+    rows = []
+    for language in sorted({screen["language"] for screen in screens}, key=language_sort_key):
+        mine = [item for item in findings if item["screen"]["language"] == language]
+        rows.append((
+            language, sum(1 for screen in screens if screen["language"] == language),
+            len(mine), sum(1 for item in mine if item["severity"] == "不具合"),
+        ))
+    return rows
 
 
 def read_json(path):
@@ -100,7 +135,9 @@ def build(collection, output):
     screens = {}
     for screen_id, appearance in keys:
         meta = collection.meta.get((screen_id, appearance), {})
-        screen = screens.setdefault(screen_id, {"id": screen_id, "title": screen_id, "order": 10**6})
+        screen = screens.setdefault(screen_id, {"id": screen_id, "title": screen_id, "order": 10**6, "language": None})
+        if screen["language"] is None or meta.get("language"):
+            screen["language"] = language_of(screen_id, meta)
         if meta.get("title"):
             screen["title"] = str(meta["title"])
         if isinstance(meta.get("order"), int):
@@ -108,7 +145,9 @@ def build(collection, output):
         # 撮る明るさを絞った画面（英語の組はライトだけ）。書いていなければライトとダークの両方。
         if isinstance(meta.get("appearances"), list):
             screen["appearances"] = [str(value) for value in meta["appearances"]]
-    ordered = sorted(screens.values(), key=lambda screen: (screen["order"], screen["id"]))
+    ordered = sorted(
+        screens.values(), key=lambda screen: (language_sort_key(screen["language"]), screen["order"], screen["id"])
+    )
 
     images_folder = os.path.join(output, "images")
     shutil.rmtree(output, ignore_errors=True)
@@ -127,7 +166,9 @@ def build(collection, output):
                     "severity": str(item.get("severity", "要確認")),
                     "element": str(item.get("element", "")), "reason": str(item.get("reason", "")),
                 })
-    findings.sort(key=lambda item: (item["severity"] != "不具合", item["screen"]["order"], item["appearance"]))
+    findings.sort(key=lambda item: (
+        item["severity"] != "不具合", language_sort_key(item["screen"]["language"]), item["screen"]["order"], item["appearance"]
+    ))
     missing = [
         (screen, label) for screen in ordered for appearance, label in screen_appearances(screen)
         if (screen["id"], appearance) not in collection.images
@@ -165,6 +206,7 @@ def render(screens, collection, findings, missing):
         "main { max-width: 760px; margin: 0 auto; padding: 16px; }",
         "h1 { font-size: 20px; margin: 8px 0 4px; }",
         "h2 { font-size: 17px; margin: 32px 0 8px; padding-top: 16px; border-top: 1px solid var(--line); }",
+        "h3 { font-size: 15px; margin: 24px 0 8px; }",
         "p.note, figcaption, .muted { color: var(--muted); font-size: 13px; }",
         "figure { margin: 0 0 16px; }",
         "img { display: block; width: 100%; height: auto; border: 1px solid var(--line); }",
@@ -184,6 +226,15 @@ def render(screens, collection, findings, missing):
         '<p class="note">識別子の付いた部品の位置から機械的に確かめた結果です。「不具合」は窓の外に完全に出ている部品と、'
         "重なっているボタン。「要確認」は一部が窓の外に出ている、または幅か高さが 0 の部品で、画像を見て判断してください。</p>",
     ]
+    languages = sorted({screen["language"] for screen in screens}, key=language_sort_key)
+    # 言語ごとの指摘の数（長くなりやすい言語のはみ出しを、言語ごとに見比べる）。
+    parts.append("<table><thead><tr><th>言語</th><th>画面</th><th>指摘</th><th>うち不具合</th></tr></thead><tbody>")
+    for language, count, total, broken in language_summary(screens, findings):
+        parts.append(
+            f'<tr><td><a href="#lang-{escape(language)}">{escape(language_name(language))}</a></td>'
+            f"<td>{count}</td><td>{total}</td><td>{broken}</td></tr>"
+        )
+    parts.append("</tbody></table>")
     if findings:
         parts.append("<table><thead><tr><th>画面</th><th>部品</th><th>理由</th></tr></thead><tbody>")
         for item in findings:
@@ -205,23 +256,35 @@ def render(screens, collection, findings, missing):
         parts.append("</ul>")
 
     parts.append("<h2>画面</h2><nav>")
-    for screen in screens:
-        parts.append(f'<a href="#{escape(screen["id"])}">{escape(screen["title"])}</a>')
+    for language in languages:
+        parts.append(f'<a href="#lang-{escape(language)}">{escape(language_name(language))}</a>')
     parts.append("</nav>")
-    for screen in screens:
-        parts.append(f'<section id="{escape(screen["id"])}"><h2>{escape(screen["title"])}</h2>')
-        for appearance, label in screen_appearances(screen):
-            if (screen["id"], appearance) not in collection.images:
-                parts.append(f'<p class="note">{escape(label)}: 画像なし</p>')
-                continue
-            source = f"images/{screen['id']}--{appearance}.png"
-            parts.append(
-                f'<figure><img src="{escape(source)}" loading="lazy" alt="{escape(screen["title"])}（{escape(label)}）">'
-                f"<figcaption>{escape(label)}</figcaption></figure>"
-            )
-        parts.append("</section>")
+    for language in languages:
+        in_language = [screen for screen in screens if screen["language"] == language]
+        parts.append(f'<h2 id="lang-{escape(language)}">{escape(language_name(language))}（{len(in_language)} 画面）</h2><nav>')
+        for screen in in_language:
+            parts.append(f'<a href="#{escape(screen["id"])}">{escape(screen["title"])}</a>')
+        parts.append("</nav>")
+        for screen in in_language:
+            render_screen(parts, screen, collection)
     parts += ["</main>", "</body>", "</html>", ""]
     return "\n".join(parts)
+
+
+def render_screen(parts, screen, collection):
+    """1 つの画面の節（見出しと、明るさごとの画像）。"""
+    escape = html.escape
+    parts.append(f'<section id="{escape(screen["id"])}"><h3>{escape(screen["title"])}</h3>')
+    for appearance, label in screen_appearances(screen):
+        if (screen["id"], appearance) not in collection.images:
+            parts.append(f'<p class="note">{escape(label)}: 画像なし</p>')
+            continue
+        source = f"images/{screen['id']}--{appearance}.png"
+        parts.append(
+            f'<figure><img src="{escape(source)}" loading="lazy" alt="{escape(screen["title"])}（{escape(label)}）">'
+            f"<figcaption>{escape(label)}</figcaption></figure>"
+        )
+    parts.append("</section>")
 
 
 def main(arguments):
@@ -234,6 +297,8 @@ def main(arguments):
     definite = sum(1 for item in findings if item["severity"] == "不具合")
     print(f"gallery: {len(screens)} 画面・指摘 {len(findings)} 件（不具合 {definite} 件）・撮れなかった画像 {len(missing)} 件")
     print(f"gallery: {os.path.join(output, 'index.html')}")
+    for language, count, total, broken in language_summary(screens, findings):
+        print(f"gallery: {language_name(language)}（{language}）: {count} 画面・指摘 {total} 件（不具合 {broken} 件）")
     for item in findings:
         print(f"  [{item['severity']}] {item['screen']['title']}（{item['appearance']}） {item['element']}: {item['reason']}")
     return 0

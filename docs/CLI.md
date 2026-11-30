@@ -4,9 +4,9 @@
 
 `terrapin` opens Terrapin's windows from the terminal, and prints the state Terrapin knows about a repository. It is installed inside the app, at `Terrapin.app/Contents/Helpers/terrapin`, and is signed together with the app.
 
-`terrapin` never commits, pushes or changes anything by itself. It opens the window, and you press the button there. To change a repository without a window, use `git`.
+`terrapin` never commits, pushes or changes a repository by itself. It opens the window, and you press the button there. To change a repository without a window, use `git`. Two commands have no window because they change nothing in the repository: `open-remote-page` opens the page in your browser, and `copy-remote-link` puts the link on the clipboard.
 
-The messages of `terrapin` itself (help and errors) are in English only, whatever the Mac's language. The windows it opens are the app's windows, so they follow the app's language (English or Japanese).
+The messages of `terrapin` itself (help and errors) are in English only, whatever the Mac's language. The windows it opens are the app's windows, so they follow the app's language.
 
 ## Usage
 
@@ -134,9 +134,9 @@ Errors are written to standard error, starting with `terrapin: `.
 
 `terrapin` は、ターミナルから Terrapin の画面を開き、Terrapin が知っているリポジトリの状態を出すコマンドです。アプリの中（`Terrapin.app/Contents/Helpers/terrapin`）に入っていて、アプリと一緒に署名されます。
 
-`terrapin` は、自分では何もコミット・送信・変更しません。画面を開き、ボタンはその画面で人が押します。画面を使わずにリポジトリを変えるときは `git` を使ってください。
+`terrapin` は、自分ではリポジトリを変えません。コミットも送信もしません。画面を開き、ボタンはその画面で人が押します。画面を使わずにリポジトリを変えるときは `git` を使ってください。画面を開かない命令が 2 つあります。どちらもリポジトリを変えません。`open-remote-page` はブラウザでページを開き、`copy-remote-link` はリンクをクリップボードに入れます。
 
-`terrapin` 自身の文言（使い方と誤りの文）は、Mac の言語にかかわらず英語だけです。`terrapin` が開く窓はアプリの窓なので、アプリの言語（英語か日本語）で出ます。
+`terrapin` 自身の文言（使い方と誤りの文）は、Mac の言語にかかわらず英語だけです。`terrapin` が開く窓はアプリの窓なので、アプリの言語で出ます。
 
 ## 使い方
 

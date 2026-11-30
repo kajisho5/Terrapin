@@ -1,6 +1,23 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "\nこの変更を Commit するか Stash Save で退避してから、もう一度実行してください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\nCommit these changes or stash them with Stash Save, then try again."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\nこの変更を Commit するか Stash Save で退避してから、もう一度実行してください。"
+          }
+        }
+      }
+    },
     " ほか" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -786,6 +803,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Homebrew の git（Apple シリコンは /opt/homebrew/bin/git、Intel は /usr/local/bin/git）にしてください。"
+          }
+        }
+      }
+    },
+    "Keep で止まりました。何も変わっていません。まだコミットしていない変更のあるファイルが、戻す先との差と重なっています: " : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep stopped. Nothing was changed. Files with uncommitted changes also differ between the current commit and the target: "
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep で止まりました。何も変わっていません。まだコミットしていない変更のあるファイルが、戻す先との差と重なっています: "
           }
         }
       }
@@ -3263,6 +3297,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ブランチの先端だけを動かします。取り消したコミットの変更は、ステージ済みとして残ります。"
+          }
+        }
+      }
+    },
+    "ブランチの先端と索引を動かし、コミットされていない変更は残します。その変更が戻す先との差と重なるときは、何も変えずに止まります。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moves the branch tip and the index, and keeps uncommitted changes. If those changes are in files that differ from the target, it stops without changing anything."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ブランチの先端と索引を動かし、コミットされていない変更は残します。その変更が戻す先との差と重なるときは、何も変えずに止まります。"
           }
         }
       }

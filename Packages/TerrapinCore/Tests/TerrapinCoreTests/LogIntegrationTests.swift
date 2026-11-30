@@ -511,6 +511,83 @@ final class LogIntegrationTests: XCTestCase {
         XCTAssertEqual(badge, [sample.badge])
     }
 
+    /// 変更の中身で探す。`-S` は文字の数が変わったコミットだけ（行を動かしただけのコミットは出ない）、
+    /// `-G` は追加・削除した行が正規表現に当たるコミット（数が変わらなくても出る）。
+    func testContentSearchDistinguishesOccurrencesAndChangedLines() async throws {
+        try write("Cart.swift", "func applyCoupon() {}\nlet total = 0\n")
+        try await runDated(["add", "-A"], minute: 0)
+        try await runDated(["commit", "-m", "Add coupon"], minute: 0)
+        let add = try await head()
+        try write("Cart.swift", "let total = 0\nfunc applyCoupon() {}\n")   // 行を動かしただけ（数は同じ）
+        try await runDated(["commit", "-am", "Move coupon"], minute: 1)
+        let move = try await head()
+        try write("README.md", "sample-shop\n")
+        try await runDated(["add", "-A"], minute: 2)
+        try await runDated(["commit", "-m", "Add readme"], minute: 2)
+        let readme = try await head()
+        try write("Cart.swift", "let total = 0\nfunc applyDiscount() {}\n")
+        try await runDated(["commit", "-am", "Rename coupon"], minute: 3)
+        let rename = try await head()
+
+        func search(_ text: String, _ field: LogSearchField, ignoresCase: Bool = true, pathFilter: LogPathFilter? = nil) async throws -> [String] {
+            let query = LogDisplay.query(
+                scope: .current, searchText: text, searchField: field, pageSize: 200, skip: 0, pathFilter: pathFilter,
+                ignoresCase: ignoresCase
+            )
+            return try await service.commits(root: root, query: query).map(\.hash)
+        }
+
+        let occurrences = try await search("applyCoupon", .addedOrRemovedText)
+        XCTAssertEqual(occurrences, [rename, add], "-S は行を動かしただけのコミットを出さない")
+        let changedLines = try await search("applyCoupon", .changedLines)
+        XCTAssertEqual(changedLines, [rename, move, add], "-G は数が変わらなくても、変わった行に当たれば出す")
+        let regex = try await search("apply(Coupon|Discount)", .changedLines)
+        XCTAssertEqual(regex, [rename, move, add])
+        let literal = try await search("apply(Coupon|Discount)", .addedOrRemovedText)
+        XCTAssertEqual(literal, [], "-S は文字どおりに探す（正規表現として読まない）")
+        let ignoringCase = try await search("APPLYCOUPON", .addedOrRemovedText)
+        XCTAssertEqual(ignoringCase, [rename, add])
+        let exactCase = try await search("APPLYCOUPON", .addedOrRemovedText, ignoresCase: false)
+        XCTAssertEqual(exactCase, [])
+        let withPath = try await search("sample-shop", .addedOrRemovedText, pathFilter: LogPathFilter(path: "README.md", isFolder: false))
+        XCTAssertEqual(withPath, [readme])
+
+        // 統計も同じ条件で数える（shortlog は -S で絞れないので、作者は git log で数える）。
+        let query = LogDisplay.query(scope: .current, searchText: "applyCoupon", searchField: .addedOrRemovedText, pageSize: 200, skip: 0)
+        let authors = try await service.authorCounts(root: root, query: query)
+        XCTAssertEqual(authors, [AuthorCommitCount(name: "Test User", email: "test@example.invalid", count: 2)])
+        let dates = try await service.commitDates(root: root, query: query)
+        XCTAssertEqual(dates.count, 2)
+
+        // 正規表現の誤りは git の失敗として返る。
+        do {
+            _ = try await search("(", .changedLines)
+            XCTFail("閉じていない括弧では失敗するはず")
+        } catch let error as GitError {
+            XCTAssertFalse(error.stderr.isEmpty)
+        }
+    }
+
+    /// 変更の中身の検索は、呼び出した Task をキャンセルすると git を止めて `CancellationError` になる。
+    func testContentSearchCanBeCancelled() async throws {
+        try write("Cart.swift", "func applyCoupon() {}\n")
+        try await runDated(["add", "-A"], minute: 0)
+        try await runDated(["commit", "-m", "Add coupon"], minute: 0)
+        let service = self.service!
+        let root = self.root
+        let task = Task {
+            // 始まる前にキャンセルされた状態で呼ぶ（短い履歴では、走っている途中に止めるのを確実に起こせないため）。
+            withUnsafeCurrentTask { $0?.cancel() }
+            return try await service.commits(root: root, query: LogQuery(contentSearch: "applyCoupon"))
+        }
+        do {
+            _ = try await task.value
+            XCTFail("キャンセルしたのに結果が返った")
+        } catch {
+            XCTAssertTrue(error is CancellationError, "\(error)")
+        }
+    }
+
     func testHashSearchShowsOnlyThatCommit() async throws {
         let sample = try await makeSampleHistory()
         let short = String(sample.badge.prefix(7))

@@ -249,6 +249,24 @@ final class LogDisplayTests: XCTestCase {
         XCTAssertEqual(filtered, LogQuery(scope: .head, maxCount: 200, path: "Sources", followsRenames: false))
     }
 
+    func testQueryForContentSearch() {
+        let occurrences = LogDisplay.query(scope: .all, searchText: " applyCoupon ", searchField: .addedOrRemovedText, pageSize: 200, skip: 0)
+        XCTAssertEqual(occurrences, LogQuery(scope: .all, maxCount: 200, contentSearch: "applyCoupon", contentSearchKind: .occurrences))
+        // 変更の中身の検索は、パスで絞った履歴とも組み合わせられる。
+        let changedLines = LogDisplay.query(
+            scope: .current, searchText: "apply.*", searchField: .changedLines, pageSize: 200, skip: 200,
+            pathFilter: LogPathFilter(path: "Cart.swift", isFolder: false), ignoresCase: false
+        )
+        XCTAssertEqual(changedLines, LogQuery(
+            scope: .head, maxCount: 200, skip: 200, path: "Cart.swift", ignoresCase: false,
+            contentSearch: "apply.*", contentSearchKind: .changedLines
+        ))
+        XCTAssertTrue(LogSearchField.addedOrRemovedText.searchesContent)
+        XCTAssertTrue(LogSearchField.changedLines.searchesContent)
+        XCTAssertFalse(LogSearchField.path.searchesContent)
+        XCTAssertNil(LogDisplay.searchProblem("(", field: .changedLines), "正規表現の誤りはそのまま渡し、失敗の理由を出す")
+    }
+
     func testDayRange() {
         let noon = date(2026, 3, 10, 12, 0)
         let range = LogDisplay.dayRange(start: noon, end: noon, calendar: tokyoCalendar)

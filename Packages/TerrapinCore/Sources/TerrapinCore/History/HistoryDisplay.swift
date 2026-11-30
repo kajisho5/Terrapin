@@ -74,6 +74,8 @@ public enum HistoryDisplay {
             return tr("ブランチの先端と索引を動かします。取り消したコミットの変更は、未ステージの変更として残ります。")
         case .hard:
             return tr("ブランチの先端・索引・作業ツリーをすべて合わせます。コミットされていない変更が失われ、取り消せません。")
+        case .keep:
+            return tr("ブランチの先端と索引を動かし、コミットされていない変更は残します。その変更が戻す先との差と重なるときは、何も変えずに止まります。")
         }
     }
 
@@ -83,6 +85,7 @@ public enum HistoryDisplay {
         case .soft: return "Soft"
         case .mixed: return "Mixed"
         case .hard: return "Hard"
+        case .keep: return "Keep"
         }
     }
 
@@ -167,6 +170,10 @@ public enum HistoryDisplay {
             return tr("ブランチ「\(branch)」はまだマージされていません。\n") + underlying.stderr
         case .invalidRebasePlan(let reason):
             return tr("Rebase の指示を実行できません: \(reason)")
+        case .resetKeepBlocked(let paths, _):
+            return tr("Keep で止まりました。何も変わっていません。まだコミットしていない変更のあるファイルが、戻す先との差と重なっています: ")
+                + paths.joined(separator: ", ")
+                + tr("\nこの変更を Commit するか Stash Save で退避してから、もう一度実行してください。")
         }
     }
 }

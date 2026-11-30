@@ -39,6 +39,15 @@ public enum LogSearchField: String, CaseIterable, Hashable, Sendable {
     case hash
     /// 変更したファイルのパスの一部。
     case path
+    /// 変更の中身: その文字の数が増えた・減ったコミット（`git log -S`）。行を動かしただけでは当たらない。
+    case addedOrRemovedText
+    /// 変更の中身: 追加・削除した行が正規表現に当たるコミット（`git log -G`）。文字の数が変わらなくても当たる。
+    case changedLines
+
+    /// 変更の中身（差分）を探すか。大きなリポジトリでは時間がかかる。
+    public var searchesContent: Bool {
+        self == .addedOrRemovedText || self == .changedLines
+    }
 }
 
 /// 履歴画面の絞り込み（検索欄とは別に、組み合わせて使う）。
@@ -238,6 +247,12 @@ public enum LogDisplay {
                 query.skip = 0
             case .path:
                 if pathFilter == nil { query.pathSearch = trimmed }
+            case .addedOrRemovedText:
+                query.contentSearch = trimmed
+                query.contentSearchKind = .occurrences
+            case .changedLines:
+                query.contentSearch = trimmed
+                query.contentSearchKind = .changedLines
             }
         }
         return query

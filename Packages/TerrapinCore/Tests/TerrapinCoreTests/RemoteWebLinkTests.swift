@@ -1,0 +1,227 @@
+import XCTest
+import TerrapinIPC
+@testable import TerrapinCore
+
+/// リモートの URL から Web のページの URL を組み立てる（通信はしない）。名前はすべて架空。
+final class RemoteWebLinkTests: XCTestCase {
+    private let hash = "1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b"
+
+    private func base(_ remote: String) -> String? {
+        RemoteWebRepository.parse(remoteURL: remote)?.baseURL
+    }
+
+    private func host(_ remote: String) -> RemoteWebHost? {
+        RemoteWebRepository.parse(remoteURL: remote)?.host
+    }
+
+    // MARK: - GitHub
+
+    func testGitHubForms() {
+        let expected = "https://github.com/example/sample-shop"
+        for remote in [
+            "https://github.com/example/sample-shop.git",
+            "https://github.com/example/sample-shop",
+            "https://github.com/example/sample-shop/",
+            "https://github.com/example/sample-shop.git/",
+            "http://github.com/example/sample-shop.git",
+            "https://GitHub.com/example/sample-shop.git",
+            "git@github.com:example/sample-shop.git",
+            "github.com:example/sample-shop",
+            "git@github.com:/example/sample-shop.git",
+            "ssh://git@github.com/example/sample-shop.git",
+            "ssh://git@github.com:22/example/sample-shop.git",
+            "ssh://git@ssh.github.com:443/example/sample-shop.git",
+            "git+ssh://git@github.com/example/sample-shop.git",
+            "ssh+git://git@github.com/example/sample-shop.git",
+            "git://github.com/example/sample-shop.git",
+            "  https://github.com/example/sample-shop.git\n",
+        ] {
+            XCTAssertEqual(base(remote), expected, remote)
+            XCTAssertEqual(host(remote), .github, remote)
+        }
+        // リポジトリ名の `.` は残す（末尾の `.git` だけを除く）。
+        XCTAssertEqual(base("git@github.com:example/sample.shop.git"), "https://github.com/example/sample.shop")
+    }
+
+    func testGitHubPages() throws {
+        let repository = try XCTUnwrap(RemoteWebRepository.parse(remoteURL: "git@github.com:example/sample-shop.git"))
+        XCTAssertEqual(repository.commitURL(hash)?.absoluteString, "https://github.com/example/sample-shop/commit/\(hash)")
+        XCTAssertEqual(
+            repository.fileURL(path: "Sources/Cart/CartView.swift", commit: hash)?.absoluteString,
+            "https://github.com/example/sample-shop/blob/\(hash)/Sources/Cart/CartView.swift"
+        )
+        XCTAssertEqual(
+            repository.fileURL(path: "Sources/Cart", commit: hash, isDirectory: true)?.absoluteString,
+            "https://github.com/example/sample-shop/tree/\(hash)/Sources/Cart"
+        )
+    }
+
+    // MARK: - GitLab
+
+    func testGitLabFormsAndNestedGroups() throws {
+        XCTAssertEqual(base("git@gitlab.com:example/sample-shop.git"), "https://gitlab.com/example/sample-shop")
+        XCTAssertEqual(base("https://gitlab.com/example/apps/sample-shop.git"), "https://gitlab.com/example/apps/sample-shop")
+        XCTAssertEqual(base("ssh://git@altssh.gitlab.com:443/example/sample-shop.git"), "https://gitlab.com/example/sample-shop")
+        XCTAssertEqual(host("https://gitlab.com/example/sample-shop.git"), .gitlab)
+
+        let repository = try XCTUnwrap(RemoteWebRepository.parse(remoteURL: "git@gitlab.com:example/apps/sample-shop.git"))
+        XCTAssertEqual(repository.commitURL(hash)?.absoluteString, "https://gitlab.com/example/apps/sample-shop/-/commit/\(hash)")
+        XCTAssertEqual(
+            repository.fileURL(path: "README.md", commit: hash)?.absoluteString,
+            "https://gitlab.com/example/apps/sample-shop/-/blob/\(hash)/README.md"
+        )
+        XCTAssertEqual(
+            repository.fileURL(path: "docs", commit: hash, isDirectory: true)?.absoluteString,
+            "https://gitlab.com/example/apps/sample-shop/-/tree/\(hash)/docs"
+        )
+    }
+
+    // MARK: - Bitbucket
+
+    func testBitbucketForms() throws {
+        XCTAssertEqual(base("git@bitbucket.org:example/sample-shop.git"), "https://bitbucket.org/example/sample-shop")
+        XCTAssertEqual(base("https://kana@bitbucket.org/example/sample-shop.git"), "https://bitbucket.org/example/sample-shop")
+        XCTAssertEqual(host("https://bitbucket.org/example/sample-shop.git"), .bitbucket)
+
+        let repository = try XCTUnwrap(RemoteWebRepository.parse(remoteURL: "git@bitbucket.org:example/sample-shop.git"))
+        XCTAssertEqual(repository.commitURL(hash)?.absoluteString, "https://bitbucket.org/example/sample-shop/commits/\(hash)")
+        XCTAssertEqual(
+            repository.fileURL(path: "Sources/App.swift", commit: hash)?.absoluteString,
+            "https://bitbucket.org/example/sample-shop/src/\(hash)/Sources/App.swift"
+        )
+        XCTAssertEqual(
+            repository.fileURL(path: "Sources", commit: hash, isDirectory: true)?.absoluteString,
+            "https://bitbucket.org/example/sample-shop/src/\(hash)/Sources/"
+        )
+        // Bitbucket Cloud のリポジトリは「ワークスペース/リポジトリ」の 2 段だけ。
+        XCTAssertNil(base("https://bitbucket.org/example/team/sample-shop.git"))
+    }
+
+    // MARK: - 自前のホスト
+
+    func testSelfHostedGitHubAndGitLab() throws {
+        XCTAssertEqual(base("git@github.example.com:shop/sample-shop.git"), "https://github.example.com/shop/sample-shop")
+        XCTAssertEqual(host("git@github.example.com:shop/sample-shop.git"), .github)
+        XCTAssertEqual(base("https://gitlab.example.com/shop/apps/sample-shop.git"), "https://gitlab.example.com/shop/apps/sample-shop")
+        XCTAssertEqual(host("ssh://git@gitlab.example.com:2222/shop/sample-shop.git"), .gitlab)
+        // ssh のポートは Web のものではないので捨てる。https に書かれたポートは残す（443 は書かない）。
+        XCTAssertEqual(base("ssh://git@gitlab.example.com:2222/shop/sample-shop.git"), "https://gitlab.example.com/shop/sample-shop")
+        XCTAssertEqual(base("https://gitlab.example.com:8443/shop/sample-shop.git"), "https://gitlab.example.com:8443/shop/sample-shop")
+        XCTAssertEqual(base("https://github.example.com:443/shop/sample-shop.git"), "https://github.example.com/shop/sample-shop")
+        // http にポートが書かれていると、https で同じポートが使えるか分からないので作らない。
+        XCTAssertNil(base("http://gitlab.example.com:8080/shop/sample-shop.git"))
+        XCTAssertEqual(base("http://gitlab.example.com/shop/sample-shop.git"), "https://gitlab.example.com/shop/sample-shop")
+
+        let repository = try XCTUnwrap(RemoteWebRepository.parse(remoteURL: "git@github.example.com:shop/sample-shop.git"))
+        XCTAssertEqual(repository.commitURL(hash)?.absoluteString, "https://github.example.com/shop/sample-shop/commit/\(hash)")
+    }
+
+    // MARK: - 分からないもの
+
+    func testUnknownHostsAndLocalPathsGiveNothing() {
+        for remote in [
+            "",
+            "   ",
+            "git@git.example.com:shop/sample-shop.git",          // 種類の分からない自前のホスト
+            "https://example.com/shop/sample-shop.git",
+            "https://code.example.invalid/shop/sample-shop.git",
+            "https://mygithub.example.com/shop/sample-shop.git", // 最初の部分が github そのものではない
+            "https://github/shop/sample-shop.git",                // ドメインの無い名前
+            "/Users/kana/repos/sample-shop.git",
+            "../sample-shop.git",
+            "./sample-shop",
+            "file:///Users/kana/repos/sample-shop.git",
+            "ftp://github.com/example/sample-shop.git",
+            "C:/repos/sample-shop.git",
+            "git@[::1]:example/sample-shop.git",
+            "https://github.com/example",                         // 所有者だけ
+            "https://github.com/example/sample-shop/tree/main",  // リポジトリの URL ではない
+            "https://github.com/example/../sample-shop.git",
+            "https://gitlab.com/example/sample-shop/-/tree/main",
+            "git@github.com:example/sample shop.git",             // 空白
+            "https://github.com/example/sample-shop.git\nhttps://evil.example.invalid/x",
+        ] {
+            XCTAssertNil(RemoteWebRepository.parse(remoteURL: remote), remote)
+        }
+    }
+
+    // MARK: - 資格情報と https
+
+    func testCredentialsAreRemovedAndResultIsHTTPS() throws {
+        for remote in [
+            "https://kana:secret123@github.com/example/sample-shop.git",
+            "https://x-access-token:secret@github.com/example/sample-shop.git",
+            "https://oauth2:secret@gitlab.com/example/sample-shop.git",
+            "ssh://deploy:secret@github.com/example/sample-shop.git",
+            "http://kana:secret@github.com/example/sample-shop.git",
+        ] {
+            let repository = try XCTUnwrap(RemoteWebRepository.parse(remoteURL: remote), remote)
+            XCTAssertFalse(repository.baseURL.contains("secret"), remote)
+            XCTAssertFalse(repository.baseURL.contains("@"), remote)
+            XCTAssertTrue(repository.baseURL.hasPrefix("https://"), remote)
+            let page = try XCTUnwrap(repository.commitURL(hash))
+            XCTAssertEqual(page.scheme, "https")
+            XCTAssertNil(page.user)
+            XCTAssertNil(page.password)
+        }
+        // 問い合わせ（?）や印（#）はリポジトリの場所ではないので捨てる。
+        XCTAssertEqual(base("https://github.com/example/sample-shop.git?token=secret#readme"), "https://github.com/example/sample-shop")
+    }
+
+    // MARK: - パスとハッシュ
+
+    func testPathsAreEncodedPerSegment() throws {
+        let repository = try XCTUnwrap(RemoteWebRepository.parse(remoteURL: "git@github.com:example/sample-shop.git"))
+        XCTAssertEqual(
+            repository.fileURL(path: "ドキュメント/設計 メモ#1?.md", commit: hash)?.absoluteString,
+            "https://github.com/example/sample-shop/blob/\(hash)/"
+                + "%E3%83%89%E3%82%AD%E3%83%A5%E3%83%A1%E3%83%B3%E3%83%88/"
+                + "%E8%A8%AD%E8%A8%88%20%E3%83%A1%E3%83%A2%231%3F.md"
+        )
+        // 先頭・末尾・重なった `/` は無視する。`..` を含むパスや空のパスは作らない。
+        XCTAssertEqual(
+            repository.fileURL(path: "/Sources//App.swift/", commit: hash)?.absoluteString,
+            "https://github.com/example/sample-shop/blob/\(hash)/Sources/App.swift"
+        )
+        XCTAssertNil(repository.fileURL(path: "../secret.txt", commit: hash))
+        XCTAssertNil(repository.fileURL(path: "", commit: hash))
+        // 所有者やリポジトリ名の記号も % で書く。
+        XCTAssertEqual(base("https://gitlab.com/example/sample%20shop.git"), "https://gitlab.com/example/sample%20shop")
+    }
+
+    func testCommitMustBeHash() throws {
+        let repository = try XCTUnwrap(RemoteWebRepository.parse(remoteURL: "git@github.com:example/sample-shop.git"))
+        XCTAssertNotNil(repository.commitURL("1a2b"))
+        XCTAssertNil(repository.commitURL("1a2"))
+        XCTAssertNil(repository.commitURL("main"))
+        XCTAssertNil(repository.commitURL("1a2b/../x"))
+        XCTAssertNil(repository.commitURL(String(repeating: "a", count: 65)))
+        XCTAssertNil(repository.fileURL(path: "README.md", commit: "HEAD"))
+    }
+
+    // MARK: - リポジトリの origin から（実際に git を動かす）
+
+    func testOriginFromRepository() async throws {
+        let sandbox = try GitSandbox()
+        defer { sandbox.remove() }
+        let ops = try await sandbox.makeRepository()
+        var found = try await RemoteWebRepository.origin(root: ops.root, runner: ops.runner)
+        XCTAssertNil(found, "origin が無いときは nil")
+
+        try await ops.output(["remote", "add", "origin", "https://kana:secret@github.com/example/sample-shop.git"])
+        found = try await RemoteWebRepository.origin(root: ops.root, runner: ops.runner)
+        XCTAssertEqual(found?.baseURL, "https://github.com/example/sample-shop")
+
+        // insteadOf の読み替えも済んだ URL を使う。
+        try await ops.output(["remote", "set-url", "origin", "shop:sample-shop.git"])
+        try await ops.output(["config", "url.git@gitlab.example.com:shop/.insteadOf", "shop:"])
+        found = try await RemoteWebRepository.origin(root: ops.root, runner: ops.runner)
+        XCTAssertEqual(found, RemoteWebRepository(host: .gitlab, baseURL: "https://gitlab.example.com/shop/sample-shop"))
+
+        // 分からないホストなら nil。
+        try await ops.output(["config", "--unset", "url.git@gitlab.example.com:shop/.insteadOf"])
+        try await ops.output(["remote", "set-url", "origin", "git@git.example.invalid:shop/sample-shop.git"])
+        found = try await RemoteWebRepository.origin(root: ops.root, runner: ops.runner)
+        XCTAssertNil(found)
+    }
+}

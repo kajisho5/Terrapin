@@ -69,6 +69,23 @@
         }
       }
     },
+    "\n退避するには「未追跡ファイルも含める」を選んでください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\nTo stash them, choose “Include untracked files”."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\n退避するには「未追跡ファイルも含める」を選んでください。"
+          }
+        }
+      }
+    },
     "%@\n\nここには新しいリポジトリを作れません。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2520,6 +2537,23 @@
         }
       }
     },
+    "URL を開けませんでした: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t open the URL: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "URL を開けませんでした: %@"
+          }
+        }
+      }
+    },
     "Update を実行中（時間がかかることがあります）" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3004,6 +3038,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "on-demand（先に送る）"
+          }
+        }
+      }
+    },
+    "origin のコミットのページをブラウザで開きます。まだ Push していないコミットのページはありません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens the commit’s page on origin in your browser. Commits you haven’t pushed don’t have a page yet."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "origin のコミットのページをブラウザで開きます。まだ Push していないコミットのページはありません。"
           }
         }
       }
@@ -4949,6 +5000,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "すべてのリモートから取得する（--all）"
+          }
+        }
+      }
+    },
+    "すべての変更" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All changes"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべての変更"
           }
         }
       }
@@ -7180,6 +7248,23 @@
         }
       }
     },
+    "ファイルのリンクをコピー" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy File Link"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイルのリンクをコピー"
+          }
+        }
+      }
+    },
     "ファイルの形式が正しくありません（%@）" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8462,6 +8547,40 @@
         }
       }
     },
+    "リモートでコミットを開く" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Commit on Remote"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リモートでコミットを開く"
+          }
+        }
+      }
+    },
+    "リモートでファイルを開く" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open File on Remote"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リモートでファイルを開く"
+          }
+        }
+      }
+    },
     "リモートで消されたブランチを手元からも消す（prune）" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8496,6 +8615,23 @@
         }
       }
     },
+    "リモートのページを開けません" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can’t Open the Remote Page"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リモートのページを開けません"
+          }
+        }
+      }
+    },
     "リモートのリポジトリを、このコンピュータのフォルダに複製します。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8509,6 +8645,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "リモートのリポジトリを、このコンピュータのフォルダに複製します。"
+          }
+        }
+      }
+    },
+    "リモートのリンクをコピー" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy Remote Link"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リモートのリンクをコピー"
           }
         }
       }
@@ -12015,6 +12168,57 @@
         }
       }
     },
+    "増えた・減った文字" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added or removed text"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "増えた・減った文字"
+          }
+        }
+      }
+    },
+    "増減した文字（-S）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added/Removed (-S)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "増減した文字（-S）"
+          }
+        }
+      }
+    },
+    "増減した文字（-S）: その文字の数が増えた・減ったコミットを探します。行を動かしただけのコミットは出ません。変更行の正規表現（-G）: 追加・削除した行が正規表現に当たるコミットを探します。数が変わらなくても出ます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added/Removed (-S): finds commits where the number of occurrences of the text changed. Commits that only move lines aren’t found. Changed Lines (-G): finds commits whose added or removed lines match the regular expression, even if the count didn’t change."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "増減した文字（-S）: その文字の数が増えた・減ったコミットを探します。行を動かしただけのコミットは出ません。変更行の正規表現（-G）: 追加・削除した行が正規表現に当たるコミットを探します。数が変わらなくても出ます。"
+          }
+        }
+      }
+    },
     "変更" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12113,6 +12317,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "変更なし"
+          }
+        }
+      }
+    },
+    "変更の中身の検索を中止" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop Searching Changes"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更の中身の検索を中止"
+          }
+        }
+      }
+    },
+    "変更の中身の検索を中止しました。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopped searching changes."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更の中身の検索を中止しました。"
+          }
+        }
+      }
+    },
+    "変更の中身を探しています。大きなリポジトリでは時間がかかります。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Searching changes. This can take a while in a large repository."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更の中身を探しています。大きなリポジトリでは時間がかかります。"
           }
         }
       }
@@ -12283,6 +12538,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "変更後の不透明度"
+          }
+        }
+      }
+    },
+    "変更行に当たる正規表現" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regex for changed lines"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更行に当たる正規表現"
+          }
+        }
+      }
+    },
+    "変更行の正規表現（-G）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changed Lines (-G)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更行の正規表現（-G）"
           }
         }
       }
@@ -18742,6 +19031,23 @@
         }
       }
     },
+    "退避するもの" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stash"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "退避するもの"
+          }
+        }
+      }
+    },
     "退避する変更がありません。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -19116,6 +19422,35 @@
         }
       }
     },
+    "選んだ %lld 個のファイルだけ" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Only the %lld selected file"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Only the %lld selected files"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選んだ %lld 個のファイルだけ"
+          }
+        }
+      }
+    },
     "選んだ %lld 個のファイルの変更を捨てますか？" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -19191,6 +19526,23 @@
         }
       }
     },
+    "選んだものの中に、未追跡のファイルしか無いものがあります: " : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some selected items contain only untracked files: "
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選んだものの中に、未追跡のファイルしか無いものがあります: "
+          }
+        }
+      }
+    },
     "選んだものを Update" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -19255,6 +19607,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "選んだファイルの、コミットされていない変更を捨てて、最後のコミットの状態に戻します。"
+          }
+        }
+      }
+    },
+    "選んだファイルの変更を退避しました。ほかの変更はそのまま残っています。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stashed changes to the selected files. Other changes are still in the working tree."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選んだファイルの変更を退避しました。ほかの変更はそのまま残っています。"
           }
         }
       }

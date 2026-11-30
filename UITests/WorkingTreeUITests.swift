@@ -104,6 +104,38 @@ final class WorkingTreeUITests: TerrapinUITestCase {
         XCTAssertEqual(try read("CartView.swift"), "v2\n")
     }
 
+    // MARK: - Stash Save（選んだファイルだけ）
+
+    /// Finder で 1 つのファイルを選んで Stash Save を開くと「選んだ 1 個のファイルだけ」が選ばれていて、
+    /// 保存するとそのファイルの変更だけが stash に入り、ほかの変更と未追跡のファイルは手元に残る。
+    func testStashSaveOnlySelectedFile() throws {
+        try commitWorkingFile("v1\n", to: "CartView.swift", message: "Add cart view")
+        try write("v2\n", to: "CartView.swift")
+        try write("v2\n", to: "README.md")
+        try write("memo\n", to: "notes.txt")
+        XCTAssertEqual(try statusLines(), [" M CartView.swift", " M README.md", "?? notes.txt"], "事前準備")
+
+        let app = launch(action: "stash-save", selecting: ["CartView.swift"])
+        defer { app.terminate() }
+        let window = waitForWindow(app, title: "Stash Save — sample-shop")
+
+        let scope = anyElement("stash-save-scope", in: window)
+        XCTAssertTrue(scope.waitForExistence(timeout: 15), "対象の選択（選んだファイルだけ／すべて）が出ない")
+        let onlySelected = window.radioButtons["選んだ 1 個のファイルだけ"].firstMatch
+        XCTAssertTrue(onlySelected.waitForExistence(timeout: 10), "「選んだ 1 個のファイルだけ」の選択肢が出ない")
+        XCTAssertEqual(onlySelected.value as? Int, 1, "選んだファイルだけが既定で選ばれていない")
+
+        let saveButton = window.buttons["stash-save-button"]
+        waitUntilEnabled(saveButton)
+        saveButton.click()
+        XCTAssertTrue(window.staticTexts["stash-save-result"].waitForExistence(timeout: 30), "保存の結果が表示されない")
+
+        waitUntil("stash が 1 件できる") { (try? self.git(["stash", "list"]))?.isEmpty == false }
+        XCTAssertEqual(try gitLine(["stash", "show", "--name-only", "stash@{0}"]), "CartView.swift", "選んだファイルだけが入っていない")
+        XCTAssertEqual(try statusLines(), [" M README.md", "?? notes.txt"], "選んでいない変更と未追跡のファイルが残っていない")
+        XCTAssertEqual(try read("CartView.swift"), "v1\n")
+    }
+
     // MARK: - Add
 
     /// Add: 画面は出さずに、選んだ未追跡ファイルを索引に入れる。

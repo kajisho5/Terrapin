@@ -49,6 +49,31 @@ public enum LogStats {
         return counts
     }
 
+    /// `git log --format=%aN%x00%aE%x00` の出力（作者の名前とメールアドレスを NUL で区切って並べたもの）を、
+    /// 作者ごとに数える。並びは `git shortlog -sne` と同じく件数の多い順（同じ件数なら名前、メールアドレスの順）。
+    public static func countAuthors(_ data: Data) throws -> [AuthorCommitCount] {
+        var fields = data.split(separator: 0, omittingEmptySubsequences: false).map { String(decoding: $0, as: UTF8.self) }
+        // 各コミットの記録は改行で終わるので、名前の頭に前の改行が付く。最後の空の欄は捨てる。
+        if fields.last?.trimmingCharacters(in: .newlines).isEmpty == true { fields.removeLast() }
+        guard fields.count % 2 == 0 else { throw LogParseError(record: fields.last ?? "") }
+        var counts: [String: (name: String, email: String, count: Int)] = [:]
+        var index = 0
+        while index < fields.count {
+            let name = fields[index].trimmingCharacters(in: .newlines)
+            let email = fields[index + 1]
+            let key = name + "\u{0}" + email
+            counts[key, default: (name, email, 0)].count += 1
+            index += 2
+        }
+        return counts.values
+            .sorted { lhs, rhs in
+                if lhs.count != rhs.count { return lhs.count > rhs.count }
+                if lhs.name != rhs.name { return lhs.name < rhs.name }
+                return lhs.email < rhs.email
+            }
+            .map { AuthorCommitCount(name: $0.name, email: $0.email, count: $0.count) }
+    }
+
     /// `git log --format=%at` の出力（1 行に 1 件の秒）を読む。
     public static func parseTimestamps(_ data: Data) throws -> [Date] {
         try String(decoding: data, as: UTF8.self).split(separator: "\n", omittingEmptySubsequences: true).map { line in
@@ -97,9 +122,19 @@ extension LogService {
         ["log", "--format=%at"] + filterArguments(query) + revisionAndPathArguments(query)
     }
 
+    /// 変更の中身（`-S` / `-G`）で絞るときに、作者を数えるための `git log`。`git shortlog` は差分を作らないので
+    /// `-S` / `-G` で絞れない（git 2.43 で、絞らずに全部を数えた）。そのため `git log` で作者を並べて数える。
+    public static func authorListArguments(_ query: LogQuery) -> [String] {
+        ["log", "--format=%aN%x00%aE%x00"] + filterArguments(query) + revisionAndPathArguments(query)
+    }
+
     /// 作者ごとのコミット数（多い順）。コミットがまだ無いときは空。
     public func authorCounts(root: String, query: LogQuery = LogQuery()) async throws -> [AuthorCommitCount] {
         do {
+            if Self.nonEmpty(query.contentSearch) != nil {
+                let result = try await runner.run(Self.authorListArguments(query), in: root, readOnly: true)
+                return try LogStats.countAuthors(result.stdout)
+            }
             let result = try await runner.run(Self.shortlogArguments(query), in: root, readOnly: true)
             return try LogStats.parseShortlog(result.stdout)
         } catch let error as GitError {

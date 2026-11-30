@@ -31,6 +31,10 @@ extension HistoryOperations {
         case mixed
         /// ブランチの先端・索引・作業ツリーをすべて合わせる。
         case hard
+        /// ブランチの先端と索引を動かし、作業ツリーは戻す先との差のあるファイルだけを書き換える（`--keep`）。
+        /// まだコミットしていない変更は残す。その変更のあるファイルが、戻す先との差のあるファイルと重なるときは、
+        /// git が何もせずに止める（`HistoryError.resetKeepBlocked`）。
+        case keep
     }
 
     // MARK: - Cherry-pick
@@ -93,6 +97,10 @@ extension HistoryOperations {
     /// `.hard` は、まだコミットしていない変更（索引と作業ツリーの、追跡しているファイルの変更）を
     /// 捨てる。捨てた変更はどこにも記録されないので、取り消せない（動かす前の先端は reflog に残るが、
     /// コミットしていなかった変更は戻らない）。呼び出し側で必ず確認してから使うこと。
+    ///
+    /// `.keep` は、まだコミットしていない変更のあるファイルが、現在の先端と `target` の差のあるファイルと重なると、
+    /// git が何も変えずに止める（https://git-scm.com/docs/git-reset の `--keep` と DISCUSSION の表）。
+    /// そのときは重なったファイルを調べて `HistoryError.resetKeepBlocked` を投げる。重なりが見つからない失敗は `GitError` のまま。
     public func reset(to target: String, mode: ResetMode) async throws {
         // reset は `--end-of-options` を受け付けないので、先にハッシュにしてから渡す
         // （`-` で始まる名前をオプションと取り違えさせないため）。末尾の `--` はパスとの取り違えを防ぐ。
@@ -102,7 +110,34 @@ extension HistoryOperations {
         case .soft: flag = "--soft"
         case .mixed: flag = "--mixed"
         case .hard: flag = "--hard"
+        case .keep: flag = "--keep"
         }
-        try await runner.run(["reset", "-q", flag, hash, "--"], in: root)
+        do {
+            try await runner.run(["reset", "-q", flag, hash, "--"], in: root)
+        } catch let error as GitError where mode == .keep && error.kind != .launchFailed {
+            let paths = try await keepOverlap(target: hash)
+            if paths.isEmpty { throw error }
+            throw HistoryError.resetKeepBlocked(paths: paths, underlying: error)
+        }
+    }
+
+    /// Keep で止まる原因になるファイル: まだコミットしていない変更（索引・作業ツリー・未追跡・未マージ）のあるファイルのうち、
+    /// 現在の先端と `target` の差に入っているもの。並びはパスの順。
+    func keepOverlap(target: String) async throws -> [String] {
+        let diff = try await runner.run(
+            // target は `resolveCommit` 済みのハッシュなので、オプションと取り違えられない。
+            ["diff", "--name-only", "-z", "--no-renames", "HEAD", target, "--"], in: root, readOnly: true
+        )
+        let differing = Set(String(decoding: diff.stdout, as: UTF8.self).split(separator: "\0").map(String.init))
+        guard !differing.isEmpty else { return [] }
+        let status = try await runner.run(
+            ["status", "--porcelain=v2", "-z", "-uall", "--ignored=no", "--no-renames"], in: root, readOnly: true
+        )
+        var local = Set<String>()
+        for entry in try StatusParser.parse(status.stdout).entries {
+            local.insert(entry.path)
+            if let original = entry.originalPath { local.insert(original) }
+        }
+        return differing.intersection(local).sorted()
     }
 }

@@ -117,10 +117,15 @@ struct LogToolbar: View {
                 if model.pathFilter == nil {
                     Text("変更パス").tag(LogSearchField.path)
                 }
+                Divider()
+                // 変更の中身（差分）を探す。-S は文字の数が変わったコミット、-G は追加・削除した行が正規表現に当たるコミット。
+                Text("増減した文字（-S）").tag(LogSearchField.addedOrRemovedText)
+                Text("変更行の正規表現（-G）").tag(LogSearchField.changedLines)
             }
             .pickerStyle(.menu)
             .labelsHidden()
             .fixedSize()
+            .help("増減した文字（-S）: その文字の数が増えた・減ったコミットを探します。行を動かしただけのコミットは出ません。変更行の正規表現（-G）: 追加・削除した行が正規表現に当たるコミットを探します。数が変わらなくても出ます。")
             .accessibilityIdentifier("log-search-field")
 
             TextField(searchPlaceholder, text: searchTextBinding)
@@ -128,6 +133,22 @@ struct LogToolbar: View {
                 // 窓が狭いときは検索欄が先に縮む（右端のボタンが窓の外へ押し出されないように）。
                 .frame(minWidth: 100, idealWidth: 100, maxWidth: 220)
                 .accessibilityIdentifier("log-search")
+
+            if model.isSearchingContent {
+                // 変更の中身の検索は、大きなリポジトリでは全部の差分を読むので時間がかかる。進んでいることと、止める手段を出す。
+                ProgressView()
+                    .controlSize(.small)
+                    .help("変更の中身を探しています。大きなリポジトリでは時間がかかります。")
+                    .accessibilityIdentifier("log-content-search-progress")
+                Button {
+                    model.cancelContentSearch()
+                } label: {
+                    Image(systemName: "xmark.circle")
+                }
+                .buttonStyle(.borderless)
+                .help("変更の中身の検索を中止")
+                .accessibilityIdentifier("log-content-search-cancel")
+            }
 
             if !folded.contains(.searchOptions) {
                 Picker("検索語の解釈", selection: matchingBinding) {
@@ -234,6 +255,8 @@ struct LogToolbar: View {
         case .author: return tr("作者を検索")
         case .hash: return tr("ハッシュ（4 文字以上）")
         case .path: return tr("変更したパスの一部")
+        case .addedOrRemovedText: return tr("増えた・減った文字")
+        case .changedLines: return tr("変更行に当たる正規表現")
         }
     }
 
@@ -481,6 +504,20 @@ struct LogRowContextMenu: View {
         Divider()
         rebaseButtons
         issueButtons
+        remoteButtons
+    }
+
+    /// リモート（origin）のコミットのページ。ホスティングの種類が分からないリモートでは出さない。
+    @ViewBuilder
+    private var remoteButtons: some View {
+        if let url = model.remoteCommitURL(commit) {
+            Divider()
+            Button("リモートでコミットを開く") { model.openRemotePage(url) }
+                .help("origin のコミットのページをブラウザで開きます。まだ Push していないコミットのページはありません。")
+                .accessibilityIdentifier("log-menu-open-remote")
+            Button("リモートのリンクをコピー") { model.copyRemoteLink(url) }
+                .accessibilityIdentifier("log-menu-copy-remote-link")
+        }
     }
 
     /// 対話式 Rebase の画面を、該当の行を Squash / Reword にした状態で開く。

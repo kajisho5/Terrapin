@@ -8,6 +8,7 @@ enum ResetChoice: String, CaseIterable, Identifiable {
     case soft
     case mixed
     case hard
+    case keep
 
     var id: String { rawValue }
 
@@ -16,6 +17,7 @@ enum ResetChoice: String, CaseIterable, Identifiable {
         case .soft: return .soft
         case .mixed: return .mixed
         case .hard: return .hard
+        case .keep: return .keep
         }
     }
 
@@ -176,6 +178,7 @@ private struct ResetForm: View {
             }
             if let errorText = model.errorText {
                 HistoryErrorBox(text: errorText)
+                    .accessibilityIdentifier("reset-error")
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

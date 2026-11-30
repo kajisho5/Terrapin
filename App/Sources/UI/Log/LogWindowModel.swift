@@ -121,6 +121,9 @@ final class LogWindowModel {
     private(set) var bugtraq: BugtraqConfig?
     /// bugtraq の設定を読めなかった・正規表現が不正だったときの理由。
     private(set) var bugtraqErrorText: String?
+    /// リモート（origin）の Web のページの元の場所。origin が無い・ホスティングの種類が分からないときは nil
+    /// （そのときは「リモートで開く」などの項目を出さない）。
+    private(set) var remoteWeb: RemoteWebRepository?
 
     // MARK: 選択中のコミット
 
@@ -161,10 +164,14 @@ final class LogWindowModel {
     /// 今出している結果に使った条件（続きを読むときに同じ条件を使う）。
     @ObservationIgnored private var appliedQuery = LogQuery()
     @ObservationIgnored private var searchTask: Task<Void, Never>?
+    /// 最初のページを読む処理。読み直すとき・変更の中身の検索を中止するときにキャンセルする
+    /// （変更の中身の検索では、キャンセルすると git も止まる。`LogService.commits`）。
+    @ObservationIgnored private var historyTask: Task<Void, Never>?
     @ObservationIgnored private var detailTask: Task<Void, Never>?
     @ObservationIgnored private var containmentTask: Task<Void, Never>?
     @ObservationIgnored private var jumpTask: Task<Void, Never>?
     @ObservationIgnored private var hasLoadedBugtraq = false
+    @ObservationIgnored private var hasLoadedRemoteWeb = false
 
     /// - Parameters:
     ///   - initialScope: 最初に出す表示範囲。参照ブラウザから開くときは、選んだ参照（refs/heads/main など）を渡す。
@@ -190,6 +197,14 @@ final class LogWindowModel {
     var showsGraph: Bool {
         !isShowingFilteredResults
     }
+
+    /// 変更の中身（`-S` / `-G`）で最初のページを探している途中か。
+    var isSearchingContent: Bool {
+        isLoading && appliedContentSearch
+    }
+
+    /// 読み込み中の条件が、変更の中身の検索か。
+    private(set) var appliedContentSearch = false
 
     /// 検索欄の文字が今の検索の対象に使えない理由（ハッシュに 16 進数以外の文字がある、など）。
     var searchProblem: String? {
@@ -298,7 +313,8 @@ final class LogWindowModel {
 
     /// 検索語の解釈が効く検索（メッセージ・作者の検索欄か、絞り込みの作者）をしているか。
     private var usesTextSearch: Bool {
-        let searching = LogDisplay.isFiltering(searchText: searchText) && (searchField == .message || searchField == .author)
+        let searching = LogDisplay.isFiltering(searchText: searchText)
+            && (searchField == .message || searchField == .author || searchField.searchesContent)
         return searching || !filter.author.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
@@ -323,6 +339,31 @@ final class LogWindowModel {
         if !NSWorkspace.shared.open(url) {
             HistoryAlerts.showError(title: tr("課題を開けません"), text: tr("課題の URL を開けませんでした: \(url.absoluteString)"))
         }
+    }
+
+    // MARK: - リモートのページ
+
+    /// コミットのリモートのページ。リモートが分からない・ハッシュでないときは nil。
+    func remoteCommitURL(_ commit: Commit) -> URL? {
+        remoteWeb?.commitURL(commit.hash)
+    }
+
+    /// 選択中のコミットでの、ファイルのリモートのページ。消したファイル（そのコミットには無い）は nil。
+    func remoteFileURL(_ file: ChangedFile) -> URL? {
+        guard file.status != .deleted, let hash = selectedHash else { return nil }
+        return remoteWeb?.fileURL(path: file.path, commit: hash)
+    }
+
+    /// リモートのページを既定のブラウザで開く。Terrapin は通信せず、URL（https だけ。TerrapinCore で組み立てたもの）を渡すだけ。
+    func openRemotePage(_ url: URL) {
+        guard url.scheme == "https" else { return }
+        if !NSWorkspace.shared.open(url) {
+            HistoryAlerts.showError(title: tr("リモートのページを開けません"), text: tr("URL を開けませんでした: \(url.absoluteString)"))
+        }
+    }
+
+    func copyRemoteLink(_ url: URL) {
+        copyToPasteboard(url.absoluteString)
     }
 
     // MARK: - 対話式 Rebase へ
@@ -361,10 +402,25 @@ final class LogWindowModel {
         reload()
     }
 
+    /// 変更の中身の検索を途中でやめる。git を止め、一覧を空にして、やめたことを出す。
+    func cancelContentSearch() {
+        guard isSearchingContent else { return }
+        historyTask?.cancel()
+        historyTask = nil
+        historyGeneration += 1
+        isLoading = false
+        isShowingFilteredResults = true
+        applyCommits([])
+        hasMore = false
+        select(hash: nil)
+        errorText = tr("変更の中身の検索を中止しました。")
+    }
+
     /// 履歴を最初から読み直す。
     func reload() {
         searchTask?.cancel()
         jumpTask?.cancel()
+        historyTask?.cancel()
         historyGeneration += 1
         let generation = historyGeneration
         let query = LogDisplay.query(
@@ -374,6 +430,7 @@ final class LogWindowModel {
         // パスで絞った履歴も、作者・期間などで絞った履歴も親が抜けるので、検索と同じく図を出さない。
         let filtering = LogDisplay.isFiltering(searchText: searchText) || pathFilter != nil || filter.isActive
         isLoading = true
+        appliedContentSearch = query.contentSearch?.isEmpty == false
         isLoadingMore = false
         isJumping = false
         jumpNotice = nil
@@ -390,9 +447,10 @@ final class LogWindowModel {
             return
         }
 
-        Task { @MainActor [weak self] in
+        historyTask = Task { @MainActor [weak self] in
             guard let self else { return }
             await self.loadBugtraqIfNeeded()
+            await self.loadRemoteWebIfNeeded()
             do {
                 let list = try await self.logService.branches(root: self.root)
                 let tags = try await HistoryOperations(root: self.root, runner: self.runner).tags()
@@ -582,6 +640,19 @@ final class LogWindowModel {
             bugtraq = loaded.isEnabled ? loaded : nil
         } catch {
             bugtraqErrorText = tr("課題管理システムとの連携設定（bugtraq）を読めません。\n") + CommitWindowModel.describe(error)
+        }
+    }
+
+    /// origin の URL を、開いたときに 1 回だけ読む（設定を読むだけで通信しない）。読めなければ項目を出さないだけにする。
+    @MainActor
+    private func loadRemoteWebIfNeeded() async {
+        guard !hasLoadedRemoteWeb else { return }
+        hasLoadedRemoteWeb = true
+        do {
+            remoteWeb = try await RemoteWebRepository.origin(root: root, runner: runner)
+        } catch {
+            remoteWeb = nil
+            Log.host.error("reading origin url failed: \(String(describing: error), privacy: .public)")
         }
     }
 

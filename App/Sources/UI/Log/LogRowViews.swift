@@ -64,8 +64,7 @@ struct LogColumnHeader: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            Text(graphWidth > 16 ? tr("図") : "")
-                .frame(width: graphWidth, alignment: .center)
+            GraphColumnTitle(width: graphWidth)
             Text("メッセージ")
                 .frame(maxWidth: .infinity, alignment: .leading)
             if showsIssue {
@@ -94,6 +93,26 @@ struct LogColumnHeader: View {
         .lineLimit(1)
         .frame(height: 22)
         .background(Theme.panel)
+    }
+}
+
+/// 表の見出しのうち、図の列の見出し。線が 1〜2 本の図の列は 24〜36 しか無く、英語の「Graph」（11pt で約 31）を
+/// 入れると隣の「Message」とくっついて見える。左右に 4 ずつの間を取って収まるときだけ文字を出し、収まらなければ
+/// 枝分かれの記号（約 12）、それも収まらなければ何も出さない。日本語の「図」（約 11 + 8）は、線が 1 本の列（24）にも収まる。
+struct GraphColumnTitle: View {
+    let width: CGFloat
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            Text(tr("図"))
+                .padding(.horizontal, 4)
+            Image(systemName: "arrow.triangle.branch")
+                .padding(.horizontal, 4)
+                .accessibilityLabel(tr("図"))
+            Color.clear
+                .frame(width: 0, height: 0)
+        }
+        .frame(width: width, alignment: .center)
     }
 }
 

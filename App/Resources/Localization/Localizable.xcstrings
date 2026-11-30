@@ -5242,6 +5242,23 @@
         }
       }
     },
+    "ほかの項目（窓が狭いため、ここにまとめています）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More (grouped here because the window is narrow)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ほかの項目（窓が狭いため、ここにまとめています）"
+          }
+        }
+      }
+    },
     "また Git は、リポジトリを同期サービスで同期すると壊れることがあると案内しています。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11263,6 +11280,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "参照とメッセージ"
+          }
+        }
+      }
+    },
+    "参照へ移動" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go to Reference"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "参照へ移動"
           }
         }
       }

@@ -26,6 +26,25 @@ CONTAINER_IMAGE = re.compile(r"^" + NAME + r"\.png$")
 CONTAINER_JSON = re.compile(r"^(?P<kind>gallery-meta|gallery-findings)--" + NAME + r"\.json$")
 APPEARANCES = [("light", "ライト"), ("dark", "ダーク")]
 
+# 機械的な指摘のうち、原因を確かめて「実害なし」と判断したもの。黙って消さず、理由と一緒に別の表に載せて数える。
+# 当てはめるのは「要確認・一部が窓の外」の指摘で、部品の識別子が同じ、かつ左へのはみ出しが max_left 以下、
+# 幅が max_width 以下のものだけ。はみ出しが大きくなった・別の部品に出た、のどれかなら、ふつうの指摘のまま残る。
+KNOWN_HARMLESS = [
+    {
+        "element": "commit-options",
+        "kind": "DisclosureGroup（Commit 画面の「詳細」の開閉）",
+        "max_left": 8,
+        "max_width": 320,
+        "reason": (
+            "XCUITest が読む開閉の部品の枠は、描いた三角（x≈14）より 22px 左から始まる。"
+            "窓の左の余白は 14px なので、左の 8px だけが窓の外になる。PR #99・#100 の実行の絵"
+            "（Commit・長い名前: Commit・英語: Commit）では、その範囲に何も描かれておらず、三角とラベルは窓の中にある。"
+            "枠の左端はラベルの長さによらず x=-8 で（日本語は幅 58、英語は幅 75）、ラベルの側だけが伸びる。"
+        ),
+    },
+]
+PARTLY_OUTSIDE = re.compile(r"一部が窓の外に出ている: x=(?P<x>-?\d+) y=-?\d+ 幅=(?P<width>\d+) 高さ=\d+")
+
 
 def read_json(path):
     try:
@@ -95,6 +114,20 @@ def collect(source):
     return collection
 
 
+def known_harmless(item):
+    """指摘が KNOWN_HARMLESS のどれかに当たれば、その項目。当たらなければ None。"""
+    if item["severity"] != "要確認":
+        return None
+    match = PARTLY_OUTSIDE.search(item["reason"])
+    if not match:
+        return None
+    left, width = int(match["x"]), int(match["width"])
+    for known in KNOWN_HARMLESS:
+        if item["element"] == known["element"] and -known["max_left"] <= left < 0 and width <= known["max_width"]:
+            return known
+    return None
+
+
 def build(collection, output):
     keys = set(collection.images) | set(collection.meta) | set(collection.findings)
     screens = {}
@@ -117,16 +150,23 @@ def build(collection, output):
         shutil.copyfile(path, os.path.join(images_folder, f"{screen_id}--{appearance}.png"))
 
     findings = []
+    harmless = []
     for screen in ordered:
         for appearance, label in APPEARANCES:
             for item in collection.findings.get((screen["id"], appearance), []):
                 if not isinstance(item, dict):
                     continue
-                findings.append({
+                finding = {
                     "screen": screen, "appearance": label,
                     "severity": str(item.get("severity", "要確認")),
                     "element": str(item.get("element", "")), "reason": str(item.get("reason", "")),
-                })
+                }
+                known = known_harmless(finding)
+                if known:
+                    finding["known"] = known
+                    harmless.append(finding)
+                else:
+                    findings.append(finding)
     findings.sort(key=lambda item: (item["severity"] != "不具合", item["screen"]["order"], item["appearance"]))
     missing = [
         (screen, label) for screen in ordered for appearance, label in screen_appearances(screen)
@@ -134,8 +174,8 @@ def build(collection, output):
     ]
 
     with open(os.path.join(output, "index.html"), "w", encoding="utf-8") as handle:
-        handle.write(render(ordered, collection, findings, missing))
-    return ordered, findings, missing
+        handle.write(render(ordered, collection, findings, missing, harmless))
+    return ordered, findings, missing, harmless
 
 
 def screen_appearances(screen):
@@ -144,7 +184,7 @@ def screen_appearances(screen):
     return [item for item in APPEARANCES if wanted is None or item[0] in wanted]
 
 
-def render(screens, collection, findings, missing):
+def render(screens, collection, findings, missing, harmless=()):
     escape = html.escape
     definite = sum(1 for item in findings if item["severity"] == "不具合")
     created = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
@@ -198,6 +238,22 @@ def render(screens, collection, findings, missing):
         parts.append("</tbody></table>")
     else:
         parts.append("<p>指摘はありません。</p>")
+    if harmless:
+        parts.append(f"<h2>既知・実害なしとした指摘（{len(harmless)} 件）</h2>")
+        parts.append(
+            '<p class="note">原因を確かめて、見た目に害が無いと判断した指摘です（Scripts/build-gallery.py の KNOWN_HARMLESS）。'
+            "はみ出しの大きさが変わったときや、別の部品に出たときは、上の一覧に載ります。</p>"
+        )
+        parts.append("<table><thead><tr><th>画面</th><th>部品</th><th>指摘と理由</th></tr></thead><tbody>")
+        for item in harmless:
+            screen = item["screen"]
+            parts.append(
+                f'<tr><td><a href="#{escape(screen["id"])}">{escape(screen["title"])}</a>'
+                f'<br><span class="muted">{escape(item["appearance"])}</span></td>'
+                f'<td>{escape(item["element"])}<br><span class="muted">{escape(item["known"]["kind"])}</span></td>'
+                f'<td>{escape(item["reason"])}<br><span class="muted">{escape(item["known"]["reason"])}</span></td></tr>'
+            )
+        parts.append("</tbody></table>")
     if missing:
         parts.append(f"<h2>撮れなかった画像（{len(missing)} 件）</h2><ul>")
         for screen, label in missing:
@@ -230,12 +286,17 @@ def main(arguments):
     if not os.path.isdir(source):
         print(f"gallery: 画像のフォルダ {source} が無い", file=sys.stderr)
         return 1
-    screens, findings, missing = build(collect(source), output)
+    screens, findings, missing, harmless = build(collect(source), output)
     definite = sum(1 for item in findings if item["severity"] == "不具合")
-    print(f"gallery: {len(screens)} 画面・指摘 {len(findings)} 件（不具合 {definite} 件）・撮れなかった画像 {len(missing)} 件")
+    print(
+        f"gallery: {len(screens)} 画面・指摘 {len(findings)} 件（不具合 {definite} 件）・既知・実害なし {len(harmless)} 件"
+        f"・撮れなかった画像 {len(missing)} 件"
+    )
     print(f"gallery: {os.path.join(output, 'index.html')}")
     for item in findings:
         print(f"  [{item['severity']}] {item['screen']['title']}（{item['appearance']}） {item['element']}: {item['reason']}")
+    for item in harmless:
+        print(f"  [既知・実害なし] {item['screen']['title']}（{item['appearance']}） {item['element']}: {item['reason']}")
     return 0
 
 

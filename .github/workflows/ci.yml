@@ -98,6 +98,7 @@ jobs:
           -skip-testing:TerrapinUITests/ScreenshotGalleryUITests
           -skip-testing:TerrapinUITests/ScreenshotGalleryMoreUITests
           -skip-testing:TerrapinUITests/ScreenshotGalleryEnglishUITests
+          -skip-testing:TerrapinUITests/ScreenshotGalleryLanguagesUITests
       - name: Finder の上での表示と操作（ショートカットメニュー・ツールバー・バッジ）
         # 疎通確認が用意した状態と、上の画面テストのビルドを使う。画面テストに失敗があっても動かす。
         # 結果は smoke-output/finder に残る。実行 46376268423・46385996939・46395316112 の 3 回続けて
@@ -150,6 +151,57 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: gallery
+          path: |
+            build/gallery
+            uitest.log
+          if-no-files-found: warn
+
+  gallery-languages:
+    name: 9 言語の画面一覧（${{ matrix.group.name }}。代表の 5 画面をライトで撮る）
+    # 英語・日本語のほかの 9 言語（docs/LOCALIZATION.md の「次の段階の 9 言語」）。1 言語 5 枚。
+    # 1 つのジョブにすると約 30 分かかるため、言語を 2 組に分けて並べて動かす（実行機を 2 台使う）。
+    # 初めて実機で動かす仕組みなので、まずは結果を集める（失敗しても全体の失敗にしない）。
+    if: github.event_name == 'pull_request'
+    runs-on: macos-26
+    continue-on-error: true
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        group:
+          - name: de・fr・es・zh-Hans・ko
+            id: languages-1
+            tests: >-
+              -only-testing:TerrapinUITests/ScreenshotGalleryLanguagesUITests/testGerman
+              -only-testing:TerrapinUITests/ScreenshotGalleryLanguagesUITests/testFrench
+              -only-testing:TerrapinUITests/ScreenshotGalleryLanguagesUITests/testSpanish
+              -only-testing:TerrapinUITests/ScreenshotGalleryLanguagesUITests/testSimplifiedChinese
+              -only-testing:TerrapinUITests/ScreenshotGalleryLanguagesUITests/testKorean
+          - name: pt-BR・it・zh-Hant・ru
+            id: languages-2
+            tests: >-
+              -only-testing:TerrapinUITests/ScreenshotGalleryLanguagesUITests/testBrazilianPortuguese
+              -only-testing:TerrapinUITests/ScreenshotGalleryLanguagesUITests/testItalian
+              -only-testing:TerrapinUITests/ScreenshotGalleryLanguagesUITests/testTraditionalChinese
+              -only-testing:TerrapinUITests/ScreenshotGalleryLanguagesUITests/testRussian
+    steps:
+      - uses: actions/checkout@v7
+      - name: XcodeGen を入れる
+        run: |
+          brew install xcodegen
+          xcodegen --version
+      - name: プロジェクト生成
+        run: ./Scripts/generate.sh
+      - name: 画面を撮る
+        run: ./Scripts/ui-test.sh ${{ matrix.group.tests }}
+      - name: 画面一覧のページを作る
+        if: always()
+        run: python3 Scripts/build-gallery.py build/gallery-raw build/gallery
+      - name: 画面一覧を保存
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gallery-${{ matrix.group.id }}
           path: |
             build/gallery
             uitest.log

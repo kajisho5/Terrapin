@@ -15,7 +15,7 @@
 
 A Git client for macOS that shows Git status badges on files in Finder and lets you open Commit, Log and more from the shortcut menu (in development, not yet released).
 
-**Language:** The app's interface is in English and Japanese. It follows the language of your Mac: on a Mac set to Japanese it appears in Japanese, and in every other language it appears in English. To use a different language for Terrapin only, choose it in System Settings > General > Language & Region > Applications. The names of Git operations stay in English in both languages (Commit, Pull and so on). How to fix a translation or add a language is in [docs/LOCALIZATION.md](docs/LOCALIZATION.md). The documents under `docs/` are in Japanese.
+**Language:** The app's interface is in English, Japanese, German, French, Spanish, Chinese (Simplified and Traditional), Korean, Portuguese (Brazil), Italian and Russian. It follows the language of your Mac, and on a Mac set to any other language it appears in English. The nine languages other than English and Japanese were translated by Claude and have not been reviewed by native speakers yet; improvements are welcome. To use a different language for Terrapin only, choose it in System Settings > General > Language & Region > Applications. The names of Git operations stay in English in every language (Commit, Pull and so on). How to fix a translation or add a language is in [docs/LOCALIZATION.md](docs/LOCALIZATION.md). The documents under `docs/` are in Japanese.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/commit-dark.png">
@@ -23,7 +23,7 @@ A Git client for macOS that shows Git status badges on files in Finder and lets 
   <img alt="The Commit window on the sample repository sample-shop: the file list on the left, the diff of the selected file on the right, and the commit message field below" src="docs/screenshots/commit-light.png">
 </picture>
 
-The screenshots in this README are of the real app, taken on a GitHub Actions Mac runner on 2026-11-30 (run 46395316112) with the sample repository `sample-shop`. They show the Japanese interface; on a Mac set to any other language, the same windows appear in English. They switch between the light and dark appearance to match your GitHub theme. A screenshot of the Revision Graph will be added after its long branch names are no longer shortened in the screenshot.
+The screenshots in this README are of the real app, taken on a GitHub Actions Mac runner on 2026-11-30 (run 46395316112) with the sample repository `sample-shop`. They show the Japanese interface; on a Mac set to another language, the same windows appear in that language (or in English if Terrapin doesn't have it). They switch between the light and dark appearance to match your GitHub theme. A screenshot of the Revision Graph will be added after its long branch names are no longer shortened in the screenshot.
 
 ## What it is
 Terrapin shows status badges such as modified, added, conflicted and untracked on files and folders in Finder. From the shortcut menu (Control-click, or click with two fingers on a trackpad or with the secondary mouse button) or a toolbar button, you can open dedicated windows for Commit, Diff, Pull, Push, Log and more. It is a tool for using Git from Finder on a Mac, like TortoiseGit.

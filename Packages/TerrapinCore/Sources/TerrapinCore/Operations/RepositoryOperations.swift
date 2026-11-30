@@ -15,6 +15,8 @@ public enum RepositoryOperationError: Error, Equatable, Sendable {
     case detachedHead
     /// 送り先のリモートを 1 つに決められない。値は登録されているリモート名。
     case remoteNotDetermined([String])
+    /// 選んだファイルだけを退避しようとしたが、未追跡のものしか無いパスがある（未追跡も含める指定が要る）。値はそのパス。
+    case untrackedPathsNeedIncludeUntracked([String])
 }
 
 /// Stash の 1 件。
@@ -266,15 +268,58 @@ public struct RepositoryOperations: Sendable {
     // MARK: - Stash
 
     /// 作業中の変更を退避する。
+    ///
+    /// `paths` を渡すと、そのファイル（フォルダはその中）の変更だけを退避し、ほかの変更は手元に残す（`git stash push -- <パス>`）。
+    /// `includeUntracked` と組み合わせると、未追跡のファイルも `paths` に当たるものだけが退避される
+    /// （git 2.43 で確かめた。公式の文書（https://git-scm.com/docs/git-stash ）には、この組み合わせの記述が無い）。
+    /// `includeUntracked` なしで、追跡しているファイルに当たらない（未追跡のものしか無い）パスを渡すと git が
+    /// 「did not match any file(s) known to git」で断るので、先に調べて
+    /// `RepositoryOperationError.untrackedPathsNeedIncludeUntracked` を投げる（このとき何も退避しない）。
+    ///
     /// - Returns: 退避したら true。退避する変更が無かったら false。
     @discardableResult
-    public func stashSave(message: String? = nil, includeUntracked: Bool = false) async throws -> Bool {
+    public func stashSave(message: String? = nil, includeUntracked: Bool = false, paths: [String] = []) async throws -> Bool {
+        let selected = try normalized(paths)
+        if !selected.isEmpty && !includeUntracked {
+            let untrackedOnly = try await untrackedOnlySelections(selected)
+            if !untrackedOnly.isEmpty { throw RepositoryOperationError.untrackedPathsNeedIncludeUntracked(untrackedOnly) }
+        }
         let before = try await resolve("refs/stash")
         var arguments = ["stash", "push"]
         if includeUntracked { arguments.append("--include-untracked") }
         if let message, !message.isEmpty { arguments += ["-m", message] }
-        try await git(arguments)
+        if selected.isEmpty {
+            try await git(arguments)
+        } else {
+            // 全体の `--literal-pathspecs` は stash の内部の処理を狂わせる（パスなしの `-u` で未追跡が退避されなくなる）ので、
+            // パスごとに `:(literal)` を付けて、記号（`*` など）を文字どおりに扱わせる。
+            var input = Data()
+            for path in selected {
+                input.append(Data((":(literal)" + path).utf8))
+                input.append(0)
+            }
+            try await runner.run(arguments + Self.pathsFromStandardInput, in: root, standardInput: input)
+        }
         return try await resolve("refs/stash") != before
+    }
+
+    /// 選んだもののうち、追跡しているファイルに 1 つも当たらず、未追跡のものだけに当たるもの（返す順は指定の順）。
+    private func untrackedOnlySelections(_ selected: [String]) async throws -> [String] {
+        let chosen = Set(selected)
+        var untrackedOwners = Set<String>()
+        for entry in try await statusEntries() where entry.state == .untracked {
+            untrackedOwners.formUnion(Self.selections(covering: entry.path, in: chosen))
+        }
+        guard !untrackedOwners.isEmpty else { return [] }
+        let candidates = selected.filter { untrackedOwners.contains($0) }
+        // 候補のうち、追跡しているファイルを含むもの（フォルダの中に追跡中のファイルがある場合など）は除く。
+        let result = try await git(["--literal-pathspecs", "ls-files", "-z", "--"] + candidates, readOnly: true)
+        var tracked = Set<String>()
+        for record in result.stdout.split(separator: 0, omittingEmptySubsequences: true) {
+            let path = String(decoding: record, as: UTF8.self).precomposedStringWithCanonicalMapping
+            tracked.formUnion(Self.selections(covering: path, in: Set(candidates)))
+        }
+        return candidates.filter { !tracked.contains($0) }
     }
 
     /// 退避の一覧（新しい順）。

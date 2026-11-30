@@ -1,6 +1,8 @@
-# 画面の言語（英語と日本語）
+# 画面の言語
 
-Issue #27。画面の言葉は英語と日本語です。Mac の言語が日本語の人には日本語、**それ以外の人には英語**で出ます（英語が既定）。
+Issue #27。画面の言葉は英語（既定）、日本語と、次の段階で足した 9 言語（ドイツ語、フランス語、スペイン語、中国語〔簡体・繁体〕、韓国語、ポルトガル語〔ブラジル〕、イタリア語、ロシア語）の 11 言語です。
+Mac の言語に合う言語で出ます。持っていない言語の Mac では**英語**で出ます。
+9 言語の訳は Claude が書いたもので、その言語を母語とする人の確認はまだです（「次の段階の 9 言語」の節）。訳の改善を歓迎します。
 アプリ、Finder 拡張（メニューの項目・ツールバーのツールチップ）、Info.plist の利用目的の説明、
 TerrapinCore・TerrapinIPC が作って画面に出る文（エラーの案内など）まで、全部を表（String Catalog）から引きます。
 
@@ -123,9 +125,13 @@ python3 -m unittest discover -s Scripts/tests      # 検査スクリプトの単
 2. 使っている鍵が全部表にあり、表に使っていない鍵が無い。
 3. 対応する言語は、どれかの表に出てくる言語すべて（英語と日本語は必ず）。**言語の数は決め打ちしていない。**
    どの鍵にも全部の言語の値があり `translated`。日本語の値は鍵と同じ。日本語以外の値は鍵のままでなく、かなを含まない
-   （漢字と全角の記号は中国語・韓国語だけ許す）。
+   （漢字と全角の記号は中国語・韓国語だけ許す）。中国語と韓国語では、漢字だけの鍵（「作者」「保存」「最新」など）と同じ文字の値も認める
+   （中国語ではそのまま正しい訳になるため。かなが残っていれば落ちる）。
 4. 書式の指定子: `tr` の鍵は `%@`・`%lld`・`%%` だけ。各言語の値は指定子の並び（種類も）が同じか、`%1$@`〜`%n$@` を 1 回ずつ。
    複数形（`variations.plural`）は `\(count:)` を使う文だけで、`other` が要り、形ごとに同じ確かめ方をする。
+   形の組は言語ごとに Unicode CLDR の決まり（`PLURAL_RULES`）と同じにする。形が 2 つ以上ある言語（英語・ドイツ語は one・other、
+   フランス語・スペイン語・イタリア語・ポルトガル語は one・many・other、ロシア語は one・few・many・other）では、数の文を必ず複数形に分ける。
+   形が other だけの言語（日本語・中国語・韓国語）は値を 1 つにしてよい。足りない形も、その言語に無い形も落とす。
    SwiftUI がそのまま引く鍵には `%` を使わない。
    `tr("…", context: "…")` の鍵は `鍵||文脈` で、日本語の値は `||` より前の文。文脈の無い同じ鍵を操作と状態の名前の両方に使っていたら落とす。
 5. Info.plist の `NS…UsageDescription` が `InfoPlist.xcstrings` に全部の言語であり、Info.plist の値が英語の値と同じ。
@@ -140,6 +146,17 @@ python3 -m unittest discover -s Scripts/tests      # 検査スクリプトの単
 - `UITests/EnglishUITests.swift`: 英語で起動し、Commit・設定・履歴の窓が英語の題と主な文言で出ることを、識別子で探して確かめる。
 - 画面一覧: `UITests/ScreenshotGalleryEnglishUITests.swift` が英語の主な画面（Commit・履歴・Push・状態の一覧・設定 4 タブ）を
   **ライトだけ**撮る（ライト・ダーク × 日本語・英語は多すぎるため。ダークの見た目は日本語の組で見る）。はみ出し・重なりの指摘も同じ仕組みで残る。
+- 9 言語の画面一覧: `UITests/ScreenshotGalleryLanguagesUITests.swift` が、言語ごとに代表の 5 画面（Commit・履歴・Push・状態の一覧・設定の「一般」）を
+  ライトだけ撮る（9 言語 × 5 枚 = 45 枚）。テストは 1 言語 1 本（`testGerman` など）。画面操作の手順は英語の組と同じで、部品は識別子で探す。
+  窓の題は Commit・Log・Push・Check for Modifications がどの言語でも英語で、設定の窓だけが訳した題（表の「Terrapin 設定」の値）。
+  `Scripts/build-gallery.py` は画像の meta の `language` で画面を言語ごとにまとめ、言語ごとの指摘の数（うち不具合の数）を表にする。
+  はみ出しの機械的な指摘は英語・日本語と同じ仕組みで言語ごとに出る。
+- 画面一覧のジョブの時間の見積もり: 実行 46407373351 では、画面を撮る手順が 14 分 25 秒（29 本のテストで 711 秒）。英語の組の起動 1 回は
+  約 20 秒と見て、9 言語 × 起動 5 回で約 15〜18 分増え、合計は約 30 分になる。ジョブの上限（45 分）には収まるが、20 分を大きく超える。
+  そこで 9 言語は日本語・英語の画面一覧（`gallery`）とは別のジョブ `gallery-languages` にし、2 組（de・fr・es・zh-Hans・ko と
+  pt-BR・it・zh-Hant・ru）に分けて並べて動かす（`-only-testing:TerrapinUITests/ScreenshotGalleryLanguagesUITests/testGerman` のように言語ごとに指定。
+  実行機を 2 台使う）。1 組は起動 20〜25 回で、ビルドを含めて 10〜13 分の見込み。どちらも `continue-on-error`、成果物は `gallery-languages-1`・`gallery-languages-2`。
+  通常の画面テストのジョブには入れない。
 - 疎通確認（`Scripts/smoke-test.sh`）はログで判定しているので言語を指定しない（英語の Mac で英語の画面が撮れる）。
   加えて、出来上がったアプリと拡張に `en.lproj`・`ja.lproj` の表があり、代表の値が引けることを確かめる。
 - Finder の確認（`FinderIntegrationUITests`）: 拡張は Mac の言語で出る。ツールバーのメニューの「ブランチ: 〜」は、
@@ -160,18 +177,152 @@ python3 -m unittest discover -s Scripts/tests      # 検査スクリプトの単
    `./Scripts/generate.sh` で作り直す。数の文（複数形）は、その言語の形（`one`・`few`・`many`・`other` など）を書く。
 5. Mac で確かめる: システム設定の「言語と地域」＞「アプリケーション」で Terrapin を `ko` にして開き直す。画面テストで見るなら、
    起動引数を `["-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]` にした組を `UITestLanguage` に足して、
-   `EnglishUITests` と同じ形のテストを作る。長くなる言語は画面一覧で配置を見る。
+   `EnglishUITests` と同じ形のテストを作る。長くなる言語は画面一覧で配置を見る。画面一覧に足すときは、
+   `UITests/ScreenshotGalleryLanguagesUITests.swift` の `GalleryLanguage` に言語（ID、地域、設定の窓の題）を足し、テストを 1 本足す。
+   `Scripts/build-gallery.py` の `LANGUAGES` にも名前を足す（無くても ID のまま並ぶ）。
 6. `README.md`・`README.ja.md` の言語の説明と、この文書の計画の表を直す。
 
 ## 言語を増やす計画
 | 段階 | 言語 | 進め方 |
 | --- | --- | --- |
 | 0.1.0 | 英語（既定）、日本語 | 今回。どの言語も上の手順で後から足せる作り（検査は言語の数に依存しない）。 |
-| 次の段階 | 中国語（簡体 `zh-Hans`・繁体 `zh-Hant`）、韓国語 `ko`、ドイツ語 `de`、フランス語 `fr`、スペイン語 `es`、ポルトガル語（ブラジル）`pt-BR`、イタリア語 `it`、ロシア語 `ru` | Claude が訳す。README と変更履歴に「訳の改善を歓迎」と明記する。 |
+| 次の段階 | 中国語（簡体 `zh-Hans`・繁体 `zh-Hant`）、韓国語 `ko`、ドイツ語 `de`、フランス語 `fr`、スペイン語 `es`、ポルトガル語（ブラジル）`pt-BR`、イタリア語 `it`、ロシア語 `ru` | 足した（下の「次の段階の 9 言語」）。Claude が訳し、母語の人の確認はまだ。README と変更履歴に「訳の改善を歓迎」と書いた。 |
 | その後 | 残りの言語 | 要望や協力者が出たものから。 |
 | 別扱い | 右から左に書く言語（アラビア語 `ar`、ペルシア語 `fa`） | 訳だけでなく、配置（左右の反転、差分の左右、図の向き）の確認が要るので、別に計画する。 |
 
 訳の改善を歓迎します。直し方は「言語を 1 つ足す手順」の 2〜3 と同じです（鍵は日本語の文で、値だけを直す）。
+
+## 次の段階の 9 言語
+2026-11-30 に足した。訳は Claude が書いた。その言語を母語とする人の確認はまだ。訳の改善を歓迎する（直し方は「言語を 1 つ足す手順」の 2〜3）。
+
+| 言語 | ID | 文体 | 設定の窓の題 / 「一般」タブ |
+| --- | --- | --- | --- |
+| ドイツ語 | `de` | du（Apple のドイツ語に合わせる） | Terrapin-Einstellungen / Allgemein |
+| フランス語 | `fr` | vous | Réglages de Terrapin / Général |
+| スペイン語 | `es` | tú（Apple のスペイン語に合わせる） | Ajustes de Terrapin / General |
+| 中国語（簡体） | `zh-Hans` | 普通の書き言葉、「你」 | Terrapin 设置 / 通用 |
+| 韓国語 | `ko` | 하십시오체（説明は 합니다、指示は 하십시오） | Terrapin 설정 / 일반 |
+| ポルトガル語（ブラジル） | `pt-BR` | você。メニューとボタンは Apple に合わせて語頭を大文字 | Ajustes do Terrapin / Geral |
+| イタリア語 | `it` | tu | Impostazioni di Terrapin / Generali |
+| 中国語（繁体） | `zh-Hant` | 台湾の言い方 | Terrapin 設定 / 一般 |
+| ロシア語 | `ru` | вы | Настройки Terrapin / Основные |
+
+- 言語の ID は Apple の決まり（言語、地域、文字の組み合わせ）に合わせた。中国語は文字で分けて `zh-Hans`・`zh-Hant`、ポルトガル語は地域で分けて `pt-BR`。
+  根拠: Apple の「Choosing localization regions and scripts」（https://developer.apple.com/documentation/xcode/choosing-localization-regions-and-scripts ）の
+  「zh-Hans for Chinese in the simplified script」「zh-Hant for Chinese in the traditional script」と、`[language code]-[region code]` の形の説明。
+- 起動引数の地域（画面一覧で使う `-AppleLocale`）は `de_DE`・`fr_FR`・`es_ES`・`zh_CN`・`ko_KR`・`pt_BR`・`it_IT`・`zh_TW`・`ru_RU`。
+- 中国語（繁体）は、簡体の訳を OpenCC（`s2twp`、台湾の語に置き換える設定）で下書きにし、Apple の台湾の言い方と Git の台湾の訳の語に置き換えてから、全部の行を読み直した。
+  ほかの 8 言語は 1 行ずつ書いた。
+- 操作の名前（Commit、Push、Pull、Fetch、Stash、Rebase、Merge、Cherry-pick、Revert、Reset、Switch、Sync、Update、Bisect、Blame、Clone、Squash、
+  Fixup、Drop、Reword など）は、英語と日本語と同じく英語のまま。文の中の名詞（「3 件のコミット」など）は、その言語の Git の訳の語を使う。
+- 文脈つきの鍵（`追加||状態` と `追加` など）は、言語ごとに状態の形（Hinzugefügt、Ajouté、已添加、추가됨、Добавлен など）とボタンの形を分けた。
+
+### 数の文（複数形）
+- 形の組は Unicode CLDR の決まり（https://www.unicode.org/cldr/charts/latest/supplemental/language_plural_rules.html ）に合わせた。
+  ドイツ語は one・other。フランス語・スペイン語・イタリア語・ポルトガル語は one・many・other（many は 1000000 のような大きな切りのよい数で、
+  「1000000 de commits」のように前置詞が入る形）。ロシア語は one・few・many・other（other は小数用で、few と同じ形を入れた）。
+  中国語・韓国語は other だけなので、複数形に分けず値を 1 つにした。
+- ポルトガル語（`pt`）の one は 0 と 1（`i = 0..1`）、フランス語の one も 0 と 1。スペイン語・イタリア語・ドイツ語の one は 1 だけ。
+- 検査（`PLURAL_RULES`）は、言語ごとに形の組がこの決まりと同じかを確かめる（足りない形・余分な形を落とす）。
+- Xcode は String Catalog の複数形を `.stringsdict` にする。`tr` は数の文を `String.localizedStringWithFormat` に渡すので、形はその言語の決まりで選ばれる。
+
+### 語順と差し込み
+- 語順が英語と違う文は、番号つきの指定子（`%1$@`・`%2$@`）で書いた（例: 韓国語の「커밋 %1$@개를 %2$@ 위로 Rebase합니다.」、
+  中国語の「要删除远程仓库“%1$@”上的标签“%2$@”吗？」）。`tr` の差し込み（`Localization.format`）は `%n$@`・`%n$lld` を番号どおりに入れる。
+  値が 3 つの文で、訳の順番が鍵と違う場合のテストを足した（`Packages/TerrapinIPC/Tests/TerrapinIPCTests/LocalizationTests.swift` の
+  `testNumberedPlaceholdersInOtherLanguagesKeepTheirValues`）。
+- 検査は指定子の数と種類と番号を確かめる。どの値がどこに入るか（意味の順番）は検査では分からないので、値が 2 つ以上ある文（約 90）は
+  言語ごとに鍵・英語・訳を並べて読み比べた。
+- 文の切れ端をつなぐ所（`%@が空です` に「コミット」を入れる、`%@に失敗しました` に手順の名前を入れる、2 つの鍵を続けて 1 文にする、など）は、
+  性・格の変化で崩れないよう、「Leer: %@」「Échec à l’étape « %@ » : %@」のように、差し込む語の形に左右されない言い方にした。
+  手順の名前（「設定の書き込み」など）は、その言い方に合う名詞の形にした。
+
+### 長さ
+- ドイツ語・フランス語・ロシア語など長くなりやすい言語では、狭い所（履歴の上の帯の選択肢、表の見出し、ボタン、設定のタブ）を短い言い方にした。
+  例: 差（Ahead/Behind）→ Vor/Zurück・Avance/retard・Впереди/позади、課題番号 → Ticketnummer・N.º de incidencia、
+  相手側を使う → Ihre verwenden・Usar la de ellos。
+- 長さは画面一覧（9 言語 × 5 画面）で確かめる。英語で崩れそうだった所（下の「Mac で確かめること」）は、各言語でも同じ所を見る。
+
+### 用語集（9 言語）
+Git の語は、Git 本体の訳（`po/` の各言語のファイル。https://github.com/git/git/tree/master/po ）と、Pro Git の各言語版
+（https://git-scm.com/book/en/v2 の言語の一覧）に合わせた。Mac の語は、Apple のサポートの「Mac で右クリックする」
+（https://support.apple.com/ja-jp/guide/mac-help/mh35853/mac の各言語版）と「Mac でファイルやフォルダを削除する」
+（https://support.apple.com/ja-jp/guide/mac-help/mchlp1093/mac の各言語版）で確かめた。
+
+| 英語 | de | fr | es | zh-Hans | ko | pt-BR | it | zh-Hant | ru |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| commit（名詞） | Commit | commit（動詞は valider） | commit（動詞は hacer commit） | 提交 | 커밋 | commit | commit | 提交 | коммит |
+| branch | Branch | branche | rama | 分支 | 브랜치 | branch | branch | 分支 | ветка |
+| tag | Tag | étiquette | tag | 标签 | 태그 | tag | tag | 標籤 | метка |
+| remote | Remote | dépôt distant | remoto | 远程仓库 | 리모트 | remoto | remoto | 遠端版本庫 | внешний репозиторий |
+| repository | Repository | dépôt | repositorio | 仓库 | 저장소 | repositório | repository | 版本庫 | репозиторий |
+| working tree | Arbeitsverzeichnis | arbre de travail | árbol de trabajo | 工作区 | 작업 폴더 | árvore de trabalho | albero di lavoro | 工作區 | рабочий каталог |
+| index | Index | index | índice | 索引 | 인덱스 | índice | indice | 索引 | индекс |
+| upstream | Upstream | branche amont | upstream | 上游 | 업스트림 | upstream | upstream | 上游 | вышестоящая ветка |
+| hunk | Patch-Block | section | fragmento | 块 | 부분 | trecho | hunk | 區塊 | блок |
+| submodule | Submodul | sous-module | submódulo | 子模块 | 하위 모듈 | submódulo | sottomodulo | 子模組 | подмодуль |
+| worktree | Worktree | worktree | worktree | 工作树 | 워크트리 | worktree | worktree | 工作樹 | рабочая копия (worktree) |
+| untracked | unversioniert | non suivi | sin seguimiento | 未跟踪 | 추적하지 않음 | não rastreado | non tracciato | 未追蹤 | неотслеживаемый |
+| ignored | ignoriert | ignoré | ignorado | 已忽略 | 무시됨 | ignorado | ignorato | 已忽略 | игнорируемый |
+| fast-forward | Vorspulen | avance rapide | avance rápido | 快进 | 정방향 진행 | avanço rápido | fast forward | 快轉 | перемотка вперёд |
+| annotated / lightweight | annotiert / nicht annotiert | annotée / légère | anotado / ligero | 附注 / 轻量 | 주석 달린 / 경량 | anotada / leve | annotato / leggero | 附註 / 輕量 | аннотированная / легковесная |
+| detached HEAD | losgelöster HEAD | HEAD détachée | HEAD desacoplado | 分离头指针 | HEAD 분리됨 | HEAD desanexado | HEAD scollegato | 分離 HEAD | отделённый HEAD |
+| stash（名詞・動詞） | Stash / beiseitelegen | remiser | Stash / guardar | 储藏 | 스태시 | Stash / guardar | Stash / mettere da parte | 貯存 | спрятать (Stash) |
+| hook | Hook | crochet | hook | 钩子 | 후크 | hook | hook | 掛鉤 | перехватчик |
+| ours / theirs | Unsere / Ihre | Notre version / Leur version | Nuestra / De ellos | 我方 / 对方 | 내 쪽 / 상대 쪽 | Nossa / Deles | Nostra / Loro | 我方 / 對方 | Наша / Их |
+| shortcut menu | Kurzbefehlmenü | menu de raccourcis | menú de atajo | 快捷键菜单 | 단축 메뉴 | menu de atalho | menu di scelta rapida | 快速鍵選單 | контекстное меню |
+| System Settings | Systemeinstellungen | Réglages Système | Ajustes del Sistema | 系统设置 | 시스템 설정 | Ajustes do Sistema | Impostazioni di Sistema | 系統設定 | Системные настройки |
+| Settings… | Einstellungen … | Réglages… | Ajustes… | 设置… | 설정… | Ajustes… | Impostazioni… | 設定… | Настройки… |
+| Trash / Move to Trash | Papierkorb / In den Papierkorb legen | corbeille / Placer dans la corbeille | Papelera / Trasladar a la papelera | 废纸篓 / 移到废纸篓 | 휴지통 / 휴지통으로 이동 | Lixo / Mover para o Lixo | Cestino / Sposta nel Cestino | 垃圾桶 / 丟到垃圾桶 | Корзина / Переместить в Корзину |
+| Finder | Finder | Finder | Finder | 访达 | Finder | Finder | Finder | Finder | Finder |
+| badge | Kennzeichen | pastille | indicador | 标记 | 배지 | indicador | badge | 標記 | наклейка |
+| Login Items | Anmeldeobjekte | Ouverture | Ítems de inicio de sesión | 登录项 | 로그인 항목 | Itens de Início | Elementi login | 登入項目 | Объекты входа |
+| Issue Number | Ticketnummer | numéro de ticket | N.º de incidencia | 问题编号 | 이슈 번호 | Número da Issue | Numero issue | 問題編號 | номер задачи |
+
+言語ごとの主な根拠は次の表のとおり。
+
+| 言語 | Git の訳 | Pro Git | Apple の言い方（確かめた語） |
+| --- | --- | --- | --- |
+| de | https://github.com/git/git/blob/master/po/de.po （Branch、Arbeitsverzeichnis、Submodul、Vorspulen、nicht-annotiert、losgelöster HEAD） | https://git-scm.com/book/de/v2 | https://support.apple.com/de-de/guide/mac-help/mh35853/mac （Kurzbefehlmenü、Systemeinstellungen）、https://support.apple.com/de-de/guide/mac-help/mchlp1093/mac （Papierkorb） |
+| fr | https://github.com/git/git/blob/master/po/fr.po （branche、dépôt、étiquette、arbre de travail、amont、section、remiser、crochet、valider） | https://git-scm.com/book/fr/v2 | https://support.apple.com/fr-fr/guide/mac-help/mh35853/mac （menu de raccourcis、Réglages Système）、…/mchlp1093/mac （corbeille） |
+| es | https://github.com/git/git/blob/master/po/es.po （rama、repositorio、árbol de trabajo、submódulo、HEAD desacoplado。commit は「confirmar」だが、確認の「confirmar」と紛れるので名詞は commit にした） | https://git-scm.com/book/es/v2 | https://support.apple.com/es-es/guide/mac-help/mh35853/mac （menú de atajo、Ajustes del Sistema）、…/mchlp1093/mac （Papelera） |
+| zh-Hans | https://github.com/git/git/blob/master/po/zh_CN.po （提交、分支、仓库、工作区、上游、块、储藏、钩子、快进、附注、分离头指针。子模块は Pro Git に合わせた。po は「子模组」） | https://git-scm.com/book/zh/v2 | https://support.apple.com/zh-cn/guide/mac-help/mh35853/mac （快捷键菜单、系统设置）、…/mchlp1093/mac （废纸篓） |
+| ko | https://github.com/git/git/blob/master/po/ko.po （커밋、브랜치、저장소、리모트、작업 폴더、하위 모듈、부분、후크、정방향 진행） | https://git-scm.com/book/ko/v2 | https://support.apple.com/ko-kr/guide/mac-help/mh35853/mac （단축 메뉴、시스템 설정）、…/mchlp1093/mac （휴지통） |
+| pt-BR | Git 本体にはブラジルの訳が無い（`pt_PT.po` はポルトガルの語）ので、Pro Git に合わせた | https://git-scm.com/book/pt-br/v2 （「Gravando Alterações no Repositório」: árvore de trabalho、não rastreado、commit） | https://support.apple.com/pt-br/guide/mac-help/mh35853/mac （menu de atalho、Ajustes do Sistema）、…/mchlp1093/mac （Lixo） |
+| it | https://github.com/git/git/blob/master/po/it.po （commit、branch、albero di lavoro、sottomodulo、non tracciato、HEAD scollegato、leggero） | Pro Git のイタリア語版は訳しかけ（https://git-scm.com/book/it/v2 ） | https://support.apple.com/it-it/guide/mac-help/mh35853/mac （menu di scelta rapida、Impostazioni di Sistema）、…/mchlp1093/mac （Cestino） |
+| zh-Hant | https://github.com/git/git/blob/master/po/zh_TW.po （提交、版本庫、遠端、工作區、區塊、貯存、掛鉤、快轉、附註、修補檔） | https://git-scm.com/book/zh-tw/v2 （一部だけ訳がある） | https://support.apple.com/zh-tw/guide/mac-help/mh35853/mac （快速鍵選單、系統設定）、…/mchlp1093/mac （垃圾桶） |
+| ru | https://github.com/git/git/blob/master/po/ru.po （коммит、ветка、метка、внешний репозиторий、рабочий каталог、подмодуль、перехватчик、отделённый HEAD） | https://git-scm.com/book/ru/v2 | https://support.apple.com/ru-ru/guide/mac-help/mh35853/mac （контекстное меню、Системные настройки）、…/mchlp1093/mac （Корзина） |
+
+確かめられなかった語: Finder の「ゴミ箱に入れる」の項目の名前（In den Papierkorb legen など）、アプリの「設定…」の項目、「ログイン項目」、
+バッジ、「画面の明るさ」、Edit メニュー（取り消す・やり直す・カット・ペースト）とウインドウのメニュー（しまう）の言い方、中国語（簡体）の Finder の名前「访达」。
+これらは Apple の画面の言い方として知っている語で書き、資料のページでは確かめていない（上の 2 つのページには項目の名前が出てこない）。
+
+### 見直しを歓迎する箇所
+自信の無い訳の鍵（日本語の文）。母語の人に見てもらいたい。
+
+全部の言語に共通の鍵（41 鍵）は次のとおり。
+- 「自分側」「相手側」の言い方（`自分側`・`相手側`・`自分側を使う`・`相手側を使う`・`自分側を採用`・`相手側を採用`・`自分側（ours）`・`相手側（theirs）`・
+  `自分側 → 相手側`・`相手側 → 自分側`・`自分→相手の順で両方`・`相手→自分の順で両方`、パッケージの `自分側`・`相手側`・
+  `「自分側を採用」「相手側を採用」で解決してください。`・`「自分側（ours）」は現在のブランチ、…`・`リベース中は意味が逆になります。…`）。
+  Git の訳には ours・theirs の決まった訳が無い言語が多い。
+- ショートカットメニューを含む文（`Terrapin のバッジやショートカットメニューが出ないことがあります。`、`その中では、…`）。
+- 手順の名前を差し込む文（`%@に失敗しました: %@`）と、手順の名前 6 つ（`設定の書き込み`・`設定の取り消し`・`監視の常駐プロセスの起動`・
+  `監視の常駐プロセスの停止`・`索引への監視の情報の追加`・`索引からの監視の情報の削除`）。
+- 2 つの鍵を続けて 1 文にする所（`Homebrew の git-svn は …`＋`Homebrew の git（…）にしてください。`、`SSH 鍵が受け付けられませんでした。…`＋
+  `パスフレーズ付きの鍵なら …`、`接続先のホストを確認できませんでした。…`＋`鍵が変わった理由が …`）。
+- `すべて Sync`・`すべて Update`・`選んだものを Update`（操作名と「すべて」の組み合わせ）、`差`（Ahead/Behind の短い言い方）。
+- 名前を差し込む文（`%@が空です`・`%@の先頭に - は使えません: %@`）と、`コミットのとき、メッセージの%@に「%@」の形で足します`・`先頭`・`末尾`。
+
+言語ごとの鍵は次のとおり。
+- de: `しまう`（Im Dock ablegen）、`追跡`・`追跡中`（Tracking・Verfolgt）。文体を du にしたこと全体。
+- fr: `コミッター`（Validateur）、`元に戻す`（Revenir）、数の文の many の形。commit の動詞を valider にしたこと全体。
+- es: `課題番号`（N.º de incidencia）、`コミット`（名詞を commit にしたこと全体）。
+- zh-Hans: `サブモジュール`（子模块。Git の訳は子模组）、`・git の監視用の常駐プロセスが 1 つ動きます` などの箇条書き 4 つ。
+- ko: `%@/%@ ハンク`（부분）、`軽量`（경량）、`情報 — %@`（정보）。名前の後ろの助詞を「을(를)」の形にしたこと全体。
+- pt-BR: `システム設定の「ログイン項目」で、Terrapin を許可してください。`（Itens de Início）、`完了`（OK）。
+- it: `しまう`（Contrai）、`システム設定の「ログイン項目」で、…`（Elementi login）。
+- zh-Hant: 言語全体（簡体から下書きしたため）。とくに `ワークツリー` を 工作樹、`作業ツリー` を 工作區 と分けたこと。
+- ru: `タグ`（метка。「тег」も広く使われる）、`リモート: `（внешний репозиторий）、`フック`（перехватчик。「хук」も広く使われる）。
 
 ## 用語集（日本語 ↔ 英語）
 Apple の言い方（Control-click、shortcut menu、Settings、ボタンと題は Title Case、文は Sentence case）と、Git の公式の言い方に合わせた。
@@ -224,6 +375,10 @@ Apple の言い方（Control-click、shortcut menu、Settings、ボタンと題�
   言語を選んだあとに表を探す順で英語の表が引かれないかを、日本語の画面テストで確かめる）。
 - **数の文の英語**: 疎通確認の「英語の複数形の表（Localizable.stringsdict）がある」と、1 件のときに「1 commit」のように出ること。
 - Finder 拡張のメニュー（「Branch: main」「Has changes」など）が Mac の言語で出ること。
+- **9 言語**: 画面一覧の 9 言語 × 5 画面が撮れ、設定の窓が訳した題（「Terrapin-Einstellungen」など）で開くこと。言語ごとの指摘の表で、
+  はみ出しの多い言語と画面を見る。Xcode が 9 言語の `<言語>.lproj` を作り、`zh-Hans.lproj`・`zh-Hant.lproj`・`pt-BR.lproj` の名前で入ること
+  （疎通確認は今は `en`・`ja` だけを見ている）。ロシア語の数の文で、1・2・5・11・21 のときに形が変わること（`Localizable.stringsdict`）。
+  中国語・韓国語の数の文は複数形を持たない値なので、`.stringsdict` に項目が無くても数が正しく差し込まれること。
 - システムの「ローカルネットワーク」の許可の説明が、英語と日本語で出ること。
 - **英語で配置が崩れそうな所**（英語の画面一覧で見る）:
   - Commit 画面の上の帯（「3 of 12 files selected」・Amend・After Committing・Recent Messages が 1 行に並ぶ）。

@@ -27,7 +27,7 @@
       "unreleased": "Version 0.1.0 is not released yet.",
       "minOS": "macOS 14 or later.",
       "uiJaOnly": "Japanese interface. English is in progress.",
-      "uiBoth": "English and Japanese interface."
+      "uiBoth": "Interface in English and Japanese, plus German, French, Spanish, Chinese (Simplified and Traditional), Korean, Portuguese (Brazil), Italian and Russian, translated by Claude and not yet reviewed by native speakers."
     }
   },
   "rig": {

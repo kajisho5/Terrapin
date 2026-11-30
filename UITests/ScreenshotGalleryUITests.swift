@@ -404,7 +404,29 @@ final class ScreenshotGalleryUITests: GalleryUITestCase {
                 galleryWait(anyElement(item.identifier, in: window), timeout: 15, "設定の「\(item.tab)」タブ")
                 galleryCapture(GalleryShot(id: item.id, title: "設定（\(item.tab)）", order: 1500 + offset * 10), of: window, app: app)
             }
+            // 「一般」は窓より長いので、下の端（コマンドラインツールの欄）までスクロールしてもう 1 枚撮る。
+            chooseSettingsTab("一般", in: window)
+            galleryWait(anyElement("settings-appearance", in: window), timeout: 15, "設定の「一般」タブ")
+            gallerySettingsScrollToBottom(in: window, until: "settings-cli-copy")
+            galleryCapture(GalleryShot(id: "settings-general-bottom", title: "設定（一般・下の端）", order: 1505), of: window, app: app)
         }
+    }
+
+    /// 設定の Form（スクロールする範囲）を、識別子 `identifier` の部品が窓の中に見えるまで送る。
+    /// macOS の `scroll(byDeltaX:deltaY:)` の向き（正の値が上か下か）は資料で確かめられなかったので、
+    /// 片方で見えなければ逆も試す。見えたかは、部品の枠が窓の枠に入っているかで確かめる。
+    private func gallerySettingsScrollToBottom(in window: XCUIElement, until identifier: String) {
+        let scrollView = window.scrollViews.firstMatch
+        guard galleryWait(scrollView, timeout: 5, "設定のスクロールする範囲") else { return }
+        func visible() -> Bool {
+            let target = anyElement(identifier, in: window)
+            return target.exists && window.frame.contains(target.frame)
+        }
+        for delta in [-3000.0, 3000.0] where !visible() {
+            scrollView.scroll(byDeltaX: 0, deltaY: delta)
+            Thread.sleep(forTimeInterval: 0.6)
+        }
+        if !visible() { print("gallery: \(identifier) is not visible after scrolling") }
     }
 
     // MARK: 長い名前（はみ出し・重なりの確認用）
@@ -629,11 +651,22 @@ final class ScreenshotGalleryMoreUITests: GalleryUITestCase {
     }
 
     func testBrowsers() throws {
-        try prepareGalleryHistory()
+        let history = try prepareGalleryHistory()
+        // 長いブランチ名のラベル（feature/payment と origin/feature/payment）が並ぶ節点。識別子は画面と同じ git の %h。
+        let cardCheck = try gitLine(["log", "-1", "--format=%h", history.cardCheck])
         galleryRun(launch: { galleryLaunch(action: "revision-graph", environment: $0) }) { app in
             let window = waitForWindow(app, title: "Revision Graph — sample-shop")
             galleryWait(anyElement("revision-graph-summary", in: window), "Revision Graph の中身")
+            let node = anyElement("revision-graph-node-\(cardCheck)", in: window)
+            galleryWait(node, "長いブランチ名の節点")
             galleryCapture(GalleryShot(id: "revision-graph", title: "Revision Graph", order: 900), of: window, app: app)
+            // 節点を選び、右の詳細と下の操作のボタン（詳細の側の幅に収まる並べ方）を撮る。
+            if node.exists { node.click() }
+            galleryWait(anyElement("revision-graph-show-commit", in: window), timeout: 15, "節点の操作のボタン")
+            galleryCapture(
+                GalleryShot(id: "revision-graph-detail", title: "Revision Graph（節点を選んだところ）", order: 902),
+                of: window, app: app
+            )
         }
         galleryRun(launch: { galleryLaunch(action: "repo-browser", environment: $0) }) { app in
             let window = waitForWindow(app, title: "Repository Browser — sample-shop")
@@ -641,6 +674,33 @@ final class ScreenshotGalleryMoreUITests: GalleryUITestCase {
             let disclosure = anyElement("repo-browser-disclosure-Sources", in: window)
             if galleryWait(disclosure, timeout: 15, "Sources の開閉") { disclosure.click() }
             galleryCapture(GalleryShot(id: "repo-browser", title: "Repository Browser", order: 910), of: window, app: app)
+        }
+    }
+
+    /// 線の多い図。レーンの色は線ができた順に割り当てられ、7 本目が茶（`LogColors.lanes`、`Theme.graphLaneBrown`）。
+    /// 先端のブランチ 6 本（レーン 0〜5）、main（先端のどれかのレーンを引き継ぐ）、マージの 2 番目の親（レーン 6）で 7 本になる。
+    func testRevisionGraphManyLanes() throws {
+        let history = try prepareGalleryHistory()
+        let branches: [(name: String, base: String, file: String, message: String)] = [
+            ("feature/coupon", "main", "Sources/Cart/Coupon.swift", "Add coupon"),
+            ("feature/receipt", "main", "Sources/Payment/Receipt.swift", "Add receipt"),
+            ("feature/search", "main", "Sources/Cart/Search.swift", "Add search"),
+            ("feature/shipping", history.cart, "Sources/Cart/Shipping.swift", "Add shipping"),
+            ("feature/profile", history.cart, "Sources/Profile.swift", "Add profile"),
+            ("fix/cart-total", history.cart, "Sources/Cart/CartTotal.swift", "Fix cart total"),
+        ]
+        for branch in branches {
+            try git(["checkout", "-b", branch.name, branch.base])
+            try commitFile("struct Sample {}\n", to: branch.file, message: branch.message)
+        }
+        try git(["checkout", "main"])
+        galleryRun(launch: { galleryLaunch(action: "revision-graph", environment: $0) }) { app in
+            let window = waitForWindow(app, title: "Revision Graph — sample-shop")
+            galleryWait(anyElement("revision-graph-summary", in: window), "Revision Graph の中身")
+            galleryCapture(
+                GalleryShot(id: "revision-graph-lanes", title: "Revision Graph（線が 7 本・7 本目は茶）", order: 905),
+                of: window, app: app
+            )
         }
     }
 

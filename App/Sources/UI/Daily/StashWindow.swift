@@ -8,25 +8,41 @@ import TerrapinCore
 /// Stash Save 画面の状態。
 @Observable
 final class StashSaveModel {
+    /// 何を退避するか。Finder でファイルを選んで開いたときだけ選べる。
+    enum Scope: Hashable {
+        /// 選んだファイル（フォルダはその中）の変更だけ（`git stash push -- <パス>`）。
+        case selected
+        /// すべての変更。
+        case all
+    }
+
     var message = ""
     var includeUntracked = false
+    /// 何を退避するか。選んだファイルがあるときの既定は、選んだものだけ。
+    var scope: Scope
     private(set) var isWorking = false
     private(set) var errorText: String?
     private(set) var resultText: String?
     private(set) var didSave = false
 
     let root: String
+    /// Finder で選んだもの（リポジトリの最上位からの相対パス）。選ばずに開いたときは空。
+    let selectedPaths: [String]
     private let operations: RepositoryOperations
     private let queue: RepositoryQueue
 
-    init(root: String, runner: GitRunner, queue: RepositoryQueue) {
+    init(root: String, runner: GitRunner, queue: RepositoryQueue, selectedPaths: [String] = []) {
         self.root = root
+        self.selectedPaths = selectedPaths
+        self.scope = selectedPaths.isEmpty ? .all : .selected
         self.operations = RepositoryOperations(runner: runner, root: root)
         self.queue = queue
     }
 
     var repositoryName: String { (root as NSString).lastPathComponent }
     var canSave: Bool { !isWorking && !didSave }
+    /// 退避の対象に渡すパス。すべての変更なら空。
+    var pathsToSave: [String] { scope == .selected ? selectedPaths : [] }
 
     @MainActor
     func save() async {
@@ -37,13 +53,16 @@ final class StashSaveModel {
         let operations = self.operations
         let text = message.trimmingCharacters(in: .whitespacesAndNewlines)
         let untracked = includeUntracked
+        let paths = pathsToSave
         do {
             let saved = try await queue.write(root: root) {
-                try await operations.stashSave(message: text.isEmpty ? nil : text, includeUntracked: untracked)
+                try await operations.stashSave(message: text.isEmpty ? nil : text, includeUntracked: untracked, paths: paths)
             }
             if saved {
                 didSave = true
-                resultText = tr("変更を退避しました。作業ツリーは最後のコミットの状態に戻っています。")
+                resultText = paths.isEmpty
+                    ? tr("変更を退避しました。作業ツリーは最後のコミットの状態に戻っています。")
+                    : tr("選んだファイルの変更を退避しました。ほかの変更はそのまま残っています。")
             } else if untracked {
                 resultText = tr("退避する変更がありません。")
             } else {
@@ -71,6 +90,17 @@ struct StashSaveView: View {
                 TextField("メッセージ（任意）", text: $model.message)
                     .textFieldStyle(.roundedBorder)
                     .accessibilityIdentifier("stash-save-message")
+                if !model.selectedPaths.isEmpty {
+                    Picker("退避するもの", selection: $model.scope) {
+                        Text(tr("選んだ \(count: model.selectedPaths.count) 個のファイルだけ"))
+                            .help(model.selectedPaths.joined(separator: "\n"))
+                            .tag(StashSaveModel.Scope.selected)
+                        Text("すべての変更").tag(StashSaveModel.Scope.all)
+                    }
+                    .pickerStyle(.radioGroup)
+                    .disabled(model.isWorking || model.didSave)
+                    .accessibilityIdentifier("stash-save-scope")
+                }
                 Toggle("未追跡ファイルも含める（--include-untracked）", isOn: $model.includeUntracked)
                     .accessibilityIdentifier("stash-save-untracked")
                 if let resultText = model.resultText {

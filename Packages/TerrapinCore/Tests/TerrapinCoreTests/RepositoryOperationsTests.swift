@@ -446,6 +446,52 @@ final class RepositoryOperationsTests: XCTestCase {
         XCTAssertEqual(count, 0)
     }
 
+    /// 選んだパスだけを退避する。記号入りの名前も文字どおりに扱い、ほかの変更は手元に残す。
+    /// 未追跡のものしか無いパスは、未追跡も含める指定が無ければ何もせずに断り、指定があれば選んだ未追跡だけを退避する。
+    func testStashSaveOnlySelectedPaths() async throws {
+        try await commitBase()
+        try ops.write("x*.txt", "x1\n")
+        try ops.write("xy.txt", "y1\n")
+        try await ops.commit(message: "記号入りの名前", paths: ["x*.txt", "xy.txt"])
+        try ops.write("a.txt", "a2\n")
+        try ops.write("b.txt", "b2\n")
+        try ops.write("ドキュメント/設計 メモ.md", "c2\n")
+        try ops.write("x*.txt", "x2\n")
+        try ops.write("xy.txt", "y2\n")       // `x*.txt` をパターンとして読むと巻き込まれる
+        try ops.write("未追跡.txt", "u\n")
+        try ops.write("下書き/メモ.txt", "u\n")
+
+        let saved = try await ops.stashSave(message: "選んだものだけ", paths: ["a.txt", "x*.txt", "ドキュメント"])
+        XCTAssertTrue(saved)
+        let stashed = try await ops.output(["stash", "show", "--name-only", "stash@{0}"])
+        XCTAssertEqual(stashed.split(separator: "\n").map(String.init).sorted(), ["a.txt", "x*.txt", "ドキュメント/設計 メモ.md"])
+        var codes = try await ops.statusCodes()
+        XCTAssertEqual(codes, ["b.txt": ".M", "xy.txt": ".M", "未追跡.txt": "??", "下書き/メモ.txt": "??"])
+        XCTAssertEqual(try ops.read("a.txt"), "a1\n")
+
+        // 未追跡のものしか無いパス（ファイルとフォルダ）は、未追跡を含めないと断る。何も退避しない。
+        let error = await expectError { try await ops.stashSave(paths: ["b.txt", "未追跡.txt", "下書き"]) }
+        XCTAssertEqual(error as? RepositoryOperationError, .untrackedPathsNeedIncludeUntracked(["未追跡.txt", "下書き"]))
+        var count = try await ops.stashList().count
+        XCTAssertEqual(count, 1)
+
+        // 未追跡も含めると、選んだ未追跡だけが退避される（下書き/ は残る）。
+        let withUntracked = try await ops.stashSave(includeUntracked: true, paths: ["b.txt", "未追跡.txt"])
+        XCTAssertTrue(withUntracked)
+        codes = try await ops.statusCodes()
+        XCTAssertEqual(codes, ["xy.txt": ".M", "下書き/メモ.txt": "??"])
+        count = try await ops.stashList().count
+        XCTAssertEqual(count, 2)
+
+        // 変更の無いファイルだけを選んだときは、何も退避しない。
+        let nothing = try await ops.stashSave(paths: ["a.txt"])
+        XCTAssertFalse(nothing)
+
+        try await ops.stashPop(index: 1)
+        XCTAssertEqual(try ops.read("a.txt"), "a2\n")
+        XCTAssertEqual(try ops.read("x*.txt"), "x2\n")
+    }
+
     func testStashPopConflictKeepsStash() async throws {
         try await commitBase()
         try ops.write("a.txt", "退避した内容\n")

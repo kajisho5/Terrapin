@@ -5,16 +5,70 @@
       "comment" : "ローカルネットワークの利用の許可を求めるときに出る説明（Info.plist）",
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird verwendet, um mit Git-Servern im selben Netzwerk (z. B. einem Büroserver oder NAS) zu klonen, zu holen (Fetch), Pull und Push auszuführen."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Used to clone, fetch, pull, and push with Git servers on the same network (such as an office server or a NAS)."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se usa para clonar, obtener (Fetch), hacer Pull y Push con servidores Git de la misma red (como un servidor de oficina o un NAS)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilisé pour cloner, récupérer (Fetch), effectuer des Pull et des Push avec les serveurs Git du même réseau (comme un serveur de bureau ou un NAS)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usato per clonare, recuperare (Fetch), eseguire Pull e Push con server Git sulla stessa rete (come un server d’ufficio o un NAS)."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "同じネットワークの中にある Git のサーバー（社内のサーバーや NAS など）と Clone・Fetch・Pull・Push をするときに使います。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "같은 네트워크에 있는 Git 서버(회사 서버나 NAS 등)와 Clone, Fetch, Pull, Push를 하는 데 사용합니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usado para clonar, buscar (Fetch), fazer Pull e Push com servidores Git na mesma rede (como um servidor de escritório ou um NAS)."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Используется для Clone, Fetch, Pull и Push с серверами Git в той же сети (например, офисным сервером или NAS)."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用于与同一网络中的 Git 服务器（如公司服务器或 NAS）进行克隆、获取、拉取和推送。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用於與同一網路中的 Git 伺服器（如公司伺服器或 NAS）進行 Clone、取得、拉取和推送。"
           }
         }
       }

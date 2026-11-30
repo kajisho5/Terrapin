@@ -76,7 +76,10 @@ WORKSPACE_OPEN = re.compile(r"\bNSWorkspace\s*\.\s*shared\s*\.\s*open\w*\s*\(")
 WORKSPACE_OPEN_ALLOWED = {
     "App/Sources/UpdateNotifier.swift": 1,  # 新しいバージョンのリリースのページ（メニューの項目を押したとき）
     "App/Sources/StatusItemController.swift": 1,  # Terminal にリポジトリのフォルダを渡す
-    "App/Sources/UI/Log/LogWindowModel.swift": 1,  # 課題管理の URL（http / https だけ。利用者が押したとき）
+    # 課題管理の URL（http / https だけ）と、リモート（origin）のコミット・ファイルのページ（https だけ。TerrapinCore の
+    # RemoteWebRepository が組み立て、資格情報を除いたもの。Issue #79）。どちらも利用者がショートカットメニューで押したときだけ。
+    # Terrapin は URL をブラウザに渡すだけで、自分では通信しない。
+    "App/Sources/UI/Log/LogWindowModel.swift": 2,
     "App/Sources/UI/CommitWindow.swift": 1,  # 同上
     "App/Sources/UI/History/ConflictsWindow.swift": 1,  # 競合したファイルを開く（ファイルの URL）
     "FinderSyncExtension/Sources/FinderSync.swift": 1,  # 本体を起こす自分のアプリの URL（通信ではない）

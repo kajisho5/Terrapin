@@ -35,6 +35,23 @@ final class LogStatsTests: XCTestCase {
         XCTAssertThrowsError(try LogStats.parseShortlog(Data("no tab here\n".utf8)))
     }
 
+    /// 変更の中身で絞った統計に使う、作者の並びの数え方。件数の多い順、同じ件数なら名前の順。
+    func testCountAuthors() throws {
+        let data = Data((
+            "Sample Dev\u{0}dev@example.invalid\u{0}\n"
+                + "Test User\u{0}test@example.invalid\u{0}\n"
+                + "Kana Sample\u{0}kana@example.invalid\u{0}\n"
+                + "Test User\u{0}test@example.invalid\u{0}\n"
+        ).utf8)
+        XCTAssertEqual(try LogStats.countAuthors(data), [
+            AuthorCommitCount(name: "Test User", email: "test@example.invalid", count: 2),
+            AuthorCommitCount(name: "Kana Sample", email: "kana@example.invalid", count: 1),
+            AuthorCommitCount(name: "Sample Dev", email: "dev@example.invalid", count: 1),
+        ])
+        XCTAssertEqual(try LogStats.countAuthors(Data()), [])
+        XCTAssertThrowsError(try LogStats.countAuthors(Data("Test User\u{0}".utf8)))
+    }
+
     func testParseTimestamps() throws {
         XCTAssertEqual(
             try LogStats.parseTimestamps(Data("1700000060\n1700000000\n".utf8)),

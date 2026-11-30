@@ -61,6 +61,23 @@ final class LocalizationTests: XCTestCase {
         XCTAssertEqual(english, "Delete the branch “feature/payment” on the remote “origin”?")
     }
 
+    /// 語順の変わる言語の訳（番号つきの差し込み）。値が 3 つの文で、訳の中の順番が鍵と違っても、番号どおりに入る。
+    func testNumberedPlaceholdersInOtherLanguagesKeepTheirValues() {
+        let path = "Sources/Cart/CartView.swift"
+        let line = "12"
+        let total = "3"
+        let text: LocalizedText = "\(path) の \(line) 行目 ほか、全部で \(total) 行に、競合の印（<<<<<<< や >>>>>>> など）が残っています。"
+        let table = [
+            text.key: "В файле %1$@ остались маркеры конфликта (например, <<<<<<< или >>>>>>>) в строке %2$@ и других (всего строк: %3$@).",
+        ]
+        XCTAssertEqual(
+            Localization.string(text) { table[$0] },
+            "В файле Sources/Cart/CartView.swift остались маркеры конфликта (например, <<<<<<< или >>>>>>>) в строке 12 и других (всего строк: 3)."
+        )
+        let rebase: LocalizedText = "\(total) 件のコミットを \("main") の上に載せ替えます。"
+        XCTAssertEqual(Localization.string(rebase) { _ in "%2$@ 위로 Rebase합니다(커밋 %1$@개)." }, "main 위로 Rebase합니다(커밋 3개).")
+    }
+
     func testMissingTranslationFallsBackToTheJapaneseText() {
         let count = 2
         let text: LocalizedText = "\(count) 件 (100%)"

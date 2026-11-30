@@ -4,6 +4,8 @@ import SwiftUI
 /// 操作ごとの画面を開く。同じリポジトリの同じ画面は 1 つだけにし、別のリポジトリの画面は同時に開ける。
 final class DialogWindowManager: NSObject, NSWindowDelegate {
     private var windows: [String: NSWindow] = [:]
+    /// 画面ごとの、中身の最小の大きさ。`windowWillResize` で縮みすぎを止めるのに使う。
+    private var minimumContentSizes: [String: NSSize] = [:]
 
     /// - Parameters:
     ///   - key: 画面を見分ける名前（例: "commit:/Users/sample/Dev/sample-shop"）。同じ名前の画面が開いていれば前面に出すだけ。
@@ -28,7 +30,13 @@ final class DialogWindowManager: NSObject, NSWindowDelegate {
         hosting.sizingOptions = []
         window.contentViewController = hosting
         window.setContentSize(size)
-        if let minSize { window.contentMinSize = minSize }
+        if let minSize {
+            window.contentMinSize = minSize
+            // contentMinSize だけでは、窓の縁を引いたときに最小の大きさより縮むことがあった
+            // （画面一覧の確認で、履歴の窓が幅 87 まで縮んだ。NSHostingController が窓の最小の大きさを
+            // 書き換えている疑いがあるが、原因は確かめられていない）。縁を引く操作そのものでも止める。
+            minimumContentSizes[key] = minSize
+        }
         window.title = title
         window.identifier = NSUserInterfaceItemIdentifier(key)
         window.isReleasedWhenClosed = false
@@ -67,9 +75,22 @@ final class DialogWindowManager: NSObject, NSWindowDelegate {
         window.makeKeyAndOrderFront(nil)
     }
 
+    func windowWillResize(_ sender: NSWindow, to frameSize: NSSize) -> NSSize {
+        guard let key = sender.identifier?.rawValue, let minimum = minimumContentSizes[key] else { return frameSize }
+        // 小さい画面では、最小の大きさが画面より大きいことがある。そのときは画面に収まるほうを優先する（`fitted` と同じ考え方）。
+        let visible = (sender.screen ?? NSScreen.main)?.visibleFrame.size
+        let content = NSSize(
+            width: min(minimum.width, visible?.width ?? minimum.width),
+            height: min(minimum.height, visible?.height ?? minimum.height)
+        )
+        let floor = sender.frameRect(forContentRect: NSRect(origin: .zero, size: content)).size
+        return NSSize(width: max(frameSize.width, floor.width), height: max(frameSize.height, floor.height))
+    }
+
     func windowWillClose(_ notification: Notification) {
         guard let window = notification.object as? NSWindow, let key = window.identifier?.rawValue else { return }
         windows[key] = nil
+        minimumContentSizes[key] = nil
     }
 }
 

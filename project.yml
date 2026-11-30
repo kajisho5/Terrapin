@@ -4,8 +4,8 @@ options:
   deploymentTarget:
     macOS: "14.0"
   createIntermediateGroups: true
-  # 画面の言葉は英語と日本語（Issue #27、docs/LOCALIZATION.md）。開発言語（訳の無い言語の Mac で出る言語）は英語。
-  # 対応する言語（knownRegions）は、XcodeGen が .xcstrings の中の言語（en・ja）から足す。
+  # 画面の言葉は英語・日本語と 9 言語（Issue #27、docs/LOCALIZATION.md）。開発言語（訳の無い言語の Mac で出る言語）は英語。
+  # 対応する言語（knownRegions）は、XcodeGen が .xcstrings の中の言語（11 言語）から足す。
   developmentLanguage: en
 configFiles:
   Debug: Config/Base.xcconfig

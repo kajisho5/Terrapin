@@ -158,11 +158,19 @@ struct RevisionGraphWindowView: View {
             HSplitView {
                 RevisionGraphPane(model: model, onSwitch: onSwitch, onCreateBranch: onCreateBranch)
                     .frame(minWidth: 380, idealWidth: 620)
+                // 詳細の側に上限を置き、残りを図の側に回す。上限が無いと HSplitView は半々に割り（画面一覧の窓の幅 976 で
+                // 488 ずつ）、図の側の「参照とメッセージ」の列が約 182（488 − 図 36・省略 74・日時 120・ハッシュ 76）しか無く、
+                // feature/payment と origin/feature/payment のラベル（93 + 4 + 126）に件名の最低限 56 と間・余白 12 を
+                // 足した 291 に届かない。上限 360 なら、図の側は 976 − 361 = 615 以上、列は 309 以上になる。
+                // 下限 280 は、詳細の 40 桁のハッシュが 2 行に収まる幅（280 − 余白 28 − 見出し 72 − 間 8 = 値の欄 172。
+                // 等幅 1 文字 約 7.2 で 1 行 23 文字、2 行で 46 文字）。図の側の下限 380 と合わせて 661 で、窓の最小幅 680 に収まる。
+                // HSplitView の最初の割り方は資料に無いが、履歴画面の下段（左の上限 420）は半々にならず左が下限になっていた。
+                // どちらに転んでも詳細は 280〜360 で、図の側は 615〜695（列は 309〜389）になる。
                 RevisionGraphDetailPane(
                     model: model, onShowCommit: onShowCommit, onCompare: onCompare, onShowLog: onShowLog,
                     onBrowse: onBrowse
                 )
-                .frame(minWidth: 260, idealWidth: 320)
+                .frame(minWidth: 280, idealWidth: 320, maxWidth: 360)
             }
         }
         .task { await model.load() }
@@ -329,8 +337,7 @@ private struct RevisionGraphColumnHeader: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            Text(graphWidth > 16 ? tr("図") : "")
-                .frame(width: graphWidth, alignment: .center)
+            GraphColumnTitle(width: graphWidth)
             Text("参照とメッセージ")
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text("省略")
@@ -438,30 +445,104 @@ private struct RevisionGraphDetailPane: View {
         .background(Color(nsColor: .textBackgroundColor))
     }
 
+    /// 下の操作のボタン。詳細の側は幅に上限（360）があり、4 つを 1 行に並べる幅（日本語で約 454、英語で約 467）に
+    /// 足りないことが多いので、収まる並べ方を上から順に選ぶ（ViewThatFits。macOS 13 から）。
+    /// 1 行 → 操作の行と「選択を解除」の行の 2 行 → 先頭の操作だけ 1 行目に出す 2 行 → 1 つずつ縦に並べる。
     private var actions: some View {
-        let nodes = model.selectedNodes
-        return HStack(spacing: 8) {
-            if let pair = model.comparison {
-                Button("2 つの差分を見る") { onCompare(pair.base, pair.target) }
-                    .buttonStyle(.borderedProminent)
-                    .accessibilityIdentifier("revision-graph-compare")
-            } else if let node = nodes.first, nodes.count == 1 {
-                Button("このコミットの変更") { onShowCommit(node.commit.hash) }
-                    .accessibilityIdentifier("revision-graph-show-commit")
-                Button("ログを開く") { onShowLog(model.revisionName(for: node)) }
-                    .accessibilityIdentifier("revision-graph-show-log")
-                Button("ファイルを見る") { onBrowse(node.commit.hash) }
-                    .accessibilityIdentifier("revision-graph-browse")
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                nodeActions(from: 0)
+                Spacer(minLength: 0)
+                clearButton
             }
-            Spacer(minLength: 0)
-            if !nodes.isEmpty {
-                Button("選択を解除") { model.clearSelection() }
-                    .accessibilityIdentifier("revision-graph-clear-selection")
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) { nodeActions(from: 0) }
+                HStack(spacing: 8) {
+                    Spacer(minLength: 0)
+                    clearButton
+                }
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) { nodeActions(only: 0) }
+                HStack(spacing: 8) {
+                    nodeActions(from: 1)
+                    Spacer(minLength: 0)
+                    clearButton
+                }
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: 6) { nodeActions(from: 0) }
+                HStack(spacing: 8) {
+                    Spacer(minLength: 0)
+                    clearButton
+                }
             }
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
         .background(Theme.panel)
+    }
+
+    /// 選んだ節点への操作のうち、`index` 番目だけ。
+    @ViewBuilder
+    private func nodeActions(only index: Int) -> some View {
+        ForEach(nodeActionKinds.indices.filter { $0 == index }, id: \.self) { offset in
+            nodeActionButton(nodeActionKinds[offset])
+        }
+    }
+
+    /// 選んだ節点への操作のうち、`index` 番目から後ろ。
+    @ViewBuilder
+    private func nodeActions(from index: Int) -> some View {
+        ForEach(nodeActionKinds.indices.filter { $0 >= index }, id: \.self) { offset in
+            nodeActionButton(nodeActionKinds[offset])
+        }
+    }
+
+    private enum NodeAction {
+        case compare(base: String, target: String)
+        case showCommit(RevisionGraphNode)
+        case showLog(RevisionGraphNode)
+        case browse(RevisionGraphNode)
+    }
+
+    /// 今の選択で出す操作（2 つ選んでいれば差分、1 つならコミット・ログ・ファイル）。
+    private var nodeActionKinds: [NodeAction] {
+        let nodes = model.selectedNodes
+        if let pair = model.comparison {
+            return [.compare(base: pair.base, target: pair.target)]
+        }
+        if let node = nodes.first, nodes.count == 1 {
+            return [.showCommit(node), .showLog(node), .browse(node)]
+        }
+        return []
+    }
+
+    @ViewBuilder
+    private func nodeActionButton(_ action: NodeAction) -> some View {
+        switch action {
+        case .compare(let base, let target):
+            Button("2 つの差分を見る") { onCompare(base, target) }
+                .buttonStyle(.borderedProminent)
+                .accessibilityIdentifier("revision-graph-compare")
+        case .showCommit(let node):
+            Button("このコミットの変更") { onShowCommit(node.commit.hash) }
+                .accessibilityIdentifier("revision-graph-show-commit")
+        case .showLog(let node):
+            Button("ログを開く") { onShowLog(model.revisionName(for: node)) }
+                .accessibilityIdentifier("revision-graph-show-log")
+        case .browse(let node):
+            Button("ファイルを見る") { onBrowse(node.commit.hash) }
+                .accessibilityIdentifier("revision-graph-browse")
+        }
+    }
+
+    @ViewBuilder
+    private var clearButton: some View {
+        if !model.selectedNodes.isEmpty {
+            Button("選択を解除") { model.clearSelection() }
+                .accessibilityIdentifier("revision-graph-clear-selection")
+        }
     }
 }
 

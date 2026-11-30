@@ -511,6 +511,8 @@ Merge・Cherry-pick・Revert・Rebase の画面に、実行する前に「競合
 
 補足:
 - Log の行のショートカットメニューから開く操作: Checkout、Revert、Reset、Cherry-pick、ここからブランチ・タグを作る、作業ツリーとの比較、親との比較、ブラウズ、パッチの書き出し（`handleLogAction`）。
+- Stash Save は、Finder で選んだファイルがあれば「選んだ N 個のファイルだけ」「すべての変更」を選べる（`git stash push -- <パス>`。パスごとに `:(literal)` を付ける）。Reset のモードは Soft・Mixed・Hard・Keep で、Keep が止まったら重なったファイルを `HistoryError.resetKeepBlocked` で出す。
+- Log の検索の対象に「増減した文字（-S）」「変更行の正規表現（-G）」がある（中止すると git も止める）。行と変更ファイルのショートカットメニューの「リモートで開く」「リンクをコピー」の URL は、TerrapinCore の `RemoteWebRepository` が origin から組み立てる（https だけ。資格情報は除き、種類の分からないホストでは項目を出さない）。
 - Log・Diff・Commit は、さらに細かい部品に分かれる（列の設定、絞り込み、統計、画像の差分、空白の扱い、大きなファイルの注意など）。
 - 疎通確認は、このうち 32 の画面が開くことを確かめている（`VERIFICATION.md`）。画面操作のテストは 18 章。
 
@@ -560,14 +562,14 @@ Merge・Cherry-pick・Revert・Rebase の画面に、実行する前に「競合
 - 確かめられていない範囲: Mac の実機で通信を観測していない。macOS 自体の通信と、起動後に 1 回だけ起動するログインシェル（利用者のシェルの設定ファイルが動く）、git が呼ぶ credential helper や ssh は、走査の外にある。
 - 画面操作のテストでは通信しない（18.5）。既定がオフなので、自動の確認は始まらない。確かめるテストは `UpdateCheckTests`（既定・保存された値）と `UpdateCheckUITests`（画面の既定、開き直しても残る）。
 
-### 8.6 画面の言語（英語と日本語）
-Issue #27。画面の言葉は英語と日本語で、Mac の言語が日本語のときだけ日本語、それ以外の言語では英語（英語が既定）。設定に言語の切り替えは置かず、変えたいときは macOS のシステム設定の「言語と地域」の「アプリケーション」で選ぶ。決めたことと理由、検査、言語の足し方、用語集は `docs/LOCALIZATION.md`。
-- 表は String Catalog（`.xcstrings`）。アプリ（`Localizable`、`TerrapinCore`、`InfoPlist`）と Finder 拡張（`TerrapinIPC`）の 4 つ。全部の文字列がここから引かれる。Info.plist の `CFBundleDevelopmentRegion` は `en`、`CFBundleLocalizations` は `en` と `ja`。
+### 8.6 画面の言語
+Issue #27。画面の言葉は英語（既定）、日本語と、次の段階で足した 9 言語（de・fr・es・zh-Hans・ko・pt-BR・it・zh-Hant・ru）。Mac の言語に合う言語で出て、持っていない言語の Mac では英語で出る。9 言語の訳は Claude が書いたもので、母語の人の確認はまだ。設定に言語の切り替えは置かず、変えたいときは macOS のシステム設定の「言語と地域」の「アプリケーション」で選ぶ。決めたことと理由、検査、言語の足し方、用語集は `docs/LOCALIZATION.md`。
+- 表は String Catalog（`.xcstrings`）。アプリ（`Localizable`、`TerrapinCore`、`InfoPlist`）と Finder 拡張（`TerrapinIPC`）の 4 つ。全部の文字列がここから引かれる。Info.plist の `CFBundleDevelopmentRegion` は `en`、`CFBundleLocalizations` は表にある 11 言語（検査で表の言語と同じかを確かめる）。
 - 鍵は今の日本語の文のままにした（約 1,500 の文字列を書き換えず、日本語の画面テストを壊さないため）。SwiftUI の `Text("…")` などは文字列リテラルをそのまま鍵として引き、それ以外（補間や連結のある文、AppKit の窓、エラーの文、パッケージの中の文）は `tr("…")`（`LocalizedText`）を通す。パッケージは表を持たず、動いているアプリか拡張の束の表を引く。Linux では表を引かず、いつも鍵を返す。
 - `Scripts/check-localization.py` が、日本語の文字列が上の 2 つのどちらかの書き方であること、使う鍵が全部表にあること、全部の言語の値がそろい書式の指定子が合うことを確かめる。CI の「パッケージのテスト」で動く。
-- 画面テストは日本語の文言で探す既存のものを `-AppleLanguages (ja)` で動かし、英語は `EnglishUITests` と `ScreenshotGalleryEnglishUITests` が受け持つ。
+- 画面テストは日本語の文言で探す既存のものを `-AppleLanguages (ja)` で動かし、英語は `EnglishUITests` と `ScreenshotGalleryEnglishUITests`、9 言語は `ScreenshotGalleryLanguagesUITests`（言語ごとに 5 画面をライトで撮る）が受け持つ。
 - コマンドラインの `terrapin` の文言は、いまは英語だけ（2.4）。
-- **未確認**: 英語の画面の実機での見え方（`VERIFICATION.md`、手順は `MANUAL_CHECK.md`）。
+- **未確認**: 英語と 9 言語の画面の実機での見え方（`VERIFICATION.md`、手順は `MANUAL_CHECK.md`）。
 
 ## 9. リポジトリ構成
 ```

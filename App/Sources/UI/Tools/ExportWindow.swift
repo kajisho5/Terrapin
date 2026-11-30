@@ -140,7 +140,8 @@ private struct ExportForm: View {
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
-                .frame(width: 200)
+                // 区切りボタンは枠の中で中央に置かれ、見出しより右にずれるので、自分の幅にして左にそろえる。
+                .fixedSize()
                 .accessibilityIdentifier("export-format")
             }
             ExportDestinationSection(model: model)
@@ -171,7 +172,8 @@ private struct ExportTargetSection: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .frame(width: 320)
+            // 区切りボタンは枠の中で中央に置かれ、見出しより右にずれるので、自分の幅にして左にそろえる。
+            .fixedSize()
             switch model.target {
             case .head:
                 Text("現在のコミットの内容を書き出します。コミットしていない変更は入りません。")

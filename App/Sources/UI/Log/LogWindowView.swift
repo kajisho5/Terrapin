@@ -61,7 +61,8 @@ struct LogToolbar: View {
             }
             .pickerStyle(.menu)
             .labelsHidden()
-            .fixedSize()
+            // 選択肢の最も長いブランチ名に合わせて広がり、帯が窓からはみ出さないよう、幅に上限を置く。
+            .frame(minWidth: 120, maxWidth: 200)
             .accessibilityIdentifier("log-scope")
 
             if let pathFilter = model.pathFilter {
@@ -95,7 +96,8 @@ struct LogToolbar: View {
 
             TextField(searchPlaceholder, text: searchTextBinding)
                 .textFieldStyle(.roundedBorder)
-                .frame(width: 220)
+                // 窓が狭いときは検索欄が先に縮む（右端のボタンが窓の外へ押し出されないように）。
+                .frame(minWidth: 100, idealWidth: 220, maxWidth: 220)
                 .accessibilityIdentifier("log-search")
 
             Picker("検索語の解釈", selection: matchingBinding) {
@@ -111,6 +113,7 @@ struct LogToolbar: View {
 
             Toggle("大小無視", isOn: ignoresCaseBinding)
                 .toggleStyle(.checkbox)
+                .fixedSize()
                 .help("メッセージと作者の検索で、大文字と小文字を区別しません（-i）")
                 .accessibilityIdentifier("log-search-ignore-case")
 
@@ -523,8 +526,9 @@ struct LogBottomPane: View {
 
     var body: some View {
         HSplitView {
+            // 両側に上限・無限大を付け、Commit 画面と同じ割り方にする（左が最小幅に潰れて詳細が「…」だらけになるのを防ぐ）。
             LogCommitDetailView(model: model)
-                .frame(minWidth: 240, idealWidth: 340)
+                .frame(minWidth: 240, idealWidth: 340, maxWidth: 420)
             VStack(spacing: 0) {
                 DiffHeaderBar(path: model.selectedFilePath, mode: $model.diffMode)
                 Divider()
@@ -535,7 +539,7 @@ struct LogBottomPane: View {
                     DiffContentView(file: model.selectedDiff, mode: model.diffMode)
                 }
             }
-            .frame(minWidth: 320)
+            .frame(minWidth: 320, maxWidth: .infinity)
         }
     }
 }

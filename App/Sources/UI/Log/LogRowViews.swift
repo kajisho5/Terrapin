@@ -111,8 +111,10 @@ struct LogRowView: View {
     var body: some View {
         HStack(spacing: 0) {
             graphCell
+            // 参照ラベルが列より長いときも行全体を押し広げない（右の列がずれないよう、はみ出した分は切る）。
             LogMessageCell(subject: row.commit.subject, refs: row.refs, textColor: primaryColor)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+                .clipped()
             if showsIssue {
                 Text(LogDisplay.issueText(row.issues))
                     .foregroundStyle(secondaryColor)

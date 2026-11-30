@@ -10,13 +10,15 @@ import XCTest
 ///   - `TERRAPIN_FINDER_UITEST_REPO`: 監視フォルダの中のリポジトリ（変更・追加・未追跡のファイルがある）
 ///   - `TERRAPIN_FINDER_UITEST_OUTSIDE`: 監視フォルダの中の、リポジトリではないフォルダ
 ///   - `TERRAPIN_FINDER_UITEST_BRANCH`: いまのブランチ名（ショートカットメニューの `Git Commit -> "<ブランチ名>"...` の期待値）
+///   - `TERRAPIN_FINDER_UITEST_APP`: 常駐の実体（導入先の `~/Applications/Terrapin.app`）の場所
 /// - 開く Finder の窓（リスト表示・決まった位置）はスクリプトが用意する。
-/// - 常駐（Host）は `~/Applications/Terrapin.app` から launchd が起動している。テストの対象のアプリと同じ bundle ID の
-///   `XCUIApplication(bundleIdentifier:)` は「テストの対象のアプリ」（Target Application）として扱われ、テストが起動して
-///   いない常駐を見ない（未起動の扱い。xctestrun の `UITargetAppPath` を導入先に書き換えても同じだった）。
-///   そのためスクリプトは、テストの対象のアプリの指定（`UITargetApp*`）を取り除いた xctestrun で、このテストを動かす。
-///   そうすると Terrapin は、Finder と同じく「テストが起動していない、動いているアプリ」として見える。
-///   このクラスは `XCUIApplication()`（テストの対象のアプリ）を使わない。
+/// - 常駐（Host）は `~/Applications/Terrapin.app` から launchd が起動している。Apple の資料
+///   （XCUIApplication.init(bundleIdentifier:)）では、macOS で同じ bundle ID のビルドが複数あるとき、bundle ID の
+///   プロキシはまずテストの対象の依存（xctestrun の `DependentProductPaths` に入っている
+///   `build/Build/Products/Debug/Terrapin.app`）の「合うビルド」を選ぶ。1〜3 回目は、その別の場所のビルドを見て
+///   未起動（状態 1）になっていた、と考えるのが記録と合う（推測。資料には「状態をどのビルドで判断するか」までは書かれていない）。
+///   そこで Commit 画面は、場所を指定するプロキシ `XCUIApplication(url:)`（macOS だけの初期化子）で、導入先を指して探す。
+///   xctestrun はビルドが作ったまま使う（`UITargetAppPath` は UI テストには必須。取り除くと xcodebuild が拒む）。
 ///
 /// 画面テストの実行役はサンドボックスの中で動き、監視フォルダには書けない。そのため、このテストはファイルを変えず、
 /// 読む・操作するだけにする（ブランチの切り替えやコミットはスクリプトが合間に行う）。
@@ -206,9 +208,14 @@ final class FinderIntegrationUITests: XCTestCase {
     }
 
     /// `Git Commit -> "<ブランチ名>"...` を押すと、常駐（Host）が Commit 画面を開く。
-    /// 常駐のログ（`commit window opened`）はスクリプトが別に確かめる。ここでは窓が出ることを確かめ、閉じる（コミットはしない）。
+    /// 押下が拡張に届いたこと・常駐のログ（`commit window opened`）・画面キャプチャはスクリプトが別に確かめる。
+    /// ここでは窓の題名が `Commit — <リポジトリ名>`（AppDelegate.showCommit）であることだけを確かめ、窓の中身は操作しない。
+    /// 窓は最後に Esc で閉じる（コミットはしない）。閉じられなかったときはスクリプトが閉じる。
     func testCommitItemOpensCommitWindow() throws {
         let repo = try requiredPath("TERRAPIN_FINDER_UITEST_REPO")
+        let appPath = try XCTUnwrap(
+            environment["TERRAPIN_FINDER_UITEST_APP"].flatMap { $0.isEmpty ? nil : $0 }, "環境変数 TERRAPIN_FINDER_UITEST_APP が無い"
+        )
         let branch = environment["TERRAPIN_FINDER_UITEST_BRANCH"] ?? "main"
         let finder = XCUIApplication(bundleIdentifier: finderBundleIdentifier)
         let window = finderWindow(finder, folder: repo)
@@ -217,21 +224,64 @@ final class FinderIntegrationUITests: XCTestCase {
         openFinderContextMenu(on: finderItem("CartView.swift", in: window), finder: finder, expecting: commitTitle)
         finder.menuItems[commitTitle].firstMatch.click()
 
-        // 窓のタイトルは AppDelegate.showCommit と同じ「Commit — <フォルダ名>」。
-        // 常駐を見るには、xctestrun にテストの対象のアプリの指定が無い必要がある（クラスの説明を参照）。
-        let terrapin = XCUIApplication(bundleIdentifier: terrapinBundleIdentifier)
-        let commitWindow = terrapin.windows["Commit — \(repo.lastPathComponent)"].firstMatch
-        let opened = commitWindow.waitForExistence(timeout: 30)
+        let windowTitle = "Commit — \(repo.lastPathComponent)"
+        // 主: 導入先を場所で指すプロキシ（クラスの説明を参照）。launch() も activate() も呼ばない
+        // （activate() は、プロキシが未起動とみなすと新しく起動してしまう。資料の activate() の説明）。
+        let installed = XCUIApplication(url: URL(fileURLWithPath: appPath, isDirectory: true))
+        var probes: [String] = []
+        var found: XCUIElement?
+        let byURL = installed.windows[windowTitle].firstMatch
+        if byURL.waitForExistence(timeout: 30) { found = byURL }
+        probes.append(describeProbe("XCUIApplication(url: \(appPath))", installed, windowTitle: windowTitle))
+        // 保険: bundle ID のプロキシ（1〜3 回目と同じ指し方）。見つからなかったときの手がかりとしても残す。
+        if found == nil {
+            let byIdentifier = XCUIApplication(bundleIdentifier: terrapinBundleIdentifier)
+            let candidate = byIdentifier.windows[windowTitle].firstMatch
+            if candidate.waitForExistence(timeout: 5) { found = candidate }
+            probes.append(describeProbe("XCUIApplication(bundleIdentifier: \(terrapinBundleIdentifier))", byIdentifier, windowTitle: windowTitle))
+        }
         attachScreen("Commit 画面（Finder のメニューから）")
-        XCTAssertTrue(
-            opened,
-            "Finder のメニューから Commit 画面が開かない（常駐の状態: \(terrapin.state.rawValue)。"
-                + "1 は未起動の扱いで、xctestrun にテストの対象のアプリの指定が残っているときにも出る）"
-        )
+        let report = XCTAttachment(string: probes.joined(separator: "\n\n"))
+        report.name = "常駐のプロキシごとの状態と窓の一覧"
+        report.lifetime = .keepAlways
+        add(report)
+        print("FinderIntegrationUITests probes:\n" + probes.joined(separator: "\n\n"))
+        guard let commitWindow = found else {
+            XCTFail("Finder のメニューから開いた「\(windowTitle)」の窓が見つからない（プロキシごとの記録は上の出力と添付）")
+            return
+        }
         // Esc はコミットせずに閉じる（CommitFlowUITests.testEscapeClosesWithoutCommitting と同じ）。
+        // 閉じるのは後片づけなので合否には入れない（残ったときはスクリプトが閉じて記録する）。
         commitWindow.typeKey(XCUIKeyboardKey.escape, modifierFlags: [])
-        let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: commitWindow)
-        wait(for: [gone], timeout: 15)
+        let deadline = Date().addingTimeInterval(15)
+        while commitWindow.exists && Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(1))
+        }
+        print("FinderIntegrationUITests: Esc のあと「\(windowTitle)」の窓は\(commitWindow.exists ? "残っている" : "閉じた")")
+    }
+
+    /// プロキシ 1 つ分の手がかり: 状態（XCUIApplication.State の rawValue）、窓の数と題名、debugDescription の先頭。
+    /// 未起動（1）や不明（0）のときは、窓の問い合わせをしない（問い合わせ自体が失敗になり、記録が残らないのを避ける）。
+    private func describeProbe(_ label: String, _ app: XCUIApplication, windowTitle: String) -> String {
+        let state = app.state
+        var lines = ["--- \(label)", "state: \(state.rawValue)（0 不明・1 未起動・2 裏で停止・3 裏で動作・4 前面）"]
+        guard state != .notRunning, state != .unknown else {
+            lines.append("窓の問い合わせはしない（未起動または不明）")
+            return lines.joined(separator: "\n")
+        }
+        if let snapshot = try? app.snapshot() {
+            let windows = snapshot.children.filter { $0.elementType == .window }
+            lines.append("windows.count: \(windows.count)")
+            for window in windows {
+                lines.append("  window: \"\(window.title)\" identifier=\"\(window.identifier)\"")
+            }
+            lines.append("「\(windowTitle)」: \(windows.contains { $0.title == windowTitle } ? "ある" : "無い")")
+        } else {
+            lines.append("snapshot を取れなかった")
+        }
+        lines.append("debugDescription の先頭:")
+        lines.append(String(app.debugDescription.prefix(3000)))
+        return lines.joined(separator: "\n")
     }
 
     /// ブランチを切り替えたあと（スクリプトが切り替える）、ショートカットメニューの Commit の項目が新しいブランチ名になる。

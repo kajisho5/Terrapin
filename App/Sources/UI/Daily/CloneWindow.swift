@@ -26,6 +26,8 @@ final class CloneWindowModel {
     private var task: Task<Void, Never>?
     private var nextLineID = 0
     private var lastLineIndex: [GitOutputSource: Int] = [:]
+    /// 実行が終わったとき（成功・失敗・中止）に呼ばれる。終わった操作の通知に使う。
+    @ObservationIgnored var onFinished: ((CompletionNotice.Completion) -> Void)?
 
     init(url: String, parentPath: String, runner: GitRunner) {
         self.url = url
@@ -102,6 +104,7 @@ final class CloneWindowModel {
         let runner = self.runner
         let address = trimmedURL
         let destination = destinationPath
+        let started = Date()
         var failure: Error?
         do {
             try await RepositoryOperations.clone(url: address, into: destination, runner: runner, onOutput: sink)
@@ -121,6 +124,16 @@ final class CloneWindowModel {
             clonedPath = destination
             phase = .succeeded
         }
+        let outcome: CompletionNotice.Outcome
+        switch phase {
+        case .succeeded: outcome = .succeeded
+        case .cancelled: outcome = .cancelled
+        default: outcome = .failed
+        }
+        // 通知に出すのは保存先のフォルダの名前だけ（URL は渡さない）。
+        onFinished?(CompletionNotice.Completion(
+            operation: "Clone", repositoryPath: destination, duration: Date().timeIntervalSince(started), outcome: outcome
+        ))
     }
 
     @MainActor

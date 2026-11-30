@@ -100,6 +100,16 @@ enum Preferences {
         set { defaults.set(newValue, forKey: propagateUntrackedKey) }
     }
 
+    // MARK: - 終わった操作の通知
+
+    private static let notifyLongOperationsKey = "notifyLongOperations"
+
+    /// 時間のかかった操作が終わったら通知するか。既定は通知しない（利用者が入にするまで、通知の許可を求めない）。
+    static var notifyLongOperations: Bool {
+        get { defaults.object(forKey: notifyLongOperationsKey) as? Bool ?? false }
+        set { defaults.set(newValue, forKey: notifyLongOperationsKey) }
+    }
+
     // MARK: - 新しいバージョンの確認
 
     private static let checkForUpdatesKey = "checkForUpdatesAutomatically"

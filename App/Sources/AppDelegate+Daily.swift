@@ -134,8 +134,12 @@ extension AppDelegate {
             : request.targetPath
         let address = CloneURL.candidate(fromClipboard: NSPasteboard.general.string(forType: .string)) ?? ""
         let model = CloneWindowModel(url: address, parentPath: parent, runner: runner)
+        let key = "clone:\(parent)"
+        model.onFinished = { [weak self] completion in
+            self?.completionNotifier.operationFinished(completion, windowKey: key)
+        }
         dialogs.show(
-            key: "clone:\(parent)", title: "Clone",
+            key: key, title: "Clone",
             size: NSSize(width: 680, height: 560), minSize: NSSize(width: 520, height: 440)
         ) { close in
             CloneWindowView(model: model, onClose: close)

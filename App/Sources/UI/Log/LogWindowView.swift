@@ -10,6 +10,10 @@ struct LogWindowView: View {
         VStack(spacing: 0) {
             LogToolbar(model: model)
             Divider()
+            if let pathFilter = model.pathFilter, let lineRange = pathFilter.lineRange {
+                LogLineRangeNote(path: pathFilter.path, lineRange: lineRange)
+                Divider()
+            }
             if model.isFilterBarShown {
                 LogFilterBar(model: model)
                 Divider()
@@ -27,6 +31,27 @@ struct LogWindowView: View {
                 LogStatsView(model: stats, onClose: { model.isStatsShown = false })
             }
         }
+    }
+}
+
+/// 行の範囲の履歴（`git log -L`）を出しているときの説明。何を出しているかと、使えない機能とその理由を出す。
+struct LogLineRangeNote: View {
+    let path: String
+    let lineRange: LogLineRange
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(tr("\(path) の行 \(lineRange.displayText) を変えたコミットだけを表示しています。差分も、この範囲の中の変更だけです。"))
+            Text("この履歴では、表示範囲の切り替え、ハッシュ・変更パス・変更の中身（-S / -G）での検索、統計は使えません（git log -L は、起点が 1 つで、パスの指定と一緒には使えないため）。")
+                .foregroundStyle(.secondary)
+        }
+        .font(.system(size: 11))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .background(Theme.panel)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("log-line-range-note")
     }
 }
 
@@ -90,20 +115,22 @@ struct LogToolbar: View {
             .labelsHidden()
             // 選択肢の最も長いブランチ名に合わせて広がり、帯が窓からはみ出さないよう、幅に上限を置く。
             .frame(minWidth: 120, idealWidth: 120, maxWidth: 200)
+            // 行の範囲の履歴では、行番号が起点のコミットのものなので、起点を変えさせない。
+            .disabled(!model.canChangeScope)
             .accessibilityIdentifier("log-scope")
 
             if let pathFilter = model.pathFilter {
                 HStack(spacing: 4) {
                     Image(systemName: pathFilter.isFolder ? "folder" : "doc.text")
                         .foregroundStyle(.secondary)
-                    Text(pathFilter.path)
+                    Text(pathFilter.displayText)
                         .font(Theme.monospaced)
                         .lineLimit(1)
                         .truncationMode(.middle)
                 }
                 // 長いパスでも、収まるかの判定では 120 として数える（並べたあとは従来どおり縮む）。
                 .frame(idealWidth: 120)
-                .help(pathFilter.isFolder ? tr("このフォルダの履歴だけを表示しています: \(pathFilter.path)") : tr("このファイルの履歴だけを表示しています: \(pathFilter.path)"))
+                .help(pathFilterHelp(pathFilter))
                 .accessibilityIdentifier("log-path-filter")
             }
 
@@ -115,15 +142,20 @@ struct LogToolbar: View {
                 Picker("検索の対象", selection: searchFieldBinding) {
                     Text("メッセージ").tag(LogSearchField.message)
                     Text("作者").tag(LogSearchField.author)
-                    Text("ハッシュ").tag(LogSearchField.hash)
+                    // 行の範囲の履歴では、ハッシュ・変更の中身の検索は使えない（理由は `LogDisplay.isAvailable` と、帯の下の説明）。
+                    if model.isAvailable(.hash) {
+                        Text("ハッシュ").tag(LogSearchField.hash)
+                    }
                     // パスで絞った履歴では、変更パスの検索は使えない（パスの指定を「両方に当たる」で組み合わせられないため）。
-                    if model.pathFilter == nil {
+                    if model.isAvailable(.path) {
                         Text("変更パス").tag(LogSearchField.path)
                     }
-                    Divider()
-                    // 変更の中身（差分）を探す。-S は文字の数が変わったコミット、-G は追加・削除した行が正規表現に当たるコミット。
-                    Text("増減した文字（-S）").tag(LogSearchField.addedOrRemovedText)
-                    Text("変更行の正規表現（-G）").tag(LogSearchField.changedLines)
+                    if model.isAvailable(.addedOrRemovedText) {
+                        Divider()
+                        // 変更の中身（差分）を探す。-S は文字の数が変わったコミット、-G は追加・削除した行が正規表現に当たるコミット。
+                        Text("増減した文字（-S）").tag(LogSearchField.addedOrRemovedText)
+                        Text("変更行の正規表現（-G）").tag(LogSearchField.changedLines)
+                    }
                 }
                 .pickerStyle(.inline)
                 .labelsHidden()
@@ -196,7 +228,8 @@ struct LogToolbar: View {
                 } label: {
                     Image(systemName: "chart.bar.xaxis")
                 }
-                .help("統計（作者ごと・週ごとのコミット数）")
+                .disabled(!model.canShowStatistics)
+                .help(model.canShowStatistics ? tr("統計（作者ごと・週ごとのコミット数）") : tr("行の範囲の履歴では、統計は使えません。"))
                 .accessibilityIdentifier("log-stats-button")
             }
 
@@ -241,6 +274,7 @@ struct LogToolbar: View {
                 Button("統計") {
                     model.showStatistics()
                 }
+                .disabled(!model.canShowStatistics)
                 .accessibilityIdentifier("log-more-stats")
             }
         } label: {
@@ -249,6 +283,13 @@ struct LogToolbar: View {
         .fixedSize()
         .help("ほかの項目（窓が狭いため、ここにまとめています）")
         .accessibilityIdentifier("log-toolbar-more")
+    }
+
+    private func pathFilterHelp(_ pathFilter: LogPathFilter) -> String {
+        if let lineRange = pathFilter.lineRange {
+            return tr("このファイルの行 \(lineRange.displayText) の履歴だけを表示しています: \(pathFilter.path)")
+        }
+        return pathFilter.isFolder ? tr("このフォルダの履歴だけを表示しています: \(pathFilter.path)") : tr("このファイルの履歴だけを表示しています: \(pathFilter.path)")
     }
 
     private var scopeBinding: Binding<LogScopeChoice> {

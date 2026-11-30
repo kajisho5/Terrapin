@@ -17,6 +17,12 @@ final class BlameWindowModel {
     private(set) var isLoading = true
     private(set) var errorText: String?
     private(set) var selectedIndex: Int?
+    /// Shift を押しながらクリックして選んだ範囲の、もう片方の端。1 行だけ選んでいるときは nil。
+    private(set) var selectionAnchor: Int?
+    /// 「選んだ行の履歴」の範囲を調べている途中か。
+    private(set) var isPreparingLineHistory = false
+    /// 「選んだ行の履歴」を開けなかった理由。行を選び直すと消える。
+    private(set) var lineHistoryNotice: String?
     private(set) var target: Target
     private(set) var backStack: [Target] = []
     private(set) var ignoreWhitespace = false
@@ -24,6 +30,7 @@ final class BlameWindowModel {
 
     let root: String
     private let service: BlameService
+    private let logService: LogService
     private var generation = 0
 
     /// - Parameters:
@@ -33,6 +40,7 @@ final class BlameWindowModel {
     init(root: String, runner: GitRunner, path: String, revision: String? = nil) {
         self.root = root
         self.service = BlameService(runner: runner)
+        self.logService = LogService(runner: runner)
         self.target = Target(revision: revision, path: path)
     }
 
@@ -47,6 +55,21 @@ final class BlameWindowModel {
     }
 
     var canGoBack: Bool { !isLoading && !backStack.isEmpty }
+
+    /// 選んでいる行の位置の範囲（`lines` の添字）。何も選んでいなければ nil。
+    var selectedIndexRange: ClosedRange<Int>? {
+        guard let selectedIndex, selectedIndex < lines.count else { return nil }
+        guard let anchor = selectionAnchor, anchor < lines.count else { return selectedIndex...selectedIndex }
+        return min(anchor, selectedIndex)...max(anchor, selectedIndex)
+    }
+
+    /// 選んでいる行の範囲（調べているファイルでの行番号）。
+    var selectedLineRange: LogLineRange? {
+        guard let range = selectedIndexRange else { return nil }
+        return LogLineRange(start: lines[range.lowerBound].lineNumber, end: lines[range.upperBound].lineNumber)
+    }
+
+    var canShowLineHistory: Bool { !isLoading && !isPreparingLineHistory && selectedLineRange != nil }
 
     var revisionText: String {
         guard let revision = target.revision else { return tr("作業ツリー") }
@@ -78,6 +101,8 @@ final class BlameWindowModel {
                 lines = result
                 rows = BlameDisplay.rows(result)
                 selectedIndex = nil
+                selectionAnchor = nil
+                lineHistoryNotice = nil
                 succeeded = true
             }
         } catch {
@@ -89,8 +114,43 @@ final class BlameWindowModel {
 
     // MARK: - 操作
 
-    func select(_ index: Int) {
+    /// 行を選ぶ。
+    /// - Parameter extending: Shift を押しながらのクリックか。前に選んだ行からここまでを範囲にする。
+    func select(_ index: Int, extending: Bool = false) {
+        if extending, let current = selectedIndex {
+            // 範囲の起点は、最初に選んだ行のまま動かさない（続けて Shift クリックすると、終わりの側だけが動く）。
+            if selectionAnchor == nil { selectionAnchor = current }
+            if selectionAnchor == index { selectionAnchor = nil }
+        } else {
+            selectionAnchor = nil
+        }
         selectedIndex = index
+        lineHistoryNotice = nil
+    }
+
+    /// 「選んだ行の履歴」（`git log -L`）で開く履歴の指定を作る。開けないときは理由を出して nil。
+    ///
+    /// 行番号は起点のコミットのファイルでの番号で渡す。コミットを調べているときは、そのコミットを起点にする。
+    /// 作業ツリーを調べているときは HEAD が起点なので、コミットしていない変更のぶんだけずれた行番号を HEAD の行番号に直す。
+    @MainActor
+    func lineHistoryTarget() async -> (path: String, revision: String?, range: LogLineRange)? {
+        guard !isPreparingLineHistory, let range = selectedLineRange else { return nil }
+        lineHistoryNotice = nil
+        if let revision = target.revision {
+            return (target.path, revision, range)
+        }
+        isPreparingLineHistory = true
+        defer { isPreparingLineHistory = false }
+        do {
+            guard let committed = try await logService.committedLineRange(root: root, path: target.path, range: range) else {
+                lineHistoryNotice = tr("選んだ行にコミットしていない変更があるため、履歴を辿れません。コミット済みの行だけを選んでください。")
+                return nil
+            }
+            return (target.path, nil, committed)
+        } catch {
+            lineHistoryNotice = ToolsText.describe(error)
+            return nil
+        }
     }
 
     @MainActor
@@ -135,6 +195,8 @@ struct BlameWindowView: View {
     @Bindable var model: BlameWindowModel
     /// 「このコミットの差分を見る」が押されたとき、コミットのハッシュを知らせる。
     let onShowCommit: (String) -> Void
+    /// 「選んだ行の履歴」が押されたとき。パス、起点のコミット（nil は現在のブランチ）、行の範囲を知らせる。
+    var onShowLineHistory: (String, String?, LogLineRange) -> Void = { _, _, _ in }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -142,7 +204,7 @@ struct BlameWindowView: View {
             Divider()
             BlameContent(model: model)
             Divider()
-            BlameBottomBar(model: model, onShowCommit: onShowCommit)
+            BlameBottomBar(model: model, onShowCommit: onShowCommit, onShowLineHistory: onShowLineHistory)
         }
         .task { await model.load() }
     }
@@ -219,11 +281,21 @@ private struct BlameRows: View {
         LazyVStack(alignment: .leading, spacing: 0) {
             ForEach(model.rows, id: \.index) { row in
                 BlameRowView(
-                    line: model.lines[row.index], row: row, isSelected: model.selectedIndex == row.index,
-                    onSelect: { model.select(row.index) }
+                    line: model.lines[row.index], row: row,
+                    isSelected: model.selectedIndexRange?.contains(row.index) ?? false,
+                    // Shift を押しながらクリックすると、前に選んだ行からここまでを選ぶ（行の範囲の履歴に使う）。
+                    onSelect: { model.select(row.index, extending: BlameRows.isShiftPressed) }
                 )
             }
         }
+    }
+}
+
+extension BlameRows {
+    /// クリックのときに Shift を押していたか。クリックの出来事そのものの状態を先に見る（押した直後に離しても取りこぼさない）。
+    fileprivate static var isShiftPressed: Bool {
+        if let flags = NSApp.currentEvent?.modifierFlags, flags.contains(.shift) { return true }
+        return NSEvent.modifierFlags.contains(.shift)
     }
 }
 
@@ -309,6 +381,7 @@ private struct BlameGutter: View {
 private struct BlameBottomBar: View {
     @Bindable var model: BlameWindowModel
     let onShowCommit: (String) -> Void
+    let onShowLineHistory: (String, String?, LogLineRange) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -323,11 +396,54 @@ private struct BlameBottomBar: View {
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
+            lineHistoryRow
+            if let notice = model.lineHistoryNotice {
+                Text(notice)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.orange)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("blame-line-history-notice")
+            }
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
         .frame(minHeight: 72)
         .background(Theme.panel)
+    }
+}
+
+extension BlameBottomBar {
+    /// 選んだ行の範囲と、その範囲の履歴（`git log -L`）を開くボタン。
+    fileprivate var lineHistoryRow: some View {
+        HStack(spacing: 10) {
+            Button("選んだ行の履歴") {
+                // 履歴の画面を開く処理（AppKit）まで続くので、メインスレッドで動かす。
+                Task { @MainActor in
+                    guard let target = await model.lineHistoryTarget() else { return }
+                    onShowLineHistory(target.path, target.revision, target.range)
+                }
+            }
+            .disabled(!model.canShowLineHistory)
+            .help("選んだ行の範囲を変えたコミットだけを、履歴の画面で表示します（git log -L）。")
+            .accessibilityIdentifier("blame-line-history")
+            Text(lineSelectionText)
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .lineLimit(2)
+                .accessibilityIdentifier("blame-line-selection")
+            Spacer(minLength: 0)
+        }
+    }
+
+    private var lineSelectionText: String {
+        guard let range = model.selectedLineRange else {
+            return tr("Shift を押しながらクリックすると、行の範囲を選べます。")
+        }
+        if range.start == range.end {
+            return tr("\(range.start) 行目を選んでいます。Shift を押しながらクリックすると、範囲を選べます。")
+        }
+        return tr("\(range.start)〜\(range.end) 行目を選んでいます。")
     }
 }
 

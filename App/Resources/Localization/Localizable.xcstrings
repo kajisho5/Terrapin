@@ -1279,6 +1279,77 @@
         }
       }
     },
+    "%@ の行 %@ を変えたコミットだけを表示しています。差分も、この範囲の中の変更だけです。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es werden nur die Commits angezeigt, die Zeile(n) %2$@ von %1$@ geändert haben. Auch der Diff zeigt nur die Änderungen in diesem Bereich."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Showing only the commits that changed line(s) %2$@ of %1$@. The diff also shows only the changes inside this range."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo se muestran los commits que cambiaron la(s) línea(s) %2$@ de %1$@. El diff también muestra solo los cambios dentro de este intervalo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seuls les commits ayant modifié la ou les lignes %2$@ de %1$@ sont affichés. Le diff ne montre lui aussi que les modifications de cette plage."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vengono mostrati solo i commit che hanno modificato la riga o le righe %2$@ di %1$@. Anche il diff mostra solo le modifiche all’interno di questo intervallo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ の行 %@ を変えたコミットだけを表示しています。差分も、この範囲の中の変更だけです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@의 %2$@번째 줄을 바꾼 커밋만 표시하고 있습니다. 차이도 이 범위 안의 변경 사항만 표시합니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrando somente os commits que alteraram a(s) linha(s) %2$@ de %1$@. O diff também mostra somente as alterações dentro deste intervalo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показаны только коммиты, изменившие строки %2$@ в файле %1$@. В различиях тоже показаны только изменения внутри этого диапазона."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅显示更改了 %1$@ 第 %2$@ 行的提交。差异也只显示此范围内的更改。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "僅顯示變更了 %1$@ 第 %2$@ 行的提交。差異也只顯示此範圍內的變更。"
+          }
+        }
+      }
+    },
     "%@ の週" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2202,6 +2273,77 @@
         }
       }
     },
+    "%@ 行目を選んでいます。Shift を押しながらクリックすると、範囲を選べます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeile %@ ist ausgewählt. Klicke bei gedrückter Umschalttaste auf eine andere Zeile, um einen Bereich auszuwählen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Line %@ is selected. Shift-click another line to select a range."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La línea %@ está seleccionada. Haz clic en otra línea con la tecla Mayúsculas pulsada para seleccionar un intervalo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La ligne %@ est sélectionnée. Cliquez sur une autre ligne en maintenant la touche Maj enfoncée pour sélectionner une plage."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "È selezionata la riga %@. Fai clic su un’altra riga tenendo premuto Maiuscole per selezionare un intervallo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 行目を選んでいます。Shift を押しながらクリックすると、範囲を選べます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@번째 줄을 선택했습니다. Shift 키를 누른 채 다른 줄을 클릭하면 범위를 선택할 수 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A linha %@ está selecionada. Clique em outra linha com a tecla Shift pressionada para selecionar um intervalo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выбрана строка %@. Нажмите на другую строку, удерживая клавишу Shift, чтобы выбрать диапазон."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已选择第 %@ 行。按住 Shift 键点按另一行，可选择一个范围。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已選取第 %@ 行。按住 Shift 鍵並按一下另一行，可選取一個範圍。"
+          }
+        }
+      }
+    },
     "%@/%@ ハンク" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2340,6 +2482,77 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@  %@"
+          }
+        }
+      }
+    },
+    "%@〜%@ 行目を選んでいます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Zeilen %@–%@ sind ausgewählt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lines %@–%@ are selected."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las líneas %@ a %@ están seleccionadas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les lignes %@ à %@ sont sélectionnées."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sono selezionate le righe da %@ a %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@〜%@ 行目を選んでいます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@~%@번째 줄을 선택했습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As linhas %@ a %@ estão selecionadas."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выбраны строки %@–%@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已选择第 %@ 至 %@ 行。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已選取第 %@ 至 %@ 行。"
           }
         }
       }
@@ -10219,6 +10432,77 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "沒有要傳送到 SVN 的提交。"
+          }
+        }
+      }
+    },
+    "Shift を押しながらクリックすると、行の範囲を選べます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klicke bei gedrückter Umschalttaste, um einen Zeilenbereich auszuwählen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shift-click to select a range of lines."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz clic con la tecla Mayúsculas pulsada para seleccionar un intervalo de líneas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cliquez en maintenant la touche Maj enfoncée pour sélectionner une plage de lignes."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fai clic tenendo premuto Maiuscole per selezionare un intervallo di righe."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shift を押しながらクリックすると、行の範囲を選べます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shift 키를 누른 채 클릭하면 줄의 범위를 선택할 수 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clique com a tecla Shift pressionada para selecionar um intervalo de linhas."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите, удерживая клавишу Shift, чтобы выбрать диапазон строк."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住 Shift 键点按，可选择行的范围。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住 Shift 鍵並按一下，可選取行的範圍。"
           }
         }
       }
@@ -20168,6 +20452,77 @@
         }
       }
     },
+    "このファイルの行 %@ の履歴だけを表示しています: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur der Verlauf von Zeile(n) %1$@ dieser Datei wird angezeigt: %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Showing only the history of line(s) %1$@ of this file: %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrando solo el historial de la(s) línea(s) %1$@ de este archivo: %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affichage de l’historique de la ou des lignes %1$@ de ce fichier uniquement : %2$@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Viene mostrata solo la cronologia della riga o delle righe %1$@ di questo file: %2$@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このファイルの行 %@ の履歴だけを表示しています: %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 파일의 %1$@번째 줄의 기록만 표시하고 있습니다: %2$@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrando somente o histórico da(s) linha(s) %1$@ deste arquivo: %2$@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показана только история строк %1$@ этого файла: %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅显示此文件第 %1$@ 行的历史：%2$@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "僅顯示此檔案第 %1$@ 行的歷史：%2$@"
+          }
+        }
+      }
+    },
     "このフォルダに Git リポジトリを作成しますか？" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -21726,6 +22081,77 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此位置沒有該 App。開啟移動後的 Terrapin，它會自動重新註冊。"
+          }
+        }
+      }
+    },
+    "この履歴では、表示範囲の切り替え、ハッシュ・変更パス・変更の中身（-S / -G）での検索、統計は使えません（git log -L は、起点が 1 つで、パスの指定と一緒には使えないため）。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In diesem Verlauf lassen sich der Bereich nicht wechseln, nicht nach Hash, Pfaden oder geändertem Inhalt (-S / -G) suchen und keine Statistik öffnen (git log -L geht von einem einzigen Startpunkt aus und lässt sich nicht mit Pfadangaben kombinieren)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In this history, you can’t switch the range, search by hash, paths, or changed content (-S / -G), or open statistics (git log -L walks from a single starting point and can’t be combined with path limits)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En este historial no se puede cambiar el rango, buscar por hash, rutas o contenido cambiado (-S / -G) ni abrir las estadísticas (git log -L parte de un único punto de inicio y no se puede combinar con rutas)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans cet historique, il n’est pas possible de changer de plage, de rechercher par hash, par chemins ou par contenu modifié (-S / -G), ni d’ouvrir les statistiques (git log -L part d’un seul point de départ et ne peut pas être combiné avec des chemins)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In questa cronologia non è possibile cambiare l’intervallo, cercare per hash, percorsi o contenuto modificato (-S / -G) né aprire le statistiche (git log -L parte da un unico punto iniziale e non può essere combinato con i percorsi)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この履歴では、表示範囲の切り替え、ハッシュ・変更パス・変更の中身（-S / -G）での検索、統計は使えません（git log -L は、起点が 1 つで、パスの指定と一緒には使えないため）。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 기록에서는 표시 범위 전환, 해시·변경 경로·변경 내용(-S / -G) 검색, 통계를 사용할 수 없습니다(git log -L은 시작점이 하나이며 경로 지정과 함께 사용할 수 없기 때문입니다)."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neste histórico, não é possível trocar o intervalo, buscar por hash, caminhos ou conteúdo alterado (-S / -G) nem abrir as estatísticas (o git log -L parte de um único ponto inicial e não pode ser combinado com caminhos)."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В этой истории нельзя переключать диапазон, искать по хешу, путям и изменённому содержимому (-S / -G) и открывать статистику (git log -L идёт от одной начальной точки и не сочетается с ограничением по путям)."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在此历史中，无法切换显示范围，无法按哈希、更改路径或更改内容（-S / -G）搜索，也无法使用统计（git log -L 只能从一个起点开始，且不能与路径限定一起使用）。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在此歷史中，無法切換顯示範圍，無法依雜湊、變更路徑或變更內容（-S / -G）搜尋，也無法使用統計（git log -L 只能從一個起點開始，且不能與路徑限定一起使用）。"
           }
         }
       }
@@ -25702,6 +26128,77 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "開啟後，Terrapin 每天最多向 GitHub 查詢一次已發行的版本。關閉時，Terrapin 不會主動進行任何網路通訊。「立即檢查」僅在按一下時查詢。如有新版本，會顯示在選單列的選單中。不會下載或替換任何內容。只傳送版本查詢，不傳送關於你或你的版本庫的任何資訊。"
+          }
+        }
+      }
+    },
+    "オンにすると、Clone・Fetch・Pull・Push・Sync が 30 秒以上かかり、その画面が手前にないときに、終わったこと（成功・失敗）を macOS の通知で知らせます。通知を押すと、その画面が手前に出ます。通知に出すのは操作の名前とリポジトリのフォルダの名前だけで、リモートの URL は出しません。初めてオンにしたときに、macOS が通知の許可を尋ねます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn aktiviert, sendet Terrapin eine macOS-Mitteilung, sobald ein Clone, Fetch, Pull, Push oder Sync, der 30 Sekunden oder länger gedauert hat, fertig ist (erfolgreich oder nicht) und sein Fenster nicht im Vordergrund ist. Klicke auf die Mitteilung, um dieses Fenster nach vorne zu holen. Die Mitteilung zeigt nur den Namen des Vorgangs und den Ordnernamen des Repositorys, nie die Remote-URL. Beim ersten Aktivieren fragt macOS, ob Mitteilungen erlaubt werden sollen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When this is on, Terrapin sends a macOS notification when a Clone, Fetch, Pull, Push, or Sync that took 30 seconds or longer finishes (successfully or not) while its window isn’t in front. Click the notification to bring that window to the front. The notification shows only the operation name and the repository’s folder name, never the remote URL. macOS asks for permission to send notifications the first time you turn this on."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si está activado, Terrapin envía una notificación de macOS cuando termina (con o sin éxito) un Clone, Fetch, Pull, Push o Sync que ha tardado 30 segundos o más y su ventana no está en primer plano. Haz clic en la notificación para traer esa ventana al frente. La notificación solo muestra el nombre de la operación y el nombre de la carpeta del repositorio, nunca la URL del remoto. macOS pide permiso para enviar notificaciones la primera vez que lo activas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lorsque cette option est activée, Terrapin envoie une notification macOS quand un Clone, Fetch, Pull, Push ou Sync ayant duré 30 secondes ou plus se termine (avec ou sans succès) alors que sa fenêtre n’est pas au premier plan. Cliquez sur la notification pour ramener cette fenêtre au premier plan. La notification n’affiche que le nom de l’opération et le nom du dossier du dépôt, jamais l’URL du dépôt distant. macOS demande l’autorisation d’envoyer des notifications la première fois que vous activez cette option."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se attivo, Terrapin invia una notifica di macOS quando un Clone, Fetch, Pull, Push o Sync durato 30 secondi o più termina (con o senza successo) mentre la sua finestra non è in primo piano. Fai clic sulla notifica per portare quella finestra in primo piano. La notifica mostra solo il nome dell’operazione e il nome della cartella del repository, mai l’URL del remoto. La prima volta che lo attivi, macOS chiede il permesso di inviare notifiche."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オンにすると、Clone・Fetch・Pull・Push・Sync が 30 秒以上かかり、その画面が手前にないときに、終わったこと（成功・失敗）を macOS の通知で知らせます。通知を押すと、その画面が手前に出ます。通知に出すのは操作の名前とリポジトリのフォルダの名前だけで、リモートの URL は出しません。初めてオンにしたときに、macOS が通知の許可を尋ねます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "켜면 Clone, Fetch, Pull, Push, Sync가 30초 이상 걸리고 그 윈도우가 맨 앞에 있지 않을 때 끝나면(성공 또는 실패) macOS 알림으로 알려 줍니다. 알림을 클릭하면 그 윈도우가 맨 앞으로 나옵니다. 알림에는 작업 이름과 저장소 폴더 이름만 표시하며 리모트의 URL은 표시하지 않습니다. 처음 켤 때 macOS가 알림 허용 여부를 묻습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando ativado, o Terrapin envia uma notificação do macOS quando um Clone, Fetch, Pull, Push ou Sync que levou 30 segundos ou mais termina (com ou sem sucesso) e a janela dele não está à frente. Clique na notificação para trazer essa janela para a frente. A notificação mostra somente o nome da operação e o nome da pasta do repositório, nunca o URL do remoto. O macOS pede permissão para enviar notificações na primeira vez que você ativa esta opção."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Если включено, Terrapin отправляет уведомление macOS, когда Clone, Fetch, Pull, Push или Sync, длившаяся 30 секунд или дольше, завершается (успешно или с ошибкой), а её окно не находится на переднем плане. Нажмите уведомление, чтобы вывести это окно на передний план. В уведомлении показаны только название операции и имя папки репозитория, но не URL внешнего репозитория. При первом включении macOS спросит разрешение на отправку уведомлений."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开启后，如果 Clone、Fetch、Pull、Push 或 Sync 用时 30 秒以上，并且在其窗口不在最前面时结束（成功或失败），Terrapin 会通过 macOS 通知告知。点按通知，该窗口会回到最前面。通知只显示操作名称和仓库的文件夹名称，不显示远程仓库的 URL。首次开启时，macOS 会询问是否允许通知。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟後，如果 Clone、Fetch、Pull、Push 或 Sync 用時 30 秒以上，並且在其視窗不在最前面時結束（成功或失敗），Terrapin 會透過 macOS 通知告知。按一下通知，該視窗會回到最前面。通知只顯示操作名稱和版本庫的檔案夾名稱，不顯示遠端版本庫的 URL。首次開啟時，macOS 會詢問是否允許通知。"
           }
         }
       }
@@ -63008,6 +63505,77 @@
         }
       }
     },
+    "時間のかかった操作が終わったら通知する" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mitteilen, wenn ein langer Vorgang fertig ist"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notify when a long operation finishes"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notificar cuando termine una operación larga"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "M’avertir à la fin d’une opération longue"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avvisa al termine di un’operazione lunga"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "時間のかかった操作が終わったら通知する"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오래 걸린 작업이 끝나면 알림"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notificar quando uma operação longa terminar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Уведомлять о завершении долгих операций"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "耗时较长的操作结束时通知"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "耗時較長的操作結束時通知"
+          }
+        }
+      }
+    },
     "更新" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -77399,6 +77967,77 @@
         }
       }
     },
+    "行の範囲の履歴では、統計は使えません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Verlauf eines Zeilenbereichs ist die Statistik nicht verfügbar."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Statistics aren’t available in the history of a line range."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las estadísticas no están disponibles en el historial de un intervalo de líneas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les statistiques ne sont pas disponibles dans l’historique d’une plage de lignes."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le statistiche non sono disponibili nella cronologia di un intervallo di righe."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行の範囲の履歴では、統計は使えません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "줄 범위의 기록에서는 통계를 사용할 수 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As estatísticas não estão disponíveis no histórico de um intervalo de linhas."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В истории диапазона строк статистика недоступна."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行范围的历史中无法使用统计。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行範圍的歷史中無法使用統計。"
+          }
+        }
+      }
+    },
     "行をクリックすると、その行を最後に変えたコミットの情報が表示されます。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -83718,6 +84357,219 @@
         }
       }
     },
+    "通知" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mitteilungen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifications"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notificaciones"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifications"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifiche"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "알림"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notificações"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Уведомления"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知"
+          }
+        }
+      }
+    },
+    "通知が許可されていません。システム設定の「通知」で Terrapin を選び、「通知を許可」をオンにしてください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mitteilungen sind nicht erlaubt. Öffne in den Systemeinstellungen „Mitteilungen“, wähle Terrapin und aktiviere „Mitteilungen erlauben“."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifications aren’t allowed. In System Settings, open Notifications, select Terrapin, and turn on “Allow notifications”."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las notificaciones no están permitidas. En Ajustes del Sistema, abre Notificaciones, selecciona Terrapin y activa «Permitir notificaciones»."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les notifications ne sont pas autorisées. Dans Réglages Système, ouvrez Notifications, sélectionnez Terrapin et activez « Autoriser les notifications »."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le notifiche non sono consentite. In Impostazioni di Sistema apri Notifiche, seleziona Terrapin e attiva “Consenti notifiche”."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知が許可されていません。システム設定の「通知」で Terrapin を選び、「通知を許可」をオンにしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "알림이 허용되어 있지 않습니다. 시스템 설정의 ‘알림’에서 Terrapin을 선택하고 ‘알림 허용’을 켜십시오."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As notificações não estão permitidas. Nos Ajustes do Sistema, abra Notificações, selecione o Terrapin e ative “Permitir notificações”."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Уведомления не разрешены. В Системных настройках откройте «Уведомления», выберите Terrapin и включите «Допуск уведомлений»."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知未被允许。请在系统设置的“通知”中选择 Terrapin，然后打开“允许通知”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知未被允許。請在系統設定的「通知」中選取 Terrapin，然後打開「允許通知」。"
+          }
+        }
+      }
+    },
+    "通知の許可を求められませんでした（%@）。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Erlaubnis für Mitteilungen konnte nicht angefragt werden (%@)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t ask for permission to send notifications (%@)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo pedir permiso para enviar notificaciones (%@)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de demander l’autorisation d’envoyer des notifications (%@)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile chiedere il permesso di inviare notifiche (%@)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知の許可を求められませんでした（%@）。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "알림 허용을 요청하지 못했습니다(%@)."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível pedir permissão para enviar notificações (%@)."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось запросить разрешение на отправку уведомлений (%@)."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法请求通知权限（%@）。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法要求通知權限（%@）。"
+          }
+        }
+      }
+    },
     "速くする" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -85707,6 +86559,219 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已選擇和手動修改的內容將會遺失。檔案仍處於衝突狀態。"
+          }
+        }
+      }
+    },
+    "選んだ行にコミットしていない変更があるため、履歴を辿れません。コミット済みの行だけを選んでください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die ausgewählten Zeilen enthalten nicht committete Änderungen, daher lässt sich ihr Verlauf nicht verfolgen. Wähle nur committete Zeilen aus."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The selected lines include uncommitted changes, so their history can’t be traced. Select only committed lines."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las líneas seleccionadas incluyen cambios sin commit, por lo que no se puede seguir su historial. Selecciona solo líneas con commit."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les lignes sélectionnées contiennent des modifications non validées ; leur historique ne peut donc pas être retracé. Sélectionnez uniquement des lignes validées."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le righe selezionate includono modifiche non incluse in un commit, quindi non è possibile ricostruirne la cronologia. Seleziona solo righe già incluse in un commit."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選んだ行にコミットしていない変更があるため、履歴を辿れません。コミット済みの行だけを選んでください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택한 줄에 커밋하지 않은 변경 사항이 있어 기록을 추적할 수 없습니다. 커밋된 줄만 선택하십시오."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As linhas selecionadas incluem alterações sem commit, por isso não é possível rastrear o histórico delas. Selecione somente linhas com commit."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выбранные строки содержат незакоммиченные изменения, поэтому их историю нельзя проследить. Выберите только закоммиченные строки."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所选的行包含未提交的更改，因此无法追溯其历史。请只选择已提交的行。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所選的行包含未提交的變更，因此無法追溯其歷史。請只選取已提交的行。"
+          }
+        }
+      }
+    },
+    "選んだ行の履歴" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verlauf der ausgewählten Zeilen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "History of Selected Lines"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Historial de las líneas seleccionadas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Historique des lignes sélectionnées"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cronologia delle righe selezionate"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選んだ行の履歴"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택한 줄의 기록"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Histórico das Linhas Selecionadas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "История выбранных строк"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所选行的历史"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所選行的歷史"
+          }
+        }
+      }
+    },
+    "選んだ行の範囲を変えたコミットだけを、履歴の画面で表示します（git log -L）。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeigt im Log-Fenster nur die Commits an, die den ausgewählten Zeilenbereich geändert haben (git log -L)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows only the commits that changed the selected line range, in the Log window (git log -L)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muestra en la ventana Log solo los commits que cambiaron el intervalo de líneas seleccionado (git log -L)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affiche dans la fenêtre Log uniquement les commits ayant modifié la plage de lignes sélectionnée (git log -L)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra nella finestra Log solo i commit che hanno modificato l’intervallo di righe selezionato (git log -L)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選んだ行の範囲を変えたコミットだけを、履歴の画面で表示します（git log -L）。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택한 줄 범위를 바꾼 커밋만 Log 윈도우에 표시합니다(git log -L)."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra na janela Log somente os commits que alteraram o intervalo de linhas selecionado (git log -L)."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показывает в окне Log только коммиты, изменившие выбранный диапазон строк (git log -L)."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Log 窗口中仅显示更改了所选行范围的提交（git log -L）。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Log 視窗中僅顯示變更了所選行範圍的提交（git log -L）。"
           }
         }
       }

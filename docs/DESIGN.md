@@ -386,6 +386,22 @@ Issue #83。
 - 識別子: `apply-patch-clipboard`、`apply-patch-file`（一覧の行）、`stash-list-save-patch`。
 - 根拠: https://git-scm.com/docs/git-stash （`show`）、https://git-scm.com/docs/git-apply 。
 
+### 6.10 選んだ行の履歴（`git log -L`）
+Issue #87。Blame の画面で選んだ行の範囲の履歴を、履歴の画面（Log）に出す。新しい画面は作らない。
+- 選び方: 行をクリックし、Shift を押しながら別の行をクリックする。下の欄の「選んだ行の履歴」を押すと、履歴の画面が開く。
+- git の決まり（https://git-scm.com/docs/git-log の `-L`）と、それに合わせた作り。
+  - パスの指定と一緒に渡せない（「You may not give any pathspec limiters」）。`--follow` もパスの指定が 1 つ要るので付けない（git 2.43.0 で「--follow requires exactly one pathspec」と断られることを確かめた）。`-L` は自分でリネーム前まで辿る。
+  - 起点は 1 つだけ（「you may only give zero or one positive revision arguments」）。`--all` は渡せない。
+  - 行番号は起点のコミットのファイルでの番号（「<start> and <end> … must exist in the starting revision」）。コミットを調べている Blame からはそのコミットを起点にする。作業ツリーの Blame からは HEAD が起点になるので、コミットしていない変更でずれた行番号を HEAD の行番号に直す（`LineRangeMapping`。`git diff -U0 HEAD -- <ファイル>` の `@@` の行から計算する）。範囲の中にコミットしていない変更があれば、開かずに理由を出す。
+  - パッチを伴う（「Implies --patch」）。パッチと `--no-patch` 以外の出し方（`--name-status` など）は、今の git の文書では使えると書いてあるが、git 2.43.0 では「-L does not yet support diff formats besides -p and -s」と断られる。古い git でも動くよう、パッチだけを使う。
+  - `-S` / `-G` との組み合わせは Git 2.54 から。git 2.43.0 では、渡すと別のコミットが出た（正しく絞られない）。使わせない。
+- 読み方: 書式の前後に NUL を置き（`%x00<項目>%x00`）、`-z` は付けない。出力は「NUL、項目、NUL、パッチ」の繰り返しになる。NUL で切って、コミットの項目とパッチを分ける（`LineRangeLogParser`）。コミットごとのパッチは範囲の中の変更だけ。履歴の画面は選んだコミットの差分の欄にこのパッチを出す（コミット全体の差分ではない）。
+- 履歴の画面でそのまま使えるもの: ページ送り（`--max-count`・`--skip`）、メッセージと作者の検索、絞り込み（作者・期間・マージ・最初の親）。ページ送り・メッセージの検索・期間は統合テストで確かめ、作者・マージ・最初の親は git 2.43.0 で動かして確かめた。
+- 履歴の画面で使えなくするもの: 表示範囲の切り替え（起点を変えると行番号が合わなくなる）、ハッシュでの検索（起点を変える）、変更パスの検索（パスの指定）、変更の中身の検索（上のとおり）、統計（`git shortlog` は `-L` を受け取らない）。理由は上の帯の下の説明（`log-line-range-note`）に出す。枝分かれの図はパスで絞った履歴と同じく出さない。
+- 上の帯（`LogToolbar`）に部品は足していない。パスで絞った履歴の表示（`log-path-filter`）に、`パス:開始-終了` を出す。
+- 識別子: `blame-line-history`（ボタン）、`blame-line-selection`（選んでいる行の説明）、`blame-line-history-notice`（開けなかった理由）、`log-line-range-note`。
+- 差分の画面からは開けない（行を選ぶ仕組みが無い）。関数の名前で範囲を決める書き方（`-L:<関数名>:<ファイル>`）も使っていない。
+
 ## 7. Finder Sync Extension
 
 ### 7.1 ショートカットメニュー
@@ -608,6 +624,18 @@ Issue #27。画面の言葉は英語（既定）、日本語と、次の段階�
 - コマンドラインの `terrapin` の文言は、いまは英語だけ（2.4）。
 - **未確認**: 英語と 9 言語の画面の実機での見え方（`VERIFICATION.md`、手順は `MANUAL_CHECK.md`）。
 
+### 8.7 終わった操作の通知
+Issue #84。`CompletionNotice`（`TerrapinCore/Operations/`。判断と文面）と `CompletionNotifier`（`App/Sources/`。macOS の UserNotifications）。
+- 対象: Clone・Fetch・Pull・Push・Sync（`CloneWindowModel` と `OperationWindowModel`）。ほかの操作（Submodule の更新、Git LFS、`git svn` など）は対象にしていない。
+- 出す条件（`CompletionNotice.shouldNotify`）: 設定がオン、30 秒以上かかった、その画面が手前にない（アプリが前面でないか、その画面がキーウィンドウでない。閉じたあとも含む）、成功か失敗で終わった。利用者が中止したものは知らせない。
+- 既定はオフ。オフのあいだは `UNUserNotificationCenter` に触らず、許可のダイアログも出さない。設定の「一般」でオンにしたときに、まだ聞いていなければ許可を求める（Apple の案内:「Make the request in a context that helps people understand why your app needs authorization」、https://developer.apple.com/documentation/usernotifications/asking-permission-to-use-notifications ）。
+- 断られているとき: 設定はオンのまま、「一般」にそのことと直し方（システム設定の「通知」）を出す。システム設定を開くボタンは置いていない（システム設定のその画面を開く URL を、Apple が文書にしていないため）。出す前にも許可の状態を読み（「Always check your app's authorization status before scheduling local notifications」）、許可が無ければ出さない。
+- 文面（`CompletionNotice.content`）: 題は「<操作の名前> が終わりました」か「<操作の名前> に失敗しました」、本文はリポジトリのフォルダの名前。リモートの URL、資格情報、git のエラーの文面、フォルダの場所は出さない。Clone は保存先のフォルダの名前を出す。
+- 押したとき: 通知に持たせた画面の名前（`DialogWindowManager` の key）で、その画面を手前に出す。もう閉じていれば、アプリを前面に出すだけ。同じ画面の通知は 1 つにまとめる（要求の名前を画面ごとに同じにする。「If the identifier matches a previously delivered notification, the system … replaces the old notification with the new one」）。
+- アプリが前面のとき（Terrapin のほかの画面を見ているとき）も出すよう、`userNotificationCenter(_:willPresent:withCompletionHandler:)` で表示を指定する。実装しないと出ない（「the system behaves as if you had passed the UNNotificationPresentationOptionNone option」）。
+- Info.plist の鍵と entitlement は足していない。Apple の上の文書と `UNUserNotificationCenter` の文書に、手元の通知のために要る鍵の指定は無い。メニューバーに常駐するアプリ（`LSUIElement`）についての制限も、文書には見当たらなかった。**Mac の実機では未確認**（12 章）。
+- 画面操作のテスト（DEBUG ビルドの `--ui-test`）: 本物の通知にも許可の要求にも触らない（18.5）。
+
 ## 9. リポジトリ構成
 ```
 Terrapin/
@@ -683,6 +711,7 @@ Phase 2 で確認したもの（`macos-26`、仮署名ビルド）:
 6. 本物の LFS サーバーと本物の SVN サーバー相手の動作、Daemon の画面操作、画像の差分の見た目。
 7. 英語の画面の実機での見え方、Homebrew からのインストール、iPhone での紹介サイトの動き、同期アプリのフォルダと並べたときの見え方。
 8. 新しい機能（合わせる前の競合の知らせ、`terrapin`、競合の印の確認、自動の読み取りの守り）の、Mac での動き。
+9. 終わった操作の通知（8.7）。通知が実際に出るか、押すと画面が手前に出るか、メニューバーに常駐するアプリ（`LSUIElement`）と仮署名のビルドで許可のダイアログが出るかは、どれも未確認。自動で確かめたのは、判断のロジックと、設定の保存、出したことにした通知の記録だけ。手順は `MANUAL_CHECK.md` の 18。
 
 長時間の安定性（`Scripts/stability-test.sh`、約 300 回の操作）は、PR #97 の実行で PASS 41・FAIL 0 だった（常駐のメモリ約 69MB、拡張約 35MB で増えない）。
 
@@ -873,6 +902,7 @@ TortoiseGit の Client Side Hook Scripts に相当する。git 標準の `.git/h
 - 新しいバージョンの確認: 本物の通信をしない。環境変数 `TERRAPIN_UITEST_UPDATE_RESPONSE` が指すファイルを応答（HTTP 200）の本文として読む。無ければ通信せずに失敗にする。自動の確認は始めない。
 - Commit 画面の保存（下書きなど）: 一時フォルダの `terrapin-ui-test-state/` の下に、対象のリポジトリごとに分ける。
 - 履歴の列の設定も、テスト時は専用の保存先を使う。
+- 終わった操作の通知（8.7）: 本物の通知も許可の要求も行わない（許可のダイアログが出ると、ほかの画面テストのクリックを覆う）。`CompletionNotifier` が、記録だけの `RecordingNotificationBackend` を使う。出したことにした通知は環境変数 `TERRAPIN_UITEST_NOTIFICATION_LOG` が指すファイルに「題、タブ、本文」の 1 行で足す。許可を求められたときの答えは `TERRAPIN_UITEST_NOTIFICATION_AUTHORIZATION`（`deny` で断る）、時間の決まりは `TERRAPIN_UITEST_NOTIFICATION_MIN_SECONDS`、画面が手前にないものとして扱うかは `TERRAPIN_UITEST_NOTIFICATION_ASSUME_BACKGROUND=1` で決める。配布用のビルドを `--ui-test` で起動したときも、本物の通知には触らない（`SystemNotificationBackend` が何もしない）。
 
 ### 18.6 対話の入口 `PanelChooser`
 - ファイル・フォルダを選ぶ対話（`NSOpenPanel` / `NSSavePanel`）の入口。アプリの中で対話を出すときは、必ずここを通す。

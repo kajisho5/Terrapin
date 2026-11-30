@@ -59,8 +59,12 @@ extension AppDelegate {
     func showOperation(_ kind: OperationKind, root: String, runner: GitRunner) {
         let name = (root as NSString).lastPathComponent
         let model = OperationWindowModel(kind: kind, root: root, runner: runner, queue: writeQueue)
+        let key = "operation:\(kind.rawValue):\(root)"
+        model.onFinished = { [weak self] completion in
+            self?.completionNotifier.operationFinished(completion, windowKey: key)
+        }
         dialogs.show(
-            key: "operation:\(kind.rawValue):\(root)", title: "\(kind.rawValue) — \(name)",
+            key: key, title: "\(kind.rawValue) — \(name)",
             size: NSSize(width: 640, height: 440), minSize: NSSize(width: 460, height: 300)
         ) { close in
             OperationWindowView(model: model, onClose: close)

@@ -24,10 +24,18 @@ public struct LogPathFilter: Hashable, Sendable {
     public let path: String
     /// フォルダか。ファイルのときだけリネーム前まで辿る（`--follow` は 1 つのファイルにしか使えない）。
     public let isFolder: Bool
+    /// ファイルの中の、この行の範囲の履歴だけに絞る（`git log -L`）。nil はファイル全体。フォルダには使えない。
+    public let lineRange: LogLineRange?
 
-    public init(path: String, isFolder: Bool) {
+    public init(path: String, isFolder: Bool, lineRange: LogLineRange? = nil) {
         self.path = path
         self.isFolder = isFolder
+        self.lineRange = isFolder ? nil : lineRange
+    }
+
+    /// 画面に出す書き方。行の範囲があれば `パス:12-20`。
+    public var displayText: String {
+        lineRange.map { path + ":" + $0.displayText } ?? path
     }
 }
 
@@ -224,7 +232,9 @@ public enum LogDisplay {
         if let pathFilter {
             query.path = pathFilter.path
             query.followsRenames = !pathFilter.isFolder
+            query.lineRange = pathFilter.lineRange
         }
+        let tracesLines = query.lineRange != nil
         let author = filter.author.trimmingCharacters(in: .whitespacesAndNewlines)
         if !author.isEmpty { query.authorSearch = author }
         let range = dayRange(start: filter.startDay, end: filter.endDay, calendar: calendar)
@@ -239,6 +249,9 @@ public enum LogDisplay {
             case .author:
                 // 絞り込みの作者と両方あるときは、検索欄の文字を使う（git の --author は 1 つだけ渡す）。
                 query.authorSearch = trimmed
+            case .hash where tracesLines, .addedOrRemovedText where tracesLines, .changedLines where tracesLines:
+                // 行の範囲の履歴では使えない検索（`isAvailable(_:pathFilter:)`）。画面でも選べなくしてある。
+                break
             case .hash:
                 // そのコミットを起点に、そのコミットだけを出す。表示範囲は使わない。
                 query.scope = .ref(trimmed)
@@ -256,6 +269,20 @@ public enum LogDisplay {
             }
         }
         return query
+    }
+
+    /// その検索の対象を、この絞り込みの履歴で使えるか。
+    /// - パスで絞った履歴では、変更パスの検索は使えない（git はパスの指定を「どれかに当たる」で組み合わせる）。
+    /// - 行の範囲の履歴（`git log -L`）では、パスの指定を一緒に渡せず（公式:「You may not give any pathspec limiters」）、
+    ///   起点のコミットに範囲の行が要るのでハッシュでの検索（起点を変える）も使えない。変更の中身の検索（`-S` / `-G`）との
+    ///   組み合わせは Git 2.54 から（それより前では正しく絞られない）なので、使わせない。
+    public static func isAvailable(_ field: LogSearchField, pathFilter: LogPathFilter?) -> Bool {
+        guard let pathFilter else { return true }
+        switch field {
+        case .message, .author: return true
+        case .path: return false
+        case .hash, .addedOrRemovedText, .changedLines: return pathFilter.lineRange == nil
+        }
     }
 
     /// 期間の開始日・終了日を、git に渡す日時にする。開始日はその日の 0 時、終了日はその日の最後の秒。

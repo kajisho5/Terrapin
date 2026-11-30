@@ -30,6 +30,12 @@ extension AppDelegate {
         ) { _ in
             BlameWindowView(model: model, onShowCommit: { [weak self] hash in
                 self?.showCommitDiff(root: root, runner: runner, commit: hash)
+            }, onShowLineHistory: { [weak self] path, revision, range in
+                // 選んだ行の範囲の履歴を、既存の履歴の画面で開く。
+                self?.showLog(
+                    for: ActionRequest(name: MenuAction.log.rawValue, targetPath: root, selectedPaths: []), ref: revision,
+                    pathFilter: LogPathFilter(path: path, isFolder: false, lineRange: range)
+                )
             })
         }
         Log.host.notice("blame window opened")

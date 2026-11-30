@@ -111,6 +111,12 @@ In the Badges tab of Settings, you can choose whether folders that contain untra
 After you move the app or replace it with a new version, open the new Terrapin once. If the location or version of the background service differs, Terrapin registers it again automatically (the same as General > Background Service > Register Again in Settings).
 
 
+## Command line
+In Terminal, `terrapin commit` or `terrapin log <path>` opens Terrapin's window, and `terrapin status --json` prints the branch, how far it is ahead of or behind its upstream, the number of changes and any operation in progress. The command only opens windows and reads the state; it never commits or pushes by itself. Homebrew adds it to PATH; if you installed from the dmg, Settings > General > Command Line Tool shows the line to add to PATH. See [docs/CLI.md](docs/CLI.md).
+
+## Programs in a repository's settings
+When Terrapin reads a repository's status on its own (for the Finder badges), it does not run programs written in that repository's settings (a `core.fsmonitor` hook, `filter.<name>.clean` / `smudge` / `process`). If you trust the repository in the Performance tab of Settings, they are used; the trust is saved in Terrapin's settings. Operations you start yourself, such as Commit and Pull, behave as in Git in the terminal.
+
 ## Status
 Version 0.1.0 is being prepared and has not been tagged or published. It is waiting for a manual check on a physical Mac. The following have not been verified:
 

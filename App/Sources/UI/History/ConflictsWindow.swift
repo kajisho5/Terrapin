@@ -289,11 +289,10 @@ private struct ConflictFileList: View {
     private func markResolved(_ path: String) async {
         guard let remaining = await model.markResolved(path) else { return }
         let confirmed = HistoryAlerts.confirm(
-            message: "競合の印が残っています。それでも解決済みにしますか？",
+            message: tr("競合の印が残っています。それでも解決済みにしますか？"),
             informative: remaining.message
-                + "\n解決済みにすると、印の行もファイルの中身として残り、そのままコミットされます。"
-                + "説明の文書など、印と同じ形の行を本当に書いているときだけ選んでください。",
-            confirmTitle: "それでも解決済みにする"
+                + tr("\n解決済みにすると、印の行もファイルの中身として残り、そのままコミットされます。説明の文書など、印と同じ形の行を本当に書いているときだけ選んでください。"),
+            confirmTitle: tr("それでも解決済みにする")
         )
         if confirmed { _ = await model.markResolved(path, allowConflictMarkers: true) }
     }

@@ -52,6 +52,23 @@
         }
       }
     },
+    "\n解決済みにすると、印の行もファイルの中身として残り、そのままコミットされます。説明の文書など、印と同じ形の行を本当に書いているときだけ選んでください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\nIf you mark the file as resolved, the marker lines stay in the file as content and are committed as they are. Choose this only when you really wrote lines shaped like markers, such as in documentation."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\n解決済みにすると、印の行もファイルの中身として残り、そのままコミットされます。説明の文書など、印と同じ形の行を本当に書いているときだけ選んでください。"
+          }
+        }
+      }
+    },
     "%@\n\nここには新しいリポジトリを作れません。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -116,6 +133,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ / %@ ファイルを選択"
+          }
+        }
+      }
+    },
+    "%@ = %@（%@）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ = %@ (%@)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ = %@（%@）"
           }
         }
       }
@@ -2503,6 +2537,40 @@
         }
       }
     },
+    "Watchman など、自分で設定したプログラムのときだけ信頼してください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trust the repository only if you set up these programs yourself, such as Watchman."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Watchman など、自分で設定したプログラムのときだけ信頼してください。"
+          }
+        }
+      }
+    },
+    "Watchman など、自分で設定したプログラムのときだけ信頼してください。信頼は Terrapin の設定に保存し、リポジトリの中には書きません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trust the repository only if you set up these programs yourself, such as Watchman. Trust is saved in Terrapin’s settings, not in the repository."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Watchman など、自分で設定したプログラムのときだけ信頼してください。信頼は Terrapin の設定に保存し、リポジトリの中には書きません。"
+          }
+        }
+      }
+    },
     "autosquash（「fixup! 」「squash! 」で始まるコミットを、対象のコミットの後ろへ並べ替えてまとめる）" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3654,6 +3722,23 @@
         }
       }
     },
+    "この 1 行をコピー" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy This Line"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この 1 行をコピー"
+          }
+        }
+      }
+    },
     "この Mac に Git LFS が入っていないか、動いていません。Homebrew を使っている場合は、ターミナルで次のコマンドを実行して入れてから、「再読み込み」を押してください。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3815,6 +3900,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "このまま保存する"
+          }
+        }
+      }
+    },
+    "このアプリの中にコマンドが見つかりません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The command can’t be found inside this app."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このアプリの中にコマンドが見つかりません。"
           }
         }
       }
@@ -4392,6 +4494,23 @@
         }
       }
     },
+    "このリポジトリの設定にあるプログラムは、自動の読み取りでは使っていません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Programs in this repository’s settings aren’t used when Terrapin reads the status automatically."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このリポジトリの設定にあるプログラムは、自動の読み取りでは使っていません。"
+          }
+        }
+      }
+    },
     "このリポジトリの設定（bugtraq.warnifnoissue）では、コミットに課題番号を付けることになっています。このままコミットしますか？" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4439,6 +4558,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "このリポジトリを git:// で読めるようにします。認証はありません。窓を閉じると止まります。"
+          }
+        }
+      }
+    },
+    "このリポジトリを信頼しています。設定にあるプログラムを、自動の読み取りでも使っています。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You trust this repository. Programs in its settings are also used when Terrapin reads the status automatically."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このリポジトリを信頼しています。設定にあるプログラムを、自動の読み取りでも使っています。"
+          }
+        }
+      }
+    },
+    "このリポジトリを信頼しますか？" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trust this repository?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このリポジトリを信頼しますか？"
+          }
+        }
+      }
+    },
+    "このリポジトリを信頼する…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trust This Repository…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このリポジトリを信頼する…"
           }
         }
       }
@@ -4953,6 +5123,23 @@
         }
       }
     },
+    "それでも解決済みにする" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mark as Resolved Anyway"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "それでも解決済みにする"
+          }
+        }
+      }
+    },
     "どちらも、印を付けている間はこのファイルの変更が一覧やコミットに出なくなります。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5463,6 +5650,23 @@
         }
       }
     },
+    "コピーしました" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copied"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コピーしました"
+          }
+        }
+      }
+    },
     "コマンドをコピー" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5476,6 +5680,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "コマンドをコピー"
+          }
+        }
+      }
+    },
+    "コマンドラインツール" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Command Line Tool"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コマンドラインツール"
           }
         }
       }
@@ -6330,6 +6551,23 @@
         }
       }
     },
+    "ターミナルで terrapin commit や terrapin status --json が使えるようになります。上の 1 行を ~/.zshrc（bash なら ~/.bash_profile）の最後に足し、ターミナルを開き直してください。Homebrew で入れた場合は、すでに使えます。アプリを移動したときは、足した 1 行も書き直してください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lets you use terrapin commit, terrapin status --json and other commands in Terminal. Add the line above to the end of ~/.zshrc (~/.bash_profile for bash), then open Terminal again. If you installed Terrapin with Homebrew, the command is already available. If you move the app, update the line you added."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ターミナルで terrapin commit や terrapin status --json が使えるようになります。上の 1 行を ~/.zshrc（bash なら ~/.bash_profile）の最後に足し、ターミナルを開き直してください。Homebrew で入れた場合は、すでに使えます。アプリを移動したときは、足した 1 行も書き直してください。"
+          }
+        }
+      }
+    },
     "ターミナルで開く" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6428,6 +6666,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ディスクの最上位は追加できません。"
+          }
+        }
+      }
+    },
+    "ディスクイメージの中などから開いています。アプリを「アプリケーション」フォルダに移してから設定してください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terrapin is open from a disk image or a similar location. Move the app to the Applications folder before setting this up."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ディスクイメージの中などから開いています。アプリを「アプリケーション」フォルダに移してから設定してください。"
           }
         }
       }
@@ -10128,6 +10383,57 @@
         }
       }
     },
+    "信頼する" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trust"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "信頼する"
+          }
+        }
+      }
+    },
+    "信頼すると、Finder でフォルダを開いたときなど、Terrapin が自動で状態を読むときにも、このリポジトリの設定にある次のプログラムが動きます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you trust it, the following programs in this repository’s settings also run when Terrapin reads the status automatically, such as when you open the folder in Finder."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "信頼すると、Finder でフォルダを開いたときなど、Terrapin が自動で状態を読むときにも、このリポジトリの設定にある次のプログラムが動きます。"
+          }
+        }
+      }
+    },
+    "信頼をやめる" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop Trusting"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "信頼をやめる"
+          }
+        }
+      }
+    },
     "倍率" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12814,19 +13120,19 @@
         }
       }
     },
-    "手で直した内容のまま、解決済みにします（git add）。" : {
+    "手で直した内容のまま、解決済みにします（git add）。競合の印が残っていれば、先に知らせます。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Marks the file as resolved with your manual edits (git add)."
+            "value" : "Marks the file as resolved with your manual edits (git add). If conflict markers remain, Terrapin tells you first."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "手で直した内容のまま、解決済みにします（git add）。"
+            "value" : "手で直した内容のまま、解決済みにします（git add）。競合の印が残っていれば、先に知らせます。"
           }
         }
       }
@@ -12997,6 +13303,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "扱い"
+          }
+        }
+      }
+    },
+    "押すと、競合しそうなファイルの名前を出します" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Click to show the names of the files likely to conflict"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "押すと、競合しそうなファイルの名前を出します"
           }
         }
       }
@@ -16154,6 +16477,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "競合の印が残っています。このまま保存しますか？"
+          }
+        }
+      }
+    },
+    "競合の印が残っています。それでも解決済みにしますか？" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conflict markers remain. Mark as resolved anyway?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "競合の印が残っています。それでも解決済みにしますか？"
           }
         }
       }

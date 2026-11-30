@@ -15,8 +15,10 @@ public struct ConflictMarkersRemainError: Error, Equatable, Sendable {
     /// 画面に出す説明（どのファイルの何行目か）。
     public var message: String {
         let shown = lines.prefix(5).map(String.init).joined(separator: ", ")
-        let more = lines.count > 5 ? " ほか、全部で \(lines.count) 行" : ""
-        return "\(path) の \(shown) 行目\(more)に、競合の印（<<<<<<< や >>>>>>> など）が残っています。"
+        guard lines.count > 5 else {
+            return tr("\(path) の \(shown) 行目に、競合の印（<<<<<<< や >>>>>>> など）が残っています。")
+        }
+        return tr("\(path) の \(shown) 行目 ほか、全部で \(lines.count) 行に、競合の印（<<<<<<< や >>>>>>> など）が残っています。")
     }
 }
 

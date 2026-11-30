@@ -69,6 +69,40 @@
         }
       }
     },
+    "%@ の %@ 行目 ほか、全部で %@ 行に、競合の印（<<<<<<< や >>>>>>> など）が残っています。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ still has conflict markers (such as <<<<<<< or >>>>>>>) on lines %2$@ and others (%3$@ lines in all)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ の %@ 行目 ほか、全部で %@ 行に、競合の印（<<<<<<< や >>>>>>> など）が残っています。"
+          }
+        }
+      }
+    },
+    "%@ の %@ 行目に、競合の印（<<<<<<< や >>>>>>> など）が残っています。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ still has conflict markers (such as <<<<<<< or >>>>>>>). Lines: %2$@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ の %@ 行目に、競合の印（<<<<<<< や >>>>>>> など）が残っています。"
+          }
+        }
+      }
+    },
     "%@ の Reword のメッセージが空です。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4270,6 +4304,40 @@
         }
       }
     },
+    "実行する前の見込みです。作業ツリーの未コミットの変更は含めていません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is an estimate made before running. Uncommitted changes in the working tree aren’t included."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "実行する前の見込みです。作業ツリーの未コミットの変更は含めていません。"
+          }
+        }
+      }
+    },
+    "実行する前の見込みです。作業ツリーの未コミットの変更は含めていません。順に当てていき、最初に競合しそうなコミットまでを調べています。その先は、競合をどう解決するかで変わります。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is an estimate made before running. Uncommitted changes in the working tree aren’t included. The commits are applied in order, up to the first one likely to conflict. What happens after that depends on how you resolve the conflict."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "実行する前の見込みです。作業ツリーの未コミットの変更は含めていません。順に当てていき、最初に競合しそうなコミットまでを調べています。その先は、競合をどう解決するかで変わります。"
+          }
+        }
+      }
+    },
     "実行できるファイルがない: %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5443,6 +5511,86 @@
         }
       }
     },
+    "競合しそうです: %@ で %@ 個のファイル" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conflicts likely at %@ (files: %@)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "競合しそうです: %@ で %@ 個のファイル"
+          }
+        }
+      }
+    },
+    "競合しそうです: %@ でファイルの名前は分かりません" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conflicts likely at %@; file names unknown"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "競合しそうです: %@ でファイルの名前は分かりません"
+          }
+        }
+      }
+    },
+    "競合しそうです: %lld 個のファイル" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Conflicts likely: %lld file"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Conflicts likely: %lld files"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "競合しそうです: %lld 個のファイル"
+          }
+        }
+      }
+    },
+    "競合しそうです: ファイルの名前は分かりません" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conflicts likely; file names unknown"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "競合しそうです: ファイルの名前は分かりません"
+          }
+        }
+      }
+    },
     "競合の数（%@）と選択の数（%@）が合いません。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5456,6 +5604,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "競合の数（%@）と選択の数（%@）が合いません。"
+          }
+        }
+      }
+    },
+    "競合はなさそうです" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No conflicts likely"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "競合はなさそうです"
           }
         }
       }

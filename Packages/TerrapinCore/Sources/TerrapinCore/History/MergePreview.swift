@@ -332,11 +332,16 @@ extension MergePreview {
     public var headline: String? {
         switch self {
         case .clean:
-            return "競合はなさそうです"
+            return tr("競合はなさそうです")
         case .conflicts(let paths, let commit):
-            let place = commit.map { "\(HistoryDisplay.shortHash($0)) で " } ?? ""
-            if paths.isEmpty { return "競合しそうです: \(place)ファイルの名前は分かりません" }
-            return "競合しそうです: \(place)\(paths.count) 個のファイル"
+            // 英語で数の形（1 file / 2 files）を選べるよう、数だけを差し込む文と、コミットも差し込む文を分ける。
+            guard let commit else {
+                if paths.isEmpty { return tr("競合しそうです: ファイルの名前は分かりません") }
+                return tr("競合しそうです: \(count: paths.count) 個のファイル")
+            }
+            let hash = HistoryDisplay.shortHash(commit)
+            if paths.isEmpty { return tr("競合しそうです: \(hash) でファイルの名前は分かりません") }
+            return tr("競合しそうです: \(hash) で \(paths.count) 個のファイル")
         case .unavailable:
             return nil
         }
@@ -345,10 +350,9 @@ extension MergePreview {
     /// 一覧の下に添える、調べ方の限界の説明。
     /// - Parameter sequential: 何コミットも順に当てる操作（Cherry-pick・Revert・Rebase）か。
     public static func limitationNote(sequential: Bool) -> String {
-        var text = "実行する前の見込みです。作業ツリーの未コミットの変更は含めていません。"
         if sequential {
-            text += "順に当てていき、最初に競合しそうなコミットまでを調べています。その先は、競合をどう解決するかで変わります。"
+            return tr("実行する前の見込みです。作業ツリーの未コミットの変更は含めていません。順に当てていき、最初に競合しそうなコミットまでを調べています。その先は、競合をどう解決するかで変わります。")
         }
-        return text
+        return tr("実行する前の見込みです。作業ツリーの未コミットの変更は含めていません。")
     }
 }

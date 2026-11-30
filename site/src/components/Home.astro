@@ -1,0 +1,193 @@
+---
+// 1 ページの本体（案 D）。文言は src/content/copy/<言語>.json、メニューの項目は src/content/menu.json。
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Shot from './Shot.astro';
+import { copies, rich, phrases, uiLanguageFact, type Lang } from '../lib/copy';
+import menu from '../content/menu.json';
+import commitLight from '../assets/screens/commit-light.png';
+import commitLightCrop from '../assets/screens/commit-light-crop.png';
+import commitDark from '../assets/screens/commit-dark.png';
+import commitDarkCrop from '../assets/screens/commit-dark-crop.png';
+import finderBadges from '../assets/screens/finder-badges.png';
+import logGraph from '../assets/screens/log-graph-dark.png';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const c = copies[lang];
+const items = menu.items;
+const label = (it: (typeof items)[number]) => it.label ?? c.rig.trigger;
+const chipFor = (id: string) => {
+  const it = items.find((x) => x.id === id)!;
+  return it.chip ?? it.label!;
+};
+const badges = [
+  { key: 'conflicted', color: '#E5484D', mark: 'text', ch: '!' },
+  { key: 'modified', color: '#F08A24', mark: 'pen' },
+  { key: 'added', color: '#2F81F7', mark: 'plus' },
+  { key: 'untracked', color: '#8B93A1', mark: 'text', ch: '?' },
+  { key: 'ignored', color: '#6F6F76', mark: 'minus' },
+  { key: 'unchanged', color: '#2FA84F', mark: 'check' },
+] as const;
+const hexPath = 'M0,-11 L10,-5.5 L10,5.5 L0,11 L-10,5.5 L-10,-5.5Z';
+---
+<BaseLayout lang={lang}>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <clipPath id="shc"><path d="M-304,0 A304,360 0 0 1 304,0 A304,336 0 0 1 -304,0 Z"/></clipPath>
+    <!-- アイコン S2 と同じ形。甲板 7 枚（f1 がいちばん前の HEAD） -->
+    <symbol id="shell" viewBox="-330 -380 660 740">
+      <g clip-path="url(#shc)">
+        <path class="pl" style="fill:var(--f1)" d="M-76,-432 L76,-432 L136,-234 L76,-108 L-76,-108 L-136,-234Z"/>
+        <path class="pl" style="fill:var(--f2)" d="M-76,-108 L76,-108 L136,0 L76,108 L-76,108 L-136,0Z"/>
+        <path class="pl" style="fill:var(--f3)" d="M76,-460 L76,-432 L136,-234 L76,-108 L136,0 L420,0 L420,-460Z"/>
+        <path class="pl" style="fill:var(--f4)" d="M-76,-460 L-76,-432 L-136,-234 L-76,-108 L-136,0 L-420,0 L-420,-460Z"/>
+        <path class="pl" style="fill:var(--f5)" d="M136,0 L76,108 L136,222 L76,408 L76,460 L420,460 L420,0Z"/>
+        <path class="pl" style="fill:var(--f6)" d="M-136,0 L-76,108 L-136,222 L-76,408 L-76,460 L-420,460 L-420,0Z"/>
+        <path class="pl" style="fill:var(--f7)" d="M-76,108 L76,108 L136,222 L76,408 L-76,408 L-136,222Z"/>
+        <g fill="none" stroke="var(--bg)" stroke-width="36" stroke-linejoin="round"><path d="M76,-432 L136,-234 L76,-108 L136,0 L76,108 L136,222 L76,408"/><path d="M-76,-432 L-136,-234 L-76,-108 L-136,0 L-76,108 L-136,222 L-76,408"/><path d="M-76,-108 L76,-108"/><path d="M-76,108 L76,108"/><path d="M136,0 L376,0"/><path d="M-136,0 L-376,0"/></g>
+      </g>
+    </symbol>
+    <symbol id="hx" viewBox="-12 -13 24 26"><path d="M0,-12 L11,-6 L11,6 L0,12 L-11,6 L-11,-6Z"/></symbol>
+  </defs>
+</svg>
+
+<main id="main" class="wrap page">
+  <div class="hero" id="top" data-step="0">
+    <p class="kicker">{c.hero.kicker}</p>
+    <h1 set:html={c.hero.title.map((p) => `<span class="nb">${rich(p)}</span>`).join('<br>')} />
+    <p class="lead">{c.hero.lead}</p>
+    <div class="facts">
+      <span class="dl">{c.hero.download} <small>{c.hero.comingSoon}</small></span>
+      <span><span class="nb">{c.hero.facts.unreleased}</span>{lang === 'en' ? ' ' : ''}<span class="nb">{c.hero.facts.minOS}</span>{lang === 'en' ? ' ' : ''}<span class="nb">{uiLanguageFact(c)}</span></span>
+    </div>
+  </div>
+
+  <div class="rail">
+    <nav class="rig" aria-label={c.rig.label}>
+      <div class="rig-top">
+        <svg class="shell" viewBox="-330 -380 660 740" role="img" aria-label={c.rig.shellAlt}><use href="#shell" x="-330" y="-380" width="660" height="740"/></svg>
+        <div>
+          <p class="rig-cap">{c.rig.caption}</p>
+          <p class="now" aria-hidden="true"><b>HEAD</b> → <span id="nowname">{c.rig.start}</span> · <span id="nown">1</span>/7</p>
+          <p class="scroll-hint">{c.rig.scrollHint}</p>
+        </div>
+      </div>
+      <ol class="menu">
+        {items.map((it, i) => (
+          <Fragment>
+            {it.sepBefore && <li class="sep" aria-hidden="true"></li>}
+            {it.id === 'log' && <li class="subcap" aria-hidden="true">{c.rig.submenu}</li>}
+            <li class:list={[`p${it.plate}`, { trig: it.kind === 'trigger', in: it.sub }]} data-i={i} data-plate={it.plate} data-short={i === 0 ? c.rig.start : it.short} data-full={i === 0 ? c.rig.start : it.chip ?? it.label}>
+              <a href={`#${it.id}`}><svg class="hx" viewBox="-12 -13 24 26" aria-hidden="true"><use href="#hx" x="-12" y="-13" width="24" height="26"/></svg>{label(it)}{it.note && <span class="k">{c.rig.notes[it.note as keyof typeof c.rig.notes]}</span>}</a>
+            </li>
+          </Fragment>
+        ))}
+      </ol>
+    </nav>
+  </div>
+
+  <div class="strip" aria-hidden="true">
+    <div class="strip-in"><svg class="shell" viewBox="-330 -380 660 740"><use href="#shell" x="-330" y="-380" width="660" height="740"/></svg><b class="hd">HEAD</b><span class="it" id="stripname">{c.rig.start}</span><span class="n"><span id="stripn">1</span>/7</span></div>
+  </div>
+
+  <div class="secs">
+  <section id="commit" data-step="1" aria-labelledby="h-commit">
+    <p class="chip"><span class="item">{chipFor('commit')}</span></p>
+    <h2 id="h-commit" set:html={phrases(c.commit.title, lang)} />
+    {c.commit.body.map((p) => <p class="body" set:html={rich(p)} />)}
+    <Shot variants={{ dark: { full: commitDark, crop: commitDarkCrop }, light: { full: commitLight, crop: commitLightCrop } }} alt={c.commit.alt} caption={c.commit.caption} />
+  </section>
+
+  <section id="sync" data-step="2" aria-labelledby="h-sync">
+    <p class="chip"><span class="item">{chipFor('sync')}</span></p>
+    <h2 id="h-sync" set:html={phrases(c.sync.title, lang)} />
+    <div class="cols">
+      {c.sync.body.map((p) => <p class="body" set:html={rich(p)} />)}
+    </div>
+  </section>
+
+  <section id="diff" data-step="3" aria-labelledby="h-diff">
+    <p class="chip"><span class="item">{chipFor('diff')}</span><span class="note">{c.diff.chipNote}</span></p>
+    <h2 id="h-diff" set:html={phrases(c.diff.title, lang)} />
+    {c.diff.body.map((p) => <p class="body" set:html={rich(p)} />)}
+    <ul class="badges" aria-label={c.diff.badgesLabel}>
+      {badges.map((b) => (
+        <li><svg viewBox="-12 -13 24 26" aria-hidden="true"><path d={hexPath} fill={b.color} stroke="#fff" stroke-width="1.5"/>
+          {b.mark === 'text' && <text y="4.5" text-anchor="middle" font-size="12" font-weight="800" fill="#fff" font-family="sans-serif">{b.ch}</text>}
+          {b.mark === 'pen' && <path d="M-4,4 L3,-3 L5,-1 L-2,6 L-5,6Z" fill="#fff"/>}
+          {b.mark === 'plus' && <path d="M-5,0H5M0,-5V5" stroke="#fff" stroke-width="2.4"/>}
+          {b.mark === 'minus' && <path d="M-5,0H5" stroke="#fff" stroke-width="2.4"/>}
+          {b.mark === 'check' && <path d="M-5,0 L-1.5,3.5 L5,-3.5" fill="none" stroke="#fff" stroke-width="2.4"/>}
+        </svg>{c.diff.badges[b.key]}</li>
+      ))}
+    </ul>
+    <Shot variants={{ only: { full: finderBadges } }} alt={c.diff.alt} caption={c.diff.caption} />
+  </section>
+
+  <section id="more" data-step="4" aria-labelledby="h-more">
+    <p class="chip"><span class="item">{chipFor('more')}</span><span class="note">{c.more.chipNote}</span></p>
+    <h2 id="h-more" set:html={phrases(c.more.title, lang)} />
+    <dl class="feat">
+      {c.more.groups.map((g) => <div><dt>{g.name}</dt><dd>{g.items}</dd></div>)}
+    </dl>
+  </section>
+
+  <section id="log" data-step="5" aria-labelledby="h-log">
+    <p class="chip"><span class="item">{chipFor('log')}</span></p>
+    <h2 id="h-log" set:html={phrases(c.log.title, lang)} />
+    <div class="logrow">
+      <Shot variants={{ only: { full: logGraph } }} alt={c.log.alt} caption={c.log.caption} darkFrame />
+      <div>
+        {c.log.body.map((p) => <p class="body" set:html={rich(p)} />)}
+      </div>
+    </div>
+  </section>
+
+  <section id="settings" data-step="6" aria-labelledby="h-settings">
+    <p class="chip"><span class="item">{chipFor('settings')}</span></p>
+    <h2 id="h-settings" set:html={phrases(c.settings.title, lang)} />
+    {c.settings.body.map((p) => <p class="body" set:html={rich(p)} />)}
+    <div class="cols">
+      <div>
+        <h3 class="small">{c.settings.reqTitle}</h3>
+        <table class="env">
+          <tbody>
+            {c.settings.env.map((r) => (
+              <tr><th scope="row">{r.os}</th><td><span class="nb">{r.what}</span> <span class:list={['tag', { ok: r.ok }]}>{r.ok ? c.settings.verified : c.settings.notVerified}</span></td></tr>
+            ))}
+            <tr><th scope="row">{c.settings.gitRow.name}</th><td set:html={phrases(c.settings.gitRow.what, lang)} /></tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <h3 class="small">{c.settings.openTitle}</h3>
+        <ul class="plain">
+          {c.settings.open.map((x) => <li>{x}</li>)}
+        </ul>
+      </div>
+    </div>
+  </section>
+  </div>
+</main>
+
+<script is:inline>
+// いま読んでいる節（＝メニューの項目＝甲板 1 枚）を決め、甲板と項目を灯す（設計書 3.6.4）。
+// 節の上端が画面の上から 45% の線を越えた最後の節。ページの終わりまで来たら最後の節。
+// IntersectionObserver で線をまたいだときだけ数え直す（スクロールのたびには計算しない）。
+// 動きを減らす設定・JavaScript なしでは、この部分は動かず、完成したアイコンと全項目を出す。
+// ページの終わりの印（フッターの #end）が読み込まれてから始める。
+document.addEventListener('DOMContentLoaded',function(){var d=document.documentElement;if(!d.classList.contains('live'))return;
+var steps=[].slice.call(document.querySelectorAll('[data-step]')),rows=[].slice.call(document.querySelectorAll('.menu li[data-i]'));
+var nowname=document.getElementById('nowname'),nown=document.getElementById('nown'),stripname=document.getElementById('stripname'),stripn=document.getElementById('stripn');
+var last=-1,atEnd=false;
+function set(cur){if(cur===last)return;last=cur;d.setAttribute('data-cur',cur);
+rows.forEach(function(li,i){d.style.setProperty('--f'+li.getAttribute('data-plate'),i<cur?'var(--lit)':i===cur?'var(--head)':'var(--dim)');
+li.classList.toggle('read',i<cur);li.classList.toggle('cur',i===cur);
+var a=li.querySelector('a');if(i===cur)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')});
+nowname.textContent=rows[cur].getAttribute('data-short');stripname.textContent=rows[cur].getAttribute('data-full');nown.textContent=stripn.textContent=cur+1}
+function upd(){var line=innerHeight*0.45,cur=0;steps.forEach(function(s,i){if(s.getBoundingClientRect().top<line)cur=i});if(atEnd)cur=steps.length-1;set(cur)}
+var io=new IntersectionObserver(upd,{rootMargin:'0px 0px -55% 0px'});steps.forEach(function(s){io.observe(s)});
+new IntersectionObserver(function(e){atEnd=e[e.length-1].isIntersecting;upd()}).observe(document.getElementById('end'));
+addEventListener('resize',upd);upd()});
+</script>
+</BaseLayout>

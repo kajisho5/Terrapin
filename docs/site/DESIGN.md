@@ -1,6 +1,8 @@
 # Terrapin 紹介サイト 詳細設計書（GitHub Pages）
 
-更新日: 2026-11-30 ／ 状態: **案の段階（未実装）**。採用の候補は **統合案 D**（3.6）。持ち主が見本を見て承認してから実装する。
+更新日: 2026-11-30 ／ 状態: **統合案 D（3.6）を持ち主が承認し、`site/` に実装した**（10 章。公開は持ち主が Pages の設定を押してから）。
+
+実装の確認用の画像: [`built/overview.png`](built/overview.png)（パソコン幅とスマートフォン幅の最初の画面・動きの 3 つの瞬間・明るい表示・日本語）
 
 今回の見直し（2026-11-30、3 回目）: 3 案を見た持ち主の「デザインは A に B の案にしてみたらどうかしら」を受けて、A を土台に B の動きを取り入れた **統合案 D** を作った（3.6）。A・B・C の記録はそのまま残す。
 - 案 D を 1 枚で: [`option-d-overview.png`](option-d-overview.png)（パソコン幅の最初の画面・スマートフォン幅・動きの 3 つの瞬間・明るい表示）
@@ -529,3 +531,47 @@ docs/site/                 # 設計と案（この文書・見本の HTML と画
 - 「画面は英語と日本語で使えます。」→「アプリの画面は英語と日本語に対応します。」（「画面」がこのページの画面とも読めるので、アプリの画面と書く。「使えます」は利用者が選べるように読めるが、言語は Mac の設定で決まるので「対応します」）
 - メニューの説明に「Control キーを押しながらクリックしたときに」と「甲羅の」を補った（どの操作で出るメニューか、何の甲板かを、この文だけで分かるように）。
 記録はスクラッチパッドに置き、リポジトリには入れていない。
+
+---
+
+## 10. 実装した結果（2026-11-30）
+
+持ち主の承認（「D でおけ」）を受けて、案 D を `site/` に実装した。作り方・動かし方・文言と素材の直し方・公開の流れは [`site/README.md`](../../site/README.md)。確認用の画像は [`built/overview.png`](built/overview.png)。
+
+### 10.1 使ったもの
+- Astro **7.4.13**（2026-11-30 に npm の `latest` を確認。https://www.npmjs.com/package/astro ）。Node.js は 22.23.4 以上（https://docs.astro.build/en/install-and-setup/ 。公開のワークフローは 24）。依存は `astro` の 1 つだけ（画像の変換に使う sharp は Astro の依存として入る）。UI の仕組み・Tailwind・アクセス解析は無し。
+- JetBrains Mono 2.304 の可変フォントを、太さ 400〜700・英数字と記号だけに絞った woff2（8.5KB）を自前で配る（5.3 の目安の 30〜45KB より小さい）。ライセンスの本文も一緒に配る。
+- 公開: `.github/workflows/pages.yml`。`actions/checkout@v7`（最新 v7.0.1）・`withastro/action@v6`（v6.1.4）・`actions/deploy-pages@v5`（v5.0.1）・PR の確認に `actions/setup-node@v7`（v7.1.0）。タグが実在することを `git ls-remote --tags` と各リポジトリのリリースの一覧で確かめた（6.1 の未確認を解消）。
+
+### 10.2 設計との差（と理由）
+1. **動きは CSS の `animation-timeline` ではなく、`IntersectionObserver` を使う素の JavaScript（約 20 行）にした**（3.6.4）。
+   - MDN の互換性データ（`@mdn/browser-compat-data` 8.1.11）では、`animation-timeline`・`view-timeline`・`timeline-scope`・`animation-range` はどれも Safari・iOS の Safari 26 から対応（https://developer.mozilla.org/en-US/docs/Web/CSS/animation-timeline 、https://developer.mozilla.org/en-US/docs/Web/CSS/timeline-scope ）。一方、WebKit の公式の資料（https://webkit.org/blog/17333/webkit-features-in-safari-26-0/ ）は `animation-timeline: view()` と `animation-range` には触れているが、`timeline-scope` と `view-timeline` には触れていない。3.6.4 の書き方（`timeline-scope` で節の時間軸を甲羅とメニューに渡し、1 つの要素に範囲付きの動きを 2 つ重ねる）が iOS の Safari 26 で Chromium と同じに動くかは、公式の資料からは確実と言えず、iPhone の実機も無い。
+   - また「ページの終わりまで来たら最後の節にする」決まり（最後の節が短くても 7 枚目が灯る）は、節ごとの時間軸だけでは書けない。
+   - そこで、節が画面の上から 45% の線をまたいだときだけ（`IntersectionObserver`。対応は Safari 12.1 以降、https://developer.mozilla.org/en-US/docs/Web/API/IntersectionObserver ）「いまの節」を数え直し、CSS の変数で色だけを変える形にした。スクロールのたびの計算はしない。設計書の決まり（45% の線、ページの終わり、後ろから前へ灯る順、色だけを 0.35 秒で変える）はそのまま。
+   - JavaScript が無い・`IntersectionObserver` が無い・`prefers-reduced-motion: reduce` のときは、完成したアイコンの姿と全項目を最初から出す（3.6.4 の「動かさない表示」）。Safari 26 未満でも JavaScript があれば動く点が設計と違う（動かない理由が無くなったため）。
+2. **最初の 1 回だけ、動きの意味を 1 行で示す**: 読み始め（最初の画面）の間だけ、"HEAD → start · 1/7" の下に "Scroll down. The plates light up one by one and end as the app icon." ／「下へ読み進めると甲羅の甲板が 1 枚ずつ灯り、最後に甲羅がアプリのアイコンと同じ姿になります。」を出す（3.6.6 の「読まない人には飾りに見える」への手当て）。読み始めると消える。
+3. **アプリの画面の言葉**: 見本の "English and Japanese interface." は、英語化がまだアプリに入っていないため、今は "Japanese interface. English is in progress." ／「アプリの画面は今は日本語だけで、英語の画面は準備中です。」を出す。`site/src/content/release.json` の `uiLanguages` に `"en"` を足すと、見本の文に切り替わる（1.2 の 12、5.6）。
+4. **文言のデータ**は YAML ではなく JSON（`site/src/content/copy/en.json`・`ja.json`）。Astro は JSON を追加の部品なしで読めるため。キーが食い違うとビルドを止める仕組みは 5.6 のとおり（`site/src/lib/copy.ts`）。
+5. **動く環境の表**: macOS 26.7.2 の行を "tests, build, smoke test, UI tests" ／「テスト・ビルド・疎通確認・画面操作」にした（見本は smoke test が抜けていた。`README.md` と `docs/VERIFICATION.md` に合わせた）。
+6. **画面の絵**: Commit の画面は `docs/screenshots/` の新しい絵（ライト・ダーク）に替え、ページの明暗に合わせて出し分ける。スマートフォン幅ではその左上 620×300 を切り出して出す（見本と同じ考え方）。Finder と Log は見本と同じ絵。どれも 1 倍の絵なので、元の幅より大きくは出さない（CSS で `width: fit-content` と `max-width: 100%`）。WebP に変換して配る。描いた画面は無い。
+7. **ロゴ・favicon・OGP**: 確定した L2（`docs/design/logo/final/`、`docs/site/assets/`）を `site/src/assets/brand/` に写して使う。上部は高さ 28px、フッターは 22px、明暗で出し分け（3.6.3 の見本どおり）。
+8. **OGP の書体**: OGP 画像（`docs/site/assets/ogp.png`）の見出しは Inter で描かれている。サイトの見出しは、Apple の端末ではシステムの書体（SF Pro）で、SF は画像に焼き込んで配れない（5.3）。Inter は見本で SF の代わりに使ってきた書体で、太さと字間も見本の見出しに近いので、**OGP は今のまま Inter にそろえておく**（撮り直さない）。
+9. **書体の並び**: `-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, "Helvetica Neue", "Hiragino Sans", …`。Inter は配らない（入っている端末だけで効く）。確認の画像は Linux で撮ったので、見本と同じく Inter を当てて撮った。
+10. **明暗の切り替えのボタン**は JavaScript が無いと動かないので、そのときは出さない（明暗は端末の設定に従う）。
+11. **フォーカスの枠**: 暗い表示は黄、明るい表示は墨にした（生成りの地に黄の枠は 1.31:1 で見えないため）。
+
+### 10.3 確かめたこと
+- **リンクと画像**: ビルドした `dist/` を `/Terrapin/` の下で配信し、Playwright で 2 ページを開いて、全部の `a`・`img`・`source` の `srcset`・`link`・`og:image`/`og:url` を集め、内部の 15 件を取り直した。200 以外は 0 件、読み込み中の 400 以上の応答も 0 件、ページ内のリンク先（`#commit` など）も全部ある。外のリンクは GitHub のリポジトリ（200）と `CHANGELOG.md`（`main` にまだ無いので今は 404。この変更が `main` に入ると有効になる）。
+- **見た目**: 幅 390・820・1440・1920px × 英語・日本語 × 明・暗 × 読み始め・途中・読み終わり（48 枚）と、各組みのページ全体を撮って見た。横のはみ出しは 0。直したこと: 日本語の動く環境の表で「コマンドラインツー／ル」と語の途中で割れた → 句で折り返す単位にした。スマートフォン幅の「日本語で読む」の案内で「読／む」「閉じ／る」と割れた → 折り返さない指定にした。
+- **JavaScript を無効**にした表示（全部の文が出る。甲羅は完成形、メニューは全部の項目）、**動きを減らす設定**の表示（同じく完成形で、帯も出ない）を撮った。
+- **日本語の端末**で英語のページを開くと、上に案内が出て、移動はしない。閉じると次から出ない。
+- **キーボード**: Tab の順は「本文へ移る」→ ロゴ → English → 日本語 → 明暗 → メニューの 7 項目 → フッターのリンク。どれも 2px の枠が見える。「本文へ移る」で `#main` へ、メニューの項目で各節へ移り、その節の甲板が灯る。明暗のボタンは Enter で 自動 → 明 → 暗 と変わり、読み上げの名前も "Appearance: Light" のように変わる。見出しは h1 が 1 つ、各節が h2、動く環境の中が h3。画像の代替の文は英語のページは英語、日本語のページは日本語。飾りの SVG は `aria-hidden`。
+- **色の対比**（WCAG 2.x の式で計算）: 暗い表示は文字 14.30、補助の文字 7.63（面の上 6.93）、いまの項目（黄に墨）10.89、札 11.20。明るい表示は文字 12.83、補助の文字 5.65（面の上 6.22）、いまの項目 9.77、札 12.83。どれも AA（4.5:1）以上。フォーカスの枠は暗い表示 10.89、明るい表示 12.83。明るい表示の「まだの甲板」と黄の甲板の明暗の差は小さい（1.01）が、甲板は継ぎ目の線で形が分かれ、いまの節は "HEAD → …" の文字とメニューの黄の行でも示している（3.6.5 の配色のまま）。
+- **重さ**（最初の表示に読むもの。HTML は gzip した大きさ）: 英語・暗い表示・390px で 7 ファイル 56KB（HTML 9.8KB、CSS は HTML の中、JavaScript も HTML の中で約 2.5KB、書体 8.5KB、ロゴ 2 枚、画面の絵 3 枚）。1440px で 59KB、ページ全体でも 69KB。7 章の目標（最初の画面 250KB 以下、全体 1MB 以下、HTML・CSS・JS 60KB 以下、書体 45KB 以下）に収まる。
+- **Lighthouse 13.6.0**（Chromium、`--headless --no-sandbox`、手元の配信）: モバイル・パソコンとも、英語・日本語とも、性能 100・アクセシビリティ 100・ベストプラクティス 100・SEO 100。モバイルの最大の要素の表示は 0.8 秒（7 章の目標 2.0 秒以内）。
+
+### 10.4 未確認のこと
+- iPhone・iPad・Mac の Safari での実際の見え方と動き（実機が無い）。Linux の Chromium で撮った画像だけで確かめた。
+- SF Pro・ヒラギノでの組み（Linux には無い。Inter と Noto Sans CJK JP で代わりに確かめた）。
+- 公開のワークフローを GitHub の上で動かすこと（Pages の設定がまだで、push もしていない）。PR の確認のジョブで Node 24 を使うこと（手元は Node 22.23.5 でビルドした）。
+- `ci.yml` に `paths-ignore` を足すかどうか（5.9。今のブランチの保護の設定を見られなかった）。

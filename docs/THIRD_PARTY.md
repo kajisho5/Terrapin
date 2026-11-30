@@ -30,6 +30,14 @@
 - 予約された書体名（Reserved Font Name）は、どちらの `OFL.txt` にも宣言が無い。
 - 紹介サイトの見本（`docs/site/mockups/`）と見本の画像は、端末に入っている Inter と JetBrains Mono で表示している（書体のファイルは置いていない）。本番のサイトで JetBrains Mono の書体のファイルを配るとき（`docs/site/DESIGN.md` の 5.3）は、条件 2 のとおり著作権表示とライセンスを添える。
 
+## 紹介サイト（`site/`。アプリには入らない）
+| もの | バージョン | ライセンス | 使い方 |
+|---|---|---|---|
+| Astro | 7.4.13 | MIT | サイトを静的な HTML にする（ビルドのときだけ。依存の sharp などもビルドのときだけ使い、配るのは出力だけ） |
+| JetBrains Mono | 2.304 | SIL Open Font License 1.1（Copyright 2020 The JetBrains Mono Project Authors） | 可変フォントを太さ 400〜700・英数字と記号だけに絞った woff2 を、サイトから配る（改変した書体の一部）。条件 2・5 のとおり、OFL 1.1 のまま配り、ライセンスの本文を `site/public/fonts/JetBrainsMono-OFL.txt`（公開先では `/Terrapin/fonts/JetBrainsMono-OFL.txt`）として一緒に置く。予約された書体名の宣言は無い |
+
+詳しくは `site/README.md`。
+
 ## 実行時に使うもの（同梱していない）
 - システムの `git`（Mac に入っているもの）。Terrapin は子プロセスとして呼ぶだけで、取り込んでいない。
 - Git LFS、`git svn` など、利用者が入れたコマンド。同じく呼ぶだけ。

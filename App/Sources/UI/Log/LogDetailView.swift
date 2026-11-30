@@ -167,6 +167,18 @@ struct LogCommitInfoView: View {
 struct LogChangedFileList: View {
     @Bindable var model: LogWindowModel
 
+    /// ファイルのショートカットメニュー。リモート（origin）での、このコミットのファイルのページ。
+    /// ホスティングの種類が分からないリモートと、このコミットで消したファイルでは出さない（空のメニューは開かない）。
+    @ViewBuilder
+    private func fileMenu(_ file: ChangedFile) -> some View {
+        if let url = model.remoteFileURL(file) {
+            Button("リモートでファイルを開く") { model.openRemotePage(url) }
+                .accessibilityIdentifier("log-file-menu-open-remote")
+            Button("ファイルのリンクをコピー") { model.copyRemoteLink(url) }
+                .accessibilityIdentifier("log-file-menu-copy-remote-link")
+        }
+    }
+
     var body: some View {
         if model.isLoadingDetail && model.changedFiles.isEmpty {
             ProgressView()
@@ -179,6 +191,9 @@ struct LogChangedFileList: View {
         } else {
             List(model.changedFiles, id: \.path, selection: $model.selectedFilePath) { file in
                 LogChangedFileRow(file: file)
+                    .contextMenu { fileMenu(file) }
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("log-changed-file-\(file.path)")
             }
             .listStyle(.plain)
         }

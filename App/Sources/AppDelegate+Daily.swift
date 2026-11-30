@@ -20,10 +20,13 @@ extension AppDelegate {
         guard let context = repositoryContext(for: request) else { return }
         let root = context.root
         let name = (root as NSString).lastPathComponent
-        let model = StashSaveModel(root: root, runner: context.runner, queue: writeQueue)
+        // Finder で選んだものがあれば、それだけを退避の対象に選べるようにする（ショートカットメニューを開いたフォルダは選択に含めない）。
+        let selected = relativePaths(request.selectedPaths, in: root)
+        let model = StashSaveModel(root: root, runner: context.runner, queue: writeQueue, selectedPaths: selected)
+        let key = selected.isEmpty ? "stash-save:\(root)" : "stash-save:\(root):\(selected.joined(separator: "|"))"
         dialogs.show(
-            key: "stash-save:\(root)", title: "Stash Save — \(name)",
-            size: NSSize(width: 520, height: 300), minSize: NSSize(width: 420, height: 260)
+            key: key, title: "Stash Save — \(name)",
+            size: NSSize(width: 520, height: selected.isEmpty ? 300 : 360), minSize: NSSize(width: 420, height: 260)
         ) { close in
             StashSaveView(model: model, onClose: close)
         }

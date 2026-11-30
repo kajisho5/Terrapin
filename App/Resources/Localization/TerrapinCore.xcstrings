@@ -1,6 +1,77 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "\nこの変更を Commit するか Stash Save で退避してから、もう一度実行してください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\nCommitte diese Änderungen oder lege sie mit Stash Save beiseite und versuche es dann erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\nCommit these changes or stash them with Stash Save, then try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\nHaz commit de estos cambios o guárdalos con Stash Save y vuelve a intentarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\nValidez ces modifications ou remisez-les avec Stash Save, puis réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\nEsegui il commit di queste modifiche o mettile da parte con Stash Save, poi riprova."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\nこの変更を Commit するか Stash Save で退避してから、もう一度実行してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\n이 변경 사항을 Commit하거나 Stash Save로 스태시한 다음 다시 실행하십시오."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\nFaça commit dessas alterações ou guarde-as com Stash Save e tente novamente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\nЗакоммитьте эти изменения или спрячьте их через Stash Save, затем повторите попытку."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\n请提交这些更改，或用 Stash Save 储藏后再试一次。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\n請提交這些變更，或用 Stash Save 貯存後再試一次。"
+          }
+        }
+      }
+    },
     " ほか" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3432,6 +3503,77 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "設為 Homebrew 的 git（Apple 晶片為 /opt/homebrew/bin/git，Intel 為 /usr/local/bin/git）。"
+          }
+        }
+      }
+    },
+    "Keep で止まりました。何も変わっていません。まだコミットしていない変更のあるファイルが、戻す先との差と重なっています: " : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep wurde angehalten. Nichts wurde geändert. Dateien mit nicht committeten Änderungen unterscheiden sich auch zwischen dem aktuellen Commit und dem Ziel: "
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep stopped. Nothing was changed. Files with uncommitted changes also differ between the current commit and the target: "
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep se ha detenido. No se ha cambiado nada. Hay archivos con cambios sin commit que también difieren entre el commit actual y el destino: "
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep s’est arrêté. Rien n’a été modifié. Des fichiers avec des modifications non validées diffèrent aussi entre le commit actuel et la cible : "
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep si è fermato. Non è stato cambiato nulla. Alcuni file con modifiche non incluse in un commit differiscono anche tra il commit attuale e la destinazione: "
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep で止まりました。何も変わっていません。まだコミットしていない変更のあるファイルが、戻す先との差と重なっています: "
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep에서 멈췄습니다. 아무것도 바뀌지 않았습니다. 커밋하지 않은 변경 사항이 있는 파일이 되돌릴 대상과의 차이와 겹칩니다: "
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep parou. Nada foi alterado. Há arquivos com alterações sem commit que também diferem entre o commit atual e o destino: "
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep остановлен. Ничего не изменено. Файлы с незакоммиченными изменениями также различаются между текущим коммитом и целью: "
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep 已停止，没有更改任何内容。有未提交更改的文件在当前提交与目标之间也有差异： "
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep 已停止，沒有變更任何內容。有未提交變更的檔案在目前提交與目標之間也有差異： "
           }
         }
       }
@@ -13847,6 +13989,77 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "只移動分支的末端。被還原提交的變更會作為已暫存的變更保留。"
+          }
+        }
+      }
+    },
+    "ブランチの先端と索引を動かし、コミットされていない変更は残します。その変更が戻す先との差と重なるときは、何も変えずに止まります。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bewegt die Spitze des Branches und den Index und behält nicht committete Änderungen. Liegen diese Änderungen in Dateien, die sich vom Ziel unterscheiden, hält der Vorgang an, ohne etwas zu ändern."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moves the branch tip and the index, and keeps uncommitted changes. If those changes are in files that differ from the target, it stops without changing anything."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mueve la punta de la rama y el índice, y conserva los cambios sin commit. Si esos cambios están en archivos que difieren del destino, se detiene sin cambiar nada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déplace le sommet de la branche et l’index, et conserve les modifications non validées. Si ces modifications portent sur des fichiers qui diffèrent de la cible, l’opération s’arrête sans rien changer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sposta la punta del branch e l’indice e mantiene le modifiche non incluse in un commit. Se queste modifiche riguardano file che differiscono dalla destinazione, si ferma senza cambiare nulla."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ブランチの先端と索引を動かし、コミットされていない変更は残します。その変更が戻す先との差と重なるときは、何も変えずに止まります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "브랜치의 끝과 인덱스를 옮기고, 커밋하지 않은 변경 사항은 남깁니다. 그 변경 사항이 되돌릴 대상과의 차이와 겹치면 아무것도 바꾸지 않고 멈춥니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move a ponta do branch e o índice e mantém as alterações sem commit. Se essas alterações estiverem em arquivos que diferem do destino, para sem alterar nada."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перемещает вершину ветки и индекс, сохраняя незакоммиченные изменения. Если эти изменения в файлах, отличающихся от цели, операция останавливается, ничего не меняя."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移动分支的末端和索引，并保留未提交的更改。如果这些更改所在的文件与目标不同，则不做任何更改而停止。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移動分支的末端和索引，並保留未提交的變更。如果這些變更所在的檔案與目標不同，則不做任何變更而停止。"
           }
         }
       }

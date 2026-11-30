@@ -511,6 +511,8 @@ Merge・Cherry-pick・Revert・Rebase の画面に、実行する前に「競合
 
 補足:
 - Log の行のショートカットメニューから開く操作: Checkout、Revert、Reset、Cherry-pick、ここからブランチ・タグを作る、作業ツリーとの比較、親との比較、ブラウズ、パッチの書き出し（`handleLogAction`）。
+- Stash Save は、Finder で選んだファイルがあれば「選んだ N 個のファイルだけ」「すべての変更」を選べる（`git stash push -- <パス>`。パスごとに `:(literal)` を付ける）。Reset のモードは Soft・Mixed・Hard・Keep で、Keep が止まったら重なったファイルを `HistoryError.resetKeepBlocked` で出す。
+- Log の検索の対象に「増減した文字（-S）」「変更行の正規表現（-G）」がある（中止すると git も止める）。行と変更ファイルのショートカットメニューの「リモートで開く」「リンクをコピー」の URL は、TerrapinCore の `RemoteWebRepository` が origin から組み立てる（https だけ。資格情報は除き、種類の分からないホストでは項目を出さない）。
 - Log・Diff・Commit は、さらに細かい部品に分かれる（列の設定、絞り込み、統計、画像の差分、空白の扱い、大きなファイルの注意など）。
 - 疎通確認は、このうち 32 の画面が開くことを確かめている（`VERIFICATION.md`）。画面操作のテストは 18 章。
 

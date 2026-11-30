@@ -153,9 +153,10 @@ python3 -m unittest discover -s Scripts/tests      # 検査スクリプトの単
   はみ出しの機械的な指摘は英語・日本語と同じ仕組みで言語ごとに出る。
 - 画面一覧のジョブの時間の見積もり: 実行 46407373351 では、画面を撮る手順が 14 分 25 秒（29 本のテストで 711 秒）。英語の組の起動 1 回は
   約 20 秒と見て、9 言語 × 起動 5 回で約 15〜18 分増え、合計は約 30 分になる。ジョブの上限（45 分）には収まるが、20 分を大きく超える。
-  短くするなら、`-only-testing:TerrapinUITests/ScreenshotGalleryLanguagesUITests/testGerman` のように言語ごとに指定して、
-  9 言語を 2 つのジョブ（例: de・fr・es・zh-Hans・ko と pt-BR・it・zh-Hant・ru）に分けて並べて動かす（実行機を 1 台多く使う）。
-  分けるかどうかは最初の実行の時間を見て決める（今は 1 つのジョブのまま）。
+  そこで 9 言語は日本語・英語の画面一覧（`gallery`）とは別のジョブ `gallery-languages` にし、2 組（de・fr・es・zh-Hans・ko と
+  pt-BR・it・zh-Hant・ru）に分けて並べて動かす（`-only-testing:TerrapinUITests/ScreenshotGalleryLanguagesUITests/testGerman` のように言語ごとに指定。
+  実行機を 2 台使う）。1 組は起動 20〜25 回で、ビルドを含めて 10〜13 分の見込み。どちらも `continue-on-error`、成果物は `gallery-languages-1`・`gallery-languages-2`。
+  通常の画面テストのジョブには入れない。
 - 疎通確認（`Scripts/smoke-test.sh`）はログで判定しているので言語を指定しない（英語の Mac で英語の画面が撮れる）。
   加えて、出来上がったアプリと拡張に `en.lproj`・`ja.lproj` の表があり、代表の値が引けることを確かめる。
 - Finder の確認（`FinderIntegrationUITests`）: 拡張は Mac の言語で出る。ツールバーのメニューの「ブランチ: 〜」は、

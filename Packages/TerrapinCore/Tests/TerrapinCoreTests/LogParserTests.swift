@@ -262,6 +262,16 @@ final class LogParserTests: XCTestCase {
             LogService.logArguments(LogQuery(path: "README.md", followsRenames: false, pathSearch: "cart")),
             ["log"] + LogParser.outputArguments + ["--date-order", "--", ":(literal)README.md"]
         )
+        // 変更の中身。-S は文字どおり、-G は正規表現。大文字小文字の区別は検索語と同じ指定に従う。
+        // メッセージの検索の解釈（--fixed-strings など）は、メッセージがあるときだけ付ける。
+        XCTAssertEqual(
+            LogService.logArguments(LogQuery(contentSearch: "-applyCoupon(")),
+            ["log"] + LogParser.outputArguments + ["--date-order", "--regexp-ignore-case", "-S-applyCoupon("]
+        )
+        XCTAssertEqual(
+            LogService.logArguments(LogQuery(messageSearch: "fix", ignoresCase: false, contentSearch: "apply.*", contentSearchKind: .changedLines)),
+            ["log"] + LogParser.outputArguments + ["--date-order", "--fixed-strings", "--grep=fix", "-Gapply.*"]
+        )
         // ハッシュで探すときは、そのコミットだけ。
         XCTAssertEqual(
             LogService.logArguments(LogQuery(scope: .ref("1a2b3c4"), maxCount: 200, noWalk: true)),

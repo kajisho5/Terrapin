@@ -95,6 +95,42 @@ final class CommitActionUITests: TerrapinUITestCase {
         XCTAssertFalse(fileExists("PaymentView.swift"), "first より後に足したファイルが残っている")
     }
 
+    /// Keep は確認なしで実行される。まだコミットしていない変更が戻す先との差と重なると、何も変えずに止まり、重なったファイルを案内する。
+    /// 重なる変更を戻してから押し直すと、先端が動き、未追跡のファイルは残る。
+    func testResetKeepStopsOnOverlapAndKeepsOtherChanges() throws {
+        let history = try makeLinearHistory()
+        try write("v3 draft\n", to: "README.md")          // first と Update readme で中身が違うファイル
+        try write("memo\n", to: "notes.txt")              // 未追跡（どのコミットにも無い）
+        XCTAssertEqual(try statusLines(), [" M README.md", "?? notes.txt"], "事前準備")
+
+        let (app, window) = openLog(expecting: [history.readme, history.payment, history.first])
+        defer { app.terminate() }
+
+        chooseContextMenu(app, on: logRow(history.first, in: window), item: "このコミットに Reset...")
+        let resetWindow = waitForWindow(app, title: "Reset — sample-shop")
+        let run = chooseResetMode("keep", title: "Keep", in: resetWindow)
+
+        // 重なっているので止まる。案内に重なったファイルが出て、何も変わらない。
+        // 案内は選択できる欄（ScrollView の中の Text）なので、rebase-error と同じく中の文字までまとめて見る。
+        waitUntil("Keep で止まった案内が出る") {
+            let text = self.combinedText(identifier: "reset-error", in: resetWindow)
+            return text.contains("README.md") && text.contains("何も変わっていません")
+        }
+        XCTAssertEqual(try gitLine(["rev-parse", "HEAD"]), history.readme, "止まったのに HEAD が動いた")
+        XCTAssertEqual(try read("README.md"), "v3 draft\n", "止まったのに手元の変更が消えた")
+
+        // 重なる変更を戻して、もう一度押す。
+        try git(["checkout", "--", "README.md"])
+        waitUntilEnabled(run)
+        run.click()
+
+        waitForHead(history.first, "HEAD が first に戻る")
+        XCTAssertEqual(try currentBranch(), "main")
+        XCTAssertEqual(try read("README.md"), "v1\n")
+        XCTAssertFalse(fileExists("PaymentView.swift"), "first より後に足したファイルが残っている")
+        XCTAssertEqual(try statusLines(), ["?? notes.txt"], "未追跡のファイルが残っていない")
+    }
+
     // MARK: - Cherry-pick
 
     /// 「すべてのブランチ」で別のブランチのコミットを出し、ショートカットメニューの「Cherry-pick」で -x を付けて取り込むと、

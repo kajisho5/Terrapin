@@ -18,6 +18,9 @@ public enum HistoryError: Error, Equatable, Sendable {
     case branchNotFullyMerged(branch: String, underlying: GitError)
     /// 対話式リベースの指示が実行できない形になっている。`reason` は開発者向けの説明。
     case invalidRebasePlan(reason: String)
+    /// Reset（Keep）が、まだコミットしていない変更と、戻す先との差が重なるために止まった。何も変わっていない。
+    /// `paths` は重なったファイル（リポジトリの最上位からの相対パス）。
+    case resetKeepBlocked(paths: [String], underlying: GitError)
 }
 
 /// 1 つのリポジトリ（作業ツリー）に対する、履歴を作り替える操作と参照の管理。

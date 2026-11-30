@@ -193,6 +193,55 @@ final class ViewerExtrasUITests: TerrapinUITestCase {
         XCTAssertFalse(historyRow(payment, in: window).exists)
     }
 
+    /// 検索の対象を「増減した文字（-S）」にすると、その文字の数が変わったコミットだけが出て、行を動かしただけのコミットは出ない。
+    /// 「変更行の正規表現（-G）」に切り替えると、行を動かしたコミットも出る（#77）。
+    func testHistoryContentSearch() throws {
+        let first = try gitLine(["rev-parse", "HEAD"])
+        let add = try commitFile("func applyCoupon() {}\nlet total = 0\n", to: "Cart.swift", message: "Add coupon")
+        let move = try commitFile("let total = 0\nfunc applyCoupon() {}\n", to: "Cart.swift", message: "Move coupon")
+        let readme = try commitFile("v2\n", to: "README.md", message: "Update readme")
+        let (app, window) = openHistory(expecting: [readme, move, add, first])
+        defer { app.terminate() }
+
+        chooseFromMenu("log-search-field", item: "増減した文字（-S）", in: window, app: app)
+        typeText("applyCoupon", into: window.textFields["log-search"])
+        waitUntilGone(historyRow(readme, in: window))
+        XCTAssertTrue(historyRow(add, in: window).waitForExistence(timeout: 30), "applyCoupon を足したコミットが出ない")
+        XCTAssertFalse(historyRow(move, in: window).exists, "-S で、行を動かしただけのコミットが出た")
+        XCTAssertFalse(historyRow(first, in: window).exists)
+
+        chooseFromMenu("log-search-field", item: "変更行の正規表現（-G）", in: window, app: app)
+        XCTAssertTrue(historyRow(move, in: window).waitForExistence(timeout: 30), "-G で、行を動かしたコミットが出ない")
+        XCTAssertTrue(historyRow(add, in: window).exists)
+        XCTAssertFalse(historyRow(readme, in: window).exists)
+    }
+
+    /// origin が GitHub の形なら、履歴の行のショートカットメニューでコミットのページの、変更ファイルのショートカットメニューで
+    /// そのコミットでのファイルのページのリンクをコピーできる（#79）。Terrapin は通信せず、URL を組み立てるだけ。
+    func testHistoryCopiesRemoteLinksForCommitAndFile() throws {
+        // 架空のリモート。登録するだけで、通信はしない。資格情報はリンクに入らない。
+        try git(["remote", "add", "origin", "https://kana:secret@github.com/example/sample-shop.git"])
+        let cart = try commitFile("struct CartView {}\n", to: "CartView.swift", message: "Add cart")
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.setString("placeholder", forType: .string)
+
+        let (app, window) = openHistory(expecting: [cart])
+        defer { app.terminate() }
+
+        chooseContextMenu(app, on: historyRow(cart, in: window), item: "リモートのリンクをコピー")
+        waitUntil("コミットのページのリンクが入る") {
+            NSPasteboard.general.string(forType: .string) == "https://github.com/example/sample-shop/commit/\(cart)"
+        }
+
+        // 先頭のコミット（Add cart）が選ばれていて、変更ファイルに CartView.swift が出る。
+        chooseContextMenu(app, on: anyElement("log-changed-file-CartView.swift", in: window), item: "ファイルのリンクをコピー")
+        waitUntil("ファイルのページのリンクが入る") {
+            NSPasteboard.general.string(forType: .string) == "https://github.com/example/sample-shop/blob/\(cart)/CartView.swift"
+        }
+        XCTAssertFalse((NSPasteboard.general.string(forType: .string) ?? "").contains("secret"), "資格情報がリンクに入った")
+    }
+
     /// 1 ページ（200 件）より古いコミットに付けたタグを「参照へ移動」で選ぶと、そこまで読み進めて選ぶ。
     func testHistoryJumpToTagReadsOlderPages() throws {
         let first = try gitLine(["rev-parse", "HEAD"])

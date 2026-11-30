@@ -32,6 +32,28 @@ final class ScreenshotGalleryEnglishUITests: GalleryUITestCase {
         }
     }
 
+    /// 窓を最小の幅（640）まで縮めた英語の履歴。上の帯は、使う頻度の低い部品を「ほかの項目」のメニュー
+    /// （log-toolbar-more）にまとめ、部品が窓の外に出ないはず（`LogToolbar`）。
+    func testLogInEnglishAtMinimumWidth() throws {
+        try prepareGalleryHistory()
+        galleryRun(launch: { galleryLaunch(action: "log", environment: $0) }) { app in
+            let window = waitForWindow(app, title: "Log — sample-shop")
+            galleryWait(anyElement("log-table", in: window), "履歴の表")
+            galleryShrinkToMinimumWidth(window)
+            galleryWait(anyElement("log-toolbar-more", in: window), timeout: 10, "ほかの項目のメニュー")
+            galleryCapture(GalleryShot(id: "en-log-narrow", title: "英語: 履歴（窓の最小の幅）", order: 5015), of: window, app: app)
+        }
+    }
+
+    /// 窓の右の縁を左へ引いて、窓を最小の幅まで縮める（縮みすぎは窓の最小の大きさが止める）。
+    /// 縮んだ幅はログに出す（縁をつかめなかったときに分かるように）。
+    private func galleryShrinkToMinimumWidth(_ window: XCUIElement) {
+        let edge = window.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5)).withOffset(CGVector(dx: -1, dy: 0))
+        edge.click(forDuration: 0.4, thenDragTo: edge.withOffset(CGVector(dx: -window.frame.width, dy: 0)))
+        Thread.sleep(forTimeInterval: 0.6)
+        print("gallery: log window width after shrinking: \(Int(window.frame.width))")
+    }
+
     func testPushInEnglish() throws {
         try prepareGalleryHistory()
         galleryRun(launch: { galleryLaunch(action: "push", environment: $0) }) { app in

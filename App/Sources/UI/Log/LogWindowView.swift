@@ -30,11 +30,38 @@ struct LogWindowView: View {
     }
 }
 
+/// 上の帯でまとめてメニューに移す部品の組。使う頻度の低い組から先に移す。
+enum LogToolbarFold: Hashable {
+    /// 参照へ移動・表示する列・統計。列は一度決めれば残り、統計と移動はたまにしか使わない。
+    case display
+    /// 検索語の解釈（文字どおり・正規表現）と大小無視。検索のたびに変えるものではないが、検索欄の近くに置きたいので 2 番目。
+    case searchOptions
+}
+
 /// 上の帯: 表示範囲、検索、更新。
+///
+/// 窓が狭いとき・言葉が長いとき（英語、今後の言語）に帯が窓からはみ出さないよう、全部を並べて収まらなければ、
+/// 使う頻度の低い組（`LogToolbarFold`）から順に「ほかの項目」のメニューへ移す（ViewThatFits。macOS 13 から）。
+/// 表示範囲・検索の対象・検索欄・絞り込み・読み直しは、いつも帯に残す（絞り込みは使っているかをアイコンで示すため）。
+/// ViewThatFits は各案の「理想の幅」で収まるかを決めるので、伸び縮みする部品（表示範囲・検索欄）の理想の幅を
+/// 最小の幅にそろえる。収まった案の並べ方は今までと同じで、余った幅は従来どおり検索欄などに配られる。
+/// 画面一覧の窓（幅 976）では、英語・日本語とも全部を並べた案が収まる（部品の幅の合計が約 956）。
+/// 窓の最小幅 640 では、両方の組を移した案（約 560）になる。
 struct LogToolbar: View {
     @Bindable var model: LogWindowModel
 
     var body: some View {
+        ViewThatFits(in: .horizontal) {
+            row(folding: [])
+            row(folding: [.display])
+            row(folding: [.display, .searchOptions])
+        }
+        .padding(.horizontal, 12)
+        .frame(height: 40)
+        .background(Theme.panel)
+    }
+
+    private func row(folding folded: Set<LogToolbarFold>) -> some View {
         HStack(spacing: 10) {
             Image(systemName: "arrow.triangle.branch")
                 .foregroundStyle(.secondary)
@@ -62,7 +89,7 @@ struct LogToolbar: View {
             .pickerStyle(.menu)
             .labelsHidden()
             // 選択肢の最も長いブランチ名に合わせて広がり、帯が窓からはみ出さないよう、幅に上限を置く。
-            .frame(minWidth: 120, maxWidth: 200)
+            .frame(minWidth: 120, idealWidth: 120, maxWidth: 200)
             .accessibilityIdentifier("log-scope")
 
             if let pathFilter = model.pathFilter {
@@ -74,6 +101,8 @@ struct LogToolbar: View {
                         .lineLimit(1)
                         .truncationMode(.middle)
                 }
+                // 長いパスでも、収まるかの判定では 120 として数える（並べたあとは従来どおり縮む）。
+                .frame(idealWidth: 120)
                 .help(pathFilter.isFolder ? tr("このフォルダの履歴だけを表示しています: \(pathFilter.path)") : tr("このファイルの履歴だけを表示しています: \(pathFilter.path)"))
                 .accessibilityIdentifier("log-path-filter")
             }
@@ -88,37 +117,63 @@ struct LogToolbar: View {
                 if model.pathFilter == nil {
                     Text("変更パス").tag(LogSearchField.path)
                 }
+                Divider()
+                // 変更の中身（差分）を探す。-S は文字の数が変わったコミット、-G は追加・削除した行が正規表現に当たるコミット。
+                Text("増減した文字（-S）").tag(LogSearchField.addedOrRemovedText)
+                Text("変更行の正規表現（-G）").tag(LogSearchField.changedLines)
             }
             .pickerStyle(.menu)
             .labelsHidden()
             .fixedSize()
+            .help("増減した文字（-S）: その文字の数が増えた・減ったコミットを探します。行を動かしただけのコミットは出ません。変更行の正規表現（-G）: 追加・削除した行が正規表現に当たるコミットを探します。数が変わらなくても出ます。")
             .accessibilityIdentifier("log-search-field")
 
             TextField(searchPlaceholder, text: searchTextBinding)
                 .textFieldStyle(.roundedBorder)
                 // 窓が狭いときは検索欄が先に縮む（右端のボタンが窓の外へ押し出されないように）。
-                .frame(minWidth: 100, idealWidth: 220, maxWidth: 220)
+                .frame(minWidth: 100, idealWidth: 100, maxWidth: 220)
                 .accessibilityIdentifier("log-search")
 
-            Picker("検索語の解釈", selection: matchingBinding) {
-                ForEach(LogSearchMatching.allCases, id: \.self) { matching in
-                    Text(matching.title).tag(matching)
+            if model.isSearchingContent {
+                // 変更の中身の検索は、大きなリポジトリでは全部の差分を読むので時間がかかる。進んでいることと、止める手段を出す。
+                ProgressView()
+                    .controlSize(.small)
+                    .help("変更の中身を探しています。大きなリポジトリでは時間がかかります。")
+                    .accessibilityIdentifier("log-content-search-progress")
+                Button {
+                    model.cancelContentSearch()
+                } label: {
+                    Image(systemName: "xmark.circle")
                 }
+                .buttonStyle(.borderless)
+                .help("変更の中身の検索を中止")
+                .accessibilityIdentifier("log-content-search-cancel")
             }
-            .pickerStyle(.menu)
-            .labelsHidden()
-            .fixedSize()
-            .help("メッセージと作者の検索語を、文字どおりに探すか、正規表現として読むか（ハッシュ・変更パスの検索には効きません）")
-            .accessibilityIdentifier("log-search-matching")
 
-            Toggle("大小無視", isOn: ignoresCaseBinding)
-                .toggleStyle(.checkbox)
+            if !folded.contains(.searchOptions) {
+                Picker("検索語の解釈", selection: matchingBinding) {
+                    matchingChoices
+                }
+                .pickerStyle(.menu)
+                .labelsHidden()
                 .fixedSize()
-                .help("メッセージと作者の検索で、大文字と小文字を区別しません（-i）")
-                .accessibilityIdentifier("log-search-ignore-case")
+                .help("メッセージと作者の検索語を、文字どおりに探すか、正規表現として読むか（ハッシュ・変更パスの検索には効きません）")
+                .accessibilityIdentifier("log-search-matching")
 
-            LogJumpMenu(model: model)
-            LogColumnsMenu(model: model)
+                Toggle("大小無視", isOn: ignoresCaseBinding)
+                    .toggleStyle(.checkbox)
+                    .fixedSize()
+                    .help("メッセージと作者の検索で、大文字と小文字を区別しません（-i）")
+                    .accessibilityIdentifier("log-search-ignore-case")
+            }
+
+            if !folded.contains(.display) {
+                LogJumpMenu(model: model)
+                LogColumnsMenu(model: model)
+            }
+            if !folded.isEmpty {
+                moreMenu(folded: folded)
+            }
 
             Button {
                 model.isFilterBarShown.toggle()
@@ -129,13 +184,15 @@ struct LogToolbar: View {
             .help(model.filter.isActive ? tr("絞り込み（使用中）") : tr("絞り込み（作者・期間・マージ・最初の親）"))
             .accessibilityIdentifier("log-filter-toggle")
 
-            Button {
-                model.showStatistics()
-            } label: {
-                Image(systemName: "chart.bar.xaxis")
+            if !folded.contains(.display) {
+                Button {
+                    model.showStatistics()
+                } label: {
+                    Image(systemName: "chart.bar.xaxis")
+                }
+                .help("統計（作者ごと・週ごとのコミット数）")
+                .accessibilityIdentifier("log-stats-button")
             }
-            .help("統計（作者ごと・週ごとのコミット数）")
-            .accessibilityIdentifier("log-stats-button")
 
             Button {
                 model.reload()
@@ -145,9 +202,47 @@ struct LogToolbar: View {
             .help("履歴を読み直す（⌘R）")
             .keyboardShortcut("r", modifiers: .command)
         }
-        .padding(.horizontal, 12)
-        .frame(height: 40)
-        .background(Theme.panel)
+    }
+
+    private var matchingChoices: some View {
+        ForEach(LogSearchMatching.allCases, id: \.self) { matching in
+            Text(matching.title).tag(matching)
+        }
+    }
+
+    /// 帯からはずした部品をまとめるメニュー。中身は帯にあったときと同じ操作（同じ状態を読み書きする）。
+    private func moreMenu(folded: Set<LogToolbarFold>) -> some View {
+        Menu {
+            if folded.contains(.searchOptions) {
+                Picker("検索語の解釈", selection: matchingBinding) {
+                    matchingChoices
+                }
+                .accessibilityIdentifier("log-more-search-matching")
+                Toggle("大小無視", isOn: ignoresCaseBinding)
+                    .accessibilityIdentifier("log-more-ignore-case")
+                Divider()
+            }
+            if folded.contains(.display) {
+                Menu("参照へ移動") {
+                    LogJumpMenuItems(model: model)
+                }
+                .disabled(model.jumpTargets.isEmpty)
+                .accessibilityIdentifier("log-more-jump")
+                Menu("表示する列") {
+                    LogColumnsMenuItems(model: model)
+                }
+                .accessibilityIdentifier("log-more-columns")
+                Button("統計") {
+                    model.showStatistics()
+                }
+                .accessibilityIdentifier("log-more-stats")
+            }
+        } label: {
+            Image(systemName: "ellipsis.circle")
+        }
+        .fixedSize()
+        .help("ほかの項目（窓が狭いため、ここにまとめています）")
+        .accessibilityIdentifier("log-toolbar-more")
     }
 
     private var scopeBinding: Binding<LogScopeChoice> {
@@ -160,6 +255,8 @@ struct LogToolbar: View {
         case .author: return tr("作者を検索")
         case .hash: return tr("ハッシュ（4 文字以上）")
         case .path: return tr("変更したパスの一部")
+        case .addedOrRemovedText: return tr("増えた・減った文字")
+        case .changedLines: return tr("変更行に当たる正規表現")
         }
     }
 
@@ -186,9 +283,7 @@ struct LogJumpMenu: View {
 
     var body: some View {
         Menu {
-            section(tr("ローカルブランチ"), kind: .localBranch)
-            section(tr("リモートブランチ"), kind: .remoteBranch)
-            section(tr("タグ"), kind: .tag)
+            LogJumpMenuItems(model: model)
         } label: {
             Image(systemName: "arrow.down.to.line")
         }
@@ -196,6 +291,17 @@ struct LogJumpMenu: View {
         .disabled(model.jumpTargets.isEmpty)
         .help("参照へ移動（ブランチやタグの指すコミットの行まで読み進めて選びます）")
         .accessibilityIdentifier("log-jump-menu")
+    }
+}
+
+/// 「参照へ移動」のメニューの中身（帯のボタンと、狭いときの「ほかの項目」の両方で使う）。
+struct LogJumpMenuItems: View {
+    @Bindable var model: LogWindowModel
+
+    var body: some View {
+        section(tr("ローカルブランチ"), kind: .localBranch)
+        section(tr("リモートブランチ"), kind: .remoteBranch)
+        section(tr("タグ"), kind: .tag)
     }
 
     @ViewBuilder
@@ -217,18 +323,27 @@ struct LogColumnsMenu: View {
 
     var body: some View {
         Menu {
-            toggle(.author)
-            toggle(.date)
-            toggle(.hash)
-            if model.hasIssueColumn {
-                toggle(.issue)
-            }
+            LogColumnsMenuItems(model: model)
         } label: {
             Image(systemName: "rectangle.split.3x1")
         }
         .fixedSize()
         .help("表示する列")
         .accessibilityIdentifier("log-columns-menu")
+    }
+}
+
+/// 「表示する列」のメニューの中身（帯のボタンと、狭いときの「ほかの項目」の両方で使う）。
+struct LogColumnsMenuItems: View {
+    @Bindable var model: LogWindowModel
+
+    var body: some View {
+        toggle(.author)
+        toggle(.date)
+        toggle(.hash)
+        if model.hasIssueColumn {
+            toggle(.issue)
+        }
     }
 
     private func toggle(_ column: LogColumn) -> some View {
@@ -389,6 +504,20 @@ struct LogRowContextMenu: View {
         Divider()
         rebaseButtons
         issueButtons
+        remoteButtons
+    }
+
+    /// リモート（origin）のコミットのページ。ホスティングの種類が分からないリモートでは出さない。
+    @ViewBuilder
+    private var remoteButtons: some View {
+        if let url = model.remoteCommitURL(commit) {
+            Divider()
+            Button("リモートでコミットを開く") { model.openRemotePage(url) }
+                .help("origin のコミットのページをブラウザで開きます。まだ Push していないコミットのページはありません。")
+                .accessibilityIdentifier("log-menu-open-remote")
+            Button("リモートのリンクをコピー") { model.copyRemoteLink(url) }
+                .accessibilityIdentifier("log-menu-copy-remote-link")
+        }
     }
 
     /// 対話式 Rebase の画面を、該当の行を Squash / Reword にした状態で開く。

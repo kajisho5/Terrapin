@@ -27,6 +27,15 @@ public enum LogSearchMatching: String, CaseIterable, Hashable, Sendable {
     }
 }
 
+/// 変更の中身で探すときの探し方（https://git-scm.com/docs/git-log の `-S` と `-G`）。
+public enum LogContentSearchKind: Equatable, Sendable {
+    /// その文字の数が変わった（増えた・減った）差分のあるコミット（`-S<文字>`。文字どおりに探す）。
+    /// 同じ文字の行を動かしただけ、書き換えても数が同じ、というコミットは当たらない。
+    case occurrences
+    /// 追加・削除した行が正規表現に当たる差分のあるコミット（`-G<正規表現>`）。文字の数が変わらなくても当たる。
+    case changedLines
+}
+
 /// 履歴の取り方の指定。
 public struct LogQuery: Equatable, Sendable {
     public enum Scope: Equatable, Sendable {
@@ -69,13 +78,17 @@ public struct LogQuery: Equatable, Sendable {
     public var pathSearch: String?
     /// 起点のコミットだけを出し、その先（親）を辿らない（`--no-walk`）。ハッシュでコミットを探すときに使う。
     public var noWalk: Bool
+    /// 変更の中身で探す文字（`-S` / `-G`。探し方は `contentSearchKind`）。nil と空文字は絞り込みなし。
+    /// 大文字小文字は `ignoresCase` に従う（git の `--regexp-ignore-case` は `-S` / `-G` にも効く）。
+    public var contentSearch: String?
+    public var contentSearchKind: LogContentSearchKind
 
     public init(
         scope: Scope = .head, maxCount: Int? = nil, skip: Int = 0,
         messageSearch: String? = nil, authorSearch: String? = nil, path: String? = nil, followsRenames: Bool = true,
         since: Date? = nil, until: Date? = nil, excludesMerges: Bool = false, firstParentOnly: Bool = false,
         pathSearch: String? = nil, noWalk: Bool = false, searchMatching: LogSearchMatching = .fixedStrings,
-        ignoresCase: Bool = true
+        ignoresCase: Bool = true, contentSearch: String? = nil, contentSearchKind: LogContentSearchKind = .occurrences
     ) {
         self.scope = scope
         self.maxCount = maxCount
@@ -92,6 +105,8 @@ public struct LogQuery: Equatable, Sendable {
         self.noWalk = noWalk
         self.searchMatching = searchMatching
         self.ignoresCase = ignoresCase
+        self.contentSearch = contentSearch
+        self.contentSearchKind = contentSearchKind
     }
 }
 
@@ -193,12 +208,23 @@ public struct LogService: Sendable {
         var arguments: [String] = []
         let message = nonEmpty(query.messageSearch)
         let author = nonEmpty(query.authorSearch)
+        let content = nonEmpty(query.contentSearch)
+        if (message != nil || author != nil || content != nil) && query.ignoresCase {
+            arguments.append("--regexp-ignore-case")
+        }
         if message != nil || author != nil {
             // 既定では入力された文字をそのまま探す（正規表現として解釈させない）。
-            if query.ignoresCase { arguments.append("--regexp-ignore-case") }
             arguments += query.searchMatching.arguments
             if let message { arguments.append("--grep=" + message) }
             if let author { arguments.append("--author=" + author) }
+        }
+        if let content {
+            // `-S` は文字どおりに探す（`--pickaxe-regex` は付けない）。`-G` はいつも正規表現。
+            // `--fixed-strings` などは `--grep` / `--author` の解釈だけを変え、ここには効かない。
+            switch query.contentSearchKind {
+            case .occurrences: arguments.append("-S" + content)
+            case .changedLines: arguments.append("-G" + content)
+            }
         }
         if query.excludesMerges { arguments.append("--no-merges") }
         if query.firstParentOnly { arguments.append("--first-parent") }
@@ -260,7 +286,13 @@ public struct LogService: Sendable {
     public func commits(root: String, query: LogQuery = LogQuery()) async throws -> [Commit] {
         let result: GitCommandResult
         do {
-            result = try await runner.run(Self.logArguments(query), in: root, readOnly: true)
+            if Self.nonEmpty(query.contentSearch) != nil {
+                // 変更の中身を探すと、大きなリポジトリでは全部の差分を読むので時間がかかる。呼び出した Task を
+                // キャンセルしたら git を止められるよう、止められる実行（`runStreaming`）で読む。出力は終わってからまとめて使う。
+                result = try await runner.runStreaming(Self.logArguments(query), in: root, readOnly: true) { _ in }
+            } else {
+                result = try await runner.run(Self.logArguments(query), in: root, readOnly: true)
+            }
         } catch let error as GitError {
             if await hasNoCommits(root: root, scope: query.scope) { return [] }
             throw error

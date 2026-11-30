@@ -59,6 +59,9 @@ enum DailyErrorText {
             return tr("ブランチの上にいないため、この操作はできません。")
         case .remoteNotDetermined(let names):
             return tr("送り先のリモートを決められません: ") + names.joined(separator: ", ")
+        case .untrackedPathsNeedIncludeUntracked(let paths):
+            return tr("選んだものの中に、未追跡のファイルしか無いものがあります: ") + paths.joined(separator: ", ")
+                + tr("\n退避するには「未追跡ファイルも含める」を選んでください。")
         }
     }
 }

@@ -682,6 +682,52 @@ final class HistoryIntegrationTests: XCTestCase {
         XCTAssertEqual(try read("cart.txt"), "v1\n")
     }
 
+    /// Keep は、まだコミットしていない変更を残して先端を動かす。その変更が戻す先との差と重なるときは、何も変えずに止まり、
+    /// 重なったファイルを `HistoryError.resetKeepBlocked` で知らせる。
+    func testResetKeepKeepsLocalChangesAndStopsOnOverlap() async throws {
+        try write("cart.txt", "v1\n")
+        try write("payment.txt", "p1\n")
+        try await commitAll("v1")
+        let v1 = try await hash("HEAD")
+        try write("cart.txt", "v2\n")
+        try await commitAll("v2")
+        let v2 = try await hash("HEAD")
+
+        // 重なる: cart.txt は v1 と v2 で違い、手元でも変えている。
+        try write("cart.txt", "手元の変更\n")
+        let error = await expectError { try await self.sut.reset(to: v1, mode: .keep) }
+        guard case .resetKeepBlocked(let paths, let underlying)? = error as? HistoryError else {
+            return XCTFail("resetKeepBlocked になっていない: \(String(describing: error))")
+        }
+        XCTAssertEqual(paths, ["cart.txt"])
+        XCTAssertNotEqual(underlying.exitCode, 0)
+        var head = try await hash("HEAD")
+        XCTAssertEqual(head, v2, "止まったら先端は動かない")
+        XCTAssertEqual(try read("cart.txt"), "手元の変更\n", "止まったら手元の変更はそのまま")
+        let message = HistoryDisplay.message(for: .resetKeepBlocked(paths: paths, underlying: underlying))
+        XCTAssertTrue(message.contains("cart.txt") && message.contains("何も変わっていません"), message)
+
+        // 重ならない: 手元の変更は payment.txt だけ（v1 と v2 で同じ）。未追跡のファイルも残る。
+        // cart.txt は中身を先端と同じに戻すが、時刻は索引の記録とずらす（保存し直しただけのファイルで Keep が止まらないこと）。
+        try write("cart.txt", "v2\n")
+        try FileManager.default.setAttributes(
+            [.modificationDate: Date(timeIntervalSinceNow: 120)],
+            ofItemAtPath: URL(fileURLWithPath: root).appendingPathComponent("cart.txt").path
+        )
+        try write("payment.txt", "手元の変更\n")
+        try write("memo.txt", "未追跡\n")
+        try await sut.reset(to: v1, mode: .keep)
+        head = try await hash("HEAD")
+        XCTAssertEqual(head, v1)
+        XCTAssertEqual(try read("cart.txt"), "v1\n", "戻す先との差のあるファイルは書き換わる")
+        XCTAssertEqual(try read("payment.txt"), "手元の変更\n", "手元の変更は残る")
+        XCTAssertEqual(try read("memo.txt"), "未追跡\n")
+        let codes = Dictionary(uniqueKeysWithValues: try await status().entries.map { ($0.path, $0.xy) })
+        XCTAssertEqual(codes, ["payment.txt": ".M", "memo.txt": "??"])
+        XCTAssertEqual(HistoryDisplay.resetTitle(.keep), "Keep")
+        XCTAssertFalse(HistoryDisplay.resetExplanation(.keep).contains("取り消せません"))
+    }
+
     // MARK: - Reflog
 
     func testReflog() async throws {

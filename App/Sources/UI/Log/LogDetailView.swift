@@ -75,10 +75,11 @@ struct LogCommitInfoView: View {
     private func infoLine(label: String, value: String, monospaced: Bool) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             fieldLabel(label)
+            // 欄が狭いときは 2 行に折り返す（下段の左が最小幅でも、ハッシュ・作者・日時が省略されずに読めるように）。
             Text(value)
                 .font(monospaced ? Theme.monospaced : .system(size: 12))
                 .textSelection(.enabled)
-                .lineLimit(1)
+                .lineLimit(2)
                 .truncationMode(.middle)
         }
     }

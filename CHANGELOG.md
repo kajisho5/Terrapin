@@ -19,6 +19,11 @@ A Git client for the Mac that adds Git status badges and a shortcut menu to Find
 - Interface in English and Japanese, following the language of your Mac (English for every language other than Japanese). This covers the app, the Finder extension's menus and the system permission text ([#27](https://github.com/kajisho5/Terrapin/issues/27)).
 - Licensed under Apache-2.0.
 
+### Network use
+- The check for a new version is off by default. Terrapin makes no network requests of its own until you turn it on in Settings (General). "Check now" asks only when you press it.
+- The new-version check is the only place where Terrapin can make a request on its own. A CI check (`Scripts/check-network-use.py`) fails if a network API appears anywhere in the Swift code other than `App/Sources/UpdateNotifier.swift`.
+- There is no analytics, crash reporting or usage reporting.
+
 ### Requirements
 - Verified on macOS 15 and later. macOS 14 has not been verified (the app's minimum is macOS 14).
 - Git is required (the Xcode command line tools, or git from Homebrew).
@@ -33,7 +38,8 @@ These are the items from "What hasn't been verified automatically" in `docs/VERI
 - Long-running stability has not been verified.
 - Running from a signed and notarized dmg has not been checked again with the app that has the current features.
 - Running on macOS 14 has not been verified.
-- There is no automatic update. Replace the app with the one from the new dmg and open it once (it registers the background service again automatically).
+- Network traffic has not been observed on a physical Mac.
+- There is no automatic update. The notice about a new version appears only if you turn it on in Settings. Replace the app with the one from the new dmg and open it once (it registers the background service again automatically).
 
 ---
 
@@ -58,6 +64,11 @@ Finder に Git の状態バッジとショートカットメニューを足す�
 - 画面の言葉は英語と日本語。Mac の言語に合わせて切り替わります（日本語以外の言語では英語）。アプリ、Finder 拡張のメニュー、システムの許可の説明まで含みます（[#27](https://github.com/kajisho5/Terrapin/issues/27)）。
 - ライセンスは Apache-2.0。
 
+### 通信
+- 新しいバージョンの確認は初期設定でオフです。設定の「一般」でオンにするまで、Terrapin は自分から通信しません。「今すぐ確認」は押したときだけ問い合わせます。
+- Terrapin が自分から通信できる箇所は、新しいバージョンの確認だけです。通信の API が `App/Sources/UpdateNotifier.swift` のほかに現れると、CI の検査（`Scripts/check-network-use.py`）が失敗します。
+- アクセス解析、クラッシュの報告、利用状況の送信はありません。
+
 ### 動く環境
 - macOS 15 以降で確認しています。macOS 14 は未確認です（アプリの対応下限は macOS 14）。
 - Git が必要です（Xcode のコマンドラインツール、または Homebrew の git）。
@@ -72,4 +83,5 @@ Finder に Git の状態バッジとショートカットメニューを足す�
 - 長時間の安定性は未確認です。
 - 署名・公証をした dmg での動作は、今の機能がそろったアプリでは再確認していません。
 - macOS 14 での動作は未確認です。
-- 自動アップデートの仕組みはありません。新しい dmg のアプリで置き換え、一度開いてください（常駐サービスを自動で登録し直します）。
+- Mac の実機で、通信を観測した確認はしていません。
+- 自動アップデートの仕組みはありません。新しいバージョンの知らせは設定でオンにしたときだけ出ます。新しい dmg のアプリで置き換え、一度開いてください（常駐サービスを自動で登録し直します）。

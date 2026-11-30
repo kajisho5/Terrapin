@@ -526,9 +526,12 @@ struct LogBottomPane: View {
 
     var body: some View {
         HSplitView {
-            // 両側に上限・無限大を付け、Commit 画面と同じ割り方にする（左が最小幅に潰れて詳細が「…」だらけになるのを防ぐ）。
+            // HSplitView の最初の割り方は、idealWidth を使うとは資料に書かれていない。実機の画面一覧では、Commit 画面・
+            // リビジョングラフは半々、この画面（VSplitView の中）は左が minWidth（240）になっていた。確かに守られるのは
+            // minWidth だけなので、詳細の値（40 桁のハッシュなど）が 2 行までで省略されずに収まる幅を最小幅にする
+            // （300 = 値の欄 196 + 見出し 72 + 間 8 + 余白 24。右の最小幅 320 と合わせても窓の最小幅 640 に収まる）。
             LogCommitDetailView(model: model)
-                .frame(minWidth: 240, idealWidth: 340, maxWidth: 420)
+                .frame(minWidth: 300, idealWidth: 340, maxWidth: 420)
             VStack(spacing: 0) {
                 DiffHeaderBar(path: model.selectedFilePath, mode: $model.diffMode)
                 Divider()

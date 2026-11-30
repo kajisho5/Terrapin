@@ -13,6 +13,7 @@ brew install xcodegen
 ./Scripts/build.sh                                      # builds the app
 swift test --package-path Packages/TerrapinCore         # tests for the Git layer
 swift test --package-path Packages/TerrapinIPC          # tests for the definitions of communication between the app and the extension
+python3 -I Scripts/check-network-use.py              # 自分から通信する箇所が UpdateNotifier だけかを調べる（試験: python3 -I -m unittest discover -s Scripts/tests）
 ./Scripts/smoke-test.sh build/Build/Products/Debug/Terrapin.app smoke-output   # smoke test
 ./Scripts/ui-test.sh                                    # UI tests (XCUITest)
 ```

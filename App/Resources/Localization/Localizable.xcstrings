@@ -1109,23 +1109,6 @@
         }
       }
     },
-    "1 日に 1 回まで、GitHub で公開されたリリースを確かめます。新しいバージョンがあれば、メニューバーのメニューに出します。ダウンロードや入れ替えはしません。送るのはバージョンの問い合わせだけで、利用者やリポジトリの情報は送りません。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Checks the releases published on GitHub at most once a day. If a new version is available, it appears in the menu bar menu. Nothing is downloaded or replaced. Only the version query is sent; no information about you or your repositories is sent."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 日に 1 回まで、GitHub で公開されたリリースを確かめます。新しいバージョンがあれば、メニューバーのメニューに出します。ダウンロードや入れ替えはしません。送るのはバージョンの問い合わせだけで、利用者やリポジトリの情報は送りません。"
-          }
-        }
-      }
-    },
     "1 番目の親" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5391,6 +5374,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "オンにしたリポジトリでは、git に組み込まれたファイル監視を使い、状態の読み取りを速くします（10 万ファイルで約 1.1 秒が約 0.4 秒に）。オンにすると次のことが起きます。"
+          }
+        }
+      }
+    },
+    "オンにすると、1 日に 1 回まで、GitHub で公開されたリリースを問い合わせます。オフのあいだ、Terrapin は自分からは通信しません。「今すぐ確認」は押したときだけ問い合わせます。新しいバージョンがあれば、メニューバーのメニューに出します。ダウンロードや入れ替えはしません。送るのはバージョンの問い合わせだけで、利用者やリポジトリの情報は送りません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When this is on, Terrapin checks the releases published on GitHub at most once a day. While it’s off, Terrapin makes no network requests of its own. “Check Now” asks only when you click it. If a new version is available, it appears in the menu bar menu. Nothing is downloaded or replaced. Only the version query is sent; no information about you or your repositories is sent."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オンにすると、1 日に 1 回まで、GitHub で公開されたリリースを問い合わせます。オフのあいだ、Terrapin は自分からは通信しません。「今すぐ確認」は押したときだけ問い合わせます。新しいバージョンがあれば、メニューバーのメニューに出します。ダウンロードや入れ替えはしません。送るのはバージョンの問い合わせだけで、利用者やリポジトリの情報は送りません。"
           }
         }
       }

@@ -14,7 +14,7 @@ struct SettingsView: View {
                 .tabItem { Label("バッジ", systemImage: "tag") }
             GitSettingsTab(model: model.git)
                 .tabItem { Label("Git", systemImage: "arrow.triangle.branch") }
-            HooksSettingsTab(model: model.hooks)
+            HooksSettingsTab(model: model.hooks, gitHooks: model.gitHooks)
                 .tabItem { Label("フック", systemImage: "terminal") }
             FSMonitorSettingsTab(model: model.fsMonitor, maintenance: model.maintenance)
                 .tabItem { Label("高速化", systemImage: "hare") }

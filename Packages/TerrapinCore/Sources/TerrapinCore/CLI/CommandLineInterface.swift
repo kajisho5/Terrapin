@@ -174,7 +174,8 @@ public enum CommandLineInterface {
         return .success(paths)
     }
 
-    private static func parseAction(
+    /// ショートカット App の「Terrapin の画面を開く」も、同じ決まりで用件を作る（`ShortcutActions.openRequest`）。
+    static func parseAction(
         _ action: MenuAction, rawPaths: [String], currentDirectory: String,
         isDirectory: (String) -> Bool, findRoot: (String) -> String?
     ) -> Result<CLICommand, CLIError> {

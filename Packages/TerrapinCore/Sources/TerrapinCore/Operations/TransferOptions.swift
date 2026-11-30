@@ -377,6 +377,7 @@ extension RepositoryOperations {
         _ options: PushOptions, onOutput: @escaping @Sendable (GitOutputLine) -> Void = { _ in }
     ) async throws {
         try options.validate()
+        try await UndoRefs.checkBeforePush(runner: runner, root: root)
         var current: String?
         if options.needsRefspec, options.localBranch == nil {
             current = try await LogService(runner: runner).currentBranch(root: root)

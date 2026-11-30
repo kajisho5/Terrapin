@@ -99,7 +99,7 @@ final class MenuModelTests: XCTestCase {
 
     func testRepositoryWideActionsAreAlwaysInSubmenu() {
         let all = actions(MenuModel.entries(context: clean, selection: []))
-        for action in [MenuAction.merge, .rebase, .reflog, .createTag, .refBrowser, .remotes, .bisect, .cleanup, .createPatch, .applyPatch, .export, .status, .submodules, .worktrees, .lfs, .revisionGraph, .repoBrowser, .requestPull, .daemon, .svn] {
+        for action in [MenuAction.merge, .rebase, .reflog, .createTag, .refBrowser, .branchCleanup, .remotes, .bisect, .cleanup, .createPatch, .applyPatch, .export, .status, .submodules, .worktrees, .lfs, .revisionGraph, .repoBrowser, .requestPull, .daemon, .svn] {
             XCTAssertTrue(all.contains(action), action.rawValue)
         }
     }
@@ -163,7 +163,6 @@ final class MenuModelTests: XCTestCase {
 
     /// 後から足した操作は末尾（すでに Finder に渡した番号がずれない）。
     func testSafeDirectoryActionIsAppendedAtTheEnd() {
-        XCTAssertEqual(MenuAction.allCases.last, .safeDirectory)
         XCTAssertEqual(MenuAction.safeDirectory.rawValue, "safe-directory")
         // リモートのページの 2 つ（44・45）の後ろ。先に足した操作の番号はずらさない。
         XCTAssertEqual(MenuAction.copyRemoteLink.tag + 1, MenuAction.safeDirectory.tag)
@@ -576,7 +575,54 @@ final class MenuModelTests: XCTestCase {
         XCTAssertEqual(MenuAction.copyRemoteLink.rawValue, "copy-remote-link")
         // このあとに足した操作（safe-directory）は、さらに後ろ。
         XCTAssertEqual(MenuAction.safeDirectory.tag, 46)
-        XCTAssertEqual(MenuAction.allCases.count, 46)
+        // そのあとに足した操作（branch-cleanup）も、さらに後ろ。
+        XCTAssertEqual(MenuAction.branchCleanup.tag, 47)
+        XCTAssertEqual(MenuAction.allCases.count, 47)
+    }
+
+    // MARK: - ブランチの掃除
+
+    /// 後から足した操作は末尾（すでに Finder に渡した番号と、Host へ送る名前を変えない）。
+    func testBranchCleanupActionIsAppendedAtTheEnd() {
+        XCTAssertEqual(MenuAction.allCases.last, .branchCleanup)
+        XCTAssertEqual(MenuAction.branchCleanup.rawValue, "branch-cleanup")
+        XCTAssertEqual(MenuAction.safeDirectory.tag + 1, MenuAction.branchCleanup.tag)
+        XCTAssertEqual(MenuAction(tag: 47), .branchCleanup)
+        XCTAssertEqual(MenuAction(rawValue: "branch-cleanup"), .branchCleanup)
+        // 先に足した操作の名前と番号はそのまま。
+        XCTAssertEqual(MenuAction.allCases.prefix(46).map(\.rawValue), [
+            "clone", "init", "commit", "sync", "diff", "pull", "push", "fetch", "log", "revert", "switch", "branch",
+            "stash-save", "stash-pop", "add", "ignore", "settings", "merge", "rebase", "reflog", "conflicts", "tag", "refs",
+            "remotes", "blame", "bisect", "export", "create-patch", "apply-patch", "cleanup", "remove", "rename", "status",
+            "submodules", "worktrees", "lfs", "revision-graph", "repo-browser", "request-pull", "daemon", "svn", "move", "info",
+            "open-remote-page", "copy-remote-link", "safe-directory",
+        ])
+    }
+
+    /// 「参照」の並び（Browse References... のすぐ下）に出す。リポジトリの外・持ち主の違うフォルダ・ツールバーには出さない。
+    func testBranchCleanupSitsNextToBrowseReferences() throws {
+        let sub = try XCTUnwrap(MenuModel.entries(context: clean, selection: []).compactMap { entry -> [MenuEntry]? in
+            if case .submenu(_, let entries) = entry { return entries }
+            return nil
+        }.first)
+        let index = try XCTUnwrap(sub.firstIndex(of: .action(.refBrowser, title: "Browse References...")))
+        XCTAssertEqual(sub[index + 1], .action(.branchCleanup, title: "Clean Up Branches..."))
+        XCTAssertFalse(actions(MenuModel.entries(context: clean, selection: [])).filter { $0 == .branchCleanup }.count > 1)
+        XCTAssertFalse(actions(MenuModel.entries(context: .outside, selection: [])).contains(.branchCleanup))
+        XCTAssertFalse(actions(MenuModel.entries(context: refused, selection: [])).contains(.branchCleanup))
+        XCTAssertFalse(actions(MenuModel.entries(context: nil, selection: [])).contains(.branchCleanup))
+        XCTAssertFalse(actions(MenuModel.toolbarEntries(context: clean)).contains(.branchCleanup))
+    }
+
+    /// Host と拡張のあいだの JSON（MenuContext）は、この操作を足しても変わらない。
+    func testContextJSONIsUnchangedByBranchCleanup() throws {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        let json = String(decoding: try encoder.encode(MenuContext.outside), as: UTF8.self)
+        XCTAssertEqual(
+            json,
+            #"{"hasChanges":false,"hasConflicts":false,"hasOwnershipProblem":false,"hasRemotePage":false,"isInsideRepository":false}"#
+        )
     }
 
     func testContextWithRemotePageSurvivesEncodingAndOlderHostReadsAsUnknown() throws {

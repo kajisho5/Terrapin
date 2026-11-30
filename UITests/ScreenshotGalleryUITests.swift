@@ -412,6 +412,36 @@ final class ScreenshotGalleryUITests: GalleryUITestCase {
         }
     }
 
+    /// 設定の「フック」タブの下の端にある「git が動かすフック」（Issue #88）。監視フォルダにリポジトリを足すと一覧が出る。
+    /// フックは実行権あり 2 つ・なし 1 つを置くだけで、実行しない。
+    func testSettingsGitHooks() throws {
+        let hooksFolder = repo.appendingPathComponent(".git/hooks")
+        try FileManager.default.createDirectory(at: hooksFolder, withIntermediateDirectories: true)
+        for (name, mode) in [("pre-commit", 0o755), ("commit-msg", 0o644), ("pre-push", 0o755)] {
+            let url = hooksFolder.appendingPathComponent(name)
+            try "#!/bin/sh\nexit 0\n".write(to: url, atomically: true, encoding: .utf8)
+            try FileManager.default.setAttributes([.posixPermissions: mode], ofItemAtPath: url.path)
+        }
+        galleryRun(launch: {
+            galleryLaunch(
+                action: "settings",
+                environment: $0.merging(["TERRAPIN_UITEST_PANEL_ANSWERS": repo.path]) { _, new in new }
+            )
+        }) { app in
+            let window = waitForWindow(app, title: "Terrapin 設定")
+            chooseSettingsTab("フォルダ", in: window)
+            let addFolder = window.buttons["settings-folders-add"]
+            guard galleryWait(addFolder, timeout: 15, "設定の「フォルダを追加…」") else { return }
+            addFolder.click()
+            chooseSettingsTab("フック", in: window)
+            galleryWait(anyElement("settings-githook-row-pre-commit", in: window), timeout: 30, "git が動かすフックの行")
+            gallerySettingsScrollToBottom(in: window, until: "settings-githook-description")
+            galleryCapture(
+                GalleryShot(id: "settings-githooks", title: "設定（フック・git が動かすフック）", order: 1545), of: window, app: app
+            )
+        }
+    }
+
     /// 設定の Form（スクロールする範囲）を、識別子 `identifier` の部品が窓の中に見えるまで送る。
     /// macOS の `scroll(byDeltaX:deltaY:)` の向き（正の値が上か下か）は資料で確かめられなかったので、
     /// 片方で見えなければ逆も試す。見えたかは、部品の枠が窓の枠に入っているかで確かめる。
@@ -753,6 +783,37 @@ final class ScreenshotGalleryMoreUITests: GalleryUITestCase {
                 "git svn の中身"
             )
             galleryCapture(GalleryShot(id: "svn", title: "git svn", order: 1030), of: window, app: app)
+        }
+    }
+
+    // MARK: ブランチの掃除
+
+    /// Clean Up Branches（Issue #86）。消す前と、消したあと。撮ったあとは「すべて元に戻す」で元の状態に戻す
+    /// （明るさを変えて撮り直すとき、同じ手順をもう一度通せるように）。
+    func testBranchCleanup() throws {
+        try prepareBranchCleanupRepository()
+        let tips = [try gitLine(["rev-parse", "feature/payment"]), try gitLine(["rev-parse", "fix/tax-rounding"])]
+        galleryRun(launch: { galleryLaunch(action: "branch-cleanup", environment: $0) }) { app in
+            let window = waitForWindow(app, title: "Clean Up Branches — sample-shop")
+            let row = anyElement("branch-cleanup-reason-feature/receipt", in: window)
+            if galleryWait(row, timeout: 20, "要確認のブランチの行") { row.click() }
+            galleryWait(anyElement("branch-cleanup-review-text", in: window), timeout: 10, "要確認の説明")
+            galleryCapture(
+                GalleryShot(id: "branch-cleanup", title: "Clean Up Branches（消す前）", order: 435), of: window, app: app
+            )
+            let deleteButton = window.buttons["branch-cleanup-delete"]
+            guard galleryWait(deleteButton, timeout: 10, "削除のボタン") else { return }
+            deleteButton.click()
+            pressAlertButton(app, title: "削除")
+            galleryWait(anyElement("branch-cleanup-done", in: window), timeout: 20, "削除の結果")
+            galleryCapture(
+                GalleryShot(id: "branch-cleanup-done", title: "Clean Up Branches（消したあと）", order: 436), of: window, app: app
+            )
+            let restoreAll = window.buttons["branch-cleanup-restore-all"]
+            if galleryWait(restoreAll, timeout: 10, "すべて元に戻すボタン") { restoreAll.click() }
+            waitUntil("消したブランチが元に戻る") {
+                self.branchTip("feature/payment") == tips[0] && self.branchTip("fix/tax-rounding") == tips[1]
+            }
         }
     }
 }

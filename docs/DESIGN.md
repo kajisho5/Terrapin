@@ -35,6 +35,7 @@ Finder 上のアイコンバッジ（状態表示）とショートカットメ�
 - クライアント側フック（16 章）。
 - 合わせる前の競合の知らせ（6.6）。
 - コマンドラインの `terrapin`（2.4。使い方は `docs/CLI.md`）。
+- ショートカット App のアクション（2.5。使い方は `docs/SHORTCUTS.md`）。
 - 画面の言葉の英語化（8.6。進め方は `docs/LOCALIZATION.md`）。
 
 作らないもの:
@@ -154,6 +155,15 @@ Finder 拡張（サンドボックス。軽い。Git を実行しない）
 - PATH: Homebrew の Cask は `binary` で `$(brew --prefix)/bin` にリンクする（`packaging/homebrew-tap/Casks/terrapin.rb`）。dmg で入れた人には設定の「一般」の「コマンドラインツール」に、置き場所と PATH に足す 1 行をコピーするボタンつきで見せる。Terrapin が利用者のシェルの設定やリンクを黙って作ることはしない。
 - 文言（`--help` と誤りの文）は英語だけで、String Catalog を通さない（8.6）。
 - 疎通確認（`Scripts/smoke-test.sh` の 7g）が、コマンドがアプリの中にあること、`--version` がアプリと同じであること、`status --json` が git の報告と合うこと、`terrapin commit` で Commit の画面が開くこと、リポジトリの外では失敗することを確かめる。**未確認**: Mac での実行結果（`VERIFICATION.md`）。
+
+### 2.5 ショートカット App のアクション
+ショートカット App と Spotlight に出すアクション（App Intents。Issue #90）。使い方、根拠にした Apple の文書、まだ確かめていないことは `docs/SHORTCUTS.md`。
+- アクションは 2 つ。「リポジトリの状態を取得」はフォルダかファイルを受け取り、`terrapin status --json` と同じ中身を返す。「Terrapin の画面を開く」は画面（Commit・Log・Diff・状態の一覧・Push・Pull・Fetch）とフォルダかファイルを受け取り、その画面を開く。コマンドラインと同じく、Commit や Push を画面なしで実行するアクションは作らない。通信もしない。
+- 置き場所: App Intents の型は `App/Sources/Shortcuts/TerrapinShortcuts.swift`（Xcode がビルドのときにコードから情報を取り出すので、アプリのターゲットに直接置く）。常駐とのやり取りは `ShortcutAgentBridge.swift`。用件の組み立て・状態の読み方・文は TerrapinCore の `Shortcuts/`（`ShortcutActions`）で、Linux のテストがある。
+- つなぎ方: システムはアプリのプロセスの中で `perform()` を呼ぶ。それが常駐か、直接起動されたプロセスかは決められないので、どちらでも常駐の Mach Service へ `queryMenuContext` と `triggerAction` を送る（新しい XPC の呼び出しは足していない）。常駐が答えないときは失敗として返し、ほかの道で値を作らない。
+- 直接起動されたプロセス（2.3）は、ショートカットの操作が動いている間は終了を待ち、操作がすでに始まっていれば設定画面を開かない（TerrapinCore の `ShortcutActivity`）。
+- 文言は、鍵が英語の 2 つの表（`AppIntents.xcstrings`、`AppShortcuts.xcstrings`）に 11 言語で入れる（8.6）。
+- 疎通確認（`Scripts/smoke-test.sh` の 7h）が、出来上がったアプリに App Intents の情報（`Metadata.appintents`）と 2 つのアクションの名前が入っていることを確かめる。ショートカット App からの実行は自動では確かめていない（**未確認**。手順は `MANUAL_CHECK.md` の 20）。
 
 ## 3. macOS 特有の制約と必須回避策（Must-Follow Rules）
 
@@ -451,7 +461,7 @@ Clone の画面の「取り方」（Issue #82）。新しい窓は作らず、�
 | 〃 | `Blame` | 追跡中のファイルを 1 つだけ選択 |
 | 〃 | `Properties...` | 項目を 1 つ選択 |
 | 〃 | `Revert...` | 変更あり |
-| 参照 | `Switch / Checkout...` `Create Branch...` `Create Tag...` `Merge...` `Rebase...` `Browse References...` `Revision Graph` `Repo-browser` `Remotes...` | 常に |
+| 参照 | `Switch / Checkout...` `Create Branch...` `Create Tag...` `Merge...` `Rebase...` `Browse References...` `Clean Up Branches...` `Revision Graph` `Repo-browser` `Remotes...` | 常に |
 | Stash | `Stash Save...` `Stash List / Pop...` | 常に |
 | 未追跡 | `Add` `Add to .gitignore...` | 未追跡の項目を選択 |
 | 追跡中 | `Rename...` `Move...` `Delete...` | 追跡中の項目を選択 |
@@ -556,6 +566,7 @@ Clone の画面の「取り方」（Issue #82）。新しい窓は作らず、�
 | Clone | `clone` | `UI/Daily/CloneWindow.swift` |
 | Init / Add | `init` `add` | `AppDelegate+Daily.swift`（確認の窓だけで、専用の画面は無い） |
 | 持ち主の違うフォルダを信頼する | `safe-directory` | `AppDelegate+Daily.swift`（確認の窓だけで、専用の画面は無い。6.7） |
+| Clean Up Branches | `branch-cleanup` | `UI/Refs/BranchCleanupWindow.swift`（20 章） |
 | Add to .gitignore | `ignore` | `UI/Daily/IgnoreWindow.swift` |
 | Revert（ファイルの変更を捨てる） | `revert` | `UI/Daily/RevertWindow.swift` |
 | Stash Save / Stash List・Pop | `stash-save` `stash-pop` | `UI/Daily/StashWindow.swift` |
@@ -619,7 +630,7 @@ Clone の画面の「取り方」（Issue #82）。新しい窓は作らず、�
 - **フォルダ**: 監視フォルダの追加・削除（入れ子の検査つき）。
 - **バッジ**: 未追跡を親フォルダに伝えるか、無視されたファイルのバッジを表示するか。
 - **Git**: git の場所（自動 / 手動指定）、git のバージョン、利用者の設定（global）の編集。`pull.rebase`、`core.autocrlf` などを選べる。空欄で保存すると、その項目は設定から削除される。
-- **フック**: クライアント側フックの登録（16 章）。
+- **フック**: クライアント側フックの登録（16 章）。その下に、git 自身が動かすフックの一覧（見るだけ。16.1）。
 - **高速化**（`FSMonitorSettingsTab`）: 監視中のリポジトリの一覧。リポジトリごとに、git 組み込みのファイル監視（`core.fsmonitor=true`）を入れる・外す（既定はどれもオフ。オンにすると、そのリポジトリの git の設定に書くので、ターミナルの git にも効く）。見込める効果はコードのコメントでは 10 万ファイルで 1.1 秒が 0.39 秒で、1 万では速くならなかった（Mac での再計測は**未確認**）。そのリポジトリの設定にプログラム（`core.fsmonitor` のフックやフィルター）があるときは、自動の読み取りでは使っていないことと見つかった設定を出し、「このリポジトリを信頼する…」（確認つき）と「信頼をやめる」で切り替える（6.4。保存先は `Preferences.trustedRepositoryRoots`）。同じタブの下に「定期的な手入れ（git maintenance）」がある（`MaintenanceSettingsSections`）。同じ一覧のリポジトリを、確認つきで登録する・外す。何がどこに書かれ、何が launchd に登録されるかを先に見せる（6.11）。
 
 ### 8.5 新しいバージョンの通知
@@ -648,6 +659,7 @@ Issue #27。画面の言葉は英語（既定）、日本語と、次の段階�
 - `Scripts/check-localization.py` が、日本語の文字列が上の 2 つのどちらかの書き方であること、使う鍵が全部表にあること、全部の言語の値がそろい書式の指定子が合うことを確かめる。CI の「パッケージのテスト」で動く。
 - 画面テストは日本語の文言で探す既存のものを `-AppleLanguages (ja)` で動かし、英語は `EnglishUITests` と `ScreenshotGalleryEnglishUITests`、9 言語は `ScreenshotGalleryLanguagesUITests`（言語ごとに 5 画面をライトで撮る）が受け持つ。
 - コマンドラインの `terrapin` の文言は、いまは英語だけ（2.4）。
+- ショートカット App のアクションの名前・説明・呼び出しの文だけは、鍵が英語の 2 つの表（`AppIntents`、`AppShortcuts`）に入れる（2.5）。訳を引けなかったときにシステムが鍵をそのまま出すので、英語の Mac に日本語が出ないようにするため。`check-localization.py` は、この 2 つの表も `App/Sources/Shortcuts` のコードと突き合わせる。
 - **未確認**: 英語と 9 言語の画面の実機での見え方（`VERIFICATION.md`、手順は `MANUAL_CHECK.md`）。
 
 ### 8.7 終わった操作の通知
@@ -669,7 +681,8 @@ Terrapin/
 +- Config/            Base.xcconfig / Local.xcconfig.example
 +- App/
 |  +- Sources/        AppDelegate*, RepositoryStore, XPCServer, FSEventsMonitor, AgentRegistrar,
-|  |                  CommandLineTools, Preferences, UpdateNotifier, UI/, Settings/, AskPass/
+|  |                  CommandLineTools, Preferences, UpdateNotifier, UI/, Settings/, AskPass/,
+|  |                  Shortcuts/（ショートカット App のアクション。2.5）
 |  +- Resources/      Info.plist, Terrapin.entitlements, LaunchAgent.plist.template, Assets.xcassets,
 |                     Localization/
 +- FinderSyncExtension/
@@ -856,6 +869,14 @@ TortoiseGit の Client Side Hook Scripts に相当する。git 標準の `.git/h
   - Fetch と Pull では実行しない（設定画面にもそう書いてある）。
   - **`pre-rebase` は、登録はできるが、実行する場所がコードに見つからない**（未接続。Rebase の画面や `TerrapinCore` のどこからも呼ばれていない）。
 
+### 16.1 git が動かすフックの一覧
+Issue #88。設定の「フック」タブの下に「git が動かすフック」の節がある。リポジトリを 1 つ選ぶと、git 自身が動かすフック（`.git/hooks`、または `core.hooksPath` の指す先にあるもの）を並べる。見るだけで、フックのファイルを書き換えず、実行もしない。設計書と承認した絵は `docs/design/new-screens/DESIGN.md` の 2 章にある（同じ文書に、承認済みで未実装の #86 と #89 もある）。
+
+- **読み方**（`TerrapinCore/Config/GitHooksInventory.swift` の `GitHooksService`）: `git rev-parse --path-format=absolute --git-path hooks` で置き場所を読み、`git config --show-scope -z --get-all core.hooksPath` で設定の値と範囲を読む。フォルダの中は `FileManager` で読む。Git 2.54 以降では `git config --show-scope -z --get-regexp '^hook\.'` で、設定に書かれたフックも読む。どれも、リポジトリの設定に書かれたプログラムを動かさない。`git hook list` は使わない（プログラムを動かさないことを確かめられていないため）。
+- **分類**（`GitHooksInventory.classify`。git を呼ばない）: 実行される、実行権がなく無視される、設定で止められている、Push を受け取る側で動く、git の知らない名前、の 5 つに分ける。見本（`*.sample`）は数だけを数える。実行できるかどうかは git と同じ見方（`access(X_OK)`）で決める。
+- **画面**（`App/Sources/Settings/GitHooksSection.swift`）: リポジトリを選ぶ行、置き場所と「Finder で表示」、フックの行（丸の色と文、いつ動くか）、見本の数、説明を並べる。選べるリポジトリは「高速化」タブと同じである。`core.hooksPath` があるときは設定の範囲と、`.git/hooks` のフックが使われないことを書く。
+- **読むとき**: タブを開いたときと、リポジトリを選び直したときに読む。自動の読み取り（Finder のバッジのためのもの）には足していない。
+
 ## 17. 速度の設計
 大きなリポジトリ（10 万ファイル）でも、状態の読み取りを速くするための設計。実測は 13 章。
 
@@ -927,6 +948,7 @@ TortoiseGit の Client Side Hook Scripts に相当する。git 標準の `.git/h
 - クライアント側フックの登録: 環境変数 `TERRAPIN_UITEST_HOOKS_PATH` が指す場所。
 - 新しいバージョンの確認: 本物の通信をしない。環境変数 `TERRAPIN_UITEST_UPDATE_RESPONSE` が指すファイルを応答（HTTP 200）の本文として読む。無ければ通信せずに失敗にする。自動の確認は始めない。
 - Commit 画面の保存（下書きなど）: 一時フォルダの `terrapin-ui-test-state/` の下に、対象のリポジトリごとに分ける。
+- 操作の控え（20 章）: Commit 画面の保存と同じフォルダの下の `undo/`。
 - 履歴の列の設定も、テスト時は専用の保存先を使う。
 - 終わった操作の通知（8.7）: 本物の通知も許可の要求も行わない（許可のダイアログが出ると、ほかの画面テストのクリックを覆う）。`CompletionNotifier` が、記録だけの `RecordingNotificationBackend` を使う。出したことにした通知は環境変数 `TERRAPIN_UITEST_NOTIFICATION_LOG` が指すファイルに「題、タブ、本文」の 1 行で足す。許可を求められたときの答えは `TERRAPIN_UITEST_NOTIFICATION_AUTHORIZATION`（`deny` で断る）、時間の決まりは `TERRAPIN_UITEST_NOTIFICATION_MIN_SECONDS`、画面が手前にないものとして扱うかは `TERRAPIN_UITEST_NOTIFICATION_ASSUME_BACKGROUND=1` で決める。配布用のビルドを `--ui-test` で起動したときも、本物の通知には触らない（`SystemNotificationBackend` が何もしない）。
 
@@ -969,3 +991,53 @@ TortoiseGit の Client Side Hook Scripts に相当する。git 標準の `.git/h
 - 現状: 設定の「高速化」タブ（8.4）に入っている。リポジトリごとの切り替えで、既定はオフ。`TerrapinCore/Config/FSMonitor.swift` と `FSMonitorTests`。
 - 効果はコードのコメントで 10 万ファイルが 1.1 秒から 0.39 秒、1 万では速くならなかった。Mac の実行機での再計測は**未確認**（`VERIFICATION.md` の 10 万ファイルの遅さの内訳が、裏付けのない推測のため）。
 - 注意: `--no-optional-locks` は索引への書き戻しを避ける（3 章）。fsmonitor や untracked cache は、git が索引に情報を書き戻して効くので、この指定との関係を確かめる必要がある（速度計測の `locked` / `nolock` の比較はそのため）。**推測**。
+
+## 20. 取り込み済みのブランチの掃除と操作の控え
+
+Issue #86。Clean Up Branches の窓（操作名 `branch-cleanup`）は、手元のブランチを取り込み先と比べて並べ、選んだものを消します。消すのは手元のブランチだけで、リモート側は変えません。窓を開いただけでは通信しません。この窓は、Finder のショートカットメニュー（Browse References... の下）、Browse All Refs の上の帯のボタン、メニューバーのリポジトリごとのメニュー、`terrapin branch-cleanup` から開けます。
+
+### 20.1 判定
+
+`TerrapinCore/Refs/BranchCleanup.swift` の `branchCleanupListing` が判定します。`git for-each-ref` で手元とリモートのブランチを 1 回読み、`for-each-ref --merged=<取り込み先>` で取り込み先から辿れるブランチを読みます。
+
+- 取り込み先は、指定がなければ現在のブランチの上流、`origin/HEAD` の指す先、現在のブランチの順に選びます。
+- 取り込み先から辿れるブランチは「取り込み済み」とし、初めからチェックを入れます。
+- 上流の設定があるのに、その参照が手元にないブランチは「上流が消えた」とみなします。git の出力の `[gone]` は表示の言語で変わるので使いません。
+- 上流が消えていて取り込み先から辿れないブランチは、候補に出しますがチェックは入れません。まとめて 1 個のコミットにして取り込まれた（squash）可能性があるだけで、取り込まれたとは確かめていないためです。選んで消すときは 2 段目の確認を出します。
+- 現在のブランチ、別の作業ツリーで使用中のブランチ、取り込み先に選んだブランチ、取り込み先を上流にしているブランチ、取り込まれていないコミットのあるブランチは候補から外し、理由を出します。
+
+### 20.2 削除と控え
+
+`deleteBranches` は順番待ち（`queue.write`）の中で 1 個ずつ消します。1 個ごとに、先端が一覧を作ったときと同じかを確かめ、取り込み済みのものはいまも取り込み先から辿れるかも確かめます。違っていれば消さずに知らせます。git が失敗したらそこで止め、消した分と失敗の理由を出します。`git branch -d` は使いません。git が `-d` で確かめるのは上流に取り込み済みかどうかで、この窓の基準（取り込み先から辿れるか）と違うためです。
+
+消す前に、先端のハッシュと上流の設定（`branch.<名前>.remote` と `.merge`）を控えます。控えは `OperationJournal`（`TerrapinCore/History/OperationJournal.swift`）が `~/Library/Application Support/Terrapin/undo/<リポジトリのパスのハッシュ>.json` に書きます。1 回の実行が 1 件で、リポジトリごとに新しい 20 件を残します。いま控える操作はブランチの削除だけです（ほかの操作は Issue #89）。
+
+控えたコミットは `refs/terrapin/undo/<控えの名前>/<番号>` に結びます。消したブランチのコミットがどのブランチからも辿れなくなっても、この参照があるあいだは `git gc` に消されません。この参照を消すのは、ブランチを元に戻したときと、件数の上限で控えを捨てるときです。
+
+「元に戻す」（`restoreDeletedBranch`）は、同じ名前のブランチを同じコミットに作り直し、上流の設定を戻します。同じ名前のブランチがすでにあれば、作らずに知らせます。
+
+### 20.3 控えの参照を一覧と Push に出さない
+
+`refs/terrapin/` の下はブランチでもタグでもないので、`git branch`、`git push --all`、`git push --tags`、clone には出ません。統合テスト（`BranchCleanupTests`）で確かめています。Terrapin の中で参照を広く読む箇所と送る箇所は次のとおりです。
+
+| 箇所 | 読み方・送り方 | 控えの参照の扱い |
+|---|---|---|
+| Log の「すべてのブランチ」、統計 | `git log --all`、`git shortlog --all` | `--all` の前に `--exclude=refs/terrapin/*` を付けて除く（`UndoRefs.revisionExcludeArguments`） |
+| Revision Graph | `--branches`、`--tags`、`--remotes` | 読む範囲に入らない |
+| Browse All Refs、Switch、Log のブランチの一覧 | `for-each-ref` に `refs/heads`、`refs/remotes`、`refs/tags` | 読む範囲に入らない |
+| コミットを含む参照の一覧 | `for-each-ref --contains` に `refs/heads`、`refs/remotes`、`refs/tags` | 読む範囲に入らない |
+| Push の「すべてのブランチを送る」「すべてのタグ」 | `--all`、`--tags` | 送らない |
+
+`--exclude` は次の `--all` にだけ効きます。`--all` に使うときは `refs/` で始め、末尾の `/*` は自分で書きます（https://git-scm.com/docs/git-rev-list ）。
+
+Log の行に出す参照の印（`--decorate=full`）には、git 2.43.0 では `refs/terrapin/` の参照は出ませんでした。Mac 付属の git では確かめていません。
+
+### 20.4 mirror のリモートがあるとき
+
+`remote.<名前>.mirror` が真のリモートへの Push は、`--mirror` を付けたときと同じ動きになり、`refs/` の下を全部送ります（https://git-scm.com/docs/git-config の `remote.<name>.mirror`）。控えの参照も送られます（git 2.43.0 で試しました）。そこで次のようにしています。
+
+- mirror のリモートが 1 つでもあるリポジトリでは、消したブランチのコミットを `refs/terrapin/undo/` に結びません。控えの JSON には先端のハッシュと上流の設定を書くので、`git gc` がコミットを消す前なら元に戻せます。どのブランチからも辿れないコミットは、約 2 週間（`gc.pruneExpire`）のあとで消されることがあります。窓の下の帯、確認のダイアログ、消したあとの結果に、その旨を出します。
+- mirror の設定は `git config --type=bool --get-regexp '^remote\..+\.mirror$'` で読みます（`UndoRefs.mirrorRemotes`）。一覧を作るときと、消す直前に読みます。
+- 掃除のあとで mirror のリモートを足した場合は、控えの参照が残っています。Terrapin の Push（Push、Sync、Commit のあとの Push）は、mirror のリモートがあって控えの参照が残っていれば、git を呼ぶ前に止めて理由と参照を消すコマンドを出します（`UndoRefs.checkBeforePush`）。送り先がどのリモートになるかは git の設定で決まるので、mirror のリモートが 1 つでもあれば止めます。
+- タグを 1 つ送る操作とリモート側のブランチやタグを消す操作は参照を名指しします。mirror のリモートに対しては git がこの送り方を断ります（統合テストで確かめています）。
+- 利用者がターミナルで `git push --mirror` を実行した場合や、Terrapin を通さずに mirror のリモートへ Push した場合は防げません。控えの参照が残っていれば、そのリモートに送られます。

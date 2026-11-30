@@ -40,9 +40,9 @@ Finder から離れずに Git を使いたい人や、ターミナルの `git` �
 | Finder | 状態のバッジ（変更・追加・競合・未追跡・無視など）、ショートカットメニュー（Git の操作と、ファイルやフォルダのリモートのページを開く・リンクをコピー）、ツールバーのメニュー（ブランチと上流との差） |
 | 日常の操作 | Commit（ハンク単位の選択を含む）、Pull / Push / Fetch / Sync、Revert、Add、Stash、Clean up、Clone、Init、時間のかかった操作が終わったときの通知（設定でオンにしたときだけ） |
 | 履歴と差分 | Diff、Show Log、Reflog、Blame（選んだ行の履歴も見られる）、Revision Graph、Repo-browser、Bisect |
-| ブランチと統合 | Switch / Checkout、ブランチ・タグの作成、Merge、対話式の Rebase、Cherry-pick、途中の操作の続行・中止、競合の解決 |
+| ブランチと統合 | Switch / Checkout、ブランチ・タグの作成、Merge、対話式の Rebase、Cherry-pick、途中の操作の続行・中止、競合の解決、取り込み済みの手元のブランチの掃除（消したあと元に戻せる） |
 | リモート | Remotes の追加・変更・削除、認証の入力（askpass） |
-| そのほか | Submodule、Worktree、Git LFS、パッチの作成と適用（クリップボードの差分も当てられる。Stash はパッチとして保存できる）、Export、クライアント側フック |
+| そのほか | Submodule、Worktree、Git LFS、パッチの作成と適用（クリップボードの差分も当てられる。Stash はパッチとして保存できる）、Export、クライアント側フック、git が動かすフックの一覧（見るだけ） |
 
 Clone では過去のファイルの中身を後で取る（`--filter=blob:none`）ことと、履歴を浅く取る（`--depth`）ことを選べます。設定の「高速化」タブではリポジトリを定期的な手入れ（`git maintenance`）に登録できます。登録は自動ではしません。
 
@@ -131,6 +131,9 @@ brew install xcodegen
 ## コマンドライン
 ターミナルで `terrapin commit` や `terrapin log <パス>` と打つと、Terrapin の画面が開きます。`terrapin status --json` は、ブランチ、上流との差、変更の数、途中の操作を出します。コマンドがするのは画面を開くことと状態を読むことだけで、自分でコミットや Push はしません。Homebrew で入れれば PATH に入り、dmg から入れたときは設定の「一般」の「コマンドラインツール」に PATH に足す 1 行が出ます。使い方は [docs/CLI.md](docs/CLI.md) にあります。
 
+## ショートカット
+Mac のショートカット App に、Terrapin のアクションが 2 つ出ます。「リポジトリの状態を取得」はブランチ、変更の数、上流との差を返します。「Terrapin の画面を開く」は Commit、Log、Diff などの画面を開きます。コマンドと同じく、するのは状態を読むことと画面を開くことだけで、自分でコミットや Push はしません。ショートカット App からの実行はまだ Mac で確かめていません。使い方は [docs/SHORTCUTS.md](docs/SHORTCUTS.md) にあります。
+
 ## リポジトリの設定にあるプログラムの扱い
 Terrapin が自分で状態を読むとき（Finder のバッジのため）は、そのリポジトリの設定に書かれたプログラム（`core.fsmonitor` のフック、`filter.<名前>.clean` / `smudge` / `process`）を動かしません。設定の「高速化」タブでそのリポジトリを信頼すれば使うようになり、信頼は Terrapin の設定に保存します。Commit や Pull など自分で始めた操作は、ターミナルの git と同じ動きです。
 
@@ -141,6 +144,7 @@ Terrapin が自分で状態を読むとき（Finder のバッジのため）は�
 - ブランチの切り替えやコミットのあと、Finder のバッジが変わる様子の目視
 - 認証つきの通信（HTTPS のパスワード、ssh の鍵のパスフレーズ、ホスト鍵の確認）
 - アプリを移動・置き換えたときの、常駐サービスの登録し直し
+- ショートカット App からのアクションの実行
 - macOS 14 での動作、長時間の安定性
 
 全部の一覧は [docs/VERIFICATION.md](docs/VERIFICATION.md)、人が Mac で確かめる手順は [docs/MANUAL_CHECK.md](docs/MANUAL_CHECK.md) にあります。

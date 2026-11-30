@@ -4,7 +4,7 @@ import TerrapinIPC
 
 /// リモートの URL から Web のページの URL を組み立てる（通信はしない）。名前はすべて架空。
 final class RemoteWebLinkTests: XCTestCase {
-    private let hash = "1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b"
+    private let sampleHash = "1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b"
 
     private func base(_ remote: String) -> String? {
         RemoteWebRepository.parse(remoteURL: remote)?.baseURL
@@ -45,14 +45,14 @@ final class RemoteWebLinkTests: XCTestCase {
 
     func testGitHubPages() throws {
         let repository = try XCTUnwrap(RemoteWebRepository.parse(remoteURL: "git@github.com:example/sample-shop.git"))
-        XCTAssertEqual(repository.commitURL(hash)?.absoluteString, "https://github.com/example/sample-shop/commit/\(hash)")
+        XCTAssertEqual(repository.commitURL(sampleHash)?.absoluteString, "https://github.com/example/sample-shop/commit/\(sampleHash)")
         XCTAssertEqual(
-            repository.fileURL(path: "Sources/Cart/CartView.swift", commit: hash)?.absoluteString,
-            "https://github.com/example/sample-shop/blob/\(hash)/Sources/Cart/CartView.swift"
+            repository.fileURL(path: "Sources/Cart/CartView.swift", commit: sampleHash)?.absoluteString,
+            "https://github.com/example/sample-shop/blob/\(sampleHash)/Sources/Cart/CartView.swift"
         )
         XCTAssertEqual(
-            repository.fileURL(path: "Sources/Cart", commit: hash, isDirectory: true)?.absoluteString,
-            "https://github.com/example/sample-shop/tree/\(hash)/Sources/Cart"
+            repository.fileURL(path: "Sources/Cart", commit: sampleHash, isDirectory: true)?.absoluteString,
+            "https://github.com/example/sample-shop/tree/\(sampleHash)/Sources/Cart"
         )
     }
 
@@ -65,14 +65,14 @@ final class RemoteWebLinkTests: XCTestCase {
         XCTAssertEqual(host("https://gitlab.com/example/sample-shop.git"), .gitlab)
 
         let repository = try XCTUnwrap(RemoteWebRepository.parse(remoteURL: "git@gitlab.com:example/apps/sample-shop.git"))
-        XCTAssertEqual(repository.commitURL(hash)?.absoluteString, "https://gitlab.com/example/apps/sample-shop/-/commit/\(hash)")
+        XCTAssertEqual(repository.commitURL(sampleHash)?.absoluteString, "https://gitlab.com/example/apps/sample-shop/-/commit/\(sampleHash)")
         XCTAssertEqual(
-            repository.fileURL(path: "README.md", commit: hash)?.absoluteString,
-            "https://gitlab.com/example/apps/sample-shop/-/blob/\(hash)/README.md"
+            repository.fileURL(path: "README.md", commit: sampleHash)?.absoluteString,
+            "https://gitlab.com/example/apps/sample-shop/-/blob/\(sampleHash)/README.md"
         )
         XCTAssertEqual(
-            repository.fileURL(path: "docs", commit: hash, isDirectory: true)?.absoluteString,
-            "https://gitlab.com/example/apps/sample-shop/-/tree/\(hash)/docs"
+            repository.fileURL(path: "docs", commit: sampleHash, isDirectory: true)?.absoluteString,
+            "https://gitlab.com/example/apps/sample-shop/-/tree/\(sampleHash)/docs"
         )
     }
 
@@ -84,14 +84,14 @@ final class RemoteWebLinkTests: XCTestCase {
         XCTAssertEqual(host("https://bitbucket.org/example/sample-shop.git"), .bitbucket)
 
         let repository = try XCTUnwrap(RemoteWebRepository.parse(remoteURL: "git@bitbucket.org:example/sample-shop.git"))
-        XCTAssertEqual(repository.commitURL(hash)?.absoluteString, "https://bitbucket.org/example/sample-shop/commits/\(hash)")
+        XCTAssertEqual(repository.commitURL(sampleHash)?.absoluteString, "https://bitbucket.org/example/sample-shop/commits/\(sampleHash)")
         XCTAssertEqual(
-            repository.fileURL(path: "Sources/App.swift", commit: hash)?.absoluteString,
-            "https://bitbucket.org/example/sample-shop/src/\(hash)/Sources/App.swift"
+            repository.fileURL(path: "Sources/App.swift", commit: sampleHash)?.absoluteString,
+            "https://bitbucket.org/example/sample-shop/src/\(sampleHash)/Sources/App.swift"
         )
         XCTAssertEqual(
-            repository.fileURL(path: "Sources", commit: hash, isDirectory: true)?.absoluteString,
-            "https://bitbucket.org/example/sample-shop/src/\(hash)/Sources/"
+            repository.fileURL(path: "Sources", commit: sampleHash, isDirectory: true)?.absoluteString,
+            "https://bitbucket.org/example/sample-shop/src/\(sampleHash)/Sources/"
         )
         // Bitbucket Cloud のリポジトリは「ワークスペース/リポジトリ」の 2 段だけ。
         XCTAssertNil(base("https://bitbucket.org/example/team/sample-shop.git"))
@@ -113,7 +113,7 @@ final class RemoteWebLinkTests: XCTestCase {
         XCTAssertEqual(base("http://gitlab.example.com/shop/sample-shop.git"), "https://gitlab.example.com/shop/sample-shop")
 
         let repository = try XCTUnwrap(RemoteWebRepository.parse(remoteURL: "git@github.example.com:shop/sample-shop.git"))
-        XCTAssertEqual(repository.commitURL(hash)?.absoluteString, "https://github.example.com/shop/sample-shop/commit/\(hash)")
+        XCTAssertEqual(repository.commitURL(sampleHash)?.absoluteString, "https://github.example.com/shop/sample-shop/commit/\(sampleHash)")
     }
 
     // MARK: - 分からないもの
@@ -159,7 +159,7 @@ final class RemoteWebLinkTests: XCTestCase {
             XCTAssertFalse(repository.baseURL.contains("secret"), remote)
             XCTAssertFalse(repository.baseURL.contains("@"), remote)
             XCTAssertTrue(repository.baseURL.hasPrefix("https://"), remote)
-            let page = try XCTUnwrap(repository.commitURL(hash))
+            let page = try XCTUnwrap(repository.commitURL(sampleHash))
             XCTAssertEqual(page.scheme, "https")
             XCTAssertNil(page.user)
             XCTAssertNil(page.password)
@@ -173,18 +173,18 @@ final class RemoteWebLinkTests: XCTestCase {
     func testPathsAreEncodedPerSegment() throws {
         let repository = try XCTUnwrap(RemoteWebRepository.parse(remoteURL: "git@github.com:example/sample-shop.git"))
         XCTAssertEqual(
-            repository.fileURL(path: "ドキュメント/設計 メモ#1?.md", commit: hash)?.absoluteString,
-            "https://github.com/example/sample-shop/blob/\(hash)/"
+            repository.fileURL(path: "ドキュメント/設計 メモ#1?.md", commit: sampleHash)?.absoluteString,
+            "https://github.com/example/sample-shop/blob/\(sampleHash)/"
                 + "%E3%83%89%E3%82%AD%E3%83%A5%E3%83%A1%E3%83%B3%E3%83%88/"
                 + "%E8%A8%AD%E8%A8%88%20%E3%83%A1%E3%83%A2%231%3F.md"
         )
         // 先頭・末尾・重なった `/` は無視する。`..` を含むパスや空のパスは作らない。
         XCTAssertEqual(
-            repository.fileURL(path: "/Sources//App.swift/", commit: hash)?.absoluteString,
-            "https://github.com/example/sample-shop/blob/\(hash)/Sources/App.swift"
+            repository.fileURL(path: "/Sources//App.swift/", commit: sampleHash)?.absoluteString,
+            "https://github.com/example/sample-shop/blob/\(sampleHash)/Sources/App.swift"
         )
-        XCTAssertNil(repository.fileURL(path: "../secret.txt", commit: hash))
-        XCTAssertNil(repository.fileURL(path: "", commit: hash))
+        XCTAssertNil(repository.fileURL(path: "../secret.txt", commit: sampleHash))
+        XCTAssertNil(repository.fileURL(path: "", commit: sampleHash))
         // 所有者やリポジトリ名の記号も % で書く。
         XCTAssertEqual(base("https://gitlab.com/example/sample%20shop.git"), "https://gitlab.com/example/sample%20shop")
     }

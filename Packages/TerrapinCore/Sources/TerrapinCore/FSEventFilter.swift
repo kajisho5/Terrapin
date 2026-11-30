@@ -4,7 +4,7 @@ import Foundation
 public enum FSEventFilter {
     /// - Parameter relativePath: リポジトリの最上位からの相対パス。
     ///
-    /// `.git` の中は、ブランチ・索引・参照の変化だけを見る。オブジェクトやログ、ロックファイルまで見ると、
+    /// `.git` の中は、ブランチ・索引・参照・設定（`config`）の変化だけを見る。オブジェクトやログ、ロックファイルまで見ると、
     /// git 自身の書き込みで再計算が繰り返し起きる。作業ツリー側は `*.lock` という名前でも対象にする
     /// （依存関係のロックファイルは追跡対象のため）。
     public static func isRelevant(relativePath: String) -> Bool {
@@ -13,6 +13,8 @@ public enum FSEventFilter {
         if relativePath == ".git/HEAD" || relativePath == ".git/index" { return true }
         if relativePath == ".git/refs" || relativePath.hasPrefix(".git/refs/") { return true }
         if relativePath == ".git/packed-refs" { return true }
+        // リモート（origin）の URL の変化。メニューに「リモートのページを開く」を出すかが変わる。
+        if relativePath == ".git/config" { return true }
         // 途中の操作（Merge・Cherry-pick・Revert・Bisect・Rebase）の始まりと終わり。
         // メニューに「途中です」と出すため、ターミナルなど外で始めた・終えた操作にも気づけるようにする。
         // Rebase のフォルダは、できた・消えたときだけを見る（中身は 1 コミットごとに書き換わるので見ない）。

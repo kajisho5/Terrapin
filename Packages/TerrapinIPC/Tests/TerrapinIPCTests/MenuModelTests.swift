@@ -444,4 +444,90 @@ final class MenuModelTests: XCTestCase {
         let json = #"{"isInsideRepository":true,"repositoryRoot":"/repo","branch":"main","hasChanges":true}"#
         XCTAssertFalse(try JSONDecoder().decode(MenuContext.self, from: Data(json.utf8)).hasConflicts)
     }
+
+    // MARK: - リモートのページ
+
+    private func remote(_ hasRemotePage: Bool = true) -> MenuContext {
+        MenuContext(
+            isInsideRepository: true, repositoryRoot: "/Users/sample/Dev/sample-shop", branch: "main", hasChanges: true,
+            hasRemotePage: hasRemotePage
+        )
+    }
+
+    private func offersRemote(_ context: MenuContext, _ selection: [BadgeState], folder: BadgeState? = nil) -> Bool {
+        let all = actions(MenuModel.entries(context: context, selection: selection, folder: folder))
+        XCTAssertEqual(all.contains(.openRemotePage), all.contains(.copyRemoteLink), "2 つの項目は一緒に出る")
+        return all.contains(.openRemotePage)
+    }
+
+    func testRemotePageItemsNeedKnownRemote() {
+        XCTAssertTrue(offersRemote(remote(), [.clean]))
+        XCTAssertFalse(offersRemote(remote(false), [.clean]), "origin が無い・分からないホストでは出さない")
+        XCTAssertFalse(offersRemote(clean, [.clean]), "指定しなければ出さない")
+        XCTAssertFalse(offersRemote(.outside, [.none]))
+    }
+
+    func testRemotePageItemsOnlyForSingleTrackedSelection() {
+        for state in [BadgeState.clean, .modified, .added, .conflict] {
+            XCTAssertTrue(offersRemote(remote(), [state]), state.rawValue)
+        }
+        for state in [BadgeState.untracked, .ignored, .none] {
+            XCTAssertFalse(offersRemote(remote(), [state]), state.rawValue)
+        }
+        XCTAssertFalse(offersRemote(remote(), [.clean, .clean]), "複数選択では出さない")
+        XCTAssertFalse(offersRemote(remote(), [.clean, .untracked]))
+    }
+
+    func testRemotePageItemsForOpenedFolder() {
+        XCTAssertTrue(offersRemote(remote(), []), "フォルダのバッジが分からなければ出す")
+        XCTAssertTrue(offersRemote(remote(), [], folder: .clean))
+        XCTAssertTrue(offersRemote(remote(), [], folder: .modified))
+        XCTAssertTrue(offersRemote(remote(), [], folder: BadgeState.none))
+        XCTAssertFalse(offersRemote(remote(), [], folder: .untracked))
+        XCTAssertFalse(offersRemote(remote(), [], folder: .ignored))
+        // 項目を選んでいるときは、フォルダのバッジは見ない。
+        XCTAssertTrue(offersRemote(remote(), [.clean], folder: .untracked))
+    }
+
+    func testRemotePageItemsSitInSubmenuAfterProperties() throws {
+        let entries = MenuModel.entries(context: remote(), selection: [.clean])
+        XCTAssertFalse(topTitles(entries).contains(MenuModel.remotePageTitle), "最上位には出さない")
+        let sub = actions(entries.compactMap { entry -> MenuEntry? in
+            if case .submenu = entry { return entry }
+            return nil
+        })
+        let index = try XCTUnwrap(sub.firstIndex(of: .info))
+        XCTAssertEqual(Array(sub[(index + 1)...(index + 2)]), [.openRemotePage, .copyRemoteLink])
+        XCTAssertEqual(MenuModel.remotePageTitle, "リモートのページを開く")
+        XCTAssertEqual(MenuModel.remoteLinkTitle, "リモートのリンクをコピー")
+    }
+
+    func testRemotePageItemsAreNotInToolbarMenu() {
+        let all = actions(MenuModel.toolbarEntries(context: remote()))
+        XCTAssertFalse(all.contains(.openRemotePage))
+        XCTAssertFalse(all.contains(.copyRemoteLink))
+    }
+
+    func testRemotePageActionsAreAppendedAfterExistingOnes() {
+        // 既存の操作の番号と名前は変えない（Finder に渡した番号と、Host へ送る名前）。
+        XCTAssertEqual(MenuAction.info.tag, 43)
+        XCTAssertEqual(MenuAction.openRemotePage.tag, 44)
+        XCTAssertEqual(MenuAction.copyRemoteLink.tag, 45)
+        XCTAssertEqual(MenuAction.openRemotePage.rawValue, "open-remote-page")
+        XCTAssertEqual(MenuAction.copyRemoteLink.rawValue, "copy-remote-link")
+        XCTAssertEqual(MenuAction.allCases.count, 45)
+    }
+
+    func testContextWithRemotePageSurvivesEncodingAndOlderHostReadsAsUnknown() throws {
+        let context = remote()
+        XCTAssertEqual(try JSONDecoder().decode(MenuContext.self, from: JSONEncoder().encode(context)), context)
+        let json = #"{"isInsideRepository":true,"repositoryRoot":"/repo","branch":"main","hasChanges":true}"#
+        XCTAssertFalse(try JSONDecoder().decode(MenuContext.self, from: Data(json.utf8)).hasRemotePage)
+        // 古い拡張は、知らない項目を読み飛ばす。
+        struct OlderContext: Decodable {
+            let isInsideRepository: Bool
+            let hasChanges: Bool
+        }
+        XCTAssertTrue(try JSONDecoder().decode(OlderContext.self, from: JSONEncoder().encode(context)).isInsideRepository)
+    }
 }

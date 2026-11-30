@@ -275,13 +275,17 @@ final class FinderSync: FIFinderSync {
             return menu
         }
         var selection: [BadgeState] = []
+        // 項目を選ばずに開いたときの、開いているフォルダ自身のバッジ（リモートのページの項目を出すかに使う）。
+        var folder: BadgeState?
         if menuKind == .contextualMenuForItems {
             selection = (controller.selectedItemURLs() ?? []).map { url in
                 cache.badge(for: PathKey.normalize(url)).flatMap(BadgeState.init(rawValue:)) ?? .none
             }
+        } else if let target = controller.targetedURL() {
+            folder = cache.badge(for: PathKey.normalize(target)).flatMap(BadgeState.init(rawValue:))
         }
         let menu = NSMenu(title: "")
-        append(MenuModel.entries(context: context, selection: selection), to: menu)
+        append(MenuModel.entries(context: context, selection: selection, folder: folder), to: menu)
         return menu
     }
 

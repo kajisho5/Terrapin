@@ -15,6 +15,8 @@ final class FSEventFilterTests: XCTestCase {
         XCTAssertTrue(FSEventFilter.isRelevant(relativePath: ".git/index"))
         XCTAssertTrue(FSEventFilter.isRelevant(relativePath: ".git/refs/heads/feature/cart-badge"))
         XCTAssertTrue(FSEventFilter.isRelevant(relativePath: ".git/MERGE_HEAD"))
+        XCTAssertTrue(FSEventFilter.isRelevant(relativePath: ".git/config"), "origin の URL が変わると、メニューの項目が変わる")
+        XCTAssertFalse(FSEventFilter.isRelevant(relativePath: ".git/config.lock"))
         XCTAssertFalse(FSEventFilter.isRelevant(relativePath: ".git/index.lock"))
         XCTAssertFalse(FSEventFilter.isRelevant(relativePath: ".git/refs/heads/main.lock"))
         XCTAssertFalse(FSEventFilter.isRelevant(relativePath: ".git/objects/ab/cdef"))

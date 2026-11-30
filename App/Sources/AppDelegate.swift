@@ -326,6 +326,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             showMove(for: request)
         case .info:
             showInfo(for: request)
+        case .openRemotePage:
+            performRemotePage(for: request, copy: false)
+        case .copyRemoteLink:
+            performRemotePage(for: request, copy: true)
         }
     }
 

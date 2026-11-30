@@ -38,7 +38,7 @@ These are implemented and pass the automated checks described in `docs/VERIFICAT
 
 | Area | Main features |
 |---|---|
-| Finder | Status badges (modified, added, conflicted, untracked, ignored and more), shortcut menu, toolbar menu (branch and how far it is ahead of or behind its upstream) |
+| Finder | Status badges (modified, added, conflicted, untracked, ignored and more), shortcut menu (Git operations, and opening or copying the link to the page of a file or folder on the remote), toolbar menu (branch and how far it is ahead of or behind its upstream) |
 | Daily operations | Commit (including selecting individual hunks), Pull / Push / Fetch / Sync, Revert, Add, Stash, Clean up, Clone, Init |
 | History and diffs | Diff, Show Log, Reflog, Blame, Revision Graph, Repo-browser, Bisect |
 | Branches and integration | Switch / Checkout, creating branches and tags, Merge, interactive Rebase, Cherry-pick, continuing or aborting an operation in progress, resolving conflicts |

@@ -5,7 +5,8 @@ import TerrapinIPC
 /// リポジトリごとの状態を持ち、ファイルの変更に合わせて読み直す。
 actor RepositoryStore {
     private enum Outcome {
-        case loaded(RepoSnapshot)
+        /// `hasRemotePage` は、origin から Web のページの場所が分かるか。読めなかったときは nil（前の値を保つ）。
+        case loaded(RepoSnapshot, hasRemotePage: Bool?)
         /// リポジトリでなくなった（.git が消えた等）。
         case gone
         /// 一時的な失敗（他の git がロック中など）。前の状態を保つ。
@@ -16,6 +17,9 @@ actor RepositoryStore {
         var snapshot: RepoSnapshot?
         /// 途中の操作（メニューの先頭に出す）。状態を読み直すたびに、`.git` の中の目印のファイルから決める。
         var ongoingOperation: MenuOngoingOperation?
+        /// origin の URL から Web のページの場所が分かるか（メニューに「リモートのページを開く」を出すか）。
+        /// 状態を読み直すたびに git の設定から読み、ここに覚える（メニューを開くたびには git を動かさない）。
+        var hasRemotePage = false
         /// Finder が開いている、このリポジトリの中のフォルダの数（拡張の beginObserving / endObserving）。
         var observers = 0
         /// 最後に見られた時刻（問い合わせ、または Finder が閉じた時刻）。監視を止めるか（`MonitorIdlePolicy`）と、
@@ -101,7 +105,8 @@ actor RepositoryStore {
             // 競合は優先度がいちばん高いので、最上位のバッジが競合なら、どこかに競合したファイルが残っている。
             hasConflicts: snapshot?.badge(forRelativePath: "") == .conflict,
             // 状態を読めていないときは nil のまま返す（コマンドラインの status が「読めていない」と区別するため）。
-            changes: snapshot?.changeCounts
+            changes: snapshot?.changeCounts,
+            hasRemotePage: entries[root]?.hasRemotePage ?? false
         )
     }
 
@@ -147,7 +152,7 @@ actor RepositoryStore {
             // 読み込みを始めた側が結果を保存するより先に、こちらが再開されることがある。
             // 保存済みの値ではなく、読み込みの結果そのものを使う。
             switch await running.value {
-            case .loaded(let snapshot): return (snapshot, false)
+            case .loaded(let snapshot, _): return (snapshot, false)
             case .gone: return (nil, false)
             case .failed: return (entries[root]?.snapshot, false)
             }
@@ -155,7 +160,8 @@ actor RepositoryStore {
         guard let service else { return (entries[root]?.snapshot, false) }
         let task = Task { () -> Outcome in
             do {
-                return .loaded(try await service.snapshot(root: root))
+                let snapshot = try await service.snapshot(root: root)
+                return .loaded(snapshot, hasRemotePage: await Self.readHasRemotePage(root: root, runner: service.runner))
             } catch let error as GitError where error.kind == .notARepository {
                 return .gone
             } catch {
@@ -168,7 +174,7 @@ actor RepositoryStore {
         entries[root]?.loading = nil
         let old = entries[root]?.snapshot
         switch outcome {
-        case .loaded(let new):
+        case .loaded(let new, let hasRemotePage):
             let resumed = entries[root]?.isIdleStopped == true
             entries[root]?.isIdleStopped = false
             entries[root]?.snapshot = new
@@ -177,6 +183,10 @@ actor RepositoryStore {
             let oldOperation = entries[root]?.ongoingOperation
             let newOperation = Self.menuOperation(RepositoryState.detect(root: root))
             entries[root]?.ongoingOperation = newOperation
+            // リモートのページが分かるかだけが変わったときも、同じく「変わった」として扱う。
+            let oldRemotePage = entries[root]?.hasRemotePage ?? false
+            let newRemotePage = hasRemotePage ?? oldRemotePage
+            entries[root]?.hasRemotePage = newRemotePage
             startMonitor(for: root)
             evictIfNeeded(keeping: root)
             if resumed {
@@ -185,7 +195,7 @@ actor RepositoryStore {
                     IPCConfig.repositoryDidChange, object: root, userInfo: nil, deliverImmediately: true
                 )
             }
-            return (new, new != old || newOperation != oldOperation)
+            return (new, new != old || newOperation != oldOperation || newRemotePage != oldRemotePage)
         case .gone:
             entries[root]?.snapshot = nil
             // リポジトリでなくなったので、追跡ファイルの一覧も要らない。
@@ -193,6 +203,17 @@ actor RepositoryStore {
             return (nil, old != nil)
         case .failed:
             return (old, false)
+        }
+    }
+
+    /// origin の URL から Web のページの場所が分かるか。git の設定を読むだけで、通信はしない
+    /// （`git remote get-url` は、リポジトリの設定に書かれたプログラムを動かさない）。読めなかったときは理由をログに残して nil。
+    private static func readHasRemotePage(root: String, runner: GitRunner) async -> Bool? {
+        do {
+            return try await RemoteWebRepository.origin(root: root, runner: runner) != nil
+        } catch {
+            Log.host.error("remote page lookup failed: \(String(describing: error), privacy: .public)")
+            return nil
         }
     }
 

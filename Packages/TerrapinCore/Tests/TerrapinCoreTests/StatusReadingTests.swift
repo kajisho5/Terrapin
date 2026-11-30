@@ -106,6 +106,16 @@ final class GitFeatureTests: XCTestCase {
         XCTAssertTrue(GitVersion(major: 2, minor: 38).supports(.rebaseUpdateRefs))
     }
 
+    /// 部分クローン（`clone --filter`、2.19）と、launchd を使う定期的な手入れ（2.31）は、最低バージョン（2.36）で必ず使える。
+    /// そのため画面では切り替えない（必須の機能として扱う）。
+    func testCloneFilterAndMaintenanceAreCoveredByTheMinimum() {
+        XCTAssertTrue(GitFeature.cloneFilter.isRequired)
+        XCTAssertEqual(GitFeature.cloneFilter.minimumVersion, GitVersion(major: 2, minor: 19))
+        XCTAssertTrue(GitFeature.maintenanceLaunchctl.isRequired)
+        XCTAssertEqual(GitFeature.maintenanceLaunchctl.minimumVersion, GitVersion(major: 2, minor: 31))
+        XCTAssertFalse(GitVersion(major: 2, minor: 30, patch: 9).supports(.maintenanceLaunchctl))
+    }
+
     /// 組み込みのファイル監視は必須ではない（2.36 の git でもアプリは動き、その機能だけを出さない）。
     func testBuiltinFSMonitorIsOptionalAndNeeds237() {
         XCTAssertFalse(GitFeature.builtinFSMonitor.isRequired)

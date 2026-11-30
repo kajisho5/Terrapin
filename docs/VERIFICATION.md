@@ -129,6 +129,8 @@ GitHub Actions、macOS 26、3 CPU、3 回の中央値（事実、2026-11-29 の�
 - **未確認**: Daemon の画面操作、画像の差分の見た目。
 - **未確認**: 終わった操作の通知（Issue #84）と、選んだ行の履歴（Issue #87）の Mac での動き。Linux（git 2.43.0）では、パッケージのテスト（`CompletionNoticeTests` 11 本、`LineRangeLogTests` 19 本、`LineRangeLogIntegrationTests` 7 本）が通りました。画面テスト（`CompletionNotificationUITests` 6 本、`LineHistoryUITests` 2 本）は、Mac でまだ動かしていません。通知が実際に出るか、押すと画面が手前に出るかは、自動では確かめられません（手順は `docs/MANUAL_CHECK.md` の 18）。Mac の git（2.56 系）での `git log -L` の出力の読み取りも未確認です。
 - **未確認**: Git LFS のロック対象のファイルを、ロックするまで読み取り専用にする設定への対応と、Finder でロック中のファイルに印を付けること（どちらも未実装。Issue #67）。
+- **未確認**: 本物のサーバーを相手にした部分クローン（`--filter=blob:none`）と、そのリポジトリでの Blame・差分の表示・変更内容の検索の待ち時間。自動の確認は一時フォルダのリポジトリを `file://` のリモートに見立てたものだけです。
+- **未確認**: 定期的な手入れ（`git maintenance`）を本物の launchd に登録して、実際に定期実行されること。自動の確認では launchctl を、引数を書き留めるだけのスクリプトに置き換えています（git の公式のテストと同じ `GIT_TEST_MAINT_SCHEDULER`）。手順は `docs/MANUAL_CHECK.md` の 19 にあります。
 - Developer ID 署名・公証つきの dmg の作成と、その dmg から起動したアプリでの疎通確認は、配布用の手順（release）を手動で 1 回実行して成功しています（実行 46270259811、2026-11-29。「署名と公証」と「署名済みアプリの疎通確認」が成功。Phase 2 の時点のアプリ）。**未確認**: その後の変更を含む今のアプリでの再確認、タグを打ってリリースの下書きができるまでの流れ。
 
 ## (d) 用語

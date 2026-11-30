@@ -124,6 +124,8 @@ final class LogWindowModel {
     /// リモート（origin）の Web のページの元の場所。origin が無い・ホスティングの種類が分からないときは nil
     /// （そのときは「リモートで開く」などの項目を出さない）。
     private(set) var remoteWeb: RemoteWebRepository?
+    /// 部分クローンのリポジトリで出す案内（差分の表示や変更内容の検索で通信が起きること）。そうでなければ nil。
+    private(set) var partialCloneNotice: String?
 
     // MARK: 選択中のコミット
 
@@ -174,6 +176,7 @@ final class LogWindowModel {
     @ObservationIgnored private var hasLoadedRemoteWeb = false
     /// 行の範囲の履歴で、コミットごとの「範囲の中の変更だけ」のパッチ（ハッシュ → パッチ）。一覧と一緒に読む。
     @ObservationIgnored private var lineRangePatches: [String: String] = [:]
+    @ObservationIgnored private var hasLoadedPartialClone = false
 
     /// - Parameters:
     ///   - initialScope: 最初に出す表示範囲。参照ブラウザから開くときは、選んだ参照（refs/heads/main など）を渡す。
@@ -467,6 +470,7 @@ final class LogWindowModel {
             guard let self else { return }
             await self.loadBugtraqIfNeeded()
             await self.loadRemoteWebIfNeeded()
+            await self.loadPartialCloneIfNeeded()
             do {
                 let list = try await self.logService.branches(root: self.root)
                 let tags = try await HistoryOperations(root: self.root, runner: self.runner).tags()
@@ -672,6 +676,19 @@ final class LogWindowModel {
         } catch {
             remoteWeb = nil
             Log.host.error("reading origin url failed: \(String(describing: error), privacy: .public)")
+        }
+    }
+
+    /// 部分クローンかどうかを、開いたときに 1 回だけ読む（設定を読むだけで通信しない）。読めなければ案内を出さないだけにする。
+    @MainActor
+    private func loadPartialCloneIfNeeded() async {
+        guard !hasLoadedPartialClone else { return }
+        hasLoadedPartialClone = true
+        do {
+            partialCloneNotice = try await PartialCloneService(runner: runner).state(root: root).readingNotice
+        } catch {
+            partialCloneNotice = nil
+            Log.host.error("reading partial clone state failed: \(String(describing: error), privacy: .public)")
         }
     }
 

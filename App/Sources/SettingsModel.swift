@@ -30,6 +30,8 @@ final class SettingsModel {
     let hooks = HooksModel()
     /// 「高速化」タブの状態。
     let fsMonitor: FSMonitorSettingsModel
+    /// 「高速化」タブの「定期的な手入れ」の状態。
+    let maintenance: MaintenanceSettingsModel
     /// 「一般」タブの「新しいバージョン」の状態（メニューバーのメニューと共有する）。
     let updates: UpdateNotifier
     /// 「一般」タブの「通知」の状態（操作の窓と共有する）。
@@ -80,6 +82,7 @@ final class SettingsModel {
         self.onPreferencesChanged = onPreferencesChanged
         self.git = GitSettingsModel(onPreferencesChanged: onPreferencesChanged)
         self.fsMonitor = FSMonitorSettingsModel(store: store, repositories: repositories, queue: writeQueue)
+        self.maintenance = MaintenanceSettingsModel(store: store, repositories: repositories, queue: writeQueue)
     }
 
     func refresh() {

@@ -27,8 +27,11 @@ final class BlameWindowModel {
     private(set) var backStack: [Target] = []
     private(set) var ignoreWhitespace = false
     private(set) var detectMoved = false
+    /// 部分クローンのリポジトリで出す案内（足りない中身を取るために通信が起きること）。そうでなければ nil。
+    private(set) var partialCloneNotice: String?
 
     let root: String
+    private let runner: GitRunner
     private let service: BlameService
     private let logService: LogService
     private var generation = 0
@@ -39,6 +42,7 @@ final class BlameWindowModel {
     ///     指定したときは、作業ツリーに無いファイルでもそのコミットの中身で調べる。
     init(root: String, runner: GitRunner, path: String, revision: String? = nil) {
         self.root = root
+        self.runner = runner
         self.service = BlameService(runner: runner)
         self.logService = LogService(runner: runner)
         self.target = Target(revision: revision, path: path)
@@ -81,7 +85,20 @@ final class BlameWindowModel {
 
     @MainActor
     func load() async {
+        await loadPartialCloneNotice()
         _ = await reload()
+    }
+
+    /// 部分クローンかどうかを読む（設定を読むだけで通信しない）。読めなければ案内を出さないだけにする。
+    /// Blame の読み込みより先に出す（通信で待つ間に、理由が見えるように）。
+    @MainActor
+    private func loadPartialCloneNotice() async {
+        do {
+            partialCloneNotice = try await PartialCloneService(runner: runner).state(root: root).readingNotice
+        } catch {
+            partialCloneNotice = nil
+            Log.host.error("reading partial clone state failed: \(String(describing: error), privacy: .public)")
+        }
     }
 
     /// 現在の `target` と切り替えで読み直す。読めたら true。失敗したときは、いまの表示を残してエラーを出す。
@@ -202,6 +219,11 @@ struct BlameWindowView: View {
         VStack(spacing: 0) {
             BlameTopBar(model: model)
             Divider()
+            if let notice = model.partialCloneNotice {
+                PartialCloneNoticeBar(text: notice)
+                    .accessibilityIdentifier("blame-partial-clone-notice")
+                Divider()
+            }
             BlameContent(model: model)
             Divider()
             BlameBottomBar(model: model, onShowCommit: onShowCommit, onShowLineHistory: onShowLineHistory)

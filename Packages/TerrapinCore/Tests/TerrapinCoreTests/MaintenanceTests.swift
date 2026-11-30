@@ -1,0 +1,270 @@
+import XCTest
+@testable import TerrapinCore
+
+/// 定期的な手入れ（`git maintenance`）の登録・解除。Issue #91。名前はすべて架空。
+///
+/// 実行機の本物の設定と launchd には触れない:
+/// - 利用者の設定（global）は `GIT_CONFIG_GLOBAL` で一時ファイルにする。
+/// - launchctl は、git の公式のテストと同じ `GIT_TEST_MAINT_SCHEDULER="launchctl:<代わりのコマンド>"` で、
+///   引数を書き留めるだけのスクリプトに置き換える（t/t7900-maintenance.sh）。
+/// - plist の置き場所（`~/Library/LaunchAgents`）は `HOME` を一時フォルダにして、その中に作らせる。
+final class MaintenanceTests: XCTestCase {
+    private var sandbox: GitSandbox!
+    private var home = ""
+    private var globalConfig = ""
+    private var launchctlLog = ""
+
+    override func setUp() async throws {
+        sandbox = try GitSandbox()
+        home = sandbox.path("home")
+        globalConfig = sandbox.path("home/global.gitconfig")
+        launchctlLog = sandbox.path("launchctl-args.txt")
+        try FileManager.default.createDirectory(atPath: home, withIntermediateDirectories: true)
+        try Data().write(to: URL(fileURLWithPath: globalConfig))
+    }
+
+    override func tearDown() async throws {
+        sandbox?.remove()
+    }
+
+    // MARK: - 道具
+
+    /// launchctl の代わりに呼ばせるスクリプトを書く。引数を 1 行ずつ書き留める。`failing` の命令（bootstrap など）だけ失敗する。
+    private func writeFakeLaunchctl(failing: String? = nil) throws -> String {
+        let path = sandbox.path("fake-launchctl")
+        var script = "#!/bin/sh\necho \"$*\" >> '\(launchctlLog)'\n"
+        if let failing { script += "if [ \"$1\" = '\(failing)' ]; then exit 1; fi\n" }
+        // `launchctl list <名前>` は「読み込まれていない」と答えさせる（git は読み込まれていれば登録をやり直さない）。
+        script += "if [ \"$1\" = 'list' ]; then exit 1; fi\nexit 0\n"
+        try Data(script.utf8).write(to: URL(fileURLWithPath: path))
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: path)
+        return path
+    }
+
+    /// 本物の設定と launchd に触れない実行役と、launchctl を名指しした道具を作る。
+    private func makeService(failing: String? = nil) async throws -> MaintenanceService {
+        let fake = try writeFakeLaunchctl(failing: failing)
+        XCTAssertFalse(fake.contains(" "), "git は代わりのコマンドを空白で分けるので、パスに空白があってはならない: \(fake)")
+        let runner = sandbox.runner(adding: [
+            "HOME": home, "GIT_CONFIG_GLOBAL": globalConfig, "GIT_TEST_MAINT_SCHEDULER": "launchctl:" + fake,
+        ])
+        let output = String(decoding: try await runner.run(["version"], in: sandbox.base.path, readOnly: true).stdout, as: UTF8.self)
+        guard let version = GitVersion(parsing: output), version.isSupported else {
+            throw XCTSkip("この git は古く、テスト用の差し替え（GIT_TEST_MAINT_SCHEDULER）があるか分からない: \(output)")
+        }
+        return MaintenanceService(runner: runner, scheduler: "launchctl")
+    }
+
+    private func makeShop(_ name: String = "サンプル 店舗") async throws -> RepositoryOperations {
+        let repo = try await sandbox.makeRepository(name)
+        try repo.write("README.md", "v1\n")
+        try await repo.commit(message: "最初のコミット", paths: ["README.md"])
+        return repo
+    }
+
+    private func launchctlCalls() -> [String] {
+        guard let text = try? String(contentsOfFile: launchctlLog, encoding: .utf8) else { return [] }
+        return text.split(separator: "\n").map(String.init)
+    }
+
+    private func localSettings(_ repo: RepositoryOperations, service: MaintenanceService) async throws -> [String: String] {
+        do {
+            let result = try await service.runner.run(MaintenanceService.localSettingsArguments, in: repo.root, readOnly: true)
+            return Dictionary(uniqueKeysWithValues: MaintenanceService.parseSettings(result.stdout).map { ($0.key.rawValue, $0.value) })
+        } catch let error as GitError where error.exitCode == 1 {
+            return [:]
+        }
+    }
+
+    // MARK: - 引数と場所の組み立て
+
+    func testStartLetsGitChooseTheSchedulerUnlessNamed() {
+        XCTAssertEqual(MaintenanceService.startArguments(scheduler: nil), ["maintenance", "start"])
+        XCTAssertEqual(MaintenanceService.startArguments(scheduler: "launchctl"), ["maintenance", "start", "--scheduler=launchctl"])
+        XCTAssertEqual(MaintenanceService.stopArguments, ["maintenance", "stop"])
+        XCTAssertEqual(MaintenanceService.unregisterArguments, ["maintenance", "unregister"])
+        XCTAssertEqual(
+            MaintenanceService.unsetArguments(.auto), ["config", "--local", "--unset-all", "maintenance.auto"]
+        )
+    }
+
+    func testLaunchAgentPathsFollowHome() {
+        XCTAssertEqual(
+            MaintenanceScheduler.plistPaths(home: "/Users/sample"),
+            [
+                "/Users/sample/Library/LaunchAgents/org.git-scm.git.hourly.plist",
+                "/Users/sample/Library/LaunchAgents/org.git-scm.git.daily.plist",
+                "/Users/sample/Library/LaunchAgents/org.git-scm.git.weekly.plist",
+            ]
+        )
+        XCTAssertEqual(MaintenanceScheduler.installedPlists(home: home), [], "まだ何も置かれていない")
+    }
+
+    func testPrefetchRunsFollowsTheSettingThenTheStrategy() {
+        func status(strategy: String?, prefetch: Bool?) -> MaintenanceStatus {
+            MaintenanceStatus(root: "/r", path: "/r", isRegistered: true, strategy: strategy, prefetchEnabled: prefetch)
+        }
+        XCTAssertTrue(status(strategy: "incremental", prefetch: nil).prefetchRuns)
+        XCTAssertFalse(status(strategy: "incremental", prefetch: false).prefetchRuns)
+        XCTAssertFalse(status(strategy: nil, prefetch: nil).prefetchRuns)
+        XCTAssertTrue(status(strategy: nil, prefetch: true).prefetchRuns)
+    }
+
+    func testParseSettingsKeepsTheLastValue() {
+        let data = Data("maintenance.auto\ntrue\0maintenance.auto\nfalse\0maintenance.strategy\nincremental\0core.bare\nfalse\0".utf8)
+        XCTAssertEqual(MaintenanceService.parseSettings(data), [.auto: "false", .strategy: "incremental"])
+    }
+
+    // MARK: - 本物の git で（launchctl は差し替え）
+
+    /// 登録すると、一時の global の `maintenance.repo` にパスが入り、リポジトリの設定に 3 つの値が書かれ、
+    /// plist が一時の HOME に 3 つ出来て、launchctl（の代わり）が bootstrap で呼ばれる。prefetch は動かない設定になる。
+    func testRegisterWritesTheListTheSettingsAndThePlists() async throws {
+        let service = try await makeService()
+        let repo = try await makeShop()
+        let before = try await service.status(root: repo.root, registered: try await service.registeredPaths(in: repo.root))
+        XCTAssertFalse(before.isRegistered)
+        XCTAssertEqual(before.path, repo.root)
+
+        let added = try await service.register(root: repo.root)
+        XCTAssertEqual(added, [.auto, .strategy, .prefetchEnabled])
+
+        let registered = try await service.registeredPaths(in: sandbox.base.path)
+        XCTAssertEqual(registered, [repo.root], "空白と日本語のパスがそのまま入る")
+        XCTAssertTrue(try String(contentsOfFile: globalConfig, encoding: .utf8).contains("[maintenance]"), "一時の global に書かれる")
+        let status = try await service.status(root: repo.root, registered: registered)
+        XCTAssertTrue(status.isRegistered)
+        XCTAssertEqual(status.strategy, "incremental")
+        XCTAssertEqual(status.prefetchEnabled, false)
+        XCTAssertFalse(status.prefetchRuns, "裏での取得（通信）は動かない")
+        let local = try await localSettings(repo, service: service)
+        XCTAssertEqual(local, [
+            "maintenance.auto": "false", "maintenance.strategy": "incremental", "maintenance.prefetch.enabled": "false",
+        ])
+
+        let plists = MaintenanceScheduler.installedPlists(home: home)
+        XCTAssertEqual(plists, MaintenanceScheduler.plistPaths(home: home), "plist は一時の HOME に 3 つ")
+        let hourly = try String(contentsOfFile: plists[0], encoding: .utf8)
+        XCTAssertTrue(hourly.contains("<string>--config=maintenance.repo</string>"))
+        XCTAssertTrue(hourly.contains("<string>--schedule=hourly</string>"))
+        let calls = launchctlCalls()
+        XCTAssertFalse(calls.isEmpty, "launchctl の代わりが呼ばれている（本物は呼ばれていない）")
+        for plist in plists {
+            XCTAssertTrue(calls.contains { $0.hasPrefix("bootstrap gui/") && $0.hasSuffix(plist) }, "bootstrap が無い: \(plist)\n\(calls)")
+        }
+    }
+
+    /// 予定の実行（1 時間ごと）で、prefetch（git fetch）が動かないことを、git の実行の記録（GIT_TRACE）で確かめる。
+    func testScheduledRunDoesNotFetchAfterRegistering() async throws {
+        let service = try await makeService()
+        let origin = try await sandbox.makeBareRepository("origin-shop.git")
+        let repo = try await makeShop()
+        try await service.runner.run(["remote", "add", "origin", origin], in: repo.root)
+        try await service.register(root: repo.root)
+
+        let traced = GitRunner(
+            gitPath: service.runner.gitPath, environment: service.runner.baseEnvironment.merging(["GIT_TRACE": "1"]) { _, new in new }
+        )
+        let run = try await traced.run(["maintenance", "run", "--schedule=hourly"], in: repo.root)
+        XCTAssertFalse(run.stderr.contains("fetch"), "prefetch が動いた:\n\(run.stderr)")
+        XCTAssertTrue(run.stderr.contains("commit-graph"), "ほかの手入れ（commit-graph）は動く:\n\(run.stderr)")
+
+        // 比べるために: prefetch を有効にすると、同じ実行で git fetch が動く。
+        try await service.runner.run(["config", "--local", "maintenance.prefetch.enabled", "true"], in: repo.root)
+        let withPrefetch = try await traced.run(["maintenance", "run", "--schedule=hourly"], in: repo.root)
+        XCTAssertTrue(withPrefetch.stderr.contains("fetch"), "有効にしたのに prefetch が動かない:\n\(withPrefetch.stderr)")
+    }
+
+    /// 外すと、一覧から消え、登録のときに増えた設定も消える。launchd の登録（plist）はそのまま残る。
+    func testUnregisterRemovesTheEntryAndRestoresTheSettings() async throws {
+        let service = try await makeService()
+        let repo = try await makeShop()
+        let other = try await makeShop("別の 店舗")
+        let added = try await service.register(root: repo.root)
+        try await service.register(root: other.root)
+
+        try await service.unregister(root: repo.root, restoring: added)
+        let value1 = try await service.registeredPaths(in: repo.root)
+        XCTAssertEqual(value1, [other.root], "ほかのリポジトリの登録は残る")
+        let local = try await localSettings(repo, service: service)
+        XCTAssertEqual(local, [:], "登録のときに増えた設定が消えている")
+        XCTAssertEqual(MaintenanceScheduler.installedPlists(home: home).count, 3, "unregister は裏の仕組みを止めない")
+    }
+
+    /// 利用者がもともと書いていた値と、登録のあとで変えた値は、外しても残す。
+    func testUnregisterKeepsValuesTheUserOwns() async throws {
+        let service = try await makeService()
+        let repo = try await makeShop()
+        try await service.runner.run(["config", "--local", "maintenance.strategy", "incremental"], in: repo.root)
+        let added = try await service.register(root: repo.root)
+        XCTAssertEqual(added, [.auto, .prefetchEnabled], "もともとあった strategy は「増えた値」に入らない")
+
+        try await service.runner.run(["config", "--local", "maintenance.auto", "true"], in: repo.root)
+        try await service.unregister(root: repo.root, restoring: added)
+        let local = try await localSettings(repo, service: service)
+        XCTAssertEqual(local, ["maintenance.strategy": "incremental", "maintenance.auto": "true"])
+    }
+
+    /// 利用者が prefetch を自分で有効にしているときは、その値を変えない（通信することを状態で知らせる）。
+    func testRegisterKeepsTheUsersPrefetchChoice() async throws {
+        let service = try await makeService()
+        let repo = try await makeShop()
+        try Data("[maintenance \"prefetch\"]\n\tenabled = true\n".utf8).write(to: URL(fileURLWithPath: globalConfig))
+
+        let added = try await service.register(root: repo.root)
+        XCTAssertEqual(added, [.auto, .strategy])
+        let status = try await service.status(root: repo.root, registered: try await service.registeredPaths(in: repo.root))
+        XCTAssertEqual(status.prefetchEnabled, true)
+        XCTAssertTrue(status.prefetchRuns)
+    }
+
+    /// 止めると、launchctl（の代わり）が bootout で呼ばれて plist が消える。一覧はそのまま。
+    func testStopRemovesThePlistsButKeepsTheList() async throws {
+        let service = try await makeService()
+        let repo = try await makeShop()
+        try await service.register(root: repo.root)
+        try FileManager.default.removeItem(atPath: launchctlLog)
+
+        try await service.stopScheduler(in: repo.root)
+        XCTAssertEqual(MaintenanceScheduler.installedPlists(home: home), [])
+        let value2 = try await service.registeredPaths(in: repo.root)
+        XCTAssertEqual(value2, [repo.root])
+        let calls = launchctlCalls()
+        XCTAssertEqual(calls.count, 3)
+        XCTAssertTrue(calls.allSatisfy { $0.hasPrefix("bootout gui/") }, "\(calls)")
+    }
+
+    func testUnregisterWithoutRegistrationFails() async throws {
+        let service = try await makeService()
+        let repo = try await makeShop()
+        let error = await expectError { try await service.unregister(root: repo.root, restoring: []) }
+        let failure = try XCTUnwrap(error as? MaintenanceError)
+        XCTAssertFalse(failure.detail.isEmpty)
+        XCTAssertEqual(failure.leftoverSettings, [])
+    }
+
+    /// 裏の仕組みへの登録（launchctl bootstrap）に失敗したら、git が先に書いた一覧と設定を外してから知らせる。
+    func testFailedStartRollsBackTheListAndTheSettings() async throws {
+        let service = try await makeService(failing: "bootstrap")
+        let repo = try await makeShop()
+        let error = await expectError { try await service.register(root: repo.root) }
+        let failure = try XCTUnwrap(error as? MaintenanceError)
+        XCTAssertEqual(failure.leftoverSettings, [], "元に戻せている")
+        XCTAssertEqual(failure.description, failure.detail)
+
+        let value3 = try await service.registeredPaths(in: repo.root)
+        XCTAssertEqual(value3, [])
+        let local = try await localSettings(repo, service: service)
+        XCTAssertEqual(local, [:])
+    }
+
+    func testBareRepositoryIsRegisteredByItsGitDirectory() async throws {
+        let service = try await makeService()
+        let bare = try await sandbox.makeBareRepository("共有 置き場.git")
+        try await service.register(root: bare)
+        let registered = try await service.registeredPaths(in: bare)
+        XCTAssertEqual(registered, [bare])
+        let value4 = try await service.status(root: bare, registered: registered).isRegistered
+        XCTAssertTrue(value4)
+    }
+}

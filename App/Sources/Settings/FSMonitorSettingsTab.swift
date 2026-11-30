@@ -2,8 +2,10 @@ import SwiftUI
 import TerrapinCore
 
 /// 「高速化」タブ: 大きなリポジトリで、Finder のバッジのための状態の読み取りを速くする（リポジトリごと、既定はオフ）。
+/// その下に、定期的な手入れ（git maintenance）の登録（リポジトリごと、既定は登録しない）。
 struct FSMonitorSettingsTab: View {
     let model: FSMonitorSettingsModel
+    let maintenance: MaintenanceSettingsModel
 
     var body: some View {
         Form {
@@ -52,9 +54,11 @@ struct FSMonitorSettingsTab: View {
                     .disabled(model.isLoading || model.busyRoot != nil)
                     .accessibilityIdentifier("settings-fsmonitor-reload")
             }
+            MaintenanceSettingsSections(model: maintenance)
         }
         .formStyle(.grouped)
         .task { await model.reload() }
+        .task { await maintenance.reload() }
     }
 }
 

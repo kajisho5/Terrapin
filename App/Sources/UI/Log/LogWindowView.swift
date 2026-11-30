@@ -411,6 +411,23 @@ struct LogColumnsMenuItems: View {
     }
 }
 
+/// 部分クローンのリポジトリで、読み取りが通信を起こすことを知らせる 1 行（履歴と Blame の画面で使う）。
+struct PartialCloneNoticeBar: View {
+    let text: String
+
+    var body: some View {
+        Label(text, systemImage: "arrow.down.circle")
+            .font(.system(size: 11))
+            .foregroundStyle(.secondary)
+            .textSelection(.enabled)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .accessibilityElement(children: .combine)
+    }
+}
+
 /// 中段: 履歴の表。
 struct LogHistoryPane: View {
     @Bindable var model: LogWindowModel
@@ -429,6 +446,11 @@ struct LogHistoryPane: View {
                     .padding(.horizontal, 10)
                     .padding(.vertical, 4)
                     .accessibilityIdentifier("log-bugtraq-error")
+                Divider()
+            }
+            if let notice = model.partialCloneNotice {
+                PartialCloneNoticeBar(text: notice)
+                    .accessibilityIdentifier("log-partial-clone-notice")
                 Divider()
             }
             content(graphWidth: graphWidth)

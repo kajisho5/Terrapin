@@ -84,6 +84,14 @@ public enum GitFeature: CaseIterable, Sendable {
     /// （RelNotes/2.38.0:「"git rebase -i" learns to update branches whose tip appear in the rebased range with
     /// "--update-refs" option.」）。必須ではなく、使えないときは Rebase の画面の選択肢を無効にして理由を出す。
     case rebaseUpdateRefs
+    /// `git clone --filter=<指定>`（部分クローン）。2.17.0 の builtin/clone.c からあり、受け取ったものの確かめ方が
+    /// 2.19 で直った（RelNotes/2.19.0:「Partial clone support of "git clone" has been updated to correctly validate
+    /// the objects it receives from the other side.」）。`--depth` はそれよりずっと前からある。
+    case cloneFilter
+    /// `git maintenance start`・`stop` が macOS の launchd（launchctl）を使う。`register`・`unregister`・`start`・`stop` は
+    /// 2.30、cron 以外の仕組みは 2.31 から（RelNotes/2.31.0:「"git maintenance" learned to drive scheduled maintenance
+    /// on platforms whose native scheduling methods are not 'cron'.」）。
+    case maintenanceLaunchctl
 
     /// アプリが動くのに欠かせない機能か。false の機能は、使う前にバージョンを確かめてから使う。
     public var isRequired: Bool {
@@ -110,6 +118,8 @@ public enum GitFeature: CaseIterable, Sendable {
         case .mergeTreeWriteTree: return GitVersion(major: 2, minor: 38)
         case .mergeTreeMergeBase: return GitVersion(major: 2, minor: 40)
         case .rebaseUpdateRefs: return GitVersion(major: 2, minor: 38)
+        case .cloneFilter: return GitVersion(major: 2, minor: 19)
+        case .maintenanceLaunchctl: return GitVersion(major: 2, minor: 31)
         }
     }
 }

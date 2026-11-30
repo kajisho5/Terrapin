@@ -242,6 +242,30 @@ Rebase で上に積んだブランチも動かす（項目 4 のフォルダを�
 - [ ] ファイルの先頭に 1 行足して（コミットしない）、Blame を開き直す。足した行を選んで「選んだ行の履歴」を押すと、コミットしていない変更があるという理由が出て、履歴は開かない。足した行より下の行を選ぶと、ずれる前と同じ行の履歴が開く。
 - うまくいかないとき: 選んだ行と、出た文か並んだコミットを末尾に書く。
 
+## 19. 部分クローンと定期的な手入れ
+部分クローン（GitHub などの、自分が読めるリモートを 1 つ使う。履歴のあるものがよい）。
+- [ ] Finder のリポジトリでないフォルダで「Git Clone...」を開く。URL を入れ、「過去のファイルの中身は、必要になったときに取る（--filter=blob:none）」を入れると、下に「通信が起きます」を含む案内が出る。
+- [ ] Clone を押して終わるまで待つ。終わったあとに、効かなかったという案内が出ない。ターミナルで、出来たフォルダの `git config remote.origin.partialclonefilter` が `blob:none` になっている。
+- [ ] 出来たフォルダのファイルで「Blame」を開く。上に「このリポジトリは部分クローンです。」で始まる案内が出る。Blame の結果が出るまでの時間を末尾に書く。
+- [ ] 同じフォルダで「Show Log」を開く。同じ案内が出る。コミットを選ぶと差分が出る。検索の対象を「増減した文字（-S）」にして探すと、時間はかかるが結果が出る。
+- [ ] Wi-Fi を切って、まだ見ていない古いコミットを選ぶ。差分の所に git のエラーが出て、アプリは止まらない。Wi-Fi を戻す。
+- [ ] もう一度「Git Clone...」を開き、「履歴を浅く取る（--depth）」を入れて数を 3 にする。Clone のあと、ターミナルの `git rev-list --count HEAD` が 3 になる。
+- [ ] 数の欄に 0 を入れると、理由が出て Clone を押せない。
+- うまくいかないとき: 出た文と、Clone の画面の git の出力を末尾に書く。
+
+定期的な手入れ（本物の launchd に登録する。終わったら必ず片づける）。先に、ターミナルで今の状態を控える。
+```sh
+git config --global --get-all maintenance.repo
+ls ~/Library/LaunchAgents | grep org.git-scm.git
+```
+- [ ] 設定の「高速化」タブを下まで送る。「定期的な手入れ（git maintenance）」に、何が起きるかの説明と、「plist の置き場所: /Users/<名前>/Library/LaunchAgents」が出る。項目 4 のフォルダの行に「登録していません」と出る。
+- [ ] 「定期的な手入れに登録…」を押すと確認が出る。「キャンセル」を押し、上の 2 つのコマンドの結果が変わっていないことを確かめる。
+- [ ] もう一度押して「登録する」を押す。行が「登録済み（裏での取得はしません）」になる。`git config --global --get-all maintenance.repo` にそのフォルダが出る。`ls ~/Library/LaunchAgents` に `org.git-scm.git.hourly.plist`・`daily`・`weekly` がある。`launchctl list | grep org.git-scm` に 3 行出る。
+- [ ] そのフォルダで `git config --local --get-regexp '^maintenance\.'` を実行すると、`maintenance.auto false`、`maintenance.strategy incremental`、`maintenance.prefetch.enabled false` が出る。
+- [ ] 「登録を外す…」を押して「登録を外す」を押す。行が「登録していません」に戻る。`maintenance.repo` からそのフォルダが消え、上の `--get-regexp` は何も出さない。plist は残っている。
+- [ ] 片づける。控えた時点で plist が無かった場合は、「定期実行をすべて止める…」を押して「止める」を押す。`ls ~/Library/LaunchAgents | grep org.git-scm.git` が何も出さなくなる。控えた時点で plist があった場合は押さない（自分で使っている定期実行が止まるため）。
+- うまくいかないとき: 画面に出た文と、上のコマンドの出力を末尾に書く。
+
 ## 結果の記入欄
 | 項目 | 内容 |
 |---|---|

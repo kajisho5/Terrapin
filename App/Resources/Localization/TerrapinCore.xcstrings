@@ -10323,6 +10323,77 @@
         }
       }
     },
+    "このリポジトリは部分クローンです。差分の表示・Blame・変更内容の検索では、足りないファイルの中身をリモートから取るため、通信が起きて時間がかかることがあります。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Repository ist ein partieller Klon. Beim Anzeigen von Diffs, bei Blame und bei der Suche in geänderten Inhalten werden fehlende Dateiinhalte vom Remote geladen; das nutzt das Netzwerk und kann eine Weile dauern."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This repository is a partial clone. Showing diffs, Blame, and searching changed content fetch missing file contents from the remote, so they use the network and can take a while."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este repositorio es un clon parcial. Mostrar diferencias, Blame y buscar en el contenido modificado obtienen del remoto el contenido de archivos que falta, así que usan la red y pueden tardar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce dépôt est un clone partiel. L’affichage des diffs, Blame et la recherche dans le contenu modifié récupèrent le contenu manquant des fichiers depuis le dépôt distant ; ils utilisent donc le réseau et peuvent prendre du temps."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo repository è un clone parziale. La visualizzazione delle differenze, Blame e la ricerca nel contenuto modificato scaricano dal remoto il contenuto mancante dei file, quindi usano la rete e possono richiedere tempo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このリポジトリは部分クローンです。差分の表示・Blame・変更内容の検索では、足りないファイルの中身をリモートから取るため、通信が起きて時間がかかることがあります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 저장소는 부분 클론입니다. 차이 보기, Blame, 변경 내용 검색에서는 부족한 파일 내용을 리모트에서 가져오므로 통신이 일어나 시간이 걸릴 수 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este repositório é um clone parcial. Mostrar diferenças, Blame e buscar no conteúdo alterado obtêm do remoto o conteúdo de arquivos que falta; por isso usam a rede e podem demorar."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот репозиторий — частичный клон. Показ различий, Blame и поиск по изменённому содержимому загружают недостающее содержимое файлов из внешнего репозитория, поэтому обращаются к сети и могут занять время."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此仓库是部分克隆。显示差异、Blame 和搜索更改内容时，会从远程仓库获取缺少的文件内容，因此会进行网络通信，可能需要一些时间。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此版本庫是部分複製。顯示差異、Blame 和搜尋更動內容時，會從遠端版本庫取得缺少的檔案內容，因此會進行網路通訊，可能需要一些時間。"
+          }
+        }
+      }
+    },
     "すでに有効です（あなたの git の設定: %@ の core.fsmonitor=%@）" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -20170,6 +20241,77 @@
         }
       }
     },
+    "履歴は全部取られました。指定した数より履歴が短いか、ローカルのパスからの Clone で --depth が無視されたためです。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der gesamte Verlauf wurde geladen. Entweder ist der Verlauf kürzer als die angegebene Anzahl, oder der Clone erfolgte von einem lokalen Pfad und --depth wurde ignoriert."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The whole history was fetched. Either the history is shorter than the given number, or the Clone was from a local path and --depth was ignored."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se ha obtenido todo el historial. O bien el historial es más corto que el número indicado, o bien el Clone se hizo desde una ruta local y se ignoró --depth."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout l’historique a été récupéré. Soit l’historique est plus court que le nombre indiqué, soit le Clone provenait d’un chemin local et --depth a été ignoré."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "È stata scaricata tutta la cronologia. La cronologia è più corta del numero indicato, oppure Clone è stato eseguito da un percorso locale e --depth è stato ignorato."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "履歴は全部取られました。指定した数より履歴が短いか、ローカルのパスからの Clone で --depth が無視されたためです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기록을 전부 가져왔습니다. 기록이 지정한 수보다 짧거나, 로컬 경로에서 Clone하여 --depth가 무시된 경우입니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todo o histórico foi obtido. Ou o histórico é mais curto que o número indicado, ou o Clone foi feito de um caminho local e --depth foi ignorado."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Загружена вся история. Либо история короче указанного числа, либо Clone выполнен из локального пути и --depth был проигнорирован."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已获取全部历史。原因可能是历史比指定的数量短，或者从本地路径 Clone 时 --depth 被忽略。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已取得全部歷史。原因可能是歷史比指定的數量短，或者從本機路徑 Clone 時 --depth 被忽略。"
+          }
+        }
+      }
+    },
     "待たない" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -23503,6 +23645,77 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "對方"
+          }
+        }
+      }
+    },
+    "省かれたファイルの中身は見つかりませんでした。リモートが --filter に対応していない（git の出力に warning が出ます）、ローカルのパスからの Clone、省く対象が無い、のどれかです。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es wurden keine ausgelassenen Dateiinhalte gefunden. Entweder unterstützt das Remote --filter nicht (die Ausgabe von git zeigt eine Warnung), der Clone erfolgte von einem lokalen Pfad, oder es gab nichts auszulassen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No omitted file contents were found. Either the remote doesn’t support --filter (git’s output shows a warning), the Clone was from a local path, or there was nothing to omit."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha encontrado contenido de archivos omitido. O bien el remoto no admite --filter (la salida de git muestra un aviso), o bien el Clone se hizo desde una ruta local, o bien no había nada que omitir."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun contenu de fichier omis n’a été trouvé. Soit le dépôt distant ne prend pas en charge --filter (la sortie de git affiche un avertissement), soit le Clone provenait d’un chemin local, soit il n’y avait rien à omettre."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non è stato trovato alcun contenuto di file omesso. Il remoto non supporta --filter (l’output di git mostra un avviso), oppure Clone è stato eseguito da un percorso locale, oppure non c’era niente da omettere."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "省かれたファイルの中身は見つかりませんでした。リモートが --filter に対応していない（git の出力に warning が出ます）、ローカルのパスからの Clone、省く対象が無い、のどれかです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "생략된 파일 내용을 찾지 못했습니다. 리모트가 --filter를 지원하지 않거나(git 출력에 warning이 나옵니다), 로컬 경로에서 Clone했거나, 생략할 대상이 없는 경우입니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum conteúdo de arquivo omitido foi encontrado. Ou o remoto não oferece suporte a --filter (a saída do git mostra um aviso), ou o Clone foi feito de um caminho local, ou não havia nada a omitir."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пропущенное содержимое файлов не найдено. Либо внешний репозиторий не поддерживает --filter (в выводе git есть предупреждение), либо Clone выполнен из локального пути, либо пропускать было нечего."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未发现被省略的文件内容。原因可能是：远程仓库不支持 --filter（git 的输出中会有 warning）、从本地路径 Clone，或者没有可省略的内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未發現被省略的檔案內容。原因可能是：遠端版本庫不支援 --filter（git 的輸出中會有 warning）、從本機路徑 Clone，或者沒有可省略的內容。"
           }
         }
       }

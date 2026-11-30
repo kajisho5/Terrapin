@@ -3,17 +3,25 @@ import XCTest
 /// 画面テストの中で立てる、Basic 認証つきの git の HTTP サーバー（`Scripts/test-git-http-server.py`）。
 /// TerrapinCore のテストの `GitHTTPTestServer` と同じもの（テストのターゲットが別なので、ここにも置く）。
 ///
-/// 実行役（xctrunner）はサンドボックスの中で動くので、子プロセスで 127.0.0.1 に待ち受けられるとは限らない。
-/// 待ち受けられないときは、その事実を出力に残して `XCTSkip` にする。
+/// 実行役（xctrunner）はサンドボックスの中で動き、GitHub の実行機では子プロセスが 127.0.0.1 で待ち受けられない
+/// （`Operation not permitted`）。そのため CI では、`LFSUITestServer` と同じく画面テストの前にサーバーを立て、
+/// そのフォルダを環境変数 `TERRAPIN_UITEST_HTTP_SERVER` で渡す（`.github/workflows/ci.yml`）。フォルダには
+/// `port`・`auth.log`（認証の成否）・`root`（公開するリポジトリ）・`template.git`（リポジトリの元）がある。
+/// 実行役はそのフォルダに書けないので、リポジトリはサーバーが最初の認証の通った要求で `template.git` から写して作る
+/// （`--template`）。渡されなければ、ここで立てる（手元の Mac 向け）。待ち受けられなければ、その事実を残して `XCTSkip` にする。
 /// アプリ側にサーバーを起動する口は作らない（製品に混ぜない）。
 /// XCTestCase の中から libc の関数を直接呼ばないよう、クラスの外に置く。
 final class AuthUITestHTTPServer {
     static let user = "sample-user"
     static let password = "sample-pass-123"
+    static let folderKey = "TERRAPIN_UITEST_HTTP_SERVER"
 
     let root: URL
     let port: Int
-    private let process: Process
+    /// 外で立てたサーバーのときの、リポジトリの元（サーバーが写す）。ここで立てたときは nil。
+    let template: URL?
+    /// ここで立てたときだけ持つ（外で立てたものは止めない）。
+    private let process: Process?
     private let logURL: URL
 
     /// リポジトリの中にあるサーバーのスクリプト（このファイルから辿る。`/` は読めるので、実行役からも読める）。
@@ -23,6 +31,21 @@ final class AuthUITestHTTPServer {
     }
 
     init(folder: URL, gitPath: String) throws {
+        if let given = ProcessInfo.processInfo.environment[Self.folderKey], !given.isEmpty {
+            let shared = URL(fileURLWithPath: given)
+            let text = try String(contentsOf: shared.appendingPathComponent("port"), encoding: .utf8)
+            guard let value = Int(text.trimmingCharacters(in: .whitespacesAndNewlines)) else {
+                XCTFail("\(Self.folderKey) のサーバーのポート番号が読めない: \(text)")
+                throw ServerFailed()
+            }
+            port = value
+            root = shared.appendingPathComponent("root")
+            template = shared.appendingPathComponent("template.git")
+            logURL = shared.appendingPathComponent("auth.log")
+            process = nil
+            return
+        }
+
         let python = try Self.locatePython()
         let script = Self.scriptPath
         guard FileManager.default.fileExists(atPath: script) else {
@@ -36,7 +59,8 @@ final class AuthUITestHTTPServer {
         FileManager.default.createFile(atPath: logURL.path, contents: nil)
         FileManager.default.createFile(atPath: errorURL.path, contents: nil)
 
-        process = Process()
+        template = nil
+        let process = Process()
         process.executableURL = URL(fileURLWithPath: python)
         // スクリプトは直接実行せず、python3 に読ませる（実行役が書いたファイルではないが、作法をそろえる）。
         process.arguments = [
@@ -81,11 +105,13 @@ final class AuthUITestHTTPServer {
             }
         }
         port = found
+        self.process = process
     }
 
     struct ServerFailed: Error {}
 
     func stop() {
+        guard let process else { return }
         if process.isRunning { process.terminate() }
         process.waitUntilExit()
     }
@@ -94,10 +120,15 @@ final class AuthUITestHTTPServer {
         "http://127.0.0.1:\(port)/\(repository)"
     }
 
-    /// 受け取った認証の成否（`none` / `rejected` / `accepted`）を届いた順に。
-    func authenticationResults() -> [String] {
+    /// 受け取った認証の成否（`none` / `rejected` / `accepted`）を届いた順に。外で立てたサーバーはほかのテストと
+    /// 共有するので、そのリポジトリ（`/<repository>/...`）への要求の分だけを見る。記録の 1 行は「成否 方法 パス」。
+    func authenticationResults(repository: String) -> [String] {
         let text = (try? String(contentsOf: logURL, encoding: .utf8)) ?? ""
-        return text.split(separator: "\n").compactMap { $0.split(separator: " ").first.map(String.init) }
+        return text.split(separator: "\n").compactMap { line -> String? in
+            let fields = line.split(separator: " ")
+            guard fields.count >= 3, fields[2].hasPrefix("/\(repository)/") else { return nil }
+            return String(fields[0])
+        }
     }
 
     /// 使える python3 を探す。`/usr/bin/python3`、`xcrun -f python3`、Homebrew の順。
@@ -145,6 +176,8 @@ final class AuthUITestHTTPServer {
 final class AuthenticationUITests: TerrapinUITestCase {
     private var server: AuthUITestHTTPServer!
     private var bare: URL!
+    /// サーバー上のリポジトリ名。CI では 1 つのサーバーを使い回すので、そのときは毎回ちがう名前にする。
+    private var repositoryName = "origin-shop.git"
 
     /// 実行機の credential.helper（キーチェーン）に答えを保存させない・そこから読ませない。
     private let noCredentialHelper = [
@@ -157,13 +190,24 @@ final class AuthenticationUITests: TerrapinUITestCase {
         let gitPath = candidates.first { FileManager.default.isExecutableFile(atPath: $0) } ?? "/usr/bin/git"
         server = try AuthUITestHTTPServer(folder: siblingURL("http-server"), gitPath: gitPath)
 
+        if let template = server.template {
+            // 外で立てたサーバー: 実行役はサーバーのフォルダに書けない。サーバーは、認証の通った最初の要求で
+            // template.git を写してリポジトリを作るので、手元の main を template.git の main にそろえ、上流にする。
+            repositoryName = "origin-shop-\(UUID().uuidString.prefix(8).lowercased()).git"
+            bare = server.root.appendingPathComponent(repositoryName)
+            try git(["remote", "add", "origin", server.url(repositoryName)])
+            try git(["fetch", template.path, "+refs/heads/main:refs/remotes/origin/main"])
+            try git(["reset", "--hard", "refs/remotes/origin/main"])
+            try git(["branch", "--set-upstream-to", "origin/main", "main"])
+            return
+        }
         // サーバーが公開する bare リポジトリに、まずローカルのパスで main を送って上流にする（認証なし）。
-        bare = server.root.appendingPathComponent("origin-shop.git")
+        bare = server.root.appendingPathComponent(repositoryName)
         try git(["init", "--bare", "-b", "main", bare.path])
         try git(["remote", "add", "origin", bare.path])
         try git(["push", "-u", "origin", "main"])
         // そのあと origin を、認証を求める HTTP の URL に替える。
-        try git(["remote", "set-url", "origin", server.url("origin-shop.git")])
+        try git(["remote", "set-url", "origin", server.url(repositoryName)])
     }
 
     override func tearDownWithError() throws {
@@ -173,8 +217,14 @@ final class AuthenticationUITests: TerrapinUITestCase {
 
     // MARK: - 道具
 
+    /// サーバー側の main。外で立てたサーバーで、まだリポジトリが作られていない（認証の通った要求が無い）ときは、
+    /// 写す元（template.git）の main。
     private func originMain() throws -> String {
-        try gitLine(["--git-dir", bare.path, "rev-parse", "main"])
+        var source = bare.path
+        if let template = server.template, !FileManager.default.fileExists(atPath: bare.path) {
+            source = template.path
+        }
+        return try gitLine(["--git-dir", source, "rev-parse", "main"])
     }
 
     /// 手元で 1 つコミットを足す。
@@ -249,8 +299,8 @@ final class AuthenticationUITests: TerrapinUITestCase {
             XCTFail("Push が完了と表示されない:\n\(pushLogText(in: window))")
         }
         waitUntil("サーバー側のリポジトリにコミットが届く") { (try? self.originMain()) == head }
-        XCTAssertTrue(server.authenticationResults().contains("accepted"), "サーバーが認証を受け付けていない")
-        XCTAssertFalse(server.authenticationResults().contains("rejected"))
+        XCTAssertTrue(server.authenticationResults(repository: repositoryName).contains("accepted"), "サーバーが認証を受け付けていない")
+        XCTAssertFalse(server.authenticationResults(repository: repositoryName).contains("rejected"))
         // 入れたパスワードは、出力欄に出ない。
         XCTAssertFalse(pushLogText(in: window).contains(AuthUITestHTTPServer.password))
     }
@@ -273,6 +323,6 @@ final class AuthenticationUITests: TerrapinUITestCase {
         waitForText(identifier: "operation-auth-advice", containing: "アクセストークン", in: window)
         XCTAssertFalse(pushLogText(in: window).isEmpty, "失敗の理由（git の出力）が出力欄に無い")
         XCTAssertEqual(try originMain(), before, "サーバー側のリポジトリが変わってはいけない")
-        XCTAssertFalse(server.authenticationResults().contains("accepted"))
+        XCTAssertFalse(server.authenticationResults(repository: repositoryName).contains("accepted"))
     }
 }

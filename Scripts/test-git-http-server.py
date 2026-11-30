@@ -11,6 +11,11 @@
   `none`（認証なし）・`rejected`（利用者名かパスワードが違う）・`accepted` のどれか。
   受け取ったパスワードや Authorization の中身は書かない。
 - --lifetime 秒たつと自分で終わる（テストが止められずに終わっても残らないように）。
+- --template を渡すと、--root の下に無いリポジトリ（`/<名前>.git/...`）への、認証の通った最初の要求で、
+  そのリポジトリを --template の bare リポジトリから写して作る（`git clone --bare`）。--template が無ければ
+  main に 1 つだけコミット（README.md）のある bare リポジトリを作る。画面テストの実行役はサンドボックスの中で動き、
+  外で立てたこのサーバーのフォルダに書けないため（CI では、画面テストの前にこのサーバーを立てる）。
+  認証の通らない要求では作らない（Push を断ったときに、サーバー側が変わらないことを確かめられるように）。
 
 テストの中でだけ使う。利用者名・パスワードは架空のもの（sample-user / sample-pass-123）を渡す。
 """
@@ -19,6 +24,7 @@ import argparse
 import base64
 import binascii
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -35,7 +41,47 @@ def parse_arguments():
     parser.add_argument("--log", required=True, help="認証の成否を書くファイル")
     parser.add_argument("--git", default="git", help="git の実行ファイル（http-backend の場所を調べるのに使う）")
     parser.add_argument("--lifetime", type=float, default=600, help="この秒数がたったら終わる")
+    parser.add_argument(
+        "--template", help="無いリポジトリを要求されたときに写す bare リポジトリ（無ければ作る）"
+    )
     return parser.parse_args()
+
+
+# 要求の最初の部分（`/<名前>.git`）として受け付けるリポジトリ名。`..` や `/` を含む名前は写さない。
+REPOSITORY_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*\.git$")
+
+
+def git_environment():
+    """サーバー側で動かす git を、利用者の設定に左右されないようにする。"""
+    environment = dict(os.environ)
+    environment.update({"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"})
+    return environment
+
+
+def create_template(git, template):
+    """main に README.md だけのコミットが 1 つある bare リポジトリを作る（名前と日時は固定の架空のもの）。"""
+    environment = git_environment()
+    environment.update({
+        "GIT_AUTHOR_NAME": "Test User", "GIT_AUTHOR_EMAIL": "test@example.invalid",
+        "GIT_AUTHOR_DATE": "2026-01-01T09:00:00+0900",
+        "GIT_COMMITTER_NAME": "Test User", "GIT_COMMITTER_EMAIL": "test@example.invalid",
+        "GIT_COMMITTER_DATE": "2026-01-01T09:00:00+0900",
+    })
+
+    def run(arguments, given=None):
+        return subprocess.run(
+            [git, "--git-dir", template] + arguments, input=given, check=True,
+            capture_output=True, text=True, env=environment,
+        ).stdout.strip()
+
+    subprocess.run(
+        [git, "init", "--quiet", "--bare", "-b", "main", template],
+        check=True, capture_output=True, env=environment,
+    )
+    blob = run(["hash-object", "-w", "--stdin"], "# sample-shop\n")
+    tree = run(["mktree"], f"100644 blob {blob}\tREADME.md\n")
+    commit = run(["commit-tree", tree, "-m", "first"])
+    run(["update-ref", "refs/heads/main", commit])
 
 
 def locate_http_backend(git):
@@ -129,6 +175,8 @@ def make_handler(settings):
                 return
 
             body = self.read_body()
+            if settings.template is not None and not self.ensure_repository(path):
+                return
             environment = {
                 "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
                 "GIT_PROJECT_ROOT": settings.root,
@@ -166,6 +214,32 @@ def make_handler(settings):
                 sys.stderr.buffer.write(completed.stderr)
                 sys.stderr.flush()
             self.relay_cgi_output(completed.stdout)
+
+        def ensure_repository(self, path):
+            """--template のとき、要求されたリポジトリが無ければ写して作る。作れなければ 500 を返して False。"""
+            name = path.lstrip("/").split("/", 1)[0]
+            if not REPOSITORY_NAME.match(name):
+                # http-backend に任せる（無いリポジトリなら 404 になる）。
+                return True
+            destination = os.path.join(settings.root, name)
+            with settings.creation_lock:
+                if os.path.isdir(destination):
+                    return True
+                completed = subprocess.run(
+                    [settings.git, "clone", "--quiet", "--bare", "--no-hardlinks", settings.template, destination],
+                    capture_output=True, env=git_environment(),
+                )
+            if completed.returncode == 0:
+                return True
+            message = completed.stderr or b"git clone failed\n"
+            sys.stderr.buffer.write(message)
+            sys.stderr.flush()
+            self.send_response(500)
+            self.send_header("Content-Type", "text/plain")
+            self.send_header("Content-Length", str(len(message)))
+            self.end_headers()
+            self.wfile.write(message)
+            return False
 
         def relay_cgi_output(self, output):
             # CGI の出力は「ヘッダー、空行、本文」。区切りは \r\n のことも \n のこともある。
@@ -216,6 +290,18 @@ def main():
     settings.password = arguments.password
     settings.backend = backend
     settings.recorder = Recorder(arguments.log)
+    settings.git = arguments.git
+    settings.template = None
+    settings.creation_lock = threading.Lock()
+    if arguments.template:
+        settings.template = os.path.abspath(arguments.template)
+        if not os.path.isdir(settings.template):
+            try:
+                create_template(arguments.git, settings.template)
+            except (OSError, subprocess.CalledProcessError) as error:
+                detail = getattr(error, "stderr", "") or ""
+                print(f"cannot create template {settings.template}: {error} {detail}", file=sys.stderr)
+                return 5
 
     try:
         server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(settings))

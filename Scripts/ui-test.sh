@@ -2,7 +2,13 @@
 # 画面を実際に操作するテスト（XCUITest）を実行する。全文は uitest.log に残し、画面には要点だけ出す。
 # 画面の見た目を撮るテスト（ScreenshotGallery*）の画像は、終わったあと build/gallery-raw に集める
 # （一覧のページにするのは Scripts/build-gallery.py）。
-# 引数はそのまま xcodebuild に渡す（例: -skip-testing:TerrapinUITests/ScreenshotGalleryMoreUITests）。引数なしなら全部。
+# 引数はそのまま xcodebuild の実行の段（test-without-building）に渡す
+# （例: -skip-testing:TerrapinUITests/ScreenshotGalleryMoreUITests）。引数なしなら全部。
+#
+# ビルド（build-for-testing）と実行（test-without-building）の 2 段に分ける。`xcodebuild test` は xctestrun を
+# 残さないが、build-for-testing は xctestrun（テストの実行の設定）をビルドの置き場所（build/Build/Products）に書く
+# （TN2339・xcodebuild.xctestrun(5)）。Finder の確認（Scripts/finder-ui-test.sh）は、その xctestrun を写して
+# テストの対象のアプリを導入先に替えて使う。ビルドも実行も 1 回ずつで、`xcodebuild test` と同じ量の仕事になる。
 set -uo pipefail
 cd "$(dirname "$0")/.."
 result_bundle=build/uitest.xcresult
@@ -13,15 +19,31 @@ rm -rf "$result_bundle" "$gallery_raw"
 for folder in "$HOME"/Library/Containers/*/Data/Library/Caches/terrapin-gallery; do
   [ -d "$folder" ] && rm -rf "$folder"
 done
-xcodebuild test \
+rm -f build/Build/Products/*.xctestrun
+xcodebuild build-for-testing \
   -project Terrapin.xcodeproj \
   -scheme Terrapin \
   -derivedDataPath build \
   -destination 'platform=macOS' \
-  -resultBundlePath "$result_bundle" \
-  ${1+"$@"} \
   > uitest.log 2>&1
 status=$?
+if [ "$status" -eq 0 ]; then
+  echo "== xctestrun（build-for-testing が書いたもの）" >> uitest.log
+  ls -l build/Build/Products/*.xctestrun >> uitest.log 2>&1
+  # 実行は、スキームとビルドの置き場所から（-derivedDataPath build の build/Build/Products にあるテストを使う）。
+  # TEST_RUNNER_ を付けた環境変数は、これまでどおり実行役に渡る。
+  xcodebuild test-without-building \
+    -project Terrapin.xcodeproj \
+    -scheme Terrapin \
+    -derivedDataPath build \
+    -destination 'platform=macOS' \
+    -resultBundlePath "$result_bundle" \
+    ${1+"$@"} \
+    >> uitest.log 2>&1
+  status=$?
+else
+  echo "== 画面テストのビルド（build-for-testing）に失敗した（終了コード ${status}）。テストは動かしていない"
+fi
 # 失敗の内容と件数は必ず画面に出す（テストが増えても、末尾だけを出す形では失敗の行が流れてしまうため）。
 echo "== 失敗したテストと理由"
 grep -E "error:|Test Case .* failed" uitest.log | sort -u || echo "（なし）"

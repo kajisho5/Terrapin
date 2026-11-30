@@ -355,7 +355,7 @@ final class ScreenshotGalleryUITests: GalleryUITestCase {
         galleryRun(launch: { galleryLaunch(action: "stash-save", environment: $0) }) { app in
             let window = waitForWindow(app, title: "Stash Save — sample-shop")
             let message = anyElement("stash-save-message", in: window)
-            if galleryWait(message, timeout: 15, "Stash のメッセージ欄") { replaceText("決済の画面の作業途中", in: message) }
+            if galleryWait(message, timeout: 15, "Stash のメッセージ欄") { galleryPasteText("決済の画面の作業途中", in: message) }
             galleryCapture(GalleryShot(id: "stash-save", title: "Stash Save", order: 600), of: window, app: app)
         }
         galleryRun(launch: { galleryLaunch(action: "stash-pop", environment: $0) }) { app in
@@ -429,7 +429,7 @@ final class ScreenshotGalleryUITests: GalleryUITestCase {
             let row = anyElement("commit-path-\(path)", in: window)
             if galleryWait(row, "長い名前の Commit の行") { row.click() }
             let field = anyElement("commit-message", in: window)
-            if galleryWait(field, timeout: 10, "Commit のメッセージ欄") { replaceText(message, in: field) }
+            if galleryWait(field, timeout: 10, "Commit のメッセージ欄") { galleryPasteText(message, in: field) }
             galleryCapture(GalleryShot(id: "long-commit", title: "長い名前: Commit", order: 2000), of: window, app: app)
         }
         galleryRun(launch: { galleryLaunch(action: "status", environment: $0) }) { app in

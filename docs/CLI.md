@@ -29,6 +29,11 @@ terrapin --version                  # Show the version of Terrapin (the same as 
 - `add`: it runs `git add` as soon as you choose it, without a confirmation window. Use `git add`, or select the files in the Commit window.
 - `status` (Check for Modifications): the name is used by `terrapin status`, which prints the state.
 
+Three actions do not open a window of their own:
+
+- `open-remote-page [<path>]` opens the page of a file or folder on the remote (origin) in your browser, and `copy-remote-link [<path>]` copies that link. Give at most one path. With no path, the current folder is used.
+- `safe-directory [<path>]` is for a folder that git refuses because a different user owns it. It shows a confirmation, and adds only that repository to `safe.directory` in your global Git settings if you agree.
+
 ### Paths
 
 - With no path, the current folder is used.
@@ -153,6 +158,11 @@ terrapin --version                  # Terrapin のバージョンを出す（ア
 
 - `add`: 選ぶとすぐに `git add` を実行し、確認の画面がありません。`git add` を使うか、Commit の画面でファイルを選んでください。
 - `status`（Check for Modifications）: 名前を、状態を出す `terrapin status` に使っています。
+
+次の 3 つは専用の画面を開きません。
+
+- `open-remote-page [<パス>]` は、ファイルかフォルダのリモート（origin）のページをブラウザで開きます。`copy-remote-link [<パス>]` は、そのリンクをコピーします。パスは 1 つまでです。省くと今いるフォルダを使います。
+- `safe-directory [<パス>]` は、持ち主が今の利用者と違うために git が断るフォルダで使います。確認を出し、同意したときだけ、そのリポジトリ 1 つを利用者の Git の設定（global）の `safe.directory` に足します。
 
 ### パス
 

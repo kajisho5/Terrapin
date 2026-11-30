@@ -37,7 +37,7 @@ Finder から離れずに Git を使いたい人や、ターミナルの `git` �
 
 | 分類 | 主な機能 |
 |---|---|
-| Finder | 状態のバッジ（変更・追加・競合・未追跡・無視など）、ショートカットメニュー、ツールバーのメニュー（ブランチと上流との差） |
+| Finder | 状態のバッジ（変更・追加・競合・未追跡・無視など）、ショートカットメニュー（Git の操作と、ファイルやフォルダのリモートのページを開く・リンクをコピー）、ツールバーのメニュー（ブランチと上流との差） |
 | 日常の操作 | Commit（ハンク単位の選択を含む）、Pull / Push / Fetch / Sync、Revert、Add、Stash、Clean up、Clone、Init |
 | 履歴と差分 | Diff、Show Log、Reflog、Blame、Revision Graph、Repo-browser、Bisect |
 | ブランチと統合 | Switch / Checkout、ブランチ・タグの作成、Merge、対話式の Rebase、Cherry-pick、途中の操作の続行・中止、競合の解決 |

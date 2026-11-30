@@ -81,6 +81,8 @@ WORKSPACE_OPEN_ALLOWED = {
     # Terrapin は URL をブラウザに渡すだけで、自分では通信しない。
     "App/Sources/UI/Log/LogWindowModel.swift": 2,
     "App/Sources/UI/CommitWindow.swift": 1,  # 同上
+    # Finder のショートカットメニューの「リモートのページを開く」（同じく RemoteWebRepository が組み立てた https の URL。Issue #79）。
+    "App/Sources/AppDelegate+Files.swift": 1,
     "App/Sources/UI/History/ConflictsWindow.swift": 1,  # 競合したファイルを開く（ファイルの URL）
     "FinderSyncExtension/Sources/FinderSync.swift": 1,  # 本体を起こす自分のアプリの URL（通信ではない）
 }

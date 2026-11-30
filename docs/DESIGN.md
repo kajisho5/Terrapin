@@ -232,6 +232,8 @@ struct MenuContext: Codable {
     let hasChanges: Bool
     let ahead: Int?, behind: Int?
     let ongoingOperation: MenuOngoingOperation?   // merge / rebase / cherry-pick / revert / bisect / am
+    let hasRemotePage: Bool                       // origin の URL から Web のページの場所が分かるか
+    let hasOwnershipProblem: Bool                 // 持ち主が違うため、git が状態の読み取りを断った（6.7）
 }
 
 // TerrapinCore
@@ -239,7 +241,7 @@ struct GitError: Error { let arguments: [String]; let exitCode: Int32; let stder
 //   Kind: launchFailed / notARepository / authenticationFailed / indexLocked / conflict / hookRejected / other
 ```
 補足:
-- `MenuContext` の `ahead` `behind` `ongoingOperation` は、JSON に無くても読める。知らない操作名は nil として読む。理由（コードのコメント）: 古い Host や新しい Host とやり取りしても、全体が読めなくなるのを避けるため。
+- `MenuContext` の `ahead` `behind` `ongoingOperation` は、JSON に無くても読める。知らない操作名は nil として読む。理由（コードのコメント）: 古い Host や新しい Host とやり取りしても、全体が読めなくなるのを避けるため。`hasRemotePage` と `hasOwnershipProblem` は JSON に無ければ false として読む。
 - `GitError.kind` は、標準エラーの**英語の文面**から推定する。git の表示が英語でないときは `other` になる。
 - 上流との差の「取り込んでいない数」は、最後に fetch した時点のもの。
 
@@ -315,6 +317,7 @@ struct GitError: Error { let arguments: [String]; let exitCode: Int32; let stder
 - 単位はリポジトリのルート。FSEvents のストリームは「ファイル単位のイベント」「すぐ通知」の指定で、まとめる待ちは 0.1 秒。
 - 受け取ったパスは `FSEventFilter` で選ぶ。作業ツリーは何でも対象（`*.lock` という名前でも対象。依存関係のロックファイルが追跡されているため）。`.git` の中は次のものだけ。
   - `HEAD`、`index`、`refs/`、`packed-refs`
+  - `config`（origin の URL が変わると、ショートカットメニューに「リモートのページを開く」を出すかが変わるため）
   - 途中の操作の目印: `MERGE_HEAD`、`CHERRY_PICK_HEAD`、`REVERT_HEAD`、`BISECT_LOG`、`rebase-merge`、`rebase-apply`（できた・消えたときだけ）
   - `*.lock`、`objects/`、`logs/` などは無視。
 - **待ち方**: 最後のイベントから **300ms** 待って読み直す（デバウンス）。イベントが途切れなく続いても、最初のイベントから **2 秒**を超えては待たない（予約済みの読み直しを走らせる）。
@@ -358,7 +361,7 @@ Merge・Cherry-pick・Revert・Rebase の画面に、実行する前に「競合
 - 見分け方（`SafeDirectory.detect`、`TerrapinCore/Config/SafeDirectory.swift`）: git の文面の最後にある `git config --global --add safe.directory <パス>` の行で見分け、足すパスもこの行から取る。説明の文（2.36〜2.37 は「unsafe repository」、2.38 からは「detected dubious ownership」）は git の表示の言語で変わる。この行は訳のある言語（2.43.0 の de・fr・es・zh_CN・zh_TW で確かめた）でもそのまま残る。Terrapin は git の表示を英語に固定していない（常駐は launchd から起動するので、ふつうは `LANG` が無く英語になる）。パスは git の `sq_quote_buf_pretty` の引用を元に戻して読む。
 - 偽の行への備え: git は文面の 1 行目にフォルダのパスをそのまま出すので、名前に改行とコマンドの形の文字を入れたフォルダは、偽のコマンドの行を文面に混ぜられる。そのときはコマンドの行が 2 つ以上になるので、行がちょうど 1 つのときだけ受け取る（git 2.43.0 で、そういう名前のフォルダを作って確かめた）。足す操作では、案内されたパスでもう一度確かめ、同じパスが案内されなければ何も足さない（`SafeDirectoryError.unconfirmedPath`）。
 - 画面のエラー: git の失敗を文にする所（`CommitWindowModel.describeGit`。各画面の `describe` がここを通る）で、git の文面の後ろに理由と、そのフォルダだけを足すコマンドを足す（`SafeDirectory.appendingAdvice`）。設定は書き換えない。
-- Finder: 常駐の状態の読み取り（`RepositoryStore`）がこの断りで失敗すると、今まではログに 1 行残るだけで、バッジもメニューの状況も出なかった。いまは `MenuContext.hasOwnershipProblem` で拡張に伝え、ショートカットメニューとツールバーのメニューに、理由の行と `Trust This Folder (safe.directory)...` だけを出す（7.1、7.2）。バッジは出せない（git が何も読ませないため）。
+- Finder: 常駐の状態の読み取り（`RepositoryStore`）がこの断りで失敗すると、今まではログに 1 行残るだけで、バッジもメニューの状況も出なかった。いまは `MenuContext.hasOwnershipProblem` で拡張に伝え、ショートカットメニューとツールバーのメニューに、理由の行と `Trust This Folder (safe.directory)...` だけを出す（7.1、7.2）。「リモートのページを開く」「リモートのリンクをコピー」も出さず、覚えていた `hasRemotePage` は false に戻す。バッジは出せない（git が何も読ませないため）。
 - 足す操作（操作名 `safe-directory`、`AppDelegate.performSafeDirectory`）: 新しい窓は作らず、確認のダイアログで済ませる。表示を英語に固定した `git rev-parse --git-dir` で、断られていることを確かめる（`SafeDirectoryService.check`）。足す値と意味と取り消し方を見せ、「信頼して足す」を押したときだけ `git config --global --add safe.directory <パス>` を動かす。足すのはリポジトリの最上位 1 つで、`*` と `<フォルダ>/*` は `SafeDirectoryService.add` が断る。同じ値がすでにあれば書き足さない。足したあとでもう一度確かめ、まだ断られていればその旨を出す。
 - 書く先: `safe.directory` は「保護された設定」（system・global・command の範囲）に書いたものだけが効くので、利用者の設定（global）に書く。Terrapin の設定に覚えて `-c` で渡す方法は採らなかった。ターミナルの git と結果が食い違うため。
 - コマンドライン: `terrapin status` は、読めていないときの文とは別の文で、この理由を出す（終了コード 1）。
@@ -546,6 +549,7 @@ Issue #83。
 - Log の行のショートカットメニューから開く操作: Checkout、Revert、Reset、Cherry-pick、ここからブランチ・タグを作る、作業ツリーとの比較、親との比較、ブラウズ、パッチの書き出し（`handleLogAction`）。
 - Stash Save は、Finder で選んだファイルがあれば「選んだ N 個のファイルだけ」「すべての変更」を選べる（`git stash push -- <パス>`。パスごとに `:(literal)` を付ける）。Reset のモードは Soft・Mixed・Hard・Keep で、Keep が止まったら重なったファイルを `HistoryError.resetKeepBlocked` で出す。
 - Log の検索の対象に「増減した文字（-S）」「変更行の正規表現（-G）」がある（中止すると git も止める）。行と変更ファイルのショートカットメニューの「リモートで開く」「リンクをコピー」の URL は、TerrapinCore の `RemoteWebRepository` が origin から組み立てる（https だけ。資格情報は除き、種類の分からないホストでは項目を出さない）。
+- Finder のショートカットメニューの「リモートのページを開く」「リモートのリンクをコピー」も、同じ `RemoteWebRepository` を使う。拡張は git を動かさない。常駐（`RepositoryStore`）が、状態を読み直すたびに origin を読み、Web のページの場所が分かるかを覚えて `MenuContext.hasRemotePage` で拡張に伝える（メニューを開くたびには git を動かさない）。項目が押されたら、常駐が HEAD のコミットのハッシュを読み、選んだものがそのコミットにあるかを `git ls-tree` で確かめてから、URL を組み立てる（`RemoteWebRepository.pageURL`）。ファイルは blob、フォルダは tree、リポジトリの最上位はそのコミットでの最上位のフォルダのページ。HEAD のコミットに無いもの（追加しただけのファイルなど）とサブモジュールでは、理由を出して開かない。
 - Log・Diff・Commit は、さらに細かい部品に分かれる（列の設定、絞り込み、統計、画像の差分、空白の扱い、大きなファイルの注意など）。
 - 疎通確認は、このうち 32 の画面が開くことを確かめている（`VERIFICATION.md`）。画面操作のテストは 18 章。
 
@@ -590,7 +594,7 @@ Issue #83。
 - 通信の一覧は次のとおり。コードの走査と読みで確かめ、通信の API を `UpdateNotifier.swift` の外に書くと CI が失敗する。
   - 利用者が押さずに外へ出る通信は、新しいバージョンの確認（オンのときだけ）だけ。
   - 利用者の操作で Mac の `git` が行う通信は、Clone、Fetch、Pull、Push、Sync、ブランチ・タグの Push と削除、Submodule の追加・更新、Git LFS の取得・ロック・実体の取得、`git svn`。どれも `App/Sources/UI/` の画面から、利用者が押したときだけ動く。画面を開いただけでは Fetch などは動かず、送るものと受け取るものの一覧は手元の履歴の件数だけから作る。認証の質問は git が起動する askpass が受け、同じ Mac の XPC（画面操作のテストでは Unix ソケット）で常駐の画面に渡す。
-  - 利用者の操作で別のプログラムが行う通信は、ブラウザで開く課題管理システムの URL とリリースのページ（`NSWorkspace.shared.open`）、`git daemon` の待ち受け（既定は 127.0.0.1 だけ）、利用者が登録したクライアント側フック。
+  - 利用者の操作で別のプログラムが行う通信は、ブラウザで開く課題管理システムの URL・リリースのページ・リモート（origin）のページ（`NSWorkspace.shared.open`）、`git daemon` の待ち受け（既定は 127.0.0.1 だけ）、利用者が登録したクライアント側フック。
   - 通信にあたらないものは XPC（同じ Mac の Mach サービス）、FSEvents、`Process` で呼ぶ `git`・`/usr/bin/open`・`xcode-select`・`/usr/bin/tar`。
 - 確かめられていない範囲: Mac の実機で通信を観測していない。macOS 自体の通信と、起動後に 1 回だけ起動するログインシェル（利用者のシェルの設定ファイルが動く）、git が呼ぶ credential helper や ssh は、走査の外にある。
 - 画面操作のテストでは通信しない（18.5）。既定がオフなので、自動の確認は始まらない。確かめるテストは `UpdateCheckTests`（既定・保存された値）と `UpdateCheckUITests`（画面の既定、開き直しても残る）。

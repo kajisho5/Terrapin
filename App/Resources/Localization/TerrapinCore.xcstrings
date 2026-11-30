@@ -7412,6 +7412,77 @@
         }
       }
     },
+    "「%@」のページの URL を組み立てられません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die URL der Seite für „%@“ lässt sich nicht bilden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can’t build the URL of the page for “%@”."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede componer la URL de la página de «%@»."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de construire l’URL de la page de « %@ »."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile comporre l’URL della pagina di “%@”."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」のページの URL を組み立てられません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘%@’ 페이지의 URL을 만들 수 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não é possível montar o URL da página de “%@”."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удаётся составить URL страницы для «%@»."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法生成“%@”的页面 URL。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法產生「%@」的頁面 URL。"
+          }
+        }
+      }
+    },
     "「%@」の内容がハンクを選んだあとで変わりました。差分を読み込み直して、ハンクを選び直してください。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7905,6 +7976,77 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "「%@」正在解決衝突，因此無法確定唯一的比較內容。"
+          }
+        }
+      }
+    },
+    "「%@」はサブモジュールです。中身は別のリポジトリにあるので、このリポジトリのページとしては開けません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ ist ein Submodul. Sein Inhalt liegt in einem anderen Repository und lässt sich daher nicht als Seite dieses Repositorys öffnen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” is a submodule. Its contents live in another repository, so it can’t be opened as a page of this repository."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» es un submódulo. Su contenido está en otro repositorio, así que no se puede abrir como una página de este repositorio."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » est un sous-module. Son contenu se trouve dans un autre dépôt et ne peut donc pas être ouvert comme une page de ce dépôt."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” è un sottomodulo. Il suo contenuto si trova in un altro repository, quindi non può essere aperto come pagina di questo repository."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」はサブモジュールです。中身は別のリポジトリにあるので、このリポジトリのページとしては開けません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘%@’은(는) 하위 모듈입니다. 내용이 다른 저장소에 있으므로 이 저장소의 페이지로는 열 수 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” é um submódulo. O conteúdo dele fica em outro repositório; por isso, não pode ser aberto como uma página deste repositório."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» — это подмодуль. Его содержимое находится в другом репозитории, поэтому открыть его как страницу этого репозитория нельзя."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”是子模块。其内容位于另一个仓库中，因此无法作为此仓库的页面打开。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」是子模組。其內容位於另一個儲存庫中，因此無法作為此儲存庫的頁面開啟。"
           }
         }
       }
@@ -9542,6 +9684,77 @@
         }
       }
     },
+    "いまのコミット（HEAD）に「%@」がありません。コミットしていないファイルやフォルダは、リモートのページを開けません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ ist im aktuellen Commit (HEAD) nicht enthalten. Für nicht committete Dateien oder Ordner lässt sich keine Remote-Seite öffnen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” isn’t in the current commit (HEAD). Remote pages can’t be opened for files or folders that haven’t been committed."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» no está en el commit actual (HEAD). No se puede abrir la página remota de archivos o carpetas sin commit."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » ne figure pas dans le commit actuel (HEAD). Impossible d’ouvrir la page distante de fichiers ou de dossiers non validés."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” non è presente nel commit attuale (HEAD). Non è possibile aprire la pagina remota di file o cartelle non inclusi in un commit."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "いまのコミット（HEAD）に「%@」がありません。コミットしていないファイルやフォルダは、リモートのページを開けません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "현재 커밋(HEAD)에 ‘%@’이(가) 없습니다. 커밋하지 않은 파일이나 폴더는 리모트 페이지를 열 수 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” não está no commit atual (HEAD). Não é possível abrir a página remota de arquivos ou pastas sem commit."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» отсутствует в текущем коммите (HEAD). Для незакоммиченных файлов и папок нельзя открыть внешнюю страницу."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前提交（HEAD）中没有“%@”。尚未提交的文件或文件夹无法打开远程页面。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前提交（HEAD）中沒有「%@」。尚未提交的檔案或檔案夾無法開啟遠端頁面。"
+          }
+        }
+      }
+    },
     "いま使っている git（%@）には git svn が含まれていません。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10319,6 +10532,77 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "其他人"
+          }
+        }
+      }
+    },
+    "まだコミットがありません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es gibt noch keine Commits."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There are no commits yet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todavía no hay ningún commit."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il n’y a pas encore de commit."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non ci sono ancora commit."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まだコミットがありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 커밋이 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ainda não há commits."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коммитов пока нет."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有提交。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "還沒有提交。"
           }
         }
       }
@@ -15622,6 +15906,77 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "遠端版本庫的指定"
+          }
+        }
+      }
+    },
+    "リモート（origin）が無いか、Web のページの場所が分からないホストです。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es gibt kein Remote (origin), oder für seinen Host lässt sich die Adresse der Webseiten nicht bestimmen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There’s no remote (origin), or its host isn’t one whose web pages Terrapin can locate."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay ningún remoto (origin), o no se puede determinar la dirección de las páginas web de su host."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il n’y a pas de dépôt distant (origin), ou son hôte ne permet pas de déterminer l’adresse des pages web."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non c’è alcun remoto (origin), oppure non è possibile determinare l’indirizzo delle pagine web del suo host."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リモート（origin）が無いか、Web のページの場所が分からないホストです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "리모트(origin)가 없거나, 웹 페이지의 위치를 알 수 없는 호스트입니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não há remoto (origin), ou não é possível determinar o endereço das páginas web do host dele."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Внешний репозиторий (origin) отсутствует, или для его хоста не удаётся определить адрес веб-страниц."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有远程（origin），或者无法确定其主机的网页地址。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有遠端（origin），或者無法確定其主機的網頁位址。"
           }
         }
       }

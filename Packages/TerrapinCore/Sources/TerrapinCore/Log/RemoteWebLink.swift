@@ -111,6 +111,16 @@ public struct RemoteWebRepository: Equatable, Sendable {
         }
     }
 
+    /// あるコミットでの、リポジトリの最上位のフォルダのページ（`fileURL` の、パスが空のときの形）。
+    public func treeURL(commit: String) -> URL? {
+        guard Self.isHash(commit) else { return nil }
+        switch host {
+        case .github: return url(baseURL + "/tree/" + commit)
+        case .gitlab: return url(baseURL + "/-/tree/" + commit)
+        case .bitbucket: return url(baseURL + "/src/" + commit + "/")
+        }
+    }
+
     // MARK: - 内部
 
     private func url(_ text: String) -> URL? {
@@ -186,5 +196,93 @@ extension RemoteWebRepository {
         }
         let url = String(decoding: result.stdout, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
         return parse(remoteURL: url)
+    }
+}
+
+/// Finder で選んだファイル・フォルダの、リモートのページを作れない理由。
+public enum RemotePageError: Error, Equatable, Sendable {
+    /// origin が無い、またはホスティングの種類が分からない。
+    case noRemotePage
+    /// まだコミットが無い（HEAD が指すコミットが無い）。
+    case noCommit
+    /// HEAD のコミットに、そのパスが無い（未追跡・無視のもの、追加してまだコミットしていないもの）。
+    case notInHead(path: String)
+    /// サブモジュールの置き場所。中身は別のリポジトリにあるので、このリポジトリのページとしては指せない。
+    case submodule(path: String)
+    /// URL を組み立てられなかった（パスに `.`・`..` の部分があるなど）。
+    case unsupportedPath(path: String)
+
+    /// 画面に出す説明。
+    public var message: String {
+        switch self {
+        case .noRemotePage:
+            return tr("リモート（origin）が無いか、Web のページの場所が分からないホストです。")
+        case .noCommit:
+            return tr("まだコミットがありません。")
+        case .notInHead(let path):
+            return tr("いまのコミット（HEAD）に「\(path)」がありません。コミットしていないファイルやフォルダは、リモートのページを開けません。")
+        case .submodule(let path):
+            return tr("「\(path)」はサブモジュールです。中身は別のリポジトリにあるので、このリポジトリのページとしては開けません。")
+        case .unsupportedPath(let path):
+            return tr("「\(path)」のページの URL を組み立てられません。")
+        }
+    }
+}
+
+extension RemoteWebRepository {
+    static let headCommitArguments = ["rev-parse", "--verify", "--quiet", "HEAD^{commit}"]
+
+    /// Finder で選んだファイル・フォルダの、リモートのページ。いまの HEAD のコミットのハッシュで指す
+    /// （ブランチ名では指さない。後でブランチが動いても同じ中身を指す）。
+    ///
+    /// - ファイルは blob、フォルダは tree のページ。ファイルかフォルダかは、作業ツリーではなく HEAD のコミットの中身で決める。
+    /// - `path` が空（リポジトリの最上位）なら、そのコミットでの最上位のフォルダのページ。
+    /// - git の設定とコミットの中身を読むだけで、通信はしない。HEAD のコミットをまだ送っていないと、開いても見られない。
+    ///
+    /// - Parameters:
+    ///   - root: リポジトリの最上位（正規化済みの絶対パス）。
+    ///   - path: 最上位からの相対パス。最上位そのものは空文字。
+    /// - Throws: 作れない理由が分かるときは `RemotePageError`。git の失敗はそのまま投げる。
+    public static func pageURL(root: String, path: String, runner: GitRunner) async throws -> URL {
+        guard let repository = try await origin(root: root, runner: runner) else { throw RemotePageError.noRemotePage }
+        let commit: String
+        do {
+            let result = try await runner.run(headCommitArguments, in: root, readOnly: true)
+            commit = String(decoding: result.stdout, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+        } catch let error as GitError where error.exitCode == 1 && error.kind != .launchFailed {
+            throw RemotePageError.noCommit   // `--quiet` で、指すものが無いときは終了コード 1
+        }
+        let trimmed = path.hasSuffix("/") ? String(path.dropLast()) : path
+        guard !trimmed.isEmpty else {
+            guard let url = repository.treeURL(commit: commit) else { throw RemotePageError.unsupportedPath(path: path) }
+            return url
+        }
+        let isDirectory: Bool
+        switch try await objectType(root: root, commit: commit, path: trimmed, runner: runner) {
+        case "blob": isDirectory = false
+        case "tree": isDirectory = true
+        case "commit": throw RemotePageError.submodule(path: trimmed)
+        default: throw RemotePageError.notInHead(path: trimmed)
+        }
+        guard let url = repository.fileURL(path: trimmed, commit: commit, isDirectory: isDirectory) else {
+            throw RemotePageError.unsupportedPath(path: trimmed)
+        }
+        return url
+    }
+
+    /// コミットの中の、そのパスの種類（`blob`・`tree`・`commit`）。無ければ nil。
+    private static func objectType(root: String, commit: String, path: String, runner: GitRunner) async throws -> String? {
+        // `<mode> <type> <hash>\t<path>\0`。フォルダを指すと、中身ではなくフォルダ自身の 1 行が返る。
+        let result = try await runner.run(
+            ["--literal-pathspecs", "ls-tree", "-z", "--full-tree", commit, "--", path], in: root, readOnly: true
+        )
+        for record in result.stdout.split(separator: 0) {
+            guard let tab = record.firstIndex(of: 0x09) else { continue }
+            guard String(decoding: record[record.index(after: tab)...], as: UTF8.self) == path else { continue }
+            let fields = String(decoding: record[..<tab], as: UTF8.self).split(separator: " ")
+            guard fields.count == 3 else { continue }
+            return String(fields[1])
+        }
+        return nil
     }
 }

@@ -376,6 +376,7 @@ struct GitError: Error { let arguments: [String]; let exitCode: Int32; let stder
 ## 8. UI / UX
 
 ### 8.1 デザイン方針
+- 色・書体・余白・角丸・動き・バッジ・アイコン・ロゴの値と使い方は、[`design-system/`](../design-system/README.md) にまとめた（値の元は `design-system/tokens.json`。見本は `design-system/index.html`）。アプリとサイトで値が違う所も、そこに書いてある。
 - **【確定】** A 案の配置（左に一覧・右に差分・下にメッセージ）＋ 六角形バッジ。見本: `docs/design/final.png`
 - ダーク基準。色は macOS のセマンティックカラーを使い、ライトも破綻させない。表示は設定で「Mac の設定に合わせる / ライト / ダーク」から選べる（`AppAppearance`）。
 - キーボード: `Esc` 閉じる ／ `⌘↩` 主要アクション ／ `⇧⌘↩` Commit & Push ／ `Space` チェック切替。**未確認**: 画面ごとに今のコードでどこまで効くか（キーの割り当ては画面の実装側にある）。

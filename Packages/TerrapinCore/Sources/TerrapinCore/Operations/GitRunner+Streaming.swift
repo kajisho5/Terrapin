@@ -229,7 +229,13 @@ extension GitRunner {
             _ = exited.wait(timeout: .now() + 1)
         }
         let confirmedExit = !process.isRunning
-        if confirmedExit { _ = readers.wait(timeout: .now() + outputDrainGrace) }
+        if confirmedExit {
+            // 終了は確認済みなので、すぐに戻る。Linux の Foundation（swift-corelibs-foundation）の Process は、
+            // 起動時に作る自分を保持したままの部品を waitUntilExit() の中でしか手放さない。呼ばないと
+            // Process ごと解放されず、パイプの読み口と標準入力のファイルが実行のたびに開いたまま残る。
+            process.waitUntilExit()
+            _ = readers.wait(timeout: .now() + outputDrainGrace)
+        }
         let output = session.close()
         // Linux では、git が起動した別のプロセスが残っていると終了を確認できないことがある。
         guard confirmedExit else { throw CancellationError() }

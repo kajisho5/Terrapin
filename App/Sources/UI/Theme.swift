@@ -29,6 +29,19 @@ enum Theme {
 
     static let monospaced = Font.system(size: 12, design: .monospaced)
 
+    /// 一覧の行の文字色。選択中で背景が強調色（青）のときは、ほかの一覧と同じ選択用の文字色にする。
+    /// List が行ごとに設定する backgroundProminence を見る（行が選択中でも、一覧が前面でなく背景が灰色のときは元の色）。
+    static func rowText(_ color: Color) -> RowTextStyle { RowTextStyle(normal: color) }
+
+    struct RowTextStyle: ShapeStyle {
+        let normal: Color
+
+        func resolve(in environment: EnvironmentValues) -> some ShapeStyle {
+            environment.backgroundProminence == .increased
+                ? Color(nsColor: .alternateSelectedControlTextColor) : normal
+        }
+    }
+
     /// バッジの色（Finder に出す画像と同じ）。
     static func badgeColor(_ state: BadgeState) -> Color {
         switch state {

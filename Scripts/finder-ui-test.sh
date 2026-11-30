@@ -11,12 +11,16 @@
 # 画面テストの実行役はサンドボックスの中で動き、監視フォルダに書けない。そのため、ブランチの切り替えやコミットは
 # このスクリプトが合間に行い、テストは読む・操作するだけにする。Finder の窓の用意（リスト表示・位置）は osascript で行う
 # （GitHub の macOS の実行機には、osascript と bash に Finder・System Events を操作する許可が入っている）。
-# 判定があいまいなもの（追加のバッジ（青）の画素）は合否にせず INFO として数と画像を残す。失敗は FAIL として数える。
+# 判定があいまいなものは合否にせず INFO として残す。失敗は FAIL として数える。
 #
-# 常駐（Host）は ~/Applications/Terrapin.app から動いている。テストの対象のアプリ（xctestrun の UITargetAppPath）が
-# 既定のビルドの場所のままだと、テストの中の XCUIApplication(bundleIdentifier: "com.seventh-well.terrapin") は
-# 動いている常駐を見ない（未起動の扱いになり、開いた Commit 画面を見つけられない）。そのため、画面テストのビルドが
-# 作った xctestrun を写して UITargetAppPath を導入先に書き換え、それで動かす（prepare_xctestrun）。
+# 常駐（Host）は ~/Applications/Terrapin.app から launchd が起動している。テストの中の
+# XCUIApplication(bundleIdentifier: "com.seventh-well.terrapin") は、bundle ID がテストの対象のアプリ（xctestrun の
+# UITargetApp*）と同じなので「Target Application」として扱われ、動いている常駐を見ない（未起動 = 状態 1 の扱い）。
+# UITargetAppPath が既定のビルドの場所のとき（実行 46342270457）も、導入先に書き換えたとき（実行 46348467019）も
+# 同じで、Commit 画面は開いていた（常駐のログと添付の画面キャプチャ）のに見つけられなかった。一方、テストが起動して
+# いない Finder（「Application 'com.apple.finder'」）は見えている。そこで、画面テストのビルドが作った xctestrun を写して
+# TerrapinUITests からテストの対象のアプリの指定を取り除き、Terrapin を Finder と同じ扱いにして動かす（prepare_xctestrun）。
+# FinderIntegrationUITests はテストの対象のアプリを使わない（XCUIApplication() を作らない）。
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 
@@ -34,10 +38,18 @@ START="$(date '+%Y-%m-%d %H:%M:%S')"
 # 実行 46321243887（1024x768・倍率 1・リスト表示）では、バッジは 1 つ 8x8 画素ほどで、色が合う画素は
 # 橙 18・緑 14・青 8。窓の中のほかの場所に、橙・緑・青の画素は 0 だった。
 BADGE_MIN_PIXELS_1X=6
-# 画面テストのビルド（Scripts/ui-test.sh）が作る xctestrun の場所と、UITargetAppPath を書き換えた写し。
-# __TESTROOT__ は xctestrun のあるフォルダを指すので、写しも同じフォルダに置く。
+# 追加のバッジ（青）は、描かれた色の半分（1470f6 前後）が見本の色（2f81f7）から R で 27 ずれ、許す差（28）の境目にある。
+# そこで、境目に頼らない下限として、見本とほぼ同じ色（各色の差 1 以下）の画素の数を使う。実行 46321243887 と
+# 46336023929 の badges-before.png では、青に近い画素（差 60 以内）は窓の中でバッジ 1 つの 6x6 画素の範囲にしか無く、
+# 見本とほぼ同じ色が 4・境目の色が 4（数えて 8）で、2 回とも画素の位置まで同じだった。コミット後の画像では 0。
+ADDED_MIN_PIXELS_1X=4
+# 画面テストのビルド（Scripts/ui-test.sh の build-for-testing）が作る xctestrun の場所と、テストの対象のアプリの指定を取り除いた写し。
+# build-for-testing は xctestrun をビルドの置き場所（-derivedDataPath build の build/Build/Products）に書く。
+# 名前（スキーム名・SDK・アーキテクチャなどを含む）の決まりは公式の資料に書かれていないので、拡張子で探す。
+# __TESTROOT__ は xctestrun のあるフォルダを指すので、写しも同じフォルダに置く（XCTESTRUN は見つけたあとで決める）。
 PRODUCTS="build/Build/Products"
-XCTESTRUN="$PRODUCTS/terrapin-finder-ui-test.xctestrun"
+XCTESTRUN_NAME="terrapin-finder-ui-test.xctestrun"
+XCTESTRUN=""
 PLISTBUDDY="/usr/libexec/PlistBuddy"
 
 mkdir -p "$OUT"
@@ -96,26 +108,41 @@ APPLESCRIPT
   return 1
 }
 
-# 画面テストのビルドが作った xctestrun を写し、TerrapinUITests の UITargetAppPath を $APP にする。
-# xctestrun には形式が 2 つある（1: 最上位にテストの対象ごとの辞書、2: TestConfigurations の中の TestTargets の配列）。
+# 画面テストのビルドが作った xctestrun を写し、TerrapinUITests から「テストの対象のアプリ」の指定（UITargetApp* の
+# キー）を取り除く（理由は先頭の説明）。xctestrun には形式が 2 つある（1: 最上位にテストの対象ごとの辞書、
+# 2: TestConfigurations の中の TestTargets の配列。形式 2 は __xctestrun_metadata__ の FormatVersion が 2）。
+# 元と写しの中身は $OUT/xctestrun に残す（失敗したときの手がかり）。
 prepare_xctestrun() {
-  local source changed=0 c t name key
+  local source changed=0 c t name
+  mkdir -p "$OUT/xctestrun"
   # 写しそのものは除き、いちばん新しいものを使う。
-  source="$(ls -t "$PRODUCTS"/*.xctestrun 2>/dev/null | grep -vF "$(basename "$XCTESTRUN")" | head -n 1)"
+  source="$(ls -t "$PRODUCTS"/*.xctestrun 2>/dev/null | grep -vF "$XCTESTRUN_NAME" | head -n 1)"
   if [ -z "$source" ]; then
-    echo "xctestrun が $PRODUCTS に無い" >> "$CMDLOG"
+    {
+      echo "xctestrun が $PRODUCTS に無い。探した場所の中身:"
+      for folder in build build/Build "$PRODUCTS" "$PRODUCTS/Debug"; do
+        echo "--- ls -la ${folder}"
+        ls -la "$folder" 2>&1
+      done
+      echo "--- build の下の xctestrun（深さ 6 まで）"
+      find build -maxdepth 6 -name '*.xctestrun' 2>&1
+    } >> "$CMDLOG"
     return 1
   fi
+  XCTESTRUN="$(dirname "$source")/$XCTESTRUN_NAME"
   echo "xctestrun: $source -> $XCTESTRUN" >> "$CMDLOG"
+  cp "$source" "$OUT/xctestrun/original.xctestrun" >> "$CMDLOG" 2>&1
+  plutil -p "$source" > "$OUT/xctestrun/original.txt" 2>&1
   cp "$source" "$XCTESTRUN" || return 1
+  echo "FormatVersion: $("$PLISTBUDDY" -c "Print :__xctestrun_metadata__:FormatVersion" "$XCTESTRUN" 2>&1)" >> "$CMDLOG"
   if "$PLISTBUDDY" -c "Print :TestConfigurations" "$XCTESTRUN" > /dev/null 2>&1; then
     c=0
     while "$PLISTBUDDY" -c "Print :TestConfigurations:$c" "$XCTESTRUN" > /dev/null 2>&1; do
       t=0
       while name="$("$PLISTBUDDY" -c "Print :TestConfigurations:$c:TestTargets:$t:BlueprintName" "$XCTESTRUN" 2>/dev/null)"; do
+        echo "TestConfigurations:$c:TestTargets:$t:BlueprintName = $name" >> "$CMDLOG"
         if [ "$name" = "TerrapinUITests" ]; then
-          key=":TestConfigurations:$c:TestTargets:$t:UITargetAppPath"
-          set_ui_target_app_path "$key" || return 1
+          remove_ui_target_app ":TestConfigurations:$c:TestTargets:$t" || return 1
           changed=$((changed + 1))
         fi
         t=$((t + 1))
@@ -123,16 +150,28 @@ prepare_xctestrun() {
       c=$((c + 1))
     done
   elif "$PLISTBUDDY" -c "Print :TerrapinUITests" "$XCTESTRUN" > /dev/null 2>&1; then
-    set_ui_target_app_path ":TerrapinUITests:UITargetAppPath" || return 1
+    remove_ui_target_app ":TerrapinUITests" || return 1
     changed=1
+  else
+    echo "TestConfigurations も最上位の TerrapinUITests も無い（original.txt を見る）" >> "$CMDLOG"
   fi
-  echo "UITargetAppPath を書き換えた数: $changed" >> "$CMDLOG"
+  echo "テストの対象のアプリの指定を取り除いたテストの対象の数: $changed" >> "$CMDLOG"
+  cp "$XCTESTRUN" "$OUT/xctestrun/finder.xctestrun" >> "$CMDLOG" 2>&1
+  plutil -p "$XCTESTRUN" > "$OUT/xctestrun/finder.txt" 2>&1
   [ "$changed" -gt 0 ]
 }
-set_ui_target_app_path() { # set_ui_target_app_path <PlistBuddy のキー>
-  echo "${1}（前）:$("$PLISTBUDDY" -c "Print $1" "$XCTESTRUN" 2>&1)" >> "$CMDLOG"
-  "$PLISTBUDDY" -c "Set $1 \"$APP\"" "$XCTESTRUN" >> "$CMDLOG" 2>&1 || return 1
-  [ "$("$PLISTBUDDY" -c "Print $1" "$XCTESTRUN" 2>/dev/null)" = "$APP" ]
+# テストの対象の辞書（PlistBuddy のキー）から、UITargetApp で始まるキー（アプリの場所・アプリに渡す環境変数と引数など）を
+# 取り除く。UITargetAppPath が残っていたら失敗にする。
+UI_TARGET_APP_KEYS="UITargetAppPath UITargetAppBundleIdentifier UITargetAppEnvironmentVariables UITargetAppCommandLineArguments UITargetAppPerformanceAntipatternCheckerEnabled"
+remove_ui_target_app() { # remove_ui_target_app <テストの対象の辞書の PlistBuddy のキー>
+  local key
+  for key in $UI_TARGET_APP_KEYS; do
+    if "$PLISTBUDDY" -c "Print ${1}:${key}" "$XCTESTRUN" > /dev/null 2>&1; then
+      echo "${1}:${key} を取り除く（前: $("$PLISTBUDDY" -c "Print ${1}:${key}" "$XCTESTRUN" 2>&1 | head -n 1)）" >> "$CMDLOG"
+      "$PLISTBUDDY" -c "Delete ${1}:${key}" "$XCTESTRUN" >> "$CMDLOG" 2>&1 || return 1
+    fi
+  done
+  ! "$PLISTBUDDY" -c "Print ${1}:UITargetAppPath" "$XCTESTRUN" > /dev/null 2>&1
 }
 
 # FinderIntegrationUITests のテストを 1 本動かし、結果を記録する。
@@ -209,8 +248,8 @@ pixels() { # pixels <名前> <状態>
   awk -v state="$2" '$1 == state { print $2 }' "$OUT/$1.txt" 2>/dev/null
 }
 # バッジ 1 つ分とみなす最少の画素数（画面の倍率の 2 乗を掛ける）。倍率は badge-pixels.py の先頭行（# image ... scale <倍率>）。
-badge_min_pixels() { # badge_min_pixels <名前>
-  awk -v base="$BADGE_MIN_PIXELS_1X" '
+badge_min_pixels() { # badge_min_pixels <名前> [倍率 1 での下限（既定は BADGE_MIN_PIXELS_1X）]
+  awk -v base="${2:-$BADGE_MIN_PIXELS_1X}" '
     $1 == "#" { for (i = 1; i < NF; i++) if ($i == "scale") scale = $(i + 1) }
     END { if (scale == "") scale = 1; printf "%d\n", base * scale * scale + 0.5 }
   ' "$OUT/$1.txt" 2>/dev/null
@@ -250,9 +289,9 @@ fi
 xctestrun_ready=no
 if prepare_xctestrun; then
   xctestrun_ready=yes
-  record PASS "画面テストの対象のアプリを導入先（${APP}）にした xctestrun を用意した"
+  record PASS "テストの対象のアプリの指定を取り除いた xctestrun を用意した（Terrapin を Finder と同じ扱いで見る）"
 else
-  record FAIL "画面テストの対象のアプリを導入先（${APP}）にした xctestrun を用意した（commands.log を見る）"
+  record FAIL "テストの対象のアプリの指定を取り除いた xctestrun を用意した（Terrapin を Finder と同じ扱いで見る。commands.log を見る）"
 fi
 
 echo "== 2. Finder の表示の固定（リスト表示）とツールバー"
@@ -308,17 +347,17 @@ if open_finder_window "$REPO"; then
     added_before="$(pixels badges-before added)"
     clean_before="$(pixels badges-before clean)"
     badge_min="$(badge_min_pixels badges-before)"
+    added_min="$(badge_min_pixels badges-before "$ADDED_MIN_PIXELS_1X")"
     if [ "${modified_before:-0}" -ge "${badge_min:-6}" ]; then
       record PASS "変更のあるファイルのバッジ（橙）の画素がある（${modified_before}。バッジ 1 つ分の下限 ${badge_min}）"
     else
       record FAIL "変更のあるファイルのバッジ（橙）の画素がある（${modified_before:-不明}。バッジ 1 つ分の下限 ${badge_min:-不明}。badges-before.png）"
     fi
-    # 青は、画面に描かれた色（実行 46321243887 では 1470f6 前後）が見本の色（2f81f7）から R で 27 ずれ、
-    # 許す差（28）の境目にある。数が安定するとは言えないので合否にしない。
-    if [ "${added_before:-0}" -ge "${badge_min:-6}" ]; then
-      record INFO "追加したファイルのバッジ（青）の画素がある（${added_before}。色のずれが許す差の境目なので合否にしない）"
+    # 青の下限は、境目の色の画素が数えられなくても残る、見本とほぼ同じ色の画素の数（ADDED_MIN_PIXELS_1X の説明）。
+    if [ "${added_before:-0}" -ge "${added_min:-4}" ]; then
+      record PASS "追加したファイルのバッジ（青）の画素がある（${added_before}。下限 ${added_min}）"
     else
-      record INFO "追加したファイルのバッジ（青）の画素が少ない（${added_before:-不明}。色のずれが許す差の境目なので合否にしない。badges-before.png）"
+      record FAIL "追加したファイルのバッジ（青）の画素がある（${added_before:-不明}。下限 ${added_min:-不明}。badges-before.png）"
     fi
   fi
   run_ui_test testContextMenuOnModifiedFileShowsCommitSyncDiffAndSubmenu \

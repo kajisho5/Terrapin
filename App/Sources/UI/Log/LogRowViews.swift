@@ -197,16 +197,35 @@ struct LogMessageCell: View {
     let subject: String
     let refs: [CommitRef]
     let textColor: Color
+    /// 件名に最低限残す幅。指定すると、参照ラベルが列に収まらないときにラベルの方を省略記号つきで縮める
+    /// （リビジョングラフ。指定しなければ、ラベルは縮めず件名の方を省く）。
+    var subjectMinWidth: CGFloat?
 
     var body: some View {
         HStack(spacing: 4) {
-            ForEach(Array(refs.enumerated()), id: \.offset) { _, ref in
-                RefLabel(ref: ref)
+            if let subjectMinWidth {
+                // HStack は優先度（layoutPriority）の高い子から幅を配り、そのとき低い子の最小の幅を先に取っておく。
+                // ラベルを優先度 1、件名を最小幅つきの優先度 0 にして、件名に subjectMinWidth を残し、ラベルは残りに収める。
+                HStack(spacing: 4) {
+                    ForEach(Array(refs.enumerated()), id: \.offset) { _, ref in
+                        RefLabel(ref: ref, shrinks: true)
+                    }
+                }
+                .layoutPriority(1)
+                Text(subject)
+                    .foregroundStyle(textColor)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .frame(minWidth: subjectMinWidth, maxWidth: .infinity, alignment: .leading)
+            } else {
+                ForEach(Array(refs.enumerated()), id: \.offset) { _, ref in
+                    RefLabel(ref: ref)
+                }
+                Text(subject)
+                    .foregroundStyle(textColor)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
             }
-            Text(subject)
-                .foregroundStyle(textColor)
-                .lineLimit(1)
-                .truncationMode(.tail)
         }
         .padding(.trailing, 8)
     }
@@ -215,6 +234,8 @@ struct LogMessageCell: View {
 /// ブランチ・タグ・HEAD の小さなラベル。
 struct RefLabel: View {
     let ref: CommitRef
+    /// 幅が足りないとき、名前を省略記号つきで縮める（縮めたときも全文はツールチップに出す）。
+    var shrinks = false
 
     var body: some View {
         let style = LogDisplay.style(ref)
@@ -223,6 +244,7 @@ struct RefLabel: View {
         Text(ref.name)
             .font(.system(size: 10, weight: .semibold))
             .lineLimit(1)
+            .truncationMode(.middle)
             .foregroundStyle(strong ? Color.white : color)
             .padding(.horizontal, 5)
             .frame(height: 16)
@@ -231,8 +253,8 @@ struct RefLabel: View {
                 RoundedRectangle(cornerRadius: 3)
                     .stroke(color.opacity(0.6), lineWidth: 1)
             }
-            .fixedSize()
-            .help(helpText(style))
+            .fixedSize(horizontal: !shrinks, vertical: true)
+            .help(shrinks ? "\(ref.name)（\(helpText(style))）" : helpText(style))
     }
 
     private func helpText(_ style: RefLabelStyle) -> String {

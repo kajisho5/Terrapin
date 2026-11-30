@@ -242,6 +242,9 @@ public final class GitDaemonProcess: @unchecked Sendable {
         let registry = self.registry
         finished.enter()
         process.terminationHandler = { [weak self] ended in
+            // 終了済みなので、すぐに戻る。Linux の Foundation の Process は、これを呼ばないと解放されず、
+            // パイプの読み口が開いたまま残る（GitRunner.launch と同じ）。
+            ended.waitUntilExit()
             let owner = self
             DispatchQueue.global(qos: .userInitiated).async {
                 // git daemon が起動した別のプロセスが出力先を握ったまま残ると読み終わりが来ないため、打ち切る。

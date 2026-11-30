@@ -11,10 +11,12 @@ import XCTest
 ///   - `TERRAPIN_FINDER_UITEST_OUTSIDE`: 監視フォルダの中の、リポジトリではないフォルダ
 ///   - `TERRAPIN_FINDER_UITEST_BRANCH`: いまのブランチ名（ショートカットメニューの `Git Commit -> "<ブランチ名>"...` の期待値）
 /// - 開く Finder の窓（リスト表示・決まった位置）はスクリプトが用意する。
-/// - 常駐（Host）は `~/Applications/Terrapin.app` から動いている。テストの対象のアプリと同じ bundle ID の
-///   `XCUIApplication(bundleIdentifier:)` は「テストの対象のアプリ」（xctestrun の `UITargetAppPath`）を指し、
-///   既定のビルドの場所（build/Build/Products/Debug）のままでは、動いている常駐を見ない（未起動の扱いになる）。
-///   そのためスクリプトは、`UITargetAppPath` を導入先に書き換えた xctestrun で、このテストを動かす。
+/// - 常駐（Host）は `~/Applications/Terrapin.app` から launchd が起動している。テストの対象のアプリと同じ bundle ID の
+///   `XCUIApplication(bundleIdentifier:)` は「テストの対象のアプリ」（Target Application）として扱われ、テストが起動して
+///   いない常駐を見ない（未起動の扱い。xctestrun の `UITargetAppPath` を導入先に書き換えても同じだった）。
+///   そのためスクリプトは、テストの対象のアプリの指定（`UITargetApp*`）を取り除いた xctestrun で、このテストを動かす。
+///   そうすると Terrapin は、Finder と同じく「テストが起動していない、動いているアプリ」として見える。
+///   このクラスは `XCUIApplication()`（テストの対象のアプリ）を使わない。
 ///
 /// 画面テストの実行役はサンドボックスの中で動き、監視フォルダには書けない。そのため、このテストはファイルを変えず、
 /// 読む・操作するだけにする（ブランチの切り替えやコミットはスクリプトが合間に行う）。
@@ -216,7 +218,7 @@ final class FinderIntegrationUITests: XCTestCase {
         finder.menuItems[commitTitle].firstMatch.click()
 
         // 窓のタイトルは AppDelegate.showCommit と同じ「Commit — <フォルダ名>」。
-        // 常駐を見るには、テストの対象のアプリが導入先（常駐の実体）になっている必要がある（クラスの説明を参照）。
+        // 常駐を見るには、xctestrun にテストの対象のアプリの指定が無い必要がある（クラスの説明を参照）。
         let terrapin = XCUIApplication(bundleIdentifier: terrapinBundleIdentifier)
         let commitWindow = terrapin.windows["Commit — \(repo.lastPathComponent)"].firstMatch
         let opened = commitWindow.waitForExistence(timeout: 30)
@@ -224,7 +226,7 @@ final class FinderIntegrationUITests: XCTestCase {
         XCTAssertTrue(
             opened,
             "Finder のメニューから Commit 画面が開かない（常駐の状態: \(terrapin.state.rawValue)。"
-                + "1 は未起動の扱いで、テストの対象のアプリが常駐の実体と別の場所を指しているときにも出る）"
+                + "1 は未起動の扱いで、xctestrun にテストの対象のアプリの指定が残っているときにも出る）"
         )
         // Esc はコミットせずに閉じる（CommitFlowUITests.testEscapeClosesWithoutCommitting と同じ）。
         commitWindow.typeKey(XCUIKeyboardKey.escape, modifierFlags: [])

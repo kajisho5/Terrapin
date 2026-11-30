@@ -134,6 +134,37 @@ final class GitRunnerStreamingTests: XCTestCase {
         }
     }
 
+    /// 実行のたびにパイプの読み口や標準入力のファイルが開いたまま残らない。
+    /// 残ると、常駐するアプリでは開ける数の上限に達し、Linux のテストでは Foundation の Process.run() が
+    /// 開いているファイルの一覧（/proc/self/fd）を読むところで落ちる。
+    func testRepeatedRunsDoNotLeakFileDescriptors() async throws {
+        let runner = sandbox.runner
+        let root = ops.root
+        // 1 回目で一度きりの準備（Foundation の裏方のスレッドなど）を済ませてから数える。
+        _ = try await runner.runStreaming(shell("echo out; echo err >&2"), in: root) { _ in }
+        _ = try await runner.run(["hash-object", "--stdin"], in: root, standardInput: Data("x".utf8))
+        let before = try openFileDescriptorCount()
+
+        for _ in 0..<30 {
+            _ = try await runner.runStreaming(shell("echo out; echo err >&2"), in: root) { _ in }
+            _ = try await runner.run(["hash-object", "--stdin"], in: root, standardInput: Data("x".utf8))
+            _ = await expectError { try await runner.runStreaming(shell("exit 7"), in: root) { _ in } }
+        }
+
+        // 読み取り用のスレッドが後片付けを終えるまで少し待つ。
+        var after = try openFileDescriptorCount()
+        for _ in 0..<40 where after > before + 3 {
+            try await Task.sleep(nanoseconds: 50_000_000)
+            after = try openFileDescriptorCount()
+        }
+        XCTAssertLessThanOrEqual(after, before + 3, "90 回の実行で開いたままのファイルが \(after - before) 個増えた")
+    }
+
+    /// このプロセスが開いているファイルの数（macOS・Linux とも /dev/fd に並ぶ）。
+    private func openFileDescriptorCount() throws -> Int {
+        try FileManager.default.contentsOfDirectory(atPath: "/dev/fd").count
+    }
+
     func testLaunchFailure() async throws {
         let broken = GitRunner(gitPath: sandbox.path("git は無い"), environment: [:])
         let error = await expectError { try await broken.runStreaming(["status"], in: ops.root) { _ in } }

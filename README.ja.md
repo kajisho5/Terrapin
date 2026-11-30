@@ -42,7 +42,7 @@ Finder から離れずに Git を使いたい人や、ターミナルの `git` �
 | 履歴と差分 | Diff、Show Log、Reflog、Blame（選んだ行の履歴も見られる）、Revision Graph、Repo-browser、Bisect |
 | ブランチと統合 | Switch / Checkout、ブランチ・タグの作成、Merge、対話式の Rebase、Cherry-pick、途中の操作の続行・中止、競合の解決 |
 | リモート | Remotes の追加・変更・削除、認証の入力（askpass） |
-| そのほか | Submodule、Worktree、Git LFS、パッチの作成と適用（クリップボードの差分も当てられる。Stash はパッチとして保存できる）、Export、クライアント側フック |
+| そのほか | Submodule、Worktree、Git LFS、パッチの作成と適用（クリップボードの差分も当てられる。Stash はパッチとして保存できる）、Export、クライアント側フック、git が動かすフックの一覧（見るだけ） |
 
 Clone では過去のファイルの中身を後で取る（`--filter=blob:none`）ことと、履歴を浅く取る（`--depth`）ことを選べます。設定の「高速化」タブではリポジトリを定期的な手入れ（`git maintenance`）に登録できます。登録は自動ではしません。
 

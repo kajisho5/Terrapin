@@ -28,6 +28,8 @@ final class SettingsModel {
     let git: GitSettingsModel
     /// 「フック」タブの状態。
     let hooks = HooksModel()
+    /// 「フック」タブの「git が動かすフック」の状態。
+    let gitHooks: GitHooksSectionModel
     /// 「高速化」タブの状態。
     let fsMonitor: FSMonitorSettingsModel
     /// 「高速化」タブの「定期的な手入れ」の状態。
@@ -81,6 +83,7 @@ final class SettingsModel {
         self.completionNotifier = completionNotifier
         self.onPreferencesChanged = onPreferencesChanged
         self.git = GitSettingsModel(onPreferencesChanged: onPreferencesChanged)
+        self.gitHooks = GitHooksSectionModel(store: store, repositories: repositories, queue: writeQueue)
         self.fsMonitor = FSMonitorSettingsModel(store: store, repositories: repositories, queue: writeQueue)
         self.maintenance = MaintenanceSettingsModel(store: store, repositories: repositories, queue: writeQueue)
     }

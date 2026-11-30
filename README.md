@@ -43,7 +43,7 @@ These are implemented and pass the automated checks described in `docs/VERIFICAT
 | History and diffs | Diff, Show Log, Reflog, Blame (with the history of the lines you select), Revision Graph, Repo-browser, Bisect |
 | Branches and integration | Switch / Checkout, creating branches and tags, Merge, interactive Rebase, Cherry-pick, continuing or aborting an operation in progress, resolving conflicts |
 | Remotes | Adding, changing and removing remotes, entering credentials (askpass) |
-| Other | Submodule, Worktree, Git LFS, creating and applying patches (also from diff text on the clipboard; a stash can be saved as a patch), Export, client-side hooks |
+| Other | Submodule, Worktree, Git LFS, creating and applying patches (also from diff text on the clipboard; a stash can be saved as a patch), Export, client-side hooks, a read-only list of the hooks Git runs |
 
 Clone can fetch the contents of older files later (`--filter=blob:none`) and can fetch a shallow history (`--depth`). In the Performance tab of Settings you can register a repository for scheduled maintenance (`git maintenance`). Nothing is registered automatically.
 

@@ -280,6 +280,22 @@ ls ~/Library/LaunchAgents | grep org.git-scm.git
 - [ ] Spotlight で「Terrapin」と打つ。「リポジトリの状態」と「画面を開く」が候補に出る（出ないときは、そのことを末尾に書く）。
 - うまくいかないとき: 出た文と、`log show --last 5m --predicate 'subsystem == "com.seventh-well.terrapin"'` の `shortcut` を含む行を末尾に書く。
 
+## 21. git が動かすフックの一覧
+項目 4 のフォルダ（監視フォルダの中のリポジトリ）を使う。先にターミナルで、そのフォルダにフックを 2 つ置く。`pre-commit` にだけ実行権を付ける。
+```sh
+printf '#!/bin/sh\nexit 0\n' > .git/hooks/pre-commit
+printf '#!/bin/sh\nexit 0\n' > .git/hooks/commit-msg
+chmod +x .git/hooks/pre-commit
+```
+- [ ] 設定の「フック」タブを開いて下へ送る。「git が動かすフック」の節に、リポジトリを選ぶ行が出る。「場所」に `.git/hooks` と出る。
+- [ ] `pre-commit` の行は丸が緑で、「実行されます」と出る。右に「Commit の前」と出る。`commit-msg` の行は丸が橙で、「実行権がないので、git は無視します」と出る。
+- [ ] 見本の行に、`ls .git/hooks/*.sample | wc -l` と同じ数が出る。
+- [ ] 「Finder で表示」を押すと、Finder が開き、`hooks` のフォルダが選ばれている。
+- [ ] 窓を縦に縮めても、節の下の端（説明の文）までスクロールできる。ダークでも丸の色と文が読める。
+- [ ] ターミナルで `git config core.hooksPath tools/hooks` を実行する。別のタブを開いてから「フック」タブに戻る。「場所」が `tools/hooks` になり、下に「.git/hooks のフックは使われません。」を含む文が出る。フォルダがないので「Finder で表示」は押せない。タブを戻っても変わらないときは、設定の窓を開き直し、そのことを末尾に書く。
+- [ ] 片づける。`git config --unset core.hooksPath` を実行し、置いた 2 つのファイルを消す。`ls -l .git/hooks` で、ほかのファイルの権限と時刻が変わっていないことを確かめる。
+- うまくいかないとき: 画面に出た文と、`ls -l .git/hooks` の出力を末尾に書く。
+
 ## 結果の記入欄
 | 項目 | 内容 |
 |---|---|

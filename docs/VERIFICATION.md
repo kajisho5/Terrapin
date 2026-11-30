@@ -128,6 +128,7 @@ GitHub Actions、macOS 26、3 CPU、3 回の中央値（事実、2026-11-29 の�
 - **未確認**: アプリを移動・置き換えたときの、常駐サービスの登録し直し。
 - **未確認**: Daemon の画面操作、画像の差分の見た目。
 - **未確認**: 終わった操作の通知（Issue #84）と、選んだ行の履歴（Issue #87）の Mac での動き。Linux（git 2.43.0）では、パッケージのテスト（`CompletionNoticeTests` 11 本、`LineRangeLogTests` 19 本、`LineRangeLogIntegrationTests` 7 本）が通りました。画面テスト（`CompletionNotificationUITests` 6 本、`LineHistoryUITests` 2 本）は、Mac でまだ動かしていません。通知が実際に出るか、押すと画面が手前に出るかは、自動では確かめられません（手順は `docs/MANUAL_CHECK.md` の 18）。Mac の git（2.56 系）での `git log -L` の出力の読み取りも未確認です。
+- **未確認**: 設定の「フック」タブの「git が動かすフック」（Issue #88）の、Mac での見た目と動き。Linux（git 2.43.0）ではパッケージのテスト（`GitHooksInventoryLogicTests` 11 本、`GitHooksInventoryIntegrationTests` 9 本）が通りました。`GitHooksInventoryIntegrationTests` の残りの 1 本は Git 2.54 以降でだけ動くので、飛ばされました。画面テスト（`SettingsUITests` の `testGitHooksSectionListsHooksAndFlagsNonExecutableOnes`）と、画面一覧の 1 枚（`settings-githooks`）は、Mac でまだ動かしていません。Git 2.54 以降の、設定に書いたフックの読み取りも Mac の git ではまだ動かしていません。人の目で見る手順は `docs/MANUAL_CHECK.md` の 21 にあります。
 - **未確認**: Git LFS のロック対象のファイルを、ロックするまで読み取り専用にする設定への対応と、Finder でロック中のファイルに印を付けること（どちらも未実装。Issue #67）。
 - **未確認**: 本物のサーバーを相手にした部分クローン（`--filter=blob:none`）と、そのリポジトリでの Blame・差分の表示・変更内容の検索の待ち時間。自動の確認は一時フォルダのリポジトリを `file://` のリモートに見立てたものだけです。
 - **未確認**: ショートカット App のアクション（Issue #90）の Mac での動き。Mac でのビルドもまだです。Linux では、用件の組み立て・状態の読み方・文のテスト（`ShortcutActionsTests` の 16 本、`ShortcutActivityTests` の 4 本）と、2 つの表の検査（`check-localization.py`）が通っています。確かめていないことの一覧は `docs/SHORTCUTS.md` の「まだ確かめていないこと」、手順は `MANUAL_CHECK.md` の 20 です。

@@ -101,8 +101,10 @@ class TerrapinUITestCase: XCTestCase {
     /// - Parameters:
     ///   - target: `--target` に渡すフォルダ。nil ならテスト用のリポジトリ。
     ///   - selecting: `--selected` に渡す、リポジトリの中の相対パス。
+    ///   - extraEnvironment: 足す環境変数。
     func launchAnsweringPanels(
-        action: String, panelAnswers: [String], target: URL? = nil, selecting relativePaths: [String] = []
+        action: String, panelAnswers: [String], target: URL? = nil, selecting relativePaths: [String] = [],
+        extraEnvironment: [String: String] = [:]
     ) -> XCUIApplication {
         XCTAssertFalse(panelAnswers.contains { $0.contains("|") }, "答えのパスに | は使えない（区切りに使う）")
         let app = XCUIApplication()
@@ -110,7 +112,7 @@ class TerrapinUITestCase: XCTestCase {
         for path in relativePaths { arguments += ["--selected", repo.appendingPathComponent(path).path] }
         app.launchArguments = arguments
         app.launchEnvironment = gitEnvironment.merging(
-            ["TERRAPIN_UITEST_PANEL_ANSWERS": panelAnswers.joined(separator: "|")]
+            extraEnvironment.merging(["TERRAPIN_UITEST_PANEL_ANSWERS": panelAnswers.joined(separator: "|")]) { _, new in new }
         ) { _, new in new }
         app.launch()
         return app

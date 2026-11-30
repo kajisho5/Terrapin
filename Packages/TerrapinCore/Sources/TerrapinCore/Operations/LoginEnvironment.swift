@@ -88,6 +88,23 @@ public enum LoginEnvironment {
         return result
     }
 
+    /// 使う git のあるフォルダが `PATH` に無ければ、末尾に足す。
+    ///
+    /// git は `git lfs` などの拡張コマンド（`git-lfs`）を、自分の実行用フォルダと `PATH` からしか探さない。
+    /// Homebrew の git-lfs は git と同じフォルダ（`/opt/homebrew/bin` など）に入るが、ログインシェルの設定で
+    /// そのフォルダを `PATH` に入れていない Mac では、アプリが Homebrew の git を使っていても git-lfs が見つからない。
+    /// 末尾に足すので、利用者の `PATH` にあるコマンドの優先順は変わらない。
+    public static func addingDirectory(ofGit gitPath: String, to environment: [String: String]) -> [String: String] {
+        let directory = (gitPath as NSString).deletingLastPathComponent
+        guard gitPath.hasPrefix("/"), !directory.isEmpty else { return environment }
+        let existing = (environment["PATH"].flatMap { $0.isEmpty ? nil : $0 } ?? systemPath)
+            .split(separator: ":").map(String.init)
+        guard !existing.contains(directory) else { return environment }
+        var result = environment
+        result["PATH"] = (existing + [directory]).joined(separator: ":")
+        return result
+    }
+
     private static func captureBlocking(
         shellPath: String, timeout: TimeInterval, environment: [String: String]
     ) -> [String: String]? {

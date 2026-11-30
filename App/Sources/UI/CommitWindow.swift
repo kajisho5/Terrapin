@@ -938,10 +938,10 @@ private struct CommitFileRow: View {
             if let count = item.count {
                 Text("+\(count.added)")
                     .font(.system(size: 11, design: .monospaced))
-                    .foregroundStyle(Theme.addedText)
+                    .foregroundStyle(Theme.rowText(Theme.addedText))
                 Text("−\(count.deleted)")
                     .font(.system(size: 11, design: .monospaced))
-                    .foregroundStyle(Theme.removedText)
+                    .foregroundStyle(Theme.rowText(Theme.removedText))
             }
         }
         .frame(height: 22)

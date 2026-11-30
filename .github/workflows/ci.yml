@@ -82,10 +82,24 @@ jobs:
             --lifetime 5400 > build/lfs-test-server/server.err 2>&1 &
           for i in $(seq 50); do [ -f build/lfs-test-server/port ] && break; sleep 0.2; done
           echo "port: $(cat build/lfs-test-server/port)"
+      - name: 認証つきの git の HTTP のテスト用サーバーを立てる（画面テストの認証の入力の確認に使う）
+        # LFS のサーバーと同じ理由で、先にここで立てる。127.0.0.1 だけで待ち受ける。利用者名と合言葉は架空のテスト用の値。
+        # 実行役はこのフォルダに書けないので、リポジトリはサーバーが認証の通った最初の要求で template.git から写して作る。
+        # 実行役は port・auth.log・root・template.git を読む（次の手順で TEST_RUNNER_ を付けた環境変数で場所を渡す）。
+        run: |
+          mkdir -p build/http-test-server/root
+          nohup python3 -I Scripts/test-git-http-server.py --root build/http-test-server/root \
+            --user sample-user --password sample-pass-123 \
+            --template build/http-test-server/template.git \
+            --port-file build/http-test-server/port --log build/http-test-server/auth.log \
+            --lifetime 5400 > build/http-test-server/server.err 2>&1 &
+          for i in $(seq 50); do [ -f build/http-test-server/port ] && break; sleep 0.2; done
+          echo "port: $(cat build/http-test-server/port)"
       - name: 画面操作のテスト
         # 画面の見た目を撮るテスト（ScreenshotGallery*）は、下の「画面一覧」のジョブで別に動かす（時間がかかるため）。
         env:
           TEST_RUNNER_TERRAPIN_UITEST_LFS_SERVER: ${{ github.workspace }}/build/lfs-test-server
+          TEST_RUNNER_TERRAPIN_UITEST_HTTP_SERVER: ${{ github.workspace }}/build/http-test-server
         run: >
           ./Scripts/ui-test.sh
           -skip-testing:TerrapinUITests/ScreenshotGalleryUITests
@@ -106,6 +120,8 @@ jobs:
           path: |
             smoke-output
             uitest.log
+            build/http-test-server/auth.log
+            build/http-test-server/server.err
           if-no-files-found: warn
 
   # 対応 OS の下限に近い環境での確認（Issue #26）。

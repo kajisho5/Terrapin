@@ -344,6 +344,19 @@ class GalleryUITestCase: TerrapinUITestCase {
         return false
     }
 
+    /// 入力欄の中身を、クリップボードからの貼り付けで入れ替える（全選択してから ⌘V）。
+    /// `typeText` はキーの操作に置き換えて打つため、漢字の一部が「?」になる（画面一覧の Stash Save の「決済の?面」など）。
+    /// 製品の欄（SwiftUI の TextField と、文字だけの NSTextView）は入力を加工しないので、テストの入力方法の問題。
+    func galleryPasteText(_ text: String, in field: XCUIElement) {
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "入力欄が見つからない")
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.setString(text, forType: .string)
+        field.click()
+        field.typeKey("a", modifierFlags: .command)
+        field.typeKey("v", modifierFlags: .command)
+    }
+
     /// 起動する。`environment` は起動時の明るさなど、足す環境変数。
     func galleryLaunch(
         action: String, target: URL? = nil, selecting relativePaths: [String] = [], environment: [String: String]

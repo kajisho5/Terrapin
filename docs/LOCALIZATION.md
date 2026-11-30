@@ -68,7 +68,7 @@ Xcode はこれを `.stringsdict` にし（https://developer.apple.com/documenta
 `String.localizedStringWithFormat` に数と一緒に渡す（同じ資料の、書式を `NSLocalizedString` などに渡して `.stringsdict` から形を選ばせる正規の道）。
 `count:` を使う文は差し込む値をその数 1 つだけにする（検査で確かめる）。数が 2 つ以上ある文（「3 of 5 files」など）は、
 英語を「Selected: %@ of %@」「Files: %@ of %@」のように数で形の変わらない言い方にした。日本語は複数形に分けない（値は鍵と同じ文 1 つ）。
-複数形にした文は 28（アプリ 22・パッケージ 6。使う所は 29）。数が 2 つある文の言い換えは 8。
+複数形にした文は 29（アプリ 22・パッケージ 7。使う所は 30）。数が 2 つある文の言い換えは 8。数とほかの値を一緒に差し込む文（「競合しそうです: 〜 で N 個のファイル」「〜 の 〜 行目 ほか、全部で N 行に…」）も同じく、英語を「Conflicts likely at %@ (files: %@)」のように数で形の変わらない言い方にした（数だけの文は `\(count:)` で複数形にする）。
 
 ### 同じ日本語が、英語では文脈で別の語になるとき（文脈つきの鍵）
 日本語の「追加」は、ボタンでは Add、状態の名前では Added になる。鍵は日本語の文なので、同じ鍵のままでは英語を分けられない
@@ -103,7 +103,7 @@ Linux では表を引かずにいつも鍵（今の日本語の文）を返す�
   https://developer.apple.com/documentation/xcode/localizing-package-resources ）は使わない。`swift test` を Mac で動かすと
   `Bundle.module` は実行機の言語（CI では英語）で表を選ぶので、日本語の文を確かめている今のパッケージのテストが落ちる。
   Linux の Foundation で `.xcstrings` と `Bundle.module` の言語の選び方が Mac と同じになる保証も無い。
-- この形なら、パッケージのテスト（Linux の TerrapinCore 983 本・TerrapinIPC 70 本、Mac の CI も）は今までどおり日本語の文で通り、
+- この形なら、パッケージのテスト（Linux の TerrapinCore 1,092 本・TerrapinIPC 71 本、Mac の CI も）は今までどおり日本語の文で通り、
   アプリの中では、アプリが選んだ言語（Mac の設定とアプリの持つ言語から決まる）にそろう。
 
 ## 検査（Scripts/check-localization.py）
@@ -204,6 +204,13 @@ Apple の言い方（Control-click、shortcut menu、Settings、ボタンと題�
 | 高速化（タブ） | Performance | |
 | 画面の明るさ / Mac の設定に合わせる | Appearance / Match System | |
 | 節点（図） | node | Revision Graph |
+| 競合の印 | conflict markers | `<<<<<<<` など |
+| 解決済みにする | Mark as Resolved | 文の中では mark as resolved |
+| 競合しそうです / 競合はなさそうです | Conflicts likely / No conflicts likely | 合わせる前の見込み |
+| 見込み | estimate | |
+| 自動の読み取り（Terrapin が自分で状態を読む） | reads the status automatically | Finder のバッジのため |
+| 信頼する / 信頼をやめる（リポジトリ） | Trust / Stop Trusting | |
+| コマンドラインツール | Command Line Tool | 設定の「一般」の欄 |
 
 操作の名前（Commit、Push、Pull、Fetch、Stash、Rebase、Merge、Cherry-pick、Revert、Blame、Bisect など）は、
 日本語の画面でも英語のまま（ショートカットメニューに合わせる）。
@@ -236,3 +243,4 @@ Apple の言い方（Control-click、shortcut menu、Settings、ボタンと題�
 - 「この（フォルダ/ファイル）の履歴だけを表示しています」は、語を差し込む形をやめて 2 つの文にした（英語で冠詞と大文字が合わないため）。
 - 拡張の有効・無効は「Enabled / Disabled」、監視の状態は「On / Off」。
 - 画面に出ない askpass のスクリプトの中のコメントは訳さない（`l10n-ignore`）。
+- コマンドラインの `terrapin` の文言（`--help` と誤りの文）は英語だけで、表を通さない（`docs/CLI.md`）。文は `Packages/TerrapinCore/Sources/TerrapinCore/CLI/` と `CommandLineTool/Sources/` にあり、日本語を含まないので検査は拾わない（`CommandLineTool/` は検査の対象のフォルダにも入っていない）。

@@ -50,7 +50,8 @@
     "title": ["Mac に入っている git を", "そのまま呼びます。"],
     "body": [
       "Pull・Push・Fetch・Sync は、Xcode のコマンドラインツールか Homebrew の `git` を呼びます。",
-      "リモートや設定はそのまま使います。"
+      "リモートや設定はそのまま使います。",
+      "Finder のバッジのために Terrapin が自分で状態を読むときは、`core.fsmonitor` のフックなど、リポジトリの設定にあるプログラムを動かしません。"
     ]
   },
   "diff": {

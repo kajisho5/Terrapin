@@ -17,12 +17,21 @@ A Git client for the Mac that adds Git status badges and a shortcut menu to Find
 - Branches and refs: Switch / Checkout, creating branches and tags, Merge, interactive Rebase, Cherry-pick, continuing or aborting an operation in progress, resolving conflicts.
 - Other: Submodule, Worktree, Git LFS, creating and applying patches, Export, Remotes, client-side hooks, entering credentials (askpass).
 - Interface in English and Japanese, following the language of your Mac (English for every language other than Japanese). This covers the app, the Finder extension's menus and the system permission text ([#27](https://github.com/kajisho5/Terrapin/issues/27)).
-- Licensed under Apache-2.0.
+- Conflict preview: before you run Merge, Cherry-pick, Revert or Rebase, the window says whether conflicts look likely and lists the files, without touching the working tree or the index (`git merge-tree --write-tree`). It is an estimate. Merge needs git 2.38 or later; Cherry-pick, Revert and Rebase need git 2.40 or later (the git in the Xcode command line tools of macOS 14 and 15 is 2.39, so those three show nothing there). With an older git, or when the check fails or takes too long, nothing is shown.
+- Command line: the `terrapin` command, inside the app. `terrapin commit`, `terrapin log <path>`, `terrapin diff <path>` and the other shortcut menu actions open Terrapin's windows from the terminal, and `terrapin status --json` prints the branch, upstream, number of changes and any operation in progress. It only opens windows and reads the state; it never commits or pushes by itself. Homebrew adds it to PATH; for the dmg, Settings > General shows the line to add. Messages are in English only for now. See `docs/CLI.md`.
+- Large repositories: in the Performance tab of Settings you can turn on Git's built-in file system monitor (`core.fsmonitor`) for a repository, to read the status faster. It is off for every repository until you turn it on, and it writes the setting into that repository's Git configuration.
+
+### Safety
+- "Mark as resolved" in the conflict window checks the file for leftover conflict markers (`<<<<<<<`, `=======`, `>>>>>>>`, and `|||||||` in the diff3 style) and shows which lines still have them before running `git add`. You can still choose to mark the file as resolved anyway. Binary files and lines that only look like markers (such as a `=======` underline outside a conflict) are not stopped. Taking your side or their side is not affected.
+- When Terrapin reads a repository's status on its own (for the Finder badges), it does not run programs written in that repository's settings: a `core.fsmonitor` hook and `filter.<name>.clean` / `smudge` / `process`, including those in submodules and in files read with `include.path`. The built-in file system monitor (`core.fsmonitor=true`) and your own global settings are still used. The Performance tab of Settings shows when a repository has such settings, and you can trust the repository (saved in Terrapin's settings, not in the repository) to use them. Operations you start yourself (Commit, Diff, Pull, and so on) behave as in Git in the terminal.
 
 ### Network use
 - The check for a new version is off by default. Terrapin makes no network requests of its own until you turn it on in Settings (General). "Check now" asks only when you press it.
 - The new-version check is the only place where Terrapin can make a request on its own. A CI check (`Scripts/check-network-use.py`) fails if a network API appears anywhere in the Swift code other than `App/Sources/UpdateNotifier.swift`.
 - There is no analytics, crash reporting or usage reporting.
+
+### License
+- Apache-2.0.
 
 ### Requirements
 - Verified on macOS 15 and later. macOS 14 has not been verified (the app's minimum is macOS 14).
@@ -34,8 +43,9 @@ These are the items from "What hasn't been verified automatically" in `docs/VERI
 - Visually checking that the Finder badges change after switching branches or committing has not been done.
 - Authenticated network operations (HTTPS passwords, ssh key passphrases, host key confirmation) have not been verified.
 - Registering the background service again after the app is moved or replaced has not been verified.
-- Git LFS locking, working with a real SVN server, the Daemon window's interactions, and the look of image diffs have not been verified.
-- Long-running stability has not been verified.
+- Git LFS locking has been verified against a test server on a Mac runner, but not against a real LFS server. Working with a real SVN server, the Daemon window's interactions, and the look of image diffs have not been verified.
+- The English interface has not been looked at on a physical Mac. Installing from Homebrew, and how the app looks next to Dropbox or iCloud folders, have not been verified.
+- Stability over a long time has not been verified. A test of about 300 operations passed on a Mac runner, and the memory of the background service and the extension did not grow.
 - Running from a signed and notarized dmg has not been checked again with the app that has the current features.
 - Running on macOS 14 has not been verified.
 - Network traffic has not been observed on a physical Mac.
@@ -62,12 +72,21 @@ Finder に Git の状態バッジとショートカットメニューを足す�
 - ブランチと参照: Switch / Checkout、ブランチ・タグの作成、Merge、対話式の Rebase、Cherry-pick、途中の操作の続行・中止、競合の解決。
 - そのほか: Submodule、Worktree、Git LFS、パッチの作成と適用、Export、Remotes、クライアント側フック、認証の入力（askpass）。
 - 画面の言葉は英語と日本語。Mac の言語に合わせて切り替わります（日本語以外の言語では英語）。アプリ、Finder 拡張のメニュー、システムの許可の説明まで含みます（[#27](https://github.com/kajisho5/Terrapin/issues/27)）。
-- ライセンスは Apache-2.0。
+- 合わせる前の競合の見込み: Merge・Cherry-pick・Revert・Rebase を実行する前に、競合しそうかとそのファイルを、作業ツリーと索引に触れずに出す（`git merge-tree --write-tree`）。見込みであって約束ではない。Merge は git 2.38 以降、Cherry-pick・Revert・Rebase は git 2.40 以降が必要（macOS 14 と 15 の Xcode のコマンドラインツールの git は 2.39 なので、そこではこの 3 つに何も出ない）。古い git のとき、調べるのに失敗したとき、時間がかかりすぎたときは何も出さない。
+- コマンドライン: アプリの中に `terrapin` コマンド。`terrapin commit`、`terrapin log <パス>`、`terrapin diff <パス>` などショートカットメニューの操作で、ターミナルから Terrapin の画面を開ける。`terrapin status --json` で、ブランチ・上流との差・変更の数・途中の操作を出す。画面を開くのと状態を読むのだけで、自分でコミットや Push はしない。Homebrew なら PATH に入る。dmg なら設定の「一般」に足す 1 行が出る。文言はいまは英語だけ。`docs/CLI.md` を参照。
+- 大きなリポジトリ: 設定の「高速化」タブで、リポジトリごとに git 組み込みのファイル監視（`core.fsmonitor`）をオンにして、状態の読み取りを速くできます。どのリポジトリもオンにするまではオフです。オンにすると、そのリポジトリの git の設定に書き込みます。
+
+### 安全
+- 競合の画面の「解決済みにする」は `git add` の前にファイルに競合の印（`<<<<<<<`・`=======`・`>>>>>>>`、diff3 形式の `|||||||`）が残っていないかを確かめ、残っていれば何行目かを出します。それでも解決済みにすることもできます。バイナリのファイルと、印に見えるだけの行（競合の外の `=======` の下線など）では止めません。「自分側を採用」「相手側を採用」は変わりません。
+- Terrapin が自分で状態を読むとき（Finder のバッジのため）は、そのリポジトリの設定に書かれたプログラム（`core.fsmonitor` のフック、`filter.<名前>.clean` / `smudge` / `process`。サブモジュールの設定と `include.path` で読ませたファイルのものも）を動かしません。組み込みのファイル監視（`core.fsmonitor=true`）と、利用者自身の global の設定はそのまま使います。設定の「高速化」タブに、そうした設定のあるリポジトリを出し、リポジトリを信頼すれば（Terrapin の設定に保存。リポジトリの中には書きません）使うようにできます。自分で押した操作（Commit、Diff、Pull など）は、ターミナルの git と同じ動きです。
 
 ### 通信
 - 新しいバージョンの確認は初期設定でオフです。設定の「一般」でオンにするまで、Terrapin は自分から通信しません。「今すぐ確認」は押したときだけ問い合わせます。
 - Terrapin が自分から通信できる箇所は、新しいバージョンの確認だけです。通信の API が `App/Sources/UpdateNotifier.swift` のほかに現れると、CI の検査（`Scripts/check-network-use.py`）が失敗します。
 - アクセス解析、クラッシュの報告、利用状況の送信はありません。
+
+### ライセンス
+- Apache-2.0。
 
 ### 動く環境
 - macOS 15 以降で確認しています。macOS 14 は未確認です（アプリの対応下限は macOS 14）。
@@ -79,8 +98,9 @@ Finder に Git の状態バッジとショートカットメニューを足す�
 - ブランチの切り替えやコミットのあと、Finder のバッジが変わる様子の目視は、未確認です。
 - 認証つきの通信（HTTPS のパスワード、ssh の鍵のパスフレーズ、ホスト鍵の確認）は、未確認です。
 - アプリを移動・置き換えたときの、常駐サービスの登録し直しは、未確認です。
-- Git LFS のロック、実際の SVN サーバー相手の動作、Daemon の画面操作、画像の差分の見た目は、未確認です。
-- 長時間の安定性は未確認です。
+- Git LFS のロックは Mac の実行機でテスト用のサーバーを相手に確かめましたが、実際の LFS サーバーでは未確認です。実際の SVN サーバー相手の動作、Daemon の画面操作、画像の差分の見た目も未確認です。
+- 英語の画面を Mac の実機で見た確認はしていません。Homebrew からのインストールと、Dropbox や iCloud のフォルダと並べたときの見え方も、未確認です。
+- 長い時間の安定性は未確認です。約 300 回の操作を続けるテストは Mac の実行機で通り、常駐サービスと拡張のメモリは増えませんでした。
 - 署名・公証をした dmg での動作は、今の機能がそろったアプリでは再確認していません。
 - macOS 14 での動作は未確認です。
 - Mac の実機で、通信を観測した確認はしていません。

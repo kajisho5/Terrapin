@@ -31,13 +31,14 @@ public enum BadgeState: String, CaseIterable, Codable, Comparable, Sendable {
 
     public var imageName: String? { self == .none ? nil : "badge-\(rawValue)" }
 
+    /// Finder に登録するバッジの名前と、画面のバッジの読み上げの名前（英語）。紹介サイト・README・design-system と同じ語。
     public var label: String {
         switch self {
-        case .conflict: return "Conflict"
+        case .conflict: return "Conflicted"
         case .modified: return "Modified"
         case .added: return "Added"
         case .untracked: return "Untracked"
-        case .clean: return "Clean"
+        case .clean: return "Unchanged"
         case .ignored: return "Ignored"
         case .none: return ""
         }

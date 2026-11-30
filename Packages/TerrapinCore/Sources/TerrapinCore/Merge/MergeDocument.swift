@@ -358,21 +358,30 @@ public enum MergeText {
         choices.filter { $0 == .unresolved }.count
     }
 
-    /// 競合の印に見える行の番号（1 から）。手で直した結果に印が残っていないかを確かめるために使う。
+    /// 競合の印が残っている行の番号（1 から）。手で直した結果や、作業ツリーのファイルに印が残っていないかを確かめるために使う。
     ///
-    /// 開始（`<<<<<<<`）・祖先（`|||||||`）・区切り（`=======`）・終わり（`>>>>>>>`）の、7 文字以上の印を数える。
-    public static func conflictMarkerLines(in text: String) -> [Int] {
+    /// 印の形は `parse` と同じ決まり（`marker(_:size:)`）で見る。ちょうど `markerSize` 個の印の文字で始まり、
+    /// `=` は印だけの行、ほかは印のあとが行末か空白。git の `diff --check` と同じく長さは `conflict-marker-size`
+    /// （既定 7）に合わせる。
+    ///
+    /// 開始（`<<<<<<<`）と終わり（`>>>>>>>`）は 1 行だけでも数える。祖先（`|||||||`）と区切り（`=======`）は、
+    /// 開始のあと（終わりの前）にあるときだけ数える。文書の見出しの下線や罫線（`=======` だけの行）で止めないため。
+    public static func conflictMarkerLines(in text: String, markerSize: Int = defaultMarkerSize) -> [Int] {
         var numbers: [Int] = []
-        for (number, line) in splitLines(text).enumerated() {
-            let bytes = Array(removingTerminator(line).utf8)
-            guard let first = bytes.first, markerCharacters.contains(first) else { continue }
-            var run = 0
-            while run < bytes.count && bytes[run] == first { run += 1 }
-            guard run >= defaultMarkerSize else { continue }
-            let isMarker = first == UInt8(ascii: "=")
-                ? run == bytes.count
-                : (run == bytes.count || bytes[run] == UInt8(ascii: " "))
-            if isMarker { numbers.append(number + 1) }
+        var isOpen = false
+        for (index, line) in splitLines(text).enumerated() {
+            switch marker(line, size: markerSize) {
+            case .start:
+                numbers.append(index + 1)
+                isOpen = true
+            case .end:
+                numbers.append(index + 1)
+                isOpen = false
+            case .base, .separator:
+                if isOpen { numbers.append(index + 1) }
+            case nil:
+                continue
+            }
         }
         return numbers
     }

@@ -49,6 +49,25 @@ final class GitIntegrationTests: XCTestCase {
         try await StatusService(runner: runner, propagateUntracked: propagateUntracked).snapshot(root: root)
     }
 
+    /// 変更の数（`terrapin status --json` の changes）が、`git status --porcelain` の行の数と合う。
+    func testChangeCountsMatchPorcelainLines() async throws {
+        try write(".gitignore", "build/\n")
+        try write("README.md", "v1\n")
+        try write("CartView.swift", "v1\n")
+        try await commitAll("first")
+        try write("CartView.swift", "v2\n")                  // 変更
+        try write("BadgeLabel.swift", "new\n")               // 追加（ステージ済み）
+        try await runner.run(["add", "BadgeLabel.swift"], in: root)
+        try write("scratch notes.txt", "memo\n")             // 未追跡
+        try write("drafts/a.md", "a\n")                      // 未追跡のフォルダ（1 行）
+        try write("build/out.o", "bin\n")                    // 無視（数えない）
+        let sut = try await snapshot()
+        XCTAssertEqual(sut.changeCounts, MenuChangeCounts(conflicted: 0, modified: 1, added: 1, untracked: 2))
+        let porcelain = try await runner.run(["status", "--porcelain"], in: root).stdout
+        let lines = String(decoding: porcelain, as: UTF8.self).split(separator: "\n")
+        XCTAssertEqual(sut.changeCounts?.total, lines.count)
+    }
+
     func testFreshRepositoryWithoutCommits() async throws {
         try write("README.md", "hello\n")
         let sut = try await snapshot()

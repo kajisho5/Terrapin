@@ -50,7 +50,8 @@
     "title": ["It runs the git", "already on your Mac."],
     "body": [
       "Pull, Push, Fetch and Sync call the `git` from the Xcode Command Line Tools or Homebrew.",
-      "Your remotes and settings stay exactly as they are."
+      "Your remotes and settings stay exactly as they are.",
+      "When Terrapin reads a repository's status on its own for the Finder badges, it doesn't run programs from that repository's settings, such as a `core.fsmonitor` hook."
     ]
   },
   "diff": {

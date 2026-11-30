@@ -20,15 +20,18 @@ const chipFor = (id: string) => {
   const it = items.find((x) => x.id === id)!;
   return it.chip ?? it.label!;
 };
+// バッジの絵は Finder に出る本物（FinderSyncExtension/Resources/Assets.xcassets/badge-*@2x.png、32px）に合わせる。
+// 六角形は幅 28・高さ 32、白い縁は 9%（2.88）。記号は同じ画像の白い画素の位置から起こした。並びはアプリの強さの順。
 const badges = [
-  { key: 'conflicted', color: '#E5484D', mark: 'text', ch: '!' },
-  { key: 'modified', color: '#F08A24', mark: 'pen' },
+  { key: 'conflicted', color: '#E5484D', mark: 'exclamation' },
+  { key: 'modified', color: '#F08A24', mark: 'pencil' },
   { key: 'added', color: '#2F81F7', mark: 'plus' },
-  { key: 'untracked', color: '#8B93A1', mark: 'text', ch: '?' },
-  { key: 'ignored', color: '#6F6F76', mark: 'minus' },
+  { key: 'untracked', color: '#8B93A1', mark: 'question' },
   { key: 'unchanged', color: '#2FA84F', mark: 'check' },
+  { key: 'ignored', color: '#6F6F76', mark: 'minus' },
 ] as const;
-const hexPath = 'M0,-11 L10,-5.5 L10,5.5 L0,11 L-10,5.5 L-10,-5.5Z';
+const hexOuter = 'M16,0 L30,8 L30,24 L16,32 L2,24 L2,8Z';
+const hexInner = 'M16,3.32 L27.12,9.67 L27.12,22.33 L16,28.68 L4.88,22.33 L4.88,9.67Z';
 ---
 <BaseLayout lang={lang}>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -112,12 +115,17 @@ const hexPath = 'M0,-11 L10,-5.5 L10,5.5 L0,11 L-10,5.5 L-10,-5.5Z';
     {c.diff.body.map((p) => <p class="body" set:html={rich(p)} />)}
     <ul class="badges" aria-label={c.diff.badgesLabel}>
       {badges.map((b) => (
-        <li><svg viewBox="-12 -13 24 26" aria-hidden="true"><path d={hexPath} fill={b.color} stroke="#fff" stroke-width="1.5"/>
-          {b.mark === 'text' && <text y="4.5" text-anchor="middle" font-size="12" font-weight="800" fill="#fff" font-family="sans-serif">{b.ch}</text>}
-          {b.mark === 'pen' && <path d="M-4,4 L3,-3 L5,-1 L-2,6 L-5,6Z" fill="#fff"/>}
-          {b.mark === 'plus' && <path d="M-5,0H5M0,-5V5" stroke="#fff" stroke-width="2.4"/>}
-          {b.mark === 'minus' && <path d="M-5,0H5" stroke="#fff" stroke-width="2.4"/>}
-          {b.mark === 'check' && <path d="M-5,0 L-1.5,3.5 L5,-3.5" fill="none" stroke="#fff" stroke-width="2.4"/>}
+        <li><svg viewBox="0 0 32 32" aria-hidden="true"><path d={hexOuter} fill="#fff"/><path d={hexInner} fill={b.color}/>
+          <g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+            {b.mark === 'exclamation' && <path d="M16,9 V17" stroke-width="4"/>}
+            {b.mark === 'pencil' && <path d="M12.8,19.2 L19.6,12.4" stroke-width="3.8"/>}
+            {b.mark === 'plus' && <path d="M16,9.5 V22.5 M9.5,16 H22.5" stroke-width="3.4"/>}
+            {b.mark === 'question' && <path d="M12.5,12.4 A3.5,3.5 0 1 1 18.7,14.4 C17.4,15.6 16,16.6 16,18.6 V19.2" stroke-width="3"/>}
+            {b.mark === 'check' && <path d="M9.6,16.2 L13.7,20.2 L21.4,11.4" stroke-width="3.4"/>}
+            {b.mark === 'minus' && <path d="M9.5,16 H22.5" stroke-width="3.4"/>}
+          </g>
+          {b.mark === 'exclamation' && <circle cx="16" cy="22.6" r="2" fill="#fff"/>}
+          {b.mark === 'question' && <circle cx="16" cy="23.5" r="1.9" fill="#fff"/>}
         </svg>{c.diff.badges[b.key]}</li>
       ))}
     </ul>

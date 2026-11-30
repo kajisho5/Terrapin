@@ -29,6 +29,14 @@ enum Theme {
 
     static let monospaced = Font.system(size: 12, design: .monospaced)
 
+    /// HEAD の印の色（アイコン・ロゴ・紹介サイトと同じ黄）。黄は HEAD だけに使い、文字の色にはしない。
+    static let head = Color(nsColor: rgb(0xF7CB46))
+    /// HEAD の印の上の文字（墨。黄の地で 9.77:1）。
+    static let onHead = Color(nsColor: rgb(0x25262B))
+    /// 枝分かれ図の線の色のうち、黄の代わりの茶。黄は HEAD だけに使うため。
+    /// 一覧の地（textBackgroundColor）に対して、ライト 4.97:1、ダーク 6.45:1。
+    static let graphLaneBrown = adaptive(light: rgb(0x8B6A3E), dark: rgb(0xC29A6B))
+
     /// 一覧の行の文字色。選択中で背景が強調色（青）のときは、ほかの一覧と同じ選択用の文字色にする。
     /// List が行ごとに設定する backgroundProminence を見る（行が選択中でも、一覧が前面でなく背景が灰色のときは元の色）。
     static func rowText(_ color: Color) -> RowTextStyle { RowTextStyle(normal: color) }

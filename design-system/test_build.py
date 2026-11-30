@@ -93,6 +93,16 @@ class GeneratedTests(unittest.TestCase):
         self.assertAlmostEqual(build.contrast("#25262B", "#F7CB46"), 9.77, places=2)
         self.assertAlmostEqual(build.contrast("#F7CB46", "#F2ECDF"), 1.31, places=2)
 
+    def test_app_head_is_the_brand_yellow_and_the_lanes_avoid_it(self):
+        """The app's HEAD label uses the brand yellow and sumi; the brown lane that replaced yellow reads in both appearances."""
+        color = build.load()["color"]
+        self.assertEqual(color["log"]["head"]["value"], color["brand"]["head"]["value"])
+        self.assertEqual(color["log"]["on-head"]["value"], color["brand"]["sumi"]["value"])
+        self.assertGreaterEqual(build.contrast(color["log"]["lane-brown"]["light"]["value"], "#FFFFFF"), 3.0)
+        self.assertGreaterEqual(build.contrast(color["log"]["lane-brown"]["dark"]["value"], "#1E1E1E"), 3.0)
+        with open(os.path.join(ROOT, "App", "Sources", "UI", "Log", "LogRowViews.swift"), encoding="utf-8") as handle:
+            self.assertNotIn("systemYellow", handle.read())
+
 
 class BadgeImageTests(unittest.TestCase):
     def test_badge_images_use_the_token_colours(self):

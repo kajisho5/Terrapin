@@ -157,7 +157,7 @@ figure { margin-top: 26px; }
 figcaption { font-size: 13px; line-height: 1.5; color: var(--ink2); margin-top: 8px; max-width: 48em; }
 .badges { margin-top: 24px; display: grid; grid-template-columns: repeat(2, 1fr); border-top: 1px solid var(--rule); list-style: none; }
 .badges li { display: flex; gap: 10px; align-items: center; padding: 12px 4px; border-bottom: 1px solid var(--rule); font-size: 15.5px; }
-.badges svg { width: 22px; height: 24px; flex: none; }
+.badges svg { width: 24px; height: 24px; flex: none; }
 .feat { margin-top: 24px; border-top: 1px solid var(--rule); }
 .feat div { display: grid; gap: 4px; padding: 14px 0; border-bottom: 1px solid var(--rule); }
 .feat dt { font-weight: 700; }

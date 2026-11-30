@@ -11,6 +11,8 @@
   `none`（認証なし）・`rejected`（利用者名かパスワードが違う）・`accepted` のどれか。
   受け取ったパスワードや Authorization の中身は書かない。
 - --lifetime 秒たつと自分で終わる（テストが止められずに終わっても残らないように）。
+- 5 秒たっても待ち受けを始めていなければ、どこで止まっているか（呼び出しの履歴）を標準エラーに書く。SIGUSR1 でも書く。
+- --http-backend を渡すと、git-http-backend の場所を git に問い合わせない（起動から待ち受けまで子プロセスを作らない）。
 - --template を渡すと、--root の下に無いリポジトリ（`/<名前>.git/...`）への、認証の通った最初の要求で、
   そのリポジトリを --template の bare リポジトリから写して作る（`git clone --bare`）。--template が無ければ
   main に 1 つだけコミット（README.md）のある bare リポジトリを作る。画面テストの実行役はサンドボックスの中で動き、
@@ -23,6 +25,7 @@
 import argparse
 import base64
 import binascii
+import faulthandler
 import os
 import re
 import signal
@@ -40,6 +43,10 @@ def parse_arguments():
     parser.add_argument("--port-file", required=True, help="待ち受けたポート番号を書くファイル")
     parser.add_argument("--log", required=True, help="認証の成否を書くファイル")
     parser.add_argument("--git", default="git", help="git の実行ファイル（http-backend の場所を調べるのに使う）")
+    parser.add_argument(
+        "--http-backend",
+        help="git-http-backend の場所。渡せば、起動のときに git を呼んで探さない（待ち受けまでに子プロセスを作らない）",
+    )
     parser.add_argument("--lifetime", type=float, default=600, help="この秒数がたったら終わる")
     parser.add_argument(
         "--template", help="無いリポジトリを要求されたときに写す bare リポジトリ（無ければ作る）"
@@ -276,10 +283,20 @@ def main():
     # （Linux の XCTest で起きた）。テストが止められるよう、終了の合図を受け取れるようにしておく。
     signal.pthread_sigmask(signal.SIG_UNBLOCK, [signal.SIGTERM, signal.SIGINT])
     signal.signal(signal.SIGTERM, signal.SIG_DFL)
+    # 待ち受けを始めるまでに止まったとき、どこで止まったかを標準エラーに残す（5 秒たっても待ち受けていなければ、
+    # すべてのスレッドの呼び出しの履歴を書く）。SIGUSR1 を受けても同じものを書く（起動した側が止まった理由を調べるため）。
+    faulthandler.register(signal.SIGUSR1, file=sys.stderr, all_threads=True)
+    faulthandler.dump_traceback_later(5, file=sys.stderr)
     arguments = parse_arguments()
-    backend = locate_http_backend(arguments.git)
-    if backend is None:
-        return 4
+    if arguments.http_backend:
+        backend = arguments.http_backend
+        if not os.access(backend, os.X_OK):
+            print(f"git-http-backend not found: {backend}", file=sys.stderr)
+            return 4
+    else:
+        backend = locate_http_backend(arguments.git)
+        if backend is None:
+            return 4
 
     class Settings:
         pass
@@ -313,6 +330,7 @@ def main():
     with open(temporary, "w", encoding="utf-8") as port_file:
         port_file.write(f"{port}\n")
     os.replace(temporary, arguments.port_file)
+    faulthandler.cancel_dump_traceback_later()
 
     stopper = threading.Timer(arguments.lifetime, server.shutdown)
     stopper.daemon = True

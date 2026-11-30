@@ -1,35 +1,56 @@
 # Terrapin
 
-<img src="docs/design/icons/final/app-128.png" width="96" height="96" alt="Terrapin のアイコン（上から見た甲羅。いちばん前の甲板が黄）">
+<p align="center"><img src="docs/design/icons/final/app-128.png" width="96" height="96" alt="Terrapin のアイコン（上から見た甲羅。いちばん前の甲板が黄）"></p>
 
-macOS の Finder から Git を使うための、ネイティブの Git クライアントです（開発中）。
+[![CI](https://github.com/kajisho5/Terrapin/actions/workflows/ci.yml/badge.svg)](https://github.com/kajisho5/Terrapin/actions/workflows/ci.yml)
+[![ライセンス: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-Finder のファイルとフォルダに Git の状態のバッジを出し、右クリックのメニューから Commit・Pull・Push・Log などの画面を開きます。
+Finder のファイルに Git の状態バッジを出し、右クリックから Commit や Log を開ける、macOS 用の Git クライアントです（開発中・未公開）。
+
+[English](README.en.md)
+
+## どんなソフトか
+Finder のファイルとフォルダに、変更・追加・競合・未追跡などの状態のバッジを出します。右クリックのメニューやツールバーのボタンから、Commit・Diff・Pull・Push・Log などの専用の画面を開けます。Mac で、TortoiseGit のように Finder から Git を使うための道具です。
+
 メニューバーに常駐する本体アプリと、Finder 拡張の 2 つでできています。Git の操作は、Mac に入っている `git` をそのまま呼びます。
 TortoiseGit の使い勝手を手本にしていますが、TortoiseGit とは無関係の別のソフトです。TortoiseGit のコードや画像、名前やロゴは使っていません。
 
+こんな人向けです。Finder から離れずに Git を使いたい人。ターミナルの `git` は使えるが、差分の確認や履歴の調査、競合の解決は画面でやりたい人。
+
+## 画面
+GitHub Actions の Mac の実行機で撮った画面です（開発の途中のもので、いまの見た目とは細部が違います）。持ち主は Mac を持っていないため、実機の画面は載せていません。
+
+![Finder のバッジ](docs/design/phase2-ci-badges.png)
+
 ![Commit の画面](docs/design/phase3-ci-commit.png)
 
+![設定の画面](docs/design/phase2-ci-settings.png)
+
 ## できること
+実装してあり、`docs/VERIFICATION.md` にあるとおり自動の確認を通っているものです。Finder の右クリックメニューを実際に押す操作などは未確認です（下の「いまの状態」）。
+
 | 分類 | 主な機能 |
 |---|---|
 | Finder | 状態のバッジ（変更・追加・競合・未追跡・無視など）、右クリックのメニュー、ツールバーのメニュー（ブランチと上流との差） |
-| 日々の操作 | Commit（ハンク単位の選択を含む）、Diff、Pull / Push / Fetch / Sync、Revert、Add、Stash、Clean up、Clone、Init |
-| 履歴 | Show Log、Reflog、Blame、Revision Graph、Repo-browser、Bisect |
-| ブランチと参照 | Switch / Checkout、ブランチ・タグの作成、Merge、対話式の Rebase、Cherry-pick、途中の操作の続行・中止、競合の解決 |
-| そのほか | Submodule、Worktree、Git LFS、パッチの作成と適用、Export、Remotes、クライアント側フック、認証の入力（askpass） |
+| 日常の操作 | Commit（ハンク単位の選択を含む）、Pull / Push / Fetch / Sync、Revert、Add、Stash、Clean up、Clone、Init |
+| 履歴と差分 | Diff、Show Log、Reflog、Blame、Revision Graph、Repo-browser、Bisect |
+| ブランチと統合 | Switch / Checkout、ブランチ・タグの作成、Merge、対話式の Rebase、Cherry-pick、途中の操作の続行・中止、競合の解決 |
+| リモート | Remotes の追加・変更・削除、認証の入力（askpass） |
+| そのほか | Submodule、Worktree、Git LFS、パッチの作成と適用、Export、クライアント側フック |
 
-## 動作を確認した環境
-GitHub Actions の Mac の実行機で確認しています（2026-11-29）。持ち主は Mac を持っていません。
+## 動く環境
+- 対象は macOS 14 以降です。
+- Mac に `git` が必要です（Xcode のコマンドラインツール、または Homebrew の git）。
+- 確認できたのは macOS 15.8.2 と macOS 26.7.2 です（GitHub Actions、2026-11-29）。macOS 14 は、GitHub の実行機が提供終了のため未確認です。
 
-| 環境 | 確認できたこと | 備考 |
-|---|---|---|
-| macOS 26.7.2 / Xcode 26.6 / Swift 6.3.3 | テスト・ビルド・疎通確認・画面操作 | git 2.56.1。TerrapinCore 837 件、TerrapinIPC 34 件、画面操作 68 本が成功 |
-| macOS 15.8.2 / Xcode 16.4 / Swift 6.1.2 | テスト・ビルド・疎通確認 | 付属の git 2.39.5 (Apple Git-154) |
-| macOS 14 | **未確認** | GitHub の実行機が 2026-11-02 に提供終了 |
+| 環境 | 確認できたこと |
+|---|---|
+| macOS 26.7.2 / Xcode 26.6 | テスト・ビルド・疎通確認・画面操作（TerrapinCore 837 件、TerrapinIPC 34 件、画面操作 68 本が成功） |
+| macOS 15.8.2 / Xcode 16.4 | テスト・ビルド・疎通確認 |
+| macOS 14 | 未確認 |
 
 ## 入れ方
-公開の準備中です。まだ配布していません。
+公開の準備中です。まだ配布しておらず、ダウンロードできるリリースはありません。
 
 ビルドは GitHub Actions で行っています。
 - `.github/workflows/ci.yml`: パッケージのテスト、アプリのビルド、疎通確認、安定性の確認、画面操作のテスト。
@@ -51,6 +72,18 @@ brew install xcodegen
 ![Finder のバッジ](docs/design/phase2-ci-badges.png)
 
 アプリを移動したり、新しいバージョンに置き換えたりしたあとは、新しい Terrapin を一度開いてください。常駐サービスの場所とバージョンが違えば、自動で登録し直します（設定の「一般」→「常駐サービス」→「登録し直す」でも同じです）。
+
+
+## いまの状態
+0.1.0 を準備中で、タグ付けも公開もしていません。Mac の実機での手動確認が済むまで待っています。次のことは未確認です。
+
+- Finder の右クリックメニューとツールバーのボタンを実際に押す操作
+- ブランチの切り替えやコミットのあと、Finder のバッジが変わる様子の目視
+- 認証つきの通信（HTTPS のパスワード、ssh の鍵のパスフレーズ、ホスト鍵の確認）
+- アプリを移動・置き換えたときの、常駐サービスの登録し直し
+- macOS 14 での動作、長時間の安定性
+
+全部の一覧は [docs/VERIFICATION.md](docs/VERIFICATION.md)、人が Mac で確かめる手順は [docs/MANUAL_CHECK.md](docs/MANUAL_CHECK.md) にあります。
 
 ## アンインストール
 1. 常駐サービスの登録を解除する（動いている常駐サービスも終了します）。
@@ -75,3 +108,10 @@ Terrapin が自分から通信するのは、新しいバージョンの確認�
 - [docs/DESIGN.md](docs/DESIGN.md): 詳細設計書。作りと決まりごと。
 - [docs/VERIFICATION.md](docs/VERIFICATION.md): 何をどこまで確かめたか。確かめられていないこと。
 - [docs/MANUAL_CHECK.md](docs/MANUAL_CHECK.md): Mac の実機で人が確かめる手順（20 分ほど）。
+- [docs/RELEASE_PLAN.md](docs/RELEASE_PLAN.md): 公開までの計画。
+- [CHANGELOG.md](CHANGELOG.md): 変更履歴。
+- [CONTRIBUTING.md](CONTRIBUTING.md): 開発への参加のしかた。
+- [SECURITY.md](SECURITY.md): 脆弱性の報告のしかた。
+
+## 不具合の報告
+[Issues](https://github.com/kajisho5/Terrapin/issues) に書いてください。Mac の OS のバージョン、Terrapin のバージョン、再現の手順があると助かります。脆弱性は Issues に書かず、[SECURITY.md](SECURITY.md) の方法で報告してください。

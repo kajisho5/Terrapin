@@ -33,6 +33,7 @@ Don't write vulnerabilities in Issues; report them as described in [SECURITY.md]
 ## Pull requests
 - Keep each change small and focused on one purpose. For large changes, discuss them in an issue first.
 - Make sure the tests above pass. If you change the interface, add or update UI tests.
+- If you change how something looks (colours, type, spacing, the badges, the icon, the logo or the site), update [design-system/](design-system/README.md) first: edit `tokens.json`, then run `python3 design-system/build.py`.
 - Follow the existing style (Swift 5 mode, `@Observable` models, Git operations that write go through the `writeQueue`, and interface elements get an `.accessibilityIdentifier`).
 - Contributions are provided under the [Apache License 2.0](LICENSE), the same license as this repository.
 
@@ -78,6 +79,7 @@ swift test --package-path Packages/TerrapinIPC          # 本体と拡張の通�
 ## Pull Request
 - 変更は小さくし、目的を 1 つにしてください。大きな変更は先に Issue で相談してください。
 - 上のテストを通してください。画面を変えるときは、画面操作のテストを足すか、直してください。
+- 見た目（色、書体、余白、バッジ、アイコン、ロゴ、サイト）を変えるときは、先に [design-system/](design-system/README.md) を直してください。`tokens.json` を直してから、`python3 design-system/build.py` を実行します。
 - 既存の書き方に合わせてください（Swift 5 モード、モデルは `@Observable`、書き込みの Git 操作は順番待ちの `writeQueue` を通す、画面には `.accessibilityIdentifier` を付ける）。
 - 貢献された内容はこのリポジトリと同じ [Apache License 2.0](LICENSE) で提供されるものとします。
 

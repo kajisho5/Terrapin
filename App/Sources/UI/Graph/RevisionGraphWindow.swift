@@ -364,7 +364,7 @@ private struct RevisionGraphRowView: View {
             // 参照ラベルが列より長いときも行全体を押し広げない（図・日時・ハッシュの列がずれないよう、はみ出した分は切る）。
             // ラベルは省略記号つきで縮め（全文はツールチップ）、件名には最低限の幅を残す。
             LogMessageCell(
-                subject: row.node.commit.subject, refs: row.refs, textColor: primaryColor, subjectMinWidth: 120 * scale
+                subject: row.node.commit.subject, refs: row.refs, textColor: primaryColor, subjectMinWidth: 56 * scale
             )
                 .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
                 .clipped()

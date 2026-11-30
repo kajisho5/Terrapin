@@ -194,6 +194,14 @@ public enum UpdateCheck {
     /// 自動の確認の間隔（1 日 1 回まで）。
     public static let interval: TimeInterval = 24 * 60 * 60
 
+    /// 自動の確認の既定。利用者がオンにするまで、Terrapin は自分からは通信しない。
+    public static let automaticCheckDefault = false
+
+    /// 自動の確認がオンか。保存された値（`true` でも `false` でも）はそのまま使い、保存が無いときだけ既定にする。
+    public static func automaticCheckEnabled(stored: Bool?) -> Bool {
+        stored ?? automaticCheckDefault
+    }
+
     /// 自動の確認をしてよいか。最後に確認した時刻から 1 日たっていれば true。
     /// 確認したことが無いとき、記録が今より先（時計が戻された）のときも true。
     public static func isDue(lastChecked: Date?, now: Date) -> Bool {

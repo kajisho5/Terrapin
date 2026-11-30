@@ -6,7 +6,15 @@ This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 Terrapin is not affiliated with TortoiseGit. It contains no TortoiseGit code or images.
 The names "Terrapin" and "SEVENTHWELL" are not licensed for use (Apache License 2.0, section 6).
 
-Third-party components: none are bundled. See docs/THIRD_PARTY.md.
+Third-party components: none are bundled in the app. See docs/THIRD_PARTY.md.
+
+The Terrapin logo (docs/design/logo/) uses letterforms outlined from
+JetBrains Mono, licensed under the SIL Open Font License, Version 1.1.
+Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
+The glyph data in docs/design/logo/font-glyphs.json is taken from JetBrains Mono
+and from Jost (Copyright 2020 The Jost Project Authors,
+https://github.com/indestructible-type/Jost), and remains under the
+SIL Open Font License, Version 1.1. The license texts are in docs/design/logo/licenses/.
 
 ---
 
@@ -17,4 +25,11 @@ Third-party components: none are bundled. See docs/THIRD_PARTY.md.
 Terrapin は TortoiseGit とは無関係です。TortoiseGit のコードや画像は含みません。
 「Terrapin」と「SEVENTHWELL」の名前の使用は許諾していません（Apache License 2.0 の第 6 条）。
 
-第三者の部品: 同梱しているものはありません。docs/THIRD_PARTY.md を見てください。
+第三者の部品: アプリに同梱しているものはありません。docs/THIRD_PARTY.md を見てください。
+
+Terrapin のロゴ（docs/design/logo/）の文字は、JetBrains Mono の字形をアウトライン化したものです。
+JetBrains Mono は SIL Open Font License, Version 1.1 で提供されています。
+Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
+docs/design/logo/font-glyphs.json の字形のデータは JetBrains Mono と Jost
+（Copyright 2020 The Jost Project Authors, https://github.com/indestructible-type/Jost）から取り出したもので、
+SIL Open Font License, Version 1.1 のままです。ライセンスの本文は docs/design/logo/licenses/ にあります。

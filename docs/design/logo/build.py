@@ -1,17 +1,22 @@
 #!/usr/bin/env python3
-"""Terrapin のロゴ 3 案（L1〜L3）の SVG を作る。
+"""Terrapin のロゴの SVG を作る。確定した L2（final/）と、3 案（L1〜L3）の見比べのときの記録（option-l1〜l3/）、
+明るい地の記号で試した案（trials-l2/）を書き出す。
 
 使い方:
   python3 -m venv /tmp/logo-venv && /tmp/logo-venv/bin/pip install fonttools==4.55.0 skia-pathops==0.8.0.post2
   /tmp/logo-venv/bin/python docs/design/logo/build.py            # font-glyphs.json から作る（書体のファイルは要らない）
   /tmp/logo-venv/bin/python docs/design/logo/build.py --fonts DIR # 書体から字形を読み直して font-glyphs.json も書き直す
-  node docs/design/logo/render.mjs                                # 見本の PNG を作る
+  node docs/design/logo/render-final.mjs                          # 確定した L2 の PNG・OGP・favicon・見本を作る
+  node docs/design/logo/render.mjs                                # 3 案のときの見本の PNG を作る
 
 --fonts DIR に置くファイル（どちらも SIL Open Font License 1.1。根拠は README.md）:
   JetBrainsMono-Bold.ttf  … JetBrains Mono 2.304（https://github.com/JetBrains/JetBrainsMono/releases/download/v2.304/JetBrainsMono-2.304.zip の fonts/ttf/）
   Jost-VF.ttf             … Jost 3.710 の可変書体（https://github.com/google/fonts/blob/main/ofl/jost/Jost%5Bwght%5D.ttf）
 
 書き出すもの（どれもこのスクリプトだけから作る。文字はすべてアウトライン化したパスで、<text> も書体の指定も無い）:
+  final/      確定した L2。horizontal / stacked / wordmark / symbol × light・dark・black・white、
+              horizontal-small / symbol-small × light・dark、geometry.json（寸法と字間の調整の値）
+  trials-l2/  明るい地の記号で試した案 A〜E（render-final.mjs の見比べの画像に使う）
   option-l1/ option-l2/ option-l3/ の中に
     horizontal / stacked / wordmark / symbol            × light（明るい地用）・dark（暗い地用）・black・white
     horizontal-small / symbol-small                      × light・dark（高さ 32px 以下で使う、継ぎ目を太くした絵）
@@ -528,6 +533,296 @@ def build(F):
     return out
 
 
+# ================================================================ 確定: L2（final/）
+# 3 案の見比べのときの L2（option-l2/）から、次を直したもの。理由と試した案は README.md の「L2 に確定」。
+#   明るい地の記号 … 墨の甲羅（白い継ぎ目）をやめ、アプリのアイコンと同じ「墨色の角丸の地＋生成りの甲羅」にした
+#   暗い地の記号   … 生成りの甲羅のまま。角丸の地の高さと同じ高さに置き、明るい地の組みと文字の位置をそろえる
+#   字間           … 等幅の送りを基本に、r の腕の下と i の脚の横に空く所だけ詰めた（FINAL_KERN）
+#   i の点         … 六角形を少し大きく、少し下げた（FINAL_TITTLE）
+FINAL = HERE / 'final'
+# 角丸の地の中の甲羅（アイコンと同じ比率）。大きい絵: 本体 824 に 1024 の絵を縮めて、中心を 12 下げる（final-s2.mjs の bigContent）。
+# 小さい絵（高さ 32px 以下）: 32px のアイコン（本体 26・甲羅の高さ 21）と同じ比率。
+# ratio は 甲羅の高さ ÷ 本体の 1 辺（大きい絵 696/1024 = 0.68、小さい絵 21/26 = 0.81）、dy は中心の下げ（本体の 1 辺に対する比）。
+TILE = {'big': dict(q=BIG, ratio=(BIG['ry'] + BIG['ryb']) / 1024, dy=12 / 1024),
+        'small': dict(q=SMALL, ratio=21 / 26, dy=0.0)}
+# 字間の調整（書体の単位 1000/em。負で詰める）。前の字との組で引く。
+FINAL_KERN = {('e', 'r'): -12, ('r', 'r'): -46, ('r', 'a'): -52, ('a', 'p'): -6, ('p', 'i'): -8, ('i', 'n'): 4}
+# i の点: 六角形の外接円の半径（元の点の高さに対する比）と、元の点の中心からの下げ（書体の単位）
+# ring は明るい地のときだけ付ける墨の縁の幅（白い地に黄だけでは明暗の差が小さく、i が ı に見えたため）
+# 小さい絵（高さ 32px 以下）では縁を太くする（細い縁は画素に溶けて、黄の点が白い地に消えた）
+FINAL_TITTLE = dict(r=0.78, drop=4, ring=16)
+FINAL_TITTLE_SMALL = dict(r=0.80, drop=4, ring=34)
+# 組み: 角丸の地の高さ 100 に対して、字の x-height、地と字の間、x-height の中心の高さ
+# 縦組み: 字の x-height と、地の下から字の上（cap の高さ）までの空き
+FINAL_LAYOUT = dict(xh=40.0, gap=24.0, mid=50.0, stack_xh=26.0, stack_gap=20.0)
+
+
+def squircle(x, y, s, r):
+    """アイコンの本体と同じ角丸の四角（final-s2.mjs の squircle と同じ曲線）。"""
+    a = 1.528 * r
+    k = 0.178 * a
+    X, Y = x + s, y + s
+    p = pathops.Path()
+    pen = p.getPen()
+    pen.moveTo((x + a, y))
+    pen.lineTo((X - a, y))
+    pen.curveTo((X - k, y), (X, y + k), (X, y + a))
+    pen.lineTo((X, Y - a))
+    pen.curveTo((X, Y - k), (X - k, Y), (X - a, Y))
+    pen.lineTo((x + a, Y))
+    pen.curveTo((x + k, Y), (x, Y - k), (x, Y - a))
+    pen.lineTo((x, y + a))
+    pen.curveTo((x, y + k), (x + k, y), (x + a, y))
+    pen.closePath()
+    return p
+
+
+def final_letters(F, kern=None, tittle=None):
+    """L2 の字（字間の調整と i の点の直しを入れたもの）。字の単位、基準線 y=0。"""
+    kern = FINAL_KERN if kern is None else kern
+    tt = FINAL_TITTLE if tittle is None else tittle
+    f = F['jbm']
+    x = 0
+    letters, dot, ring = pathops.Path(), None, None
+    prev = None
+    for ch in 'terrapin':
+        if prev:
+            x += kern.get((prev, ch), 0)
+        g = from_d(f['glyphs'][ch]['d'])
+        if ch == 'i':
+            cs = sorted(contours(g), key=lambda c: c.bounds[1])
+            rest = pathops.Path()
+            for c in cs[1:]:
+                rest = op(rest, c, UNION)
+            x0, y0, x1, y1 = cs[0].bounds
+            cx, cy = (x0 + x1) / 2, (y0 + y1) / 2 + tt['drop']
+            r = (y1 - y0) * tt['r']
+            hexa = poly([(cx - r * 0.5, cy - r * 0.866), (cx + r * 0.5, cy - r * 0.866), (cx + r, cy),
+                         (cx + r * 0.5, cy + r * 0.866), (cx - r * 0.5, cy + r * 0.866), (cx - r, cy)])
+            dot = xform(hexa, 1, x, 0)
+            R = r + tt['ring'] / 0.866   # 辺までの距離が ring だけ外の六角形
+            ring = xform(poly([(cx - R * 0.5, cy - R * 0.866), (cx + R * 0.5, cy - R * 0.866), (cx + R, cy),
+                               (cx + R * 0.5, cy + R * 0.866), (cx - R * 0.5, cy + R * 0.866), (cx - R, cy)]), 1, x, 0)
+            g = rest
+        letters = op(letters, xform(g, 1, x, 0), UNION)
+        x += f['glyphs'][ch]['adv']
+        prev = ch
+    return letters, dot, ring
+
+
+def final_symbol(size, T, x, y):
+    """角丸の地（1 辺 T、左上 (x, y)）と、その中の甲羅。(地, 胴, 黄) を返す。"""
+    t = TILE[size]
+    q = t['q']
+    tile = squircle(x, y, T, T * 185.4 / 824)
+    s = T * t['ratio'] / (q['ry'] + q['ryb'])
+    cx, cy = x + T / 2, y + T / 2 + T * t['dy']
+    # 甲羅の外形の上下の中心を地の中心（＋dy）に置く
+    top = cy - (q['ry'] + q['ryb']) * s / 2
+    bp, hp = shell(q)
+    body = xform(bp, s, cx, top + q['ry'] * s)
+    head = xform(hp, s, cx, top + q['ry'] * s)
+    return tile, body, head
+
+
+def bare_shell(size, H, x, y):
+    """地の無い甲羅（高さ H、左上 (x, y)）。(胴, 黄, 幅) を返す。"""
+    q = (BIG if size == 'big' else SMALL)
+    s = H / (q['ry'] + q['ryb'])
+    bp, hp = shell(q)
+    cx = x + q['rx'] * s
+    return xform(bp, s, cx, y + q['ry'] * s), xform(hp, s, cx, y + q['ry'] * s), 2 * q['rx'] * s
+
+
+class FinalArt:
+    """層（tile・body・head・text）を持ち、地の色ごとに塗り分けて SVG にする。frame で書き出す範囲を固定できる。"""
+
+    def __init__(self, frame=None):
+        self.layers = {k: pathops.Path() for k in ('tile', 'body', 'head', 'text', 'ring', 'dot')}
+        self.frame = frame
+
+    def add(self, layer, path):
+        if path is not None:
+            self.layers[layer] = op(self.layers[layer], path, UNION)
+
+    def bbox(self):
+        if self.frame:
+            return self.frame
+        bs = [p.bounds for p in self.layers.values() if p.bounds != (0, 0, 0, 0)]
+        return (min(b[0] for b in bs), min(b[1] for b in bs), max(b[2] for b in bs), max(b[3] for b in bs))
+
+    def svg(self, mode, label='Terrapin'):
+        L = self.layers
+        has_tile = L['tile'].bounds != (0, 0, 0, 0)
+        if mode == 'light':
+            parts = [('tile', INK), ('body', CREAM), ('head', YELLOW), ('text', INK), ('ring', INK), ('dot', YELLOW)]
+            paths = L
+        elif mode == 'dark':
+            parts = [('body', CREAM), ('head', YELLOW), ('text', CREAM), ('dot', YELLOW)]
+            paths = L
+        elif mode in ('black', 'white'):
+            col = '#000000' if mode == 'black' else '#FFFFFF'
+            if has_tile:
+                # 1 色: 地から甲羅を抜く（甲板は紙の色になり、継ぎ目と縁が地の色で残る）
+                knocked = op(op(L['tile'], L['body'], DIFF), L['head'], DIFF)
+                paths = {'mark': knocked, 'text': op(L['text'], L['dot'], UNION)}
+            else:
+                paths = {'mark': op(L['body'], L['head'], UNION), 'text': op(L['text'], L['dot'], UNION)}
+            parts = [('mark', col), ('text', col)]
+        x0, y0, x1, y1 = self.bbox()
+        k = 100 / (y1 - y0)
+        w = (x1 - x0) * k
+        out = []
+        for name, col in parts:
+            p = paths.get(name)
+            if p is None or p.bounds == (0, 0, 0, 0):
+                continue
+            out.append(f'<path fill="{col}" d="{svgd(xform(p, k, -x0 * k, -y0 * k))}"/>')
+        return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w:.2f} 100" role="img" aria-label="{label}">'
+                f'<title>{label}</title>{"".join(out)}</svg>\n'), w / 100
+
+
+def build_final(F, layout=None, kern=None, tittle=None, outdir=None):
+    """確定した L2 の素材を書き出し、寸法（余白の単位など）を返す。"""
+    lay = FINAL_LAYOUT if layout is None else layout
+    outdir = FINAL if outdir is None else outdir
+    outdir.mkdir(exist_ok=True)
+    letters, dot, ring = final_letters(F, kern, tittle)
+    _, dot_s, ring_s = final_letters(F, kern, FINAL_TITTLE_SMALL)
+    f = F['jbm']
+    xh = f['xHeight']
+    T = 100.0
+    geo = {}
+
+    def text_at(art, k, x, base, small=False):
+        art.add('text', xform(letters, k, x, base))
+        art.add('ring', xform(ring_s if small else ring, k, x, base))
+        art.add('dot', xform(dot_s if small else dot, k, x, base))
+
+    def lockup(size, family):
+        """横組み。family: 'tile'（明るい地・黒）か 'bare'（暗い地・白）。
+        2 つは同じ枠（幅と高さ）に組み、字の位置も同じにする（<picture> で入れ替えても字が動かない）。
+        地の無い甲羅は角丸の地と同じ高さ T に置き、右の端を地の右の端にそろえる（字との間が同じになる）。"""
+        k = lay['xh'] / xh
+        base = lay['mid'] + lay['xh'] / 2
+        tw = bounds(letters)[2] * k
+        x = T + lay['gap']
+        art = FinalArt(frame=(0, 0, x + tw, T))
+        if family == 'tile':
+            tl, b, h = final_symbol(size, T, 0, 0)
+            art.add('tile', tl), art.add('body', b), art.add('head', h)
+        else:
+            q = BIG if size == 'big' else SMALL
+            bw = 2 * q['rx'] * T / (q['ry'] + q['ryb'])
+            b, h, _ = bare_shell(size, T, T - bw, 0)
+            art.add('body', b), art.add('head', h)
+        text_at(art, k, x, base, small=(size == 'small'))
+        return art, (x + tw) / T
+
+    def stacked(family):
+        k = lay['stack_xh'] / xh
+        tw = bounds(letters)[2] * k
+        art = FinalArt()
+        cx = tw / 2
+        if family == 'tile':
+            tl, b, h = final_symbol('big', T, cx - T / 2, 0)
+            art.add('tile', tl), art.add('body', b), art.add('head', h)
+        else:
+            q = BIG
+            bw = 2 * q['rx'] * T / (q['ry'] + q['ryb'])
+            b, h, _ = bare_shell('big', T, cx - bw / 2, 0)
+            art.add('body', b), art.add('head', h)
+        top = min(bounds(letters)[1], bounds(dot)[1]) * k   # 字のいちばん上（i の点）。基準線からの負の値
+        base = T + lay['stack_gap'] - top
+        text_at(art, k, 0, base)
+        # 枠: 上は記号の上端、下は p の下端。左右は字の幅（記号は中央）
+        x0, y0, x1, y1 = art.bbox()
+        art.frame = (min(0, x0), 0, max(tw, x1), y1)
+        return art
+
+    def wordmark():
+        art = FinalArt()
+        text_at(art, 1, 0, 0)
+        return art
+
+    def symbol(size, family):
+        art = FinalArt()
+        if family == 'tile':
+            tl, b, h = final_symbol(size, T, 0, 0)
+            art.add('tile', tl), art.add('body', b), art.add('head', h)
+        else:
+            b, h, _ = bare_shell(size, T, 0, 0)
+            art.add('body', b), art.add('head', h)
+        return art
+
+    fam = {'light': 'tile', 'black': 'tile', 'dark': 'bare', 'white': 'bare'}
+    for size, suffix in (('big', ''), ('small', '-small')):
+        modes = ('light', 'dark', 'black', 'white') if size == 'big' else ('light', 'dark')
+        for mode in modes:
+            art, r = lockup(size, fam[mode])
+            (outdir / f'horizontal{suffix}-{mode}.svg').write_text(art.svg(mode)[0])
+            geo[f'horizontal{suffix}'] = r
+            art = symbol(size, fam[mode])
+            text, r = art.svg(mode)
+            (outdir / f'symbol{suffix}-{mode}.svg').write_text(text)
+            geo[f'symbol{suffix}-{fam[mode]}'] = r
+    for mode in ('light', 'dark', 'black', 'white'):
+        art = stacked(fam[mode])
+        text, r = art.svg(mode)
+        (outdir / f'stacked-{mode}.svg').write_text(text)
+        geo[f'stacked-{fam[mode]}'] = r
+        text, r = wordmark().svg(mode)
+        (outdir / f'wordmark-{mode}.svg').write_text(text)
+        geo['wordmark'] = r
+    # 余白の単位: 横組みでは記号の高さ（＝全体の高さ）の 1/4
+    geo['clear'] = 0.25
+    geo['layout'] = lay
+    geo['kern'] = {f'{a}{b}': v for (a, b), v in (FINAL_KERN if kern is None else kern).items()}
+    geo['tittle'] = FINAL_TITTLE if tittle is None else tittle
+    geo['tittle-small'] = FINAL_TITTLE_SMALL
+    return geo
+
+
+def build_trials():
+    """明るい地の記号で試した案（trials-l2/）。見比べの画像（render-final.mjs）に使う。採らなかった理由は README.md。
+    A 今まで（墨の甲板・白い継ぎ目） B 角丸の地＋生成りの甲羅（採用） C 縁取りの輪 D 甲板の明度差（肋を灰）
+    E 甲羅の形の墨の地に生成りの甲板"""
+    d = HERE / 'trials-l2'
+    d.mkdir(exist_ok=True)
+    GRAY = '#7A7C84'
+
+    def write(name, layers):
+        bs = [p.bounds for p, _ in layers]
+        x0, y0 = min(b[0] for b in bs), min(b[1] for b in bs)
+        x1, y1 = max(b[2] for b in bs), max(b[3] for b in bs)
+        k = 100 / (y1 - y0)
+        body = ''.join(f'<path fill="{c}" d="{svgd(xform(p, k, -x0 * k, -y0 * k))}"/>' for p, c in layers)
+        (d / f'{name}.svg').write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {(x1 - x0) * k:.2f} 100">{body}</svg>\n')
+
+    for size, q in (('big', BIG), ('small', SMALL)):
+        body, head = shell(q)
+        H = q['ry'] + q['ryb']
+        g = q['gap']
+        write(f'A-{size}', [(body, INK), (head, YELLOW)])
+        tl, b2, h2 = final_symbol(size, 100, 0, 0)
+        write(f'B-{size}', [(tl, INK), (b2, CREAM), (h2, YELLOW)])
+        ring = op(oval(q['rx'] + 2 * g, q['ry'] + 2 * g, q['ryb'] + 2 * g), oval(q['rx'] + g, q['ry'] + g, q['ryb'] + g), DIFF)
+        write(f'C-{size}', [(ring, INK), (body, INK), (head, YELLOW)])
+        # 背の列（前の甲板の下から尾まで）と肋に分ける
+        a, bb, cuts = q['a'], q['b'], q['cuts']
+        edges = [-q['ry'], *cuts, q['ryb']]
+        mids = [(edges[i] + edges[i + 1]) / 2 for i in range(len(edges) - 1)]
+        right = [(a, -q['ry'] - 2 * g)]
+        for i, y in enumerate(mids):
+            right.append((bb, y))
+            if i < len(cuts):
+                right.append((a, cuts[i]))
+        right.append((a, q['ryb'] + 2 * g))
+        spine = poly(right + [(-x, y) for x, y in reversed(right)])
+        write(f'D-{size}', [(op(body, spine, INTER), INK), (op(body, spine, DIFF), GRAY), (head, YELLOW)])
+        write(f'E-{size}', [(oval(q['rx'] + g, q['ry'] + g, q['ryb'] + g), INK), (body, CREAM), (head, YELLOW)])
+
+
 def main():
     args = sys.argv[1:]
     if '--fonts' in args:
@@ -537,7 +832,11 @@ def main():
     ratios = build(F)
     geo = dict(aspect=ratios, fonts={k: dict(name=v['name'], version=v['version']) for k, v in F.items()})
     (HERE / 'geometry.json').write_text(json.dumps(geo, ensure_ascii=False, indent=1) + '\n')
+    fgeo = build_final(F)
+    (FINAL / 'geometry.json').write_text(json.dumps(fgeo, ensure_ascii=False, indent=1) + '\n')
+    build_trials()
     print(json.dumps(geo, ensure_ascii=False))
+    print(json.dumps(fgeo, ensure_ascii=False))
 
 
 if __name__ == '__main__':

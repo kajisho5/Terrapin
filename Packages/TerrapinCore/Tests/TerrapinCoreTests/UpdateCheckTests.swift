@@ -244,6 +244,20 @@ final class UpdateCheckTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(UpdateCheck.interval, 24 * 3600)
     }
 
+    // MARK: - 自動の確認の既定
+
+    /// 何も保存していないときは、自動の確認はオフ（利用者がオンにするまで、自分からは通信しない）。
+    func testAutomaticCheckIsOffByDefault() {
+        XCTAssertFalse(UpdateCheck.automaticCheckDefault)
+        XCTAssertFalse(UpdateCheck.automaticCheckEnabled(stored: nil))
+    }
+
+    /// すでに保存された値は、オンでもオフでも既定に上書きされない。
+    func testStoredAutomaticCheckChoiceIsKept() {
+        XCTAssertTrue(UpdateCheck.automaticCheckEnabled(stored: true))
+        XCTAssertFalse(UpdateCheck.automaticCheckEnabled(stored: false))
+    }
+
     // MARK: - 送る要求
 
     func testRequestIsPlainGETWithoutUserData() {

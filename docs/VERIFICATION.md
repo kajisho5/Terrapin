@@ -128,9 +128,11 @@ GitHub Actions、macOS 26、3 CPU、3 回の中央値（事実、2026-11-29 の�
 - **未確認**: アプリを移動・置き換えたときの、常駐サービスの登録し直し。
 - **未確認**: Daemon の画面操作、画像の差分の見た目。
 - **未確認**: 終わった操作の通知（Issue #84）と、選んだ行の履歴（Issue #87）の Mac での動き。Linux（git 2.43.0）では、パッケージのテスト（`CompletionNoticeTests` 11 本、`LineRangeLogTests` 19 本、`LineRangeLogIntegrationTests` 7 本）が通りました。画面テスト（`CompletionNotificationUITests` 6 本、`LineHistoryUITests` 2 本）は、Mac でまだ動かしていません。通知が実際に出るか、押すと画面が手前に出るかは、自動では確かめられません（手順は `docs/MANUAL_CHECK.md` の 18）。Mac の git（2.56 系）での `git log -L` の出力の読み取りも未確認です。
+- **未確認**: 設定の「フック」タブの「git が動かすフック」（Issue #88）の、Mac での見た目と動き。Linux（git 2.43.0）ではパッケージのテスト（`GitHooksInventoryLogicTests` 11 本、`GitHooksInventoryIntegrationTests` 9 本）が通りました。`GitHooksInventoryIntegrationTests` の残りの 1 本は Git 2.54 以降でだけ動くので、飛ばされました。画面テスト（`SettingsUITests` の `testGitHooksSectionListsHooksAndFlagsNonExecutableOnes`）と、画面一覧の 1 枚（`settings-githooks`）は、Mac でまだ動かしていません。Git 2.54 以降の、設定に書いたフックの読み取りも Mac の git ではまだ動かしていません。人の目で見る手順は `docs/MANUAL_CHECK.md` の 21 にあります。
 - **未確認**: 取り込み済みのブランチの掃除（Issue #86）の Mac での動き。Linux（git 2.43.0）では、判定・削除・元に戻す処理と、控えの参照が `git branch` と `git push --all` に出ないことを、パッケージのテストで確かめました。窓の見た目、確認の対話、Mac 付属の git での動きは、画面テストと画面一覧が Mac の実行機で動くまで未確認です。
 - **未確認**: Git LFS のロック対象のファイルを、ロックするまで読み取り専用にする設定への対応と、Finder でロック中のファイルに印を付けること（どちらも未実装。Issue #67）。
 - **未確認**: 本物のサーバーを相手にした部分クローン（`--filter=blob:none`）と、そのリポジトリでの Blame・差分の表示・変更内容の検索の待ち時間。自動の確認は一時フォルダのリポジトリを `file://` のリモートに見立てたものだけです。
+- **未確認**: ショートカット App のアクション（Issue #90）の Mac での動き。Mac でのビルドもまだです。Linux では、用件の組み立て・状態の読み方・文のテスト（`ShortcutActionsTests` の 16 本、`ShortcutActivityTests` の 4 本）と、2 つの表の検査（`check-localization.py`）が通っています。確かめていないことの一覧は `docs/SHORTCUTS.md` の「まだ確かめていないこと」、手順は `MANUAL_CHECK.md` の 20 です。
 - **未確認**: 定期的な手入れ（`git maintenance`）を本物の launchd に登録して、実際に定期実行されること。自動の確認では launchctl を、引数を書き留めるだけのスクリプトに置き換えています（git の公式のテストと同じ `GIT_TEST_MAINT_SCHEDULER`）。手順は `docs/MANUAL_CHECK.md` の 19 にあります。
 - Developer ID 署名・公証つきの dmg の作成と、その dmg から起動したアプリでの疎通確認は、配布用の手順（release）を手動で 1 回実行して成功しています（実行 46270259811、2026-11-29。「署名と公証」と「署名済みアプリの疎通確認」が成功。Phase 2 の時点のアプリ）。**未確認**: その後の変更を含む今のアプリでの再確認、タグを打ってリリースの下書きができるまでの流れ。
 

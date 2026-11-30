@@ -4,7 +4,12 @@
 name: release
 
 on:
-  workflow_dispatch:      # Actions タブ／iPhone の GitHub アプリから手動実行（dmg は Artifacts に出る）
+  workflow_dispatch:      # Actions タブ／iPhone の GitHub アプリから手動実行
+    inputs:
+      release_tag:
+        description: "下書きのリリースを作るタグ名（例: v0.1.0。試験は v0.0.1-test）。空なら dmg を Artifacts に出すだけ"
+        type: string
+        default: ""
   push:
     tags: ["v*"]          # v0.1.0 などのタグを付けると、リリースの下書きを作るところまで行う（公開は手動）
 
@@ -12,13 +17,39 @@ permissions:
   contents: read
 
 jobs:
+  # リリースのタグ名を決める。タグを付けて始めたときはそのタグ、手動で release_tag を入れたときはその値。
+  # 手動のときは、タグはまだ作らない。下書きのリリースにタグ名と対象のコミットを書いておき、
+  # 持ち主が「公開」を押したときに GitHub がタグを作る（公開のボタンは持ち主が押す）。
+  prepare:
+    name: タグ名を決める
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      version: ${{ steps.tag.outputs.version }}
+    steps:
+      - id: tag
+        env:
+          INPUT_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          tag=""
+          if [ "${GITHUB_REF_TYPE:-}" = "tag" ]; then tag="$GITHUB_REF_NAME"; else tag="${INPUT_TAG:-}"; fi
+          if [ -n "$tag" ] && ! printf '%s' "$tag" | grep -Eq '^v[0-9]+(\.[0-9]+){0,3}(-[A-Za-z0-9.]+)?$'; then
+            echo "::error::タグ名は v0.1.0 や v0.0.1-test の形にしてください: $tag"; exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+
   mac:
     name: 署名と公証
+    needs: prepare
     uses: kajisho5/runway/.github/workflows/mac-notarize.yml@main
     with:
       name: Terrapin
+      version: ${{ needs.prepare.outputs.version }}
       runner: macos-26
-      build: ./Scripts/release-build.sh
+      # タグ名は prepare で形を確かめてある（英数字・ピリオド・ハイフンだけ）。
+      build: RELEASE_TAG='${{ needs.prepare.outputs.tag }}' ./Scripts/release-build.sh
       products: build/Build/Products/Release/Terrapin.app
       entitlements: build/host.entitlements
       app_link: true
@@ -52,8 +83,8 @@ jobs:
 
   publish:
     name: リリースに添付
-    needs: [mac, verify]
-    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [prepare, mac, verify]
+    if: needs.prepare.outputs.tag != ''
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -65,10 +96,10 @@ jobs:
       - name: リリースを作る
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ needs.prepare.outputs.tag }}
         # 必ず下書きで作る（公開のボタンは持ち主が押す）。ハイフン入りのタグ（v0.0.1-test など）は試験用の印も付ける。
         run: |
           set -euo pipefail
           FLAGS=(--draft)
           case "$TAG" in *-*) FLAGS+=(--prerelease) ;; esac
-          gh release create "$TAG" dist/*.dmg --repo "$GITHUB_REPOSITORY" --title "Terrapin ${TAG#v}" --generate-notes "${FLAGS[@]}"
+          gh release create "$TAG" dist/*.dmg --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Terrapin ${TAG#v}" --generate-notes "${FLAGS[@]}"

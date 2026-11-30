@@ -483,6 +483,7 @@ final class CommitWindowModel {
         if let cleanup = error as? CommitMessageCleanupError { return cleanup.message }
         if let extras = error as? CommitExtrasError { return extras.message }
         if let hunk = error as? HunkCommitError { return hunk.message }
+        if let undo = error as? UndoRefsError { return undo.message }
         if let git = error as? GitError { return describeGit(git) }
         return String(describing: error)
     }

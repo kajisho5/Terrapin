@@ -70,7 +70,7 @@ Xcode はこれを `.stringsdict` にし（https://developer.apple.com/documenta
 `String.localizedStringWithFormat` に数と一緒に渡す（同じ資料の、書式を `NSLocalizedString` などに渡して `.stringsdict` から形を選ばせる正規の道）。
 `count:` を使う文は差し込む値をその数 1 つだけにする（検査で確かめる）。数が 2 つ以上ある文（「3 of 5 files」など）は、
 英語を「Selected: %@ of %@」「Files: %@ of %@」のように数で形の変わらない言い方にした。日本語は複数形に分けない（値は鍵と同じ文 1 つ）。
-複数形にした文は 29（アプリ 22・パッケージ 7。使う所は 30）。数が 2 つある文の言い換えは 8。数とほかの値を一緒に差し込む文（「競合しそうです: 〜 で N 個のファイル」「〜 の 〜 行目 ほか、全部で N 行に…」）も同じく、英語を「Conflicts likely at %@ (files: %@)」のように数で形の変わらない言い方にした（数だけの文は `\(count:)` で複数形にする）。
+複数形にした文は 31（アプリ 24・パッケージ 7。使う所は 32）。数が 2 つある文の言い換えは 8。数とほかの値を一緒に差し込む文（「競合しそうです: 〜 で N 個のファイル」「〜 の 〜 行目 ほか、全部で N 行に…」）も同じく、英語を「Conflicts likely at %@ (files: %@)」のように数で形の変わらない言い方にした（数だけの文は `\(count:)` で複数形にする）。
 
 ### 同じ日本語が、英語では文脈で別の語になるとき（文脈つきの鍵）
 日本語の「追加」は、ボタンでは Add、状態の名前では Added になる。鍵は日本語の文なので、同じ鍵のままでは英語を分けられない
@@ -95,6 +95,21 @@ Xcode はこれを `.stringsdict` にし（https://developer.apple.com/documenta
 | `TerrapinCore` | `App/Resources/Localization/TerrapinCore.xcstrings` | TerrapinCore の中の文 | アプリ |
 | `TerrapinIPC` | `FinderSyncExtension/Resources/Localization/TerrapinIPC.xcstrings` | Finder のメニューなど TerrapinIPC の中の文 | 拡張とアプリ |
 | `InfoPlist` | `App/Resources/Localization/InfoPlist.xcstrings` | `NSLocalNetworkUsageDescription` | アプリ |
+
+### ショートカット App の文言（鍵が英語の 2 つの表）
+ショートカット App に出すアクション（App Intents。`docs/SHORTCUTS.md`）の文言だけは、上の 4 つの表に入れず、鍵を英語の文にした 2 つの表に入れる。
+
+| 表 | ファイル | 中身 |
+| --- | --- | --- |
+| `AppIntents` | `App/Resources/Localization/AppIntents.xcstrings` | アクションの名前・説明・引数の名前・結果の値の名前 |
+| `AppShortcuts` | `App/Resources/Localization/AppShortcuts.xcstrings` | 初めから入っているショートカットの、呼び出しの文（フレーズ） |
+
+- コードには `LocalizedStringResource("英語の文", table: "AppIntents")` と、その場に直接書く。`tr()` は通さない（Xcode がビルドのときにコードから文を取り出すので、関数を通すと取り出せない）。引数を差し込む所は鍵では `${名前}` になる。
+- 鍵を英語にしたのは、訳を引けなかったときにシステムが鍵をそのまま出すため。鍵が日本語だと、英語の Mac に日本語が出る。
+- `AppShortcuts` はファイルの名前も形も Apple が決めたもの。鍵はコードの 1 つ目のフレーズで、アプリの名前は `${applicationName}`、値は言語ごとのフレーズの並び（`stringSet`）。どのフレーズにも `${applicationName}` がちょうど 1 つ要る。
+- 画面の名前（Commit、Log など）は、どの言語でも英語のままなので、表に入れていない。
+- 失敗の理由と要約の文は TerrapinCore の中の文なので、今までどおり `tr()` を通す（表は `TerrapinCore`、鍵は日本語）。
+- 根拠にした Apple の文書は `docs/SHORTCUTS.md` の「作りと根拠」。
 
 ### Swift パッケージの中の文字列
 パッケージ（TerrapinCore・TerrapinIPC）は表を持たない。`tr` は `Bundle.main.localizedString(forKey:value:nil, table:)` で、
@@ -136,6 +151,7 @@ python3 -m unittest discover -s Scripts/tests      # 検査スクリプトの単
    `tr("…", context: "…")` の鍵は `鍵||文脈` で、日本語の値は `||` より前の文。文脈の無い同じ鍵を操作と状態の名前の両方に使っていたら落とす。
 5. Info.plist の `NS…UsageDescription` が `InfoPlist.xcstrings` に全部の言語であり、Info.plist の値が英語の値と同じ。
    `CFBundleDevelopmentRegion` が `en`。
+6. ショートカット App の 2 つの表（鍵は英語）。`App/Sources/Shortcuts` の `LocalizedStringResource("…", table: "AppIntents")`・`Summary("…", table: "AppIntents")` の文と、フレーズ（`\(.applicationName)` を含む文）を集め、表の鍵と突き合わせる。使っている鍵が表にあり、使っていない鍵が無く、全部の言語の値があること、英語の値が鍵と同じであること、`${名前}` がどの言語にも同じだけあること、どのフレーズにも `${applicationName}` がちょうど 1 つあることを見る。
 
 新しい文字列を足した人は、`--add-missing` で表に足し、英語（とほかの言語）の値を書いて `translated` にする。
 
@@ -167,7 +183,7 @@ python3 -m unittest discover -s Scripts/tests      # 検査スクリプトの単
 
 1. 空の訳を足す: `python3 Scripts/check-localization.py --add-language ko`。
    4 つの表（`App/Resources/Localization/Localizable.xcstrings`・`TerrapinCore.xcstrings`・`InfoPlist.xcstrings`、
-   `FinderSyncExtension/Resources/Localization/TerrapinIPC.xcstrings`）の全部の鍵に、`ko` の空の値（`"state" : "new"`）が入る。
+   `FinderSyncExtension/Resources/Localization/TerrapinIPC.xcstrings`）の全部の鍵に、`ko` の空の値（`"state" : "new"`）が入る。ショートカット App の 2 つの表（`AppIntents.xcstrings`・`AppShortcuts.xcstrings`）にも入る。
 2. 訳を書く: 各鍵の `localizations.ko.stringUnit.value` に訳を書き、`state` を `translated` にする。Xcode があれば
    表を開いて言語の欄で書いてもよい。鍵の `%@` は同じ数だけ残す（語順を変えるときは `%1$@`・`%2$@`）。下の用語集を使う。
 3. 確かめる: `python3 Scripts/check-localization.py`（「言語: en, ja, ko」と出て、抜けが無ければ OK）と

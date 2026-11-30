@@ -255,6 +255,34 @@ final class BranchCleanupUITests: TerrapinUITestCase {
         app.terminate()
     }
 
+    /// mirror のリモートがあるリポジトリでは、控えの参照を作らず、あとで戻せないことがあると知らせる。
+    func testMirrorRemoteShowsNoticeAndKeepsNoUndoRefs() throws {
+        try prepareBranchCleanupRepository()
+        let mirror = siblingURL("mirror-shop.git")
+        try git(["init", "--bare", "-b", "main", mirror.path])
+        try git(["remote", "add", "--mirror=push", "backup", mirror.path])
+        let paymentTip = try XCTUnwrap(branchTip("feature/payment"))
+
+        let app = launch(action: "branch-cleanup")
+        let window = waitForWindow(app, title: windowTitle)
+        XCTAssertTrue(window.checkBoxes["branch-cleanup-check-feature/payment"].waitForExistence(timeout: 20))
+        waitForText(identifier: "branch-cleanup-footnote", containing: "mirror のリモートがあるため", in: window)
+        let deleteButton = window.buttons["branch-cleanup-delete"]
+        waitUntilEnabled(deleteButton)
+        deleteButton.click()
+        pressAlertButton(app, title: "削除")
+        waitUntil("選んだ 2 個が手元から消える") {
+            self.branchTip("feature/payment") == nil && self.branchTip("fix/tax-rounding") == nil
+        }
+        waitForText(identifier: "branch-cleanup-mirror-notice", containing: "backup", in: window)
+        XCTAssertEqual(try undoRefNames(), [], "mirror のリモートがあるのに、控えの参照を作っている")
+
+        // 掃除の前なら、参照が無くても戻せる。
+        window.buttons["branch-cleanup-restore-feature/payment"].click()
+        waitUntil("feature/payment が戻る") { self.branchTip("feature/payment") == paymentTip }
+        app.terminate()
+    }
+
     /// Browse All Refs の上の帯のボタンから開ける。
     func testOpensFromRefBrowser() throws {
         try prepareBranchCleanupRepository()

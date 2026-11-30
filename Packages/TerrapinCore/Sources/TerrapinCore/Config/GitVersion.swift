@@ -92,11 +92,20 @@ public enum GitFeature: CaseIterable, Sendable {
     /// 2.30、cron 以外の仕組みは 2.31 から（RelNotes/2.31.0:「"git maintenance" learned to drive scheduled maintenance
     /// on platforms whose native scheduling methods are not 'cron'.」）。
     case maintenanceLaunchctl
+    /// 設定で書くフック（`hook.<名前>.command`・`hook.<名前>.event`・`hook.<名前>.enabled`）。2.54 から
+    /// （https://git-scm.com/docs/git-hook/2.54.0 にこの 3 つの設定があり、2.53.0 の文書にはない）。
+    /// 必須ではなく、使えない git では設定のフックを一覧に出さない（`GitHooksService`）。
+    case configuredHooks
+    /// `hook.<出来事>.enabled=false`（その出来事のフックを全部止める）。2.55 から
+    /// （https://git-scm.com/docs/git-hook の文書が 2.55.0 で変わり、2.54.0 の文書にはこの設定がない）。
+    case hookEventSwitch
 
     /// アプリが動くのに欠かせない機能か。false の機能は、使う前にバージョンを確かめてから使う。
     public var isRequired: Bool {
         switch self {
-        case .builtinFSMonitor, .mergeTreeWriteTree, .mergeTreeMergeBase, .rebaseUpdateRefs: return false
+        case .builtinFSMonitor, .mergeTreeWriteTree, .mergeTreeMergeBase, .rebaseUpdateRefs, .configuredHooks,
+             .hookEventSwitch:
+            return false
         default: return true
         }
     }
@@ -120,6 +129,8 @@ public enum GitFeature: CaseIterable, Sendable {
         case .rebaseUpdateRefs: return GitVersion(major: 2, minor: 38)
         case .cloneFilter: return GitVersion(major: 2, minor: 19)
         case .maintenanceLaunchctl: return GitVersion(major: 2, minor: 31)
+        case .configuredHooks: return GitVersion(major: 2, minor: 54)
+        case .hookEventSwitch: return GitVersion(major: 2, minor: 55)
         }
     }
 }

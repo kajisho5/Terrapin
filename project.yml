@@ -23,6 +23,9 @@ targets:
       - App/Sources
       - App/Resources/Assets.xcassets
       # 文言の表（String Catalog）。Localizable はアプリ、TerrapinCore・TerrapinIPC はパッケージの文、InfoPlist は Info.plist の説明。
+      # AppIntents・AppShortcuts はショートカット App に出す文（docs/SHORTCUTS.md）。AppShortcuts は Apple が決めたファイル名。
+      # ショートカット App 用の情報（Metadata.appintents）は、App/Sources/Shortcuts の `import AppIntents` を見て
+      # Xcode がビルドのときに自動で作る（ビルド設定やフレームワークの指定は足していない。Apple の見本のプロジェクトと同じ）。
       - App/Resources/Localization
       - FinderSyncExtension/Resources/Localization/TerrapinIPC.xcstrings
     dependencies:

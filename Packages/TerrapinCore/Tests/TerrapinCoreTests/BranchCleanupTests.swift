@@ -577,4 +577,122 @@ final class BranchCleanupTests: XCTestCase {
         let kept = try await undoRefs()
         XCTAssertEqual(kept, [])
     }
+
+    // MARK: - mirror のリモート
+
+    private func remoteRefs(_ repository: String) async throws -> [String] {
+        let result = try await sandbox.runner.run(["for-each-ref", "--format=%(refname)"], in: repository)
+        return String(decoding: result.stdout, as: UTF8.self).split(separator: "\n").map(String.init)
+    }
+
+    func testMirrorRemotesAreReadFromConfig() async throws {
+        let none = try await UndoRefs.mirrorRemotes(runner: sandbox.runner, root: ops.root)
+        XCTAssertEqual(none, [])
+        try await git(["remote", "add", "backup", sandbox.path("backup.git")])
+        try await git(["remote", "add", "archive.example", sandbox.path("archive.git")])
+        try await git(["config", "remote.backup.mirror", "yes"])        // 真の書き方は true だけではない
+        try await git(["config", "remote.archive.example.mirror", "1"])
+        try await git(["config", "remote.origin.mirror", "false"])
+        let mirrors = try await UndoRefs.mirrorRemotes(runner: sandbox.runner, root: ops.root)
+        XCTAssertEqual(Set(mirrors), ["backup", "archive.example"])
+        let listing = try await history.branchCleanupListing()
+        XCTAssertEqual(Set(listing.mirrorRemotes), ["backup", "archive.example"])
+
+        XCTAssertEqual(
+            try UndoRefs.parseMirrorRemotes(Data("remote.a.mirror\ntrue\u{0}remote.b.c.mirror\nfalse\u{0}remote.a.mirror\nfalse\u{0}".utf8)), []
+        )
+        XCTAssertEqual(try UndoRefs.parseMirrorRemotes(Data("remote.b.c.mirror\ntrue\u{0}".utf8)), ["b.c"])
+        XCTAssertThrowsError(try UndoRefs.parseMirrorRemotes(Data("remote.a.mirror\nmaybe\u{0}".utf8)))
+    }
+
+    /// mirror のリモートがあると、控えの参照を作らない。gc の前なら戻せる。Push しても `refs/terrapin/` は 1 つも送られない。
+    func testMirrorRemoteMeansNoUndoRefsAndNothingIsSent() async throws {
+        let mirror = try await sandbox.makeBareRepository("mirror.git")
+        try await git(["remote", "add", "--mirror=push", "backup", mirror])
+        let configured = try await git(["config", "--type=bool", "--get", "remote.backup.mirror"])
+        XCTAssertEqual(configured, "true")
+        try await makeBranch("feature/payment", push: true)
+        try await mergeIntoMain("feature/payment")
+        try await makeBranch("feature/receipt", commits: 2, push: true)
+        try await squashIntoMain("feature/receipt")
+        try await deleteOnRemote("feature/receipt")
+        let receipt = try await tipHash("feature/receipt")
+
+        let listing = try await history.branchCleanupListing()
+        XCTAssertEqual(listing.mirrorRemotes, ["backup"])
+        let outcome = await history.deleteBranches(listing.deletable, base: originMain, journal: journal)
+        XCTAssertNil(outcome.failure)
+        XCTAssertEqual(outcome.mirrorRemotes, ["backup"])
+        XCTAssertEqual(Set(outcome.deleted.map(\.name)), ["feature/payment", "feature/receipt"])
+        let kept = try await undoRefs()
+        XCTAssertEqual(kept, [], "mirror のリモートがあるのに、控えの参照を作っている")
+        // 控えの JSON には、先端のハッシュと上流の設定がある。
+        let record = try XCTUnwrap(try journal.records(for: ops.root).first)
+        XCTAssertEqual(record.changes.first { $0.ref == "refs/heads/feature/receipt" }?.before, receipt)
+
+        // Terrapin のふつうの Push（mirror のリモートへは refs/ の下が全部送られる）でも、控えの参照は行かない。
+        try await ops.push(remote: "backup")
+        try await ops.push(PushOptions(remote: "backup"))
+        try await ops.push()
+        let mirrored = try await remoteRefs(mirror)
+        XCTAssertTrue(mirrored.contains("refs/heads/main"))
+        XCTAssertFalse(mirrored.contains { $0.hasPrefix("refs/terrapin") }, "\(mirrored)")
+        let originRefs = try await remoteRefs(remote)
+        XCTAssertFalse(originRefs.contains { $0.hasPrefix("refs/terrapin") })
+
+        // git の掃除の前なら、参照が無くても戻せる（コミットはまだリポジトリにある）。
+        try await history.restoreDeletedBranch("feature/receipt", recordID: record.id, journal: journal)
+        let restored = try await tipHash("refs/heads/feature/receipt")
+        XCTAssertEqual(restored, receipt)
+        let upstream = try await branchConfig("feature/receipt")
+        XCTAssertEqual(upstream, ["remote": "origin", "merge": "refs/heads/feature/receipt"])
+
+        // 掃除のあとは戻せないことがある（辿れなくなったコミットが消える）。
+        try await git(["branch", "-D", "feature/receipt"])
+        try await git(["reflog", "expire", "--expire=now", "--all"])
+        try await git(["gc", "--prune=now", "--quiet"])
+        let afterGC = try? await git(["cat-file", "-e", receipt + "^{commit}"])
+        XCTAssertNil(afterGC, "参照に結んでいないコミットは、掃除で消えるはず")
+    }
+
+    /// 掃除のあとで mirror のリモートを足した場合。控えの参照が残っているあいだは Push を止め、リモートに送らない。
+    func testPushIsStoppedWhenMirrorRemoteIsAddedAfterCleanup() async throws {
+        try await makeBranch("feature/receipt", commits: 2, push: true)
+        try await squashIntoMain("feature/receipt")
+        try await deleteOnRemote("feature/receipt")
+        let listing = try await history.branchCleanupListing()
+        let outcome = await history.deleteBranches(listing.deletable, base: originMain, journal: journal)
+        XCTAssertEqual(outcome.deleted.map(\.name), ["feature/receipt"])
+        XCTAssertEqual(outcome.mirrorRemotes, [])
+        let kept = try await undoRefs()
+        XCTAssertEqual(kept.count, 1)
+
+        let mirror = try await sandbox.makeBareRepository("mirror.git")
+        try await git(["remote", "add", "--mirror=push", "backup", mirror])
+        let expected = UndoRefsError.pushWouldSendUndoRefs(mirrorRemotes: ["backup"], count: 1)
+        let simple = await expectError { try await self.ops.push(remote: "backup") }
+        XCTAssertEqual(simple as? UndoRefsError, expected)
+        let withOptions = await expectError { try await self.ops.push(PushOptions(remote: "backup")) }
+        XCTAssertEqual(withOptions as? UndoRefsError, expected)
+        let toOrigin = await expectError { try await self.ops.push() }
+        XCTAssertEqual(toOrigin as? UndoRefsError, expected)
+        XCTAssertTrue(expected.message.contains("backup"))
+        XCTAssertTrue(expected.message.hasSuffix(UndoRefs.deleteAllCommand))
+        // 参照を名指しする送り方（タグを 1 つ送る、リモート側のブランチを消す）は、mirror のリモートに対しては git が断る。
+        try await ops.output(["tag", "v1"])
+        let tagPush = await expectError { try await self.history.pushTag(name: "v1", remote: "backup") }
+        XCTAssertNotNil(tagPush as? GitError)
+        let branchDelete = await expectError { try await self.history.deleteRemoteBranch("main", remote: "backup") }
+        XCTAssertNotNil(branchDelete as? GitError)
+        let nothing = try await remoteRefs(mirror)
+        XCTAssertEqual(nothing, [], "止めたはずの Push が、mirror のリモートに何かを送っている")
+
+        // ブランチを元に戻すと参照が無くなり、Push できる。
+        let record = try XCTUnwrap(try journal.records(for: ops.root).first)
+        try await history.restoreDeletedBranch("feature/receipt", recordID: record.id, journal: journal)
+        try await ops.push(remote: "backup")
+        let mirrored = try await remoteRefs(mirror)
+        XCTAssertTrue(mirrored.contains("refs/heads/feature/receipt"))
+        XCTAssertFalse(mirrored.contains { $0.hasPrefix("refs/terrapin") })
+    }
 }

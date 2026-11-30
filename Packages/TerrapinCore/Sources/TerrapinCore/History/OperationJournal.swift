@@ -100,6 +100,82 @@ public enum UndoRefs {
     public static func name(recordID: String, index: Int) -> String {
         prefix + recordID + "/\(index)"
     }
+
+    // MARK: - mirror のリモート
+
+    static let mirrorConfigArguments = ["config", "--type=bool", "--null", "--get-regexp", "^remote\\..+\\.mirror$"]
+
+    /// `remote.<名前>.mirror` が真のリモートの名前（設定ファイルに書かれた順）。
+    ///
+    /// このリモートへの Push は、`--mirror` を付けたときと同じく `refs/` の下を全部送る
+    /// （https://git-scm.com/docs/git-config の `remote.<name>.mirror`）。控えの参照も送られてしまうので、
+    /// mirror のリモートがあるリポジトリでは控えの参照を作らず、残っていれば Push を止める。
+    public static func mirrorRemotes(runner: GitRunner, root: String) async throws -> [String] {
+        do {
+            let result = try await runner.run(mirrorConfigArguments, in: root, readOnly: true)
+            return try parseMirrorRemotes(result.stdout)
+        } catch let error as GitError where error.exitCode == 1 && error.kind != .launchFailed {
+            // `--get-regexp` は、当てはまる設定が 1 つも無いときに終了コード 1 を返す。
+            return []
+        }
+    }
+
+    /// `config --type=bool --null --get-regexp` の出力を読む。1 件は「キー 改行 値 NUL」で、値は `true` か `false`。
+    /// 同じキーが複数あるときは、git と同じく最後の値を使う。
+    static func parseMirrorRemotes(_ data: Data) throws -> [String] {
+        var order: [String] = []
+        var values: [String: Bool] = [:]
+        for item in data.split(separator: 0, omittingEmptySubsequences: true) {
+            let text = String(decoding: item, as: UTF8.self)
+            guard let newline = text.firstIndex(of: "\n") else { throw LogParseError(record: text) }
+            let key = String(text[..<newline])
+            let value = String(text[text.index(after: newline)...])
+            guard key.hasPrefix("remote."), key.hasSuffix(".mirror"), value == "true" || value == "false" else {
+                throw LogParseError(record: text)
+            }
+            let name = String(key.dropFirst("remote.".count).dropLast(".mirror".count))
+            guard !name.isEmpty else { throw LogParseError(record: text) }
+            if !order.contains(name) { order.append(name) }
+            values[name] = value == "true"
+        }
+        return order.filter { values[$0] == true }
+    }
+
+    /// リポジトリに残っている控えの参照の名前。
+    public static func existing(runner: GitRunner, root: String) async throws -> [String] {
+        let listed = try await runner.run(["for-each-ref", "--format=%(refname)%00", prefix], in: root, readOnly: true)
+        return listed.stdout.split(separator: 0, omittingEmptySubsequences: true)
+            .map { String(decoding: $0, as: UTF8.self).trimmingCharacters(in: .newlines) }.filter { !$0.isEmpty }
+    }
+
+    /// Push の前に呼ぶ。mirror のリモートがあり、控えの参照が残っていれば、送らないために止める。
+    ///
+    /// 掃除のあとで mirror のリモートを足した場合に当たる（mirror のリモートがあるあいだは、控えの参照を作らない）。
+    /// 送り先がどのリモートになるかは git の設定で決まるので、mirror のリモートが 1 つでもあれば止める。
+    public static func checkBeforePush(runner: GitRunner, root: String) async throws {
+        let mirrors = try await mirrorRemotes(runner: runner, root: root)
+        guard !mirrors.isEmpty else { return }
+        let refs = try await existing(runner: runner, root: root)
+        guard !refs.isEmpty else { return }
+        throw UndoRefsError.pushWouldSendUndoRefs(mirrorRemotes: mirrors, count: refs.count)
+    }
+
+    /// 控えの参照を全部消すコマンド（案内に出す）。
+    public static let deleteAllCommand =
+        "git for-each-ref --format='delete %(refname)' refs/terrapin/undo | git update-ref --stdin"
+}
+
+public enum UndoRefsError: Error, Equatable, Sendable {
+    /// mirror のリモートがあり、Push すると控えの参照も送られる。
+    case pushWouldSendUndoRefs(mirrorRemotes: [String], count: Int)
+
+    public var message: String {
+        switch self {
+        case .pushWouldSendUndoRefs(let remotes, let count):
+            return tr("mirror のリモート（\(remotes.joined(separator: ", "))）があります。Push すると、Terrapin が消したブランチを元に戻すために残した参照（refs/terrapin/undo/ の下の \(count) 個）も送られるので、Push を止めました。この参照を消すと Push できます。消したあとは、git の掃除（約 2 週間あと）が済むと、消したブランチを元に戻せないことがあります。消すには、ターミナルで次を実行してください。")
+                + "\n" + UndoRefs.deleteAllCommand
+        }
+    }
 }
 
 /// 操作の控えの保存。リポジトリごとに 1 つの JSON ファイルに書く。リポジトリの中には書かない。

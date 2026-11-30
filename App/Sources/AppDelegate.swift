@@ -557,7 +557,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func forwardAndQuit(using client: HostClient) {
-        let quit: () -> Void = { DispatchQueue.main.async { NSApp.terminate(nil) } }
+        // ショートカット（App Intents）の操作がこのプロセスで動いている間は、結果を返し終えるまで終了を待つ（docs/SHORTCUTS.md）。
+        let quit: () -> Void = {
+            ShortcutActivity.shared.whenIdle { DispatchQueue.main.async { NSApp.terminate(nil) } }
+        }
         guard let proxy = client.proxy(onError: { _ in quit() }) else {
             quit()
             return
@@ -565,7 +568,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let requests = pendingURLs.compactMap(ActionRequest.init(url:))
         pendingURLs = []
         if requests.isEmpty {
-            proxy.showSettings()
+            // システムがショートカットの実行のために起動したときは、設定画面を開かない（操作がもう始まっていれば、そう判断する）。
+            if ShortcutActivity.shared.hasStarted {
+                Log.host.notice("launched for a shortcut; settings not shown")
+            } else {
+                proxy.showSettings()
+            }
         } else {
             for request in requests {
                 proxy.triggerAction(name: request.name, targetPath: request.targetPath, selectedPaths: request.selectedPaths)

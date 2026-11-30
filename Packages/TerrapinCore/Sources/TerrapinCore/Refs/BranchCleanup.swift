@@ -86,16 +86,20 @@ public struct BranchCleanupListing: Equatable, Sendable {
     public let deletable: [BranchCleanupCandidate]
     /// 候補から外したもの（現在のブランチが先頭、あとは名前の順）。
     public let skipped: [BranchCleanupCandidate]
+    /// `remote.<名前>.mirror` が真のリモート。1 つでもあれば、消したブランチのコミットを控えの参照に結ばない
+    /// （mirror のリモートへの Push は `refs/` の下を全部送るため）。
+    public let mirrorRemotes: [String]
 
     public init(
         base: BranchCleanupBase?, baseHash: String?, baseOptions: [BranchCleanupBase],
-        deletable: [BranchCleanupCandidate], skipped: [BranchCleanupCandidate]
+        deletable: [BranchCleanupCandidate], skipped: [BranchCleanupCandidate], mirrorRemotes: [String] = []
     ) {
         self.base = base
         self.baseHash = baseHash
         self.baseOptions = baseOptions
         self.deletable = deletable
         self.skipped = skipped
+        self.mirrorRemotes = mirrorRemotes
     }
 }
 
@@ -166,6 +170,9 @@ public struct BranchCleanupDeletion: Sendable {
     public var failure: Failure?
     /// 失敗のあとに残り、手を付けなかったブランチ。
     public var notAttempted: [String] = []
+    /// mirror のリモート。空でなければ、消したブランチのコミットを控えの参照に結んでいない
+    /// （控えの JSON にはハッシュがあるが、`git gc` がコミットを消したあとは元に戻せない）。
+    public var mirrorRemotes: [String] = []
 }
 
 extension HistoryOperations {
@@ -249,8 +256,11 @@ extension HistoryOperations {
         } else {
             chosen = Self.defaultCleanupBase(refs)
         }
+        let mirrors = try await UndoRefs.mirrorRemotes(runner: runner, root: root)
         guard let chosen, let baseHash = refs.first(where: { $0.ref == chosen.ref })?.hash else {
-            return BranchCleanupListing(base: nil, baseHash: nil, baseOptions: options, deletable: [], skipped: [])
+            return BranchCleanupListing(
+                base: nil, baseHash: nil, baseOptions: options, deletable: [], skipped: [], mirrorRemotes: mirrors
+            )
         }
 
         let mergedResult = try await runner.run(
@@ -297,7 +307,8 @@ extension HistoryOperations {
         let mergedFirst = deletable.filter { $0.verdict == .merged } + deletable.filter { $0.verdict != .merged }
         let currentFirst = skipped.filter { $0.verdict == .skipped(.current) } + skipped.filter { $0.verdict != .skipped(.current) }
         return BranchCleanupListing(
-            base: chosen, baseHash: baseHash, baseOptions: options, deletable: mergedFirst, skipped: currentFirst
+            base: chosen, baseHash: baseHash, baseOptions: options, deletable: mergedFirst, skipped: currentFirst,
+            mirrorRemotes: mirrors
         )
     }
 
@@ -307,6 +318,7 @@ extension HistoryOperations {
     ///
     /// 1 個ごとに、先端が一覧を作ったときと同じか（取り込み済みのものは、いまも取り込み先から辿れるか）を確かめ、
     /// 先端と上流の設定を控えてから消す。控えたコミットは `refs/terrapin/undo/` の参照に結び、`git gc` に消されないようにする。
+    /// ただし mirror のリモートがあるリポジトリでは参照を作らない（Push で送られてしまうため）。結果の `mirrorRemotes` で分かる。
     /// git が失敗したら、そこで止める（それまでに消した分は結果に入る）。
     /// - Parameters:
     ///   - candidates: 消すブランチ（`branchCleanupListing` が返したもの）。
@@ -316,6 +328,17 @@ extension HistoryOperations {
     ) async -> BranchCleanupDeletion {
         var outcome = BranchCleanupDeletion()
         var record: OperationRecord?
+        do {
+            // 一覧を作ったあとに mirror のリモートが足されていることがあるので、消す直前に読み直す。
+            outcome.mirrorRemotes = try await UndoRefs.mirrorRemotes(runner: runner, root: root)
+        } catch {
+            if let first = candidates.first {
+                outcome.failure = BranchCleanupDeletion.Failure(name: first.name, error: error)
+                outcome.notAttempted = candidates.dropFirst().map(\.name)
+            }
+            return outcome
+        }
+        let bindsRefs = outcome.mirrorRemotes.isEmpty
         for (position, candidate) in candidates.enumerated() {
             do {
                 if let reason = try await cleanupSkipReason(candidate, base: base) {
@@ -341,8 +364,10 @@ extension HistoryOperations {
                 }
                 current.changes.append(OperationRecord.RefChange(ref: candidate.ref, before: candidate.hash, after: nil))
                 let keepRef = UndoRefs.name(recordID: current.id, index: index)
-                // 3 つ目の引数の空文字は「まだ無いこと」の条件。同じ名前の参照があれば失敗する。
-                try await runner.run(["update-ref", keepRef, candidate.hash, ""], in: root)
+                if bindsRefs {
+                    // 3 つ目の引数の空文字は「まだ無いこと」の条件。同じ名前の参照があれば失敗する。
+                    try await runner.run(["update-ref", keepRef, candidate.hash, ""], in: root)
+                }
                 do {
                     let dropped = try journal.save(current, for: root)
                     for old in dropped { try await removeUndoRefs(recordID: old.id) }
@@ -350,7 +375,7 @@ extension HistoryOperations {
                     try await runner.run(["branch", "-D", "--end-of-options", candidate.name], in: root)
                 } catch {
                     // 消せなかった。控えを元の形に戻す（消していないブランチの控えを残さない）。
-                    try await runner.run(["update-ref", "-d", keepRef, candidate.hash], in: root)
+                    if bindsRefs { try await runner.run(["update-ref", "-d", keepRef, candidate.hash], in: root) }
                     if before.changes.isEmpty {
                         try journal.remove(id: before.id, for: root)
                     } else {
@@ -461,8 +486,11 @@ extension HistoryOperations {
         record.changes[index].undoneAt = now
         if record.changes.allSatisfy({ $0.undoneAt != nil }) { record.undoneAt = now }
         try journal.save(record, for: root)
-        // ブランチが戻ったので、コミットを結んでおく参照は要らない。
-        try await runner.run(["update-ref", "-d", UndoRefs.name(recordID: recordID, index: index), hash], in: root)
+        // ブランチが戻ったので、コミットを結んでおく参照は要らない（mirror のリモートがあって結ばなかったときは、初めから無い）。
+        let keepRef = UndoRefs.name(recordID: recordID, index: index)
+        if try await verifiedHash(keepRef) != nil {
+            try await runner.run(["update-ref", "-d", keepRef], in: root)
+        }
     }
 }
 

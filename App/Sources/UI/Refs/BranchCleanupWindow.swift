@@ -41,6 +41,8 @@ final class BranchCleanupModel {
     /// 消さずに飛ばしたブランチの知らせ。
     private(set) var noticeText: String?
     private(set) var deletedRows: [DeletedRow] = []
+    /// 削除のときにあった mirror のリモート。空でなければ、消したブランチのコミットをリポジトリの中に残していない。
+    private(set) var mirrorRemotesAtDeletion: [String] = []
 
     let root: String
     private let history: HistoryOperations
@@ -61,6 +63,8 @@ final class BranchCleanupModel {
     var deletable: [BranchCleanupCandidate] { listing?.deletable ?? [] }
     var skipped: [BranchCleanupCandidate] { listing?.skipped ?? [] }
     var baseOptions: [BranchCleanupBase] { listing?.baseOptions ?? [] }
+    /// mirror のリモート。1 つでもあれば、控えたコミットをリポジトリの中に残さない（Push で送られてしまうため）。
+    var mirrorRemotes: [String] { listing?.mirrorRemotes ?? [] }
     /// 取り込み先の短い名前（`origin/main`）。
     var baseName: String { base.map { BranchCleanupBase(ref: $0).name } ?? "" }
     /// チェックの入っているブランチ（一覧の順）。
@@ -158,6 +162,7 @@ final class BranchCleanupModel {
                 await history.deleteBranches(targets, base: BranchCleanupBase(ref: base), journal: journal)
             }
             deletedRows = outcome.deleted.map { DeletedRow(name: $0.name, hash: $0.hash, recordID: $0.recordID) }
+            mirrorRemotesAtDeletion = outcome.mirrorRemotes
             noticeText = Self.skippedText(outcome.skipped, base: baseName)
             if let failure = outcome.failure {
                 var text = tr("「\(failure.name)」を削除できませんでした。ここで止めました。") + "\n" + Self.describe(failure.error)
@@ -264,6 +269,11 @@ extension OperationJournal {
 
 /// 一覧に出す文。
 enum BranchCleanupText {
+    /// mirror のリモートがあるときの知らせ。控えたコミットを残さないので、あとで戻せないことがある。
+    static func mirrorNotice(_ remotes: [String]) -> String {
+        tr("このリポジトリには mirror のリモート（\(remotes.joined(separator: ", "))）があるため、控えたコミットをリポジトリの中に残しません。git の掃除（約 2 週間あと）が済むと、元に戻せないことがあります。")
+    }
+
     /// 消せるブランチの理由。
     static func reason(_ candidate: BranchCleanupCandidate, base: String) -> String {
         switch candidate.verdict {
@@ -599,11 +609,18 @@ struct BranchCleanupView: View {
 
     private var footer: some View {
         HStack(spacing: 10) {
-            Text("削除するのは手元のブランチだけです。先端のハッシュを控えるので、あとで元に戻せます。")
-                .font(.system(size: 11))
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            Group {
+                if model.mirrorRemotes.isEmpty {
+                    Text("削除するのは手元のブランチだけです。先端のハッシュを控えるので、あとで元に戻せます。")
+                } else {
+                    Text("削除するのは手元のブランチだけです。mirror のリモートがあるため、控えたコミットをリポジトリの中に残しません。約 2 週間たつと、元に戻せないことがあります。")
+                }
+            }
+            .font(.system(size: 11))
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityIdentifier("branch-cleanup-footnote")
             Button("閉じる") { onClose() }
                 .keyboardShortcut(.cancelAction)
                 .accessibilityIdentifier("branch-cleanup-close")
@@ -623,17 +640,26 @@ struct BranchCleanupView: View {
         let targets = model.checkedCandidates
         guard !targets.isEmpty else { return }
         let names = targets.map(\.name).joined(separator: "\n")
+        let mirrors = model.mirrorRemotes
+        // mirror のリモートがあるときは「戻せます」と言い切らず、戻せなくなる場合を知らせる。
+        let restoreNote = mirrors.isEmpty
+            ? tr("手元のブランチだけを削除します。リモート側のブランチは残ります。削除したあと、この窓の「元に戻す」で戻せます。")
+            : tr("手元のブランチだけを削除します。リモート側のブランチは残ります。") + "\n" + BranchCleanupText.mirrorNotice(mirrors)
         guard RefPrompts.confirm(
             title: tr("\(count: targets.count) 個のブランチを削除しますか？"),
-            message: names + "\n\n" + tr("手元のブランチだけを削除します。リモート側のブランチは残ります。削除したあと、この窓の「元に戻す」で戻せます。"),
+            message: names + "\n\n" + restoreNote,
             actionTitle: tr("削除")
         ) else { return }
         let unmerged = targets.filter { $0.verdict == .upstreamGone }
         if !unmerged.isEmpty {
             guard RefPrompts.confirm(
                 title: tr("\(count: unmerged.count) 個はマージされていません。強制的に削除しますか？"),
-                message: unmerged.map(\.name).joined(separator: "\n") + "\n\n"
-                    + tr("取り込み先から辿れないブランチです。まとめて 1 個のコミットにして取り込まれた可能性がありますが、確かめてはいません。先端のハッシュは控えるので、この窓の「元に戻す」で戻せます。"),
+                message: unmerged.map(\.name).joined(separator: "\n") + "\n\n" + (
+                    mirrors.isEmpty
+                        ? tr("取り込み先から辿れないブランチです。まとめて 1 個のコミットにして取り込まれた可能性がありますが、確かめてはいません。先端のハッシュは控えるので、この窓の「元に戻す」で戻せます。")
+                        : tr("取り込み先から辿れないブランチです。まとめて 1 個のコミットにして取り込まれた可能性がありますが、確かめてはいません。")
+                            + "\n" + BranchCleanupText.mirrorNotice(mirrors)
+                ),
                 actionTitle: tr("強制的に削除")
             ) else { return }
         }
@@ -725,6 +751,11 @@ struct BranchCleanupView: View {
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.leading, 15)
+            if !model.mirrorRemotesAtDeletion.isEmpty {
+                HistoryProblemText(text: BranchCleanupText.mirrorNotice(model.mirrorRemotesAtDeletion))
+                    .padding(.leading, 15)
+                    .accessibilityIdentifier("branch-cleanup-mirror-notice")
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 14)

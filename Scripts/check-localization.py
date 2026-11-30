@@ -26,6 +26,12 @@
      %1$@ … %n$@ を 1 回ずつ。SwiftUI がそのまま引く鍵には % を使わない）。
   5. Info.plist の利用目的の説明（NS…UsageDescription）が InfoPlist.xcstrings に全部の言語であり、
      Info.plist に書いた値が英語の値と同じ。
+  6. ショートカット App（App Intents）の文言（App/Sources/Shortcuts）。ここだけは鍵が英語の文（docs/SHORTCUTS.md）。
+     - LocalizedStringResource("…", table: "AppIntents") と Summary("…", table: "AppIntents") の文が、
+       AppIntents.xcstrings に全部の言語である（英語の値は鍵と同じ。引数の差し込みは鍵では ${名前} で、
+       どの言語にも同じものが要る）。
+     - 呼び出しのフレーズ（アプリの名前の差し込み .applicationName を含む文）が AppShortcuts.xcstrings に
+       全部の言語であり、どのフレーズにも ${applicationName} がちょうど 1 つある。
 """
 
 import json
@@ -48,6 +54,14 @@ INFO_PLISTS = [
     ("App/Resources/Info.plist", "App/Resources/Localization/InfoPlist.xcstrings"),
     ("FinderSyncExtension/Resources/Info.plist", "FinderSyncExtension/Resources/Localization/InfoPlist.xcstrings"),
 ]
+# ショートカット App（App Intents）の文言。この 2 つの表だけは、鍵が英語の文（docs/SHORTCUTS.md）。
+# AppIntents は題・説明・引数の名前（コードでは table: "AppIntents" と書く）。AppShortcuts は呼び出しのフレーズで、
+# 表の名前（ファイル名）は Apple の決まり（システムがファイル名で見分ける）。
+APP_INTENTS_SOURCES = "App/Sources/Shortcuts"
+APP_INTENTS_TABLE_NAME = "AppIntents"
+APP_INTENTS_TABLE = "App/Resources/Localization/AppIntents.xcstrings"
+APP_SHORTCUTS_TABLE = "App/Resources/Localization/AppShortcuts.xcstrings"
+APPLICATION_NAME_TOKEN = "${applicationName}"
 # 開発言語（訳の無い言語の Mac で出る言語）。表の sourceLanguage もこれ。
 SOURCE_LANGUAGE = "en"
 # 鍵を書いている言語（コードの中の文字列）。この言語の値は鍵と同じにする。
@@ -587,6 +601,138 @@ def check_entry(table, key, entry, how, where, errors, languages):
                 check_value(table, key, label, u["value"], how, where, errors)
 
 
+TABLE_AFTER = re.compile(r'\s*,\s*table:\s*"' + APP_INTENTS_TABLE_NAME + r'"')
+TABLE_NAME_BEFORE = re.compile(r"table:\s*$")
+PARAMETER_INTERPOLATION = re.compile(r"^\s*\\\.\$(\w+)\s*$")
+APPLICATION_NAME_INTERPOLATION = re.compile(r"^\s*\.applicationName\s*$")
+INTENT_TOKEN = re.compile(r"\$\{(\w+)\}")
+
+
+def intent_key(lit):
+    """App Intents の文の、表の鍵。`\\(\\.$名前)` は `${名前}`、`\\(.applicationName)` は `${applicationName}`。
+    ほかの補間があれば None（Xcode がビルドのときに取り出せない形）。"""
+    out = []
+    for kind, value in lit.parts:
+        if kind == "text":
+            out.append(value)
+            continue
+        parameter = PARAMETER_INTERPOLATION.match(value)
+        if parameter:
+            out.append("${" + parameter.group(1) + "}")
+        elif APPLICATION_NAME_INTERPOLATION.match(value):
+            out.append(APPLICATION_NAME_TOKEN)
+        else:
+            return None
+    return "".join(out)
+
+
+def scan_app_intents(errors):
+    """App/Sources/Shortcuts から、AppIntents の表の鍵と、呼び出しのフレーズを集める。{鍵: "ファイル:行"} を 2 つ返す。"""
+    keys, phrases = {}, {}
+    base = os.path.join(ROOT, APP_INTENTS_SOURCES)
+    for root, dirs, files in os.walk(base):
+        dirs.sort()
+        for name in sorted(files):
+            if not name.endswith(".swift"):
+                continue
+            path = os.path.join(root, name)
+            rel = os.path.relpath(path, ROOT)
+            with open(path, encoding="utf-8") as handle:
+                source = handle.read()
+            try:
+                literals = SwiftLexer(rel, source).run()
+            except ValueError:
+                continue  # 読めない文字列は scan_tree が知らせる
+            for lit in literals:
+                where = f"{rel}:{lit.line}"
+                if TABLE_NAME_BEFORE.search(source[max(0, lit.start - 40):lit.start]):
+                    continue  # table: "AppIntents" の表の名前
+                is_phrase = any(kind == "interp" and APPLICATION_NAME_INTERPOLATION.match(value) for kind, value in lit.parts)
+                in_table = bool(TABLE_AFTER.match(source, lit.end))
+                if not (is_phrase or in_table):
+                    continue
+                key = intent_key(lit)
+                if key is None:
+                    errors.append(f"{where}: App Intents の文に差し込めるのは \\(\\.$引数) と \\(.applicationName) だけ")
+                elif is_phrase:
+                    phrases.setdefault(key, where)
+                else:
+                    keys.setdefault(key, where)
+    return keys, phrases
+
+
+def check_intent_value(table, key, language, value, where, errors, same_as_key=None):
+    """英語が鍵の表の、1 つの値を確かめる。same_as_key は「鍵と同じ値でなければならないか」（省くと英語のときだけ）。"""
+    if not value:
+        errors.append(f"{table}: {language} の訳が無い（{where}）: {key!r}")
+        return
+    if same_as_key is None:
+        same_as_key = language == SOURCE_LANGUAGE
+    if same_as_key and value != key:
+        errors.append(f"{table}: 英語の値を鍵と同じにする（{where}）: {key!r} → {value!r}")
+    if language != KEY_LANGUAGE:
+        if KANA.search(value):
+            errors.append(f"{table}: {language} の値にかながある（{where}）: {value!r}")
+        elif not language.startswith(HAN_LANGUAGES) and JAPANESE.search(value):
+            errors.append(f"{table}: {language} の値に日本語の文字（漢字・全角の記号）がある（{where}）: {value!r}")
+    if "%" in value:
+        errors.append(f"{table}: {language} の値に % がある（差し込みは ${{名前}} だけ）（{where}）: {value!r}")
+    if sorted(INTENT_TOKEN.findall(value)) != sorted(INTENT_TOKEN.findall(key)):
+        errors.append(f"{table}: {language} の ${{名前}} が鍵と違う（{where}）: {key!r} → {value!r}")
+
+
+def check_app_intents(errors, languages):
+    """ショートカット App（App Intents）の 2 つの表を確かめる。確かめた表ごとの鍵の数を返す。"""
+    keys, phrases = scan_app_intents(errors)
+    counts = {}
+    for table, used, is_phrases in ((APP_INTENTS_TABLE, keys, False), (APP_SHORTCUTS_TABLE, phrases, True)):
+        catalog = load_catalog(table)
+        if catalog is None:
+            if used:
+                errors.append(f"{table}: 表が無い（鍵 {len(used)} 個）")
+            continue
+        counts[table] = len(used)
+        if catalog.get("sourceLanguage") != SOURCE_LANGUAGE:
+            errors.append(f"{table}: sourceLanguage が {SOURCE_LANGUAGE} ではない")
+        strings = catalog.get("strings", {})
+        for key in sorted(set(strings) - set(used)):
+            errors.append(f"{table}: 使われていない鍵: {key!r}")
+        for key, where in sorted(used.items()):
+            if "%" in key:
+                errors.append(f"{table}: 鍵に % は使わない（{where}）: {key!r}")
+            entry = strings.get(key)
+            if entry is None:
+                errors.append(f"{table}: 鍵が無い（{where}）: {key!r}")
+                continue
+            if is_phrases and INTENT_TOKEN.findall(key).count("applicationName") != 1:
+                errors.append(f"{table}: フレーズには {APPLICATION_NAME_TOKEN} がちょうど 1 つ要る（{where}）: {key!r}")
+            if not is_phrases and entry.get("extractionState") != "manual":
+                errors.append(f"{table}: {key!r} の extractionState を manual にする（{where}）")
+            localizations = entry.get("localizations", {})
+            for language in sorted(set(localizations) - set(languages)):
+                errors.append(f"{table}: 対応していない言語 {language} の値がある（{where}）: {key!r}")
+            for language in languages:
+                loc = localizations.get(language) or {}
+                if is_phrases:
+                    # フレーズは言語ごとに 1 つ以上（Apple の表の形: stringSet の values）。英語の 1 つ目は鍵と同じ。
+                    values = (loc.get("stringSet") or {}).get("values") or []
+                    if not values:
+                        errors.append(f"{table}: {language} のフレーズが無い（{where}）: {key!r}")
+                        continue
+                    for index, value in enumerate(values):
+                        # 英語の 1 つ目は鍵と同じ。2 つ目からは言い回しを足したものなので、鍵と同じでなくてよい。
+                        check_intent_value(
+                            table, key, language, value, where, errors,
+                            same_as_key=language == SOURCE_LANGUAGE and index == 0,
+                        )
+                else:
+                    u = loc.get("stringUnit") or {}
+                    if u.get("value") and u.get("state") != "translated":
+                        errors.append(f"{table}: {language} の状態が translated ではない（{where}）: {key!r}")
+                    check_intent_value(table, key, language, u.get("value"), where, errors)
+    return counts
+
+
 def plist_strings(path):
     """Info.plist から <key>…</key><string>…</string> の組を読む。"""
     with open(path, encoding="utf-8") as handle:
@@ -671,6 +817,20 @@ def add_language(language):
                 localizations[language] = {"stringUnit": {"state": "new", "value": ""}}
                 count += 1
         save_catalog(table, catalog)
+    # ショートカット App の 2 つの表（鍵は英語）。フレーズの表は形が違う（stringSet）。
+    for table, empty in (
+        (APP_INTENTS_TABLE, {"stringUnit": {"state": "new", "value": ""}}),
+        (APP_SHORTCUTS_TABLE, {"stringSet": {"state": "new", "values": []}}),
+    ):
+        catalog = load_catalog(table)
+        if not catalog:
+            continue
+        for entry in catalog.get("strings", {}).values():
+            localizations = entry.setdefault("localizations", {})
+            if language not in localizations:
+                localizations[language] = json.loads(json.dumps(empty))
+                count += 1
+        save_catalog(table, catalog)
     print(f"{language}: 空の訳を {count} 個足した。訳を書いてから、もう一度確かめる。")
     return 0
 
@@ -695,12 +855,15 @@ def main(argv):
     check_catalogs(findings, errors, languages, add_missing="--add-missing" in argv)
     check_info_plists(errors, languages)
     check_development_region(errors, languages)
+    intent_counts = check_app_intents(errors, languages)
     tables = {}
     for finding in findings:
         tables.setdefault(finding.table, set()).add(finding.key)
     print(f"言語: {', '.join(languages)}")
     for table in sorted(tables):
         print(f"{table}: 鍵 {len(tables[table])} 個")
+    for table in sorted(intent_counts):
+        print(f"{table}: 鍵 {intent_counts[table]} 個（鍵は英語）")
     if errors:
         for error in errors:
             print("NG " + error)

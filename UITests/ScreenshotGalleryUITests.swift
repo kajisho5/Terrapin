@@ -412,6 +412,36 @@ final class ScreenshotGalleryUITests: GalleryUITestCase {
         }
     }
 
+    /// 設定の「フック」タブの下の端にある「git が動かすフック」（Issue #88）。監視フォルダにリポジトリを足すと一覧が出る。
+    /// フックは実行権あり 2 つ・なし 1 つを置くだけで、実行しない。
+    func testSettingsGitHooks() throws {
+        let hooksFolder = repo.appendingPathComponent(".git/hooks")
+        try FileManager.default.createDirectory(at: hooksFolder, withIntermediateDirectories: true)
+        for (name, mode) in [("pre-commit", 0o755), ("commit-msg", 0o644), ("pre-push", 0o755)] {
+            let url = hooksFolder.appendingPathComponent(name)
+            try "#!/bin/sh\nexit 0\n".write(to: url, atomically: true, encoding: .utf8)
+            try FileManager.default.setAttributes([.posixPermissions: mode], ofItemAtPath: url.path)
+        }
+        galleryRun(launch: {
+            galleryLaunch(
+                action: "settings",
+                environment: $0.merging(["TERRAPIN_UITEST_PANEL_ANSWERS": repo.path]) { _, new in new }
+            )
+        }) { app in
+            let window = waitForWindow(app, title: "Terrapin 設定")
+            chooseSettingsTab("フォルダ", in: window)
+            let addFolder = window.buttons["settings-folders-add"]
+            guard galleryWait(addFolder, timeout: 15, "設定の「フォルダを追加…」") else { return }
+            addFolder.click()
+            chooseSettingsTab("フック", in: window)
+            galleryWait(anyElement("settings-githook-row-pre-commit", in: window), timeout: 30, "git が動かすフックの行")
+            gallerySettingsScrollToBottom(in: window, until: "settings-githook-description")
+            galleryCapture(
+                GalleryShot(id: "settings-githooks", title: "設定（フック・git が動かすフック）", order: 1545), of: window, app: app
+            )
+        }
+    }
+
     /// 設定の Form（スクロールする範囲）を、識別子 `identifier` の部品が窓の中に見えるまで送る。
     /// macOS の `scroll(byDeltaX:deltaY:)` の向き（正の値が上か下か）は資料で確かめられなかったので、
     /// 片方で見えなければ逆も試す。見えたかは、部品の枠が窓の枠に入っているかで確かめる。

@@ -312,7 +312,7 @@ private struct PickRevertItemRow: View {
                 .truncationMode(.tail)
             Spacer(minLength: 8)
             if item.parentCount > 1 {
-                Text(tr("マージ（親 \(item.parentCount) 個）"))
+                Text(tr("マージ（親 \(count: item.parentCount) 個）"))
                     .font(.system(size: 11))
                     .foregroundStyle(.orange)
             }

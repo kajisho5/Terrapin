@@ -119,10 +119,11 @@ private struct CreatePatchForm: View {
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
-                .frame(width: 400)
+                // 区切りボタンは枠の中で中央に置かれ、見出しより右にずれるので、自分の幅にして左にそろえる。
+                .fixedSize()
                 switch model.kind {
                 case .latest:
-                    Stepper(tr("直近 \(model.count) 件"), value: $model.count, in: 1...999)
+                    Stepper(tr("直近 \(count: model.count) 件"), value: $model.count, in: 1...999)
                         .fixedSize()
                 case .fromCommit:
                     TextField("開始のコミットのハッシュ（このコミットも含む）", text: $model.commitText)
@@ -189,7 +190,7 @@ private struct CreatePatchResult: View {
                         .foregroundStyle(.tertiary)
                 }
             } else {
-                Text(tr("\(model.createdFiles.count) 件のパッチを作りました"))
+                Text(tr("\(count: model.createdFiles.count) 件のパッチを作りました"))
                     .font(.system(size: 12, weight: .semibold))
                     .accessibilityIdentifier("create-patch-result-count")
                 ScrollView {

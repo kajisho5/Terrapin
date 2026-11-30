@@ -35,9 +35,15 @@ TerrapinCore・TerrapinIPC が作って画面に出る文（エラーの案内�
 - 訳の無い言語の Mac で英語を出すのは、Info.plist の `CFBundleDevelopmentRegion` を `en` にすることで決まる。
   公式の説明:「The system uses this key as the language if it can’t locate a resource for the user’s preferred language」
   （https://developer.apple.com/documentation/bundleresources/information-property-list/cfbundledevelopmentregion ）。
-  アプリ・Finder 拡張とも `ja` から `en` に変えた。持っている言語は `en.lproj`・`ja.lproj`（表から Xcode が作る）で決まるので、
-  `CFBundleLocalizations`（「The localizations handled manually by your app」、
-  https://developer.apple.com/documentation/bundleresources/information-property-list/cfbundlelocalizations ）は書かない。
+  アプリ・Finder 拡張とも `ja` から `en` に変えた。
+- 持っている言語は、ふつうは `<言語>.lproj`（表から Xcode が作る）で決まる。ただ、日本語の値は鍵と同じ文なので、Xcode が
+  それを省いて `ja.lproj` の表を作らないと、macOS が「このアプリは日本語を持っていない」と判断して英語を選ぶおそれがある
+  （Xcode がそうするかは、Apple の資料でも確かめられなかった）。そこで、対応する言語を Info.plist の `CFBundleLocalizations`
+  （「The localizations handled manually by your app」、
+  https://developer.apple.com/documentation/bundleresources/information-property-list/cfbundlelocalizations ）にも
+  `en`・`ja` と書き、`.lproj` の出来に頼らず日本語を持つと分かるようにした（アプリと拡張の両方。検査で表の言語と同じかを確かめる）。
+  加えて `InfoPlist` の表は日本語の値が英語と違うので、`ja.lproj` には少なくとも `InfoPlist.strings` が必ず出来る。
+  表に鍵が無くても、`tr` も SwiftUI の `Text("…")` も鍵（＝日本語の文）をそのまま出すので、日本語の Mac で日本語が出ることは変わらない。
 
 ### 文字列の書き方は 2 つだけ
 1. **SwiftUI がそのまま引く位置**: `Text("…")`、`Button("…") {}`、`Toggle("…", isOn:)`、`Label("…", systemImage:)`、`Picker`、
@@ -53,9 +59,16 @@ TerrapinCore・TerrapinIPC が作って画面に出る文（エラーの案内�
    a string literal, the view triggers the init(_:) initializer instead, because it assumes that you don’t want localization」）ので、
    変数にする文は作るところで `tr` を通す。
 
-訳の差し込みは `Localization.format`（自前。`%@`、`%1$@`、`%%` だけを扱う）。英語で語順を変えるときは `%2$@ of %1$@` のように番号を付ける。
+訳の差し込みは `Localization.format`（自前。`%@`・`%lld`、`%1$@`・`%1$lld`、`%%` だけを扱う）。英語で語順を変えるときは `%2$@ of %1$@` のように番号を付ける。
 `String(format:)` と Swift の値の取り違え（`%lld` と `%@` など）を避けるため、型ごとの指定子は使わない。
-数による語形の変化（1 file / 2 files）は今回は使っていない（自前の差し込みは `.stringsdict` の複数形を扱わない）。そのため英語では、数が 1 のときに「1 commits」「Move 1 items to the Trash?」のような形が出る所が残る。直すなら、数を受け取る文だけ `String(localized:)` と表の複数形（Vary by Plural）に切り替える。
+数で英語の形が変わる文（1 commit / 2 commits）は、数を `\(count: n)` と書く（`tr("\(count: n) 個をゴミ箱に入れますか？")`）。
+鍵では `%lld` になり、英語の値は表の複数形（String Catalog の Vary by Plural。JSON では `variations.plural` の `one`・`other`）に書く。
+Xcode はこれを `.stringsdict` にし（https://developer.apple.com/documentation/xcode/localizing-strings-that-contain-plurals 、
+「In Xcode 15 and later, string catalogs are the recommended way to localize strings that contain plurals」）、`tr` は表から引いた書式を
+`String.localizedStringWithFormat` に数と一緒に渡す（同じ資料の、書式を `NSLocalizedString` などに渡して `.stringsdict` から形を選ばせる正規の道）。
+`count:` を使う文は差し込む値をその数 1 つだけにする（検査で確かめる）。数が 2 つ以上ある文（「3 of 5 files」など）は、
+英語を「Selected: %@ of %@」「Files: %@ of %@」のように数で形の変わらない言い方にした。日本語は複数形に分けない（値は鍵と同じ文 1 つ）。
+複数形にした文は 28（アプリ 22・パッケージ 6。使う所は 29）。数が 2 つある文の言い換えは 8。
 
 ### 表は 4 つ（表の名前 = ファイル名）
 | 表 | ファイル | 中身 | 入る先 |
@@ -95,7 +108,8 @@ python3 -m unittest discover -s Scripts/tests      # 検査スクリプトの単
 3. 対応する言語は、どれかの表に出てくる言語すべて（英語と日本語は必ず）。**言語の数は決め打ちしていない。**
    どの鍵にも全部の言語の値があり `translated`。日本語の値は鍵と同じ。日本語以外の値は鍵のままでなく、かなを含まない
    （漢字と全角の記号は中国語・韓国語だけ許す）。
-4. 書式の指定子: `tr` の鍵は `%@` と `%%` だけ。各言語の値は `%@` の数が同じか、`%1$@`〜`%n$@` を 1 回ずつ。
+4. 書式の指定子: `tr` の鍵は `%@`・`%lld`・`%%` だけ。各言語の値は指定子の並び（種類も）が同じか、`%1$@`〜`%n$@` を 1 回ずつ。
+   複数形（`variations.plural`）は `\(count:)` を使う文だけで、`other` が要り、形ごとに同じ確かめ方をする。
    SwiftUI がそのまま引く鍵には `%` を使わない。
 5. Info.plist の `NS…UsageDescription` が `InfoPlist.xcstrings` に全部の言語であり、Info.plist の値が英語の値と同じ。
    `CFBundleDevelopmentRegion` が `en`。
@@ -124,7 +138,9 @@ python3 -m unittest discover -s Scripts/tests      # 検査スクリプトの単
    表を開いて言語の欄で書いてもよい。鍵の `%@` は同じ数だけ残す（語順を変えるときは `%1$@`・`%2$@`）。下の用語集を使う。
 3. 確かめる: `python3 Scripts/check-localization.py`（「言語: en, ja, ko」と出て、抜けが無ければ OK）と
    `python3 -m unittest discover -s Scripts/tests`。
-4. プロジェクト: `project.yml` は変えなくてよい（XcodeGen が表の中の言語から対応言語を足す）。`./Scripts/generate.sh` で作り直す。
+4. Info.plist: `App/Resources/Info.plist` と `FinderSyncExtension/Resources/Info.plist` の `CFBundleLocalizations` に `ko` を足す
+   （検査が、表の言語と同じかを確かめる）。`project.yml` は変えなくてよい（XcodeGen が表の中の言語から対応言語を足す）。
+   `./Scripts/generate.sh` で作り直す。数の文（複数形）は、その言語の形（`one`・`few`・`many`・`other` など）を書く。
 5. Mac で確かめる: システム設定の「言語と地域」＞「アプリケーション」で Terrapin を `ko` にして開き直す。画面テストで見るなら、
    起動引数を `["-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]` にした組を `UITestLanguage` に足して、
    `EnglishUITests` と同じ形のテストを作る。長くなる言語は画面一覧で配置を見る。
@@ -179,8 +195,10 @@ Apple の言い方（Control-click、shortcut menu、Settings、ボタンと題�
 - **日本語以外の Mac で英語が出るか**: CI の実行機（英語）で `EnglishUITests` と英語の画面一覧が通ること。加えて、Mac の言語を
   フランス語など訳の無い言語にして開き、英語で出ること（`CFBundleDevelopmentRegion = en` による。自動の確認は英語の Mac だけ）。
 - **日本語の Mac で日本語が出るか**: 日本語で動かす既存の画面テストが全部通ること。Xcode が表から作る `ja.lproj` に
-  鍵と同じ値の項目も入っていること（疎通確認の「日本語の表の値」で見る）。もし Xcode が鍵と同じ値を省いて `ja.lproj` の表が
-  無くなると、日本語の Mac で英語の表が使われるおそれがある。
+  鍵と同じ値の項目も入っていること（疎通確認の「日本語の表に鍵と同じ値の項目が入っている」で見る。落ちたら、Xcode が
+  ja.lproj の項目を省いたということ。そのときも `CFBundleLocalizations` があるので日本語は選ばれるはずだが、
+  言語を選んだあとに表を探す順で英語の表が引かれないかを、日本語の画面テストで確かめる）。
+- **数の文の英語**: 疎通確認の「英語の複数形の表（Localizable.stringsdict）がある」と、1 件のときに「1 commit」のように出ること。
 - Finder 拡張のメニュー（「Branch: main」「Has changes」など）が Mac の言語で出ること。
 - システムの「ローカルネットワーク」の許可の説明が、英語と日本語で出ること。
 - **英語で配置が崩れそうな所**（英語の画面一覧で見る）:

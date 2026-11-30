@@ -95,8 +95,8 @@ final class IgnoreWindowModel {
             let addedCount = results.filter { $0 }.count
             let existed = results.count - addedCount
             didAdd = true
-            var text = tr("\(addedCount) 行を .gitignore に追加しました。")
-            if existed > 0 { text += tr("（\(existed) 行はすでに書かれていました）") }
+            var text = tr("\(count: addedCount) 行を .gitignore に追加しました。")
+            if existed > 0 { text += tr("（\(count: existed) 行はすでに書かれていました）") }
             text += tr("\nすでに追跡しているファイルは、.gitignore に書いても追跡されたままです。")
             resultText = text
         } catch {
@@ -146,7 +146,7 @@ struct IgnoreWindowView: View {
                 if model.isWorking { ProgressView().controlSize(.small) }
                 Button("閉じる") { onClose() }
                     .keyboardShortcut(.cancelAction)
-                Button(tr("\(model.selectedPatterns.count) 個のパターンを追加")) { Task { await model.add() } }
+                Button(tr("\(count: model.selectedPatterns.count) 個のパターンを追加")) { Task { await model.add() } }
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.return, modifiers: .command)
                     .disabled(!model.canAdd)

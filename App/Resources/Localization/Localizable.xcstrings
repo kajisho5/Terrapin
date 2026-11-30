@@ -92,7 +92,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ of %@ files"
+            "value" : "Files: %@ of %@"
           }
         },
         "ja" : {
@@ -109,7 +109,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ of %@ files selected"
+            "value" : "Selected: %@ of %@"
           }
         },
         "ja" : {
@@ -415,7 +415,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ files (%@ still pointers)"
+            "value" : "Files: %@ (pointers only: %@)"
           }
         },
         "ja" : {
@@ -426,206 +426,19 @@
         }
       }
     },
-    "%@ 件" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ commits"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 件"
-          }
-        }
-      }
-    },
     "%@ 件のコミットを %@ の上に載せ替えます。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rebases %@ commits onto %@."
+            "value" : "Rebases onto %2$@ (commits: %1$@)."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 件のコミットを %@ の上に載せ替えます。"
-          }
-        }
-      }
-    },
-    "%@ 件のコミットを SVN へ送りますか？" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Send %@ commits to SVN?"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 件のコミットを SVN へ送りますか？"
-          }
-        }
-      }
-    },
-    "%@ 件のパッチを作りました" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Created %@ patches"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 件のパッチを作りました"
-          }
-        }
-      }
-    },
-    "%@ 件はすでに Push 済みです。書き換えると、Push に強制 Push（Force with lease）が必要になります。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ have already been pushed. If you rewrite them, pushing requires a force push (Force with lease)."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 件はすでに Push 済みです。書き換えると、Push に強制 Push（Force with lease）が必要になります。"
-          }
-        }
-      }
-    },
-    "%@ 件をまとめます" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Combines %@ commits"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 件をまとめます"
-          }
-        }
-      }
-    },
-    "%@ 個のパターンを追加" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add %@ Patterns"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 個のパターンを追加"
-          }
-        }
-      }
-    },
-    "%@ 個を Git から削除しますか？" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delete %@ items from Git?"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 個を Git から削除しますか？"
-          }
-        }
-      }
-    },
-    "%@ 個をゴミ箱に入れました。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Moved %@ items to the Trash."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 個をゴミ箱に入れました。"
-          }
-        }
-      }
-    },
-    "%@ 個をゴミ箱に入れますか？" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Move %@ items to the Trash?"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 個をゴミ箱に入れますか？"
-          }
-        }
-      }
-    },
-    "%@ 個を完全に削除しました。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Permanently deleted %@ items."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 個を完全に削除しました。"
-          }
-        }
-      }
-    },
-    "%@ 個を完全に削除しますか？" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Permanently delete %@ items?"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 個を完全に削除しますか？"
           }
         }
       }
@@ -643,40 +456,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 番目の親"
-          }
-        }
-      }
-    },
-    "%@ 行" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ lines"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 行"
-          }
-        }
-      }
-    },
-    "%@ 行を .gitignore に追加しました。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Added %@ lines to .gitignore."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 行を .gitignore に追加しました。"
           }
         }
       }
@@ -704,7 +483,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@/%@ hunks"
+            "value" : "Hunks: %@/%@"
           }
         },
         "ja" : {
@@ -857,13 +636,390 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ (%@ commits hidden in between)"
+            "value" : "%@ (hidden in between: %@)"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@（途中 %@ 件を省略）"
+          }
+        }
+      }
+    },
+    "%lld 件" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld commit"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld commits"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 件"
+          }
+        }
+      }
+    },
+    "%lld 件のコミットを SVN へ送りますか？" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Send %lld commit to SVN?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Send %lld commits to SVN?"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 件のコミットを SVN へ送りますか？"
+          }
+        }
+      }
+    },
+    "%lld 件のパッチを作りました" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Created %lld patch"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Created %lld patches"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 件のパッチを作りました"
+          }
+        }
+      }
+    },
+    "%lld 件はすでに Push 済みです。書き換えると、Push に強制 Push（Force with lease）が必要になります。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld has already been pushed. If you rewrite it, pushing requires a force push (Force with lease)."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld have already been pushed. If you rewrite them, pushing requires a force push (Force with lease)."
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 件はすでに Push 済みです。書き換えると、Push に強制 Push（Force with lease）が必要になります。"
+          }
+        }
+      }
+    },
+    "%lld 件をまとめます" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Combines %lld commit"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Combines %lld commits"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 件をまとめます"
+          }
+        }
+      }
+    },
+    "%lld 個のパターンを追加" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Add %lld Pattern"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Add %lld Patterns"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 個のパターンを追加"
+          }
+        }
+      }
+    },
+    "%lld 個を Git から削除しますか？" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Delete %lld item from Git?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Delete %lld items from Git?"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 個を Git から削除しますか？"
+          }
+        }
+      }
+    },
+    "%lld 個をゴミ箱に入れました。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Moved %lld item to the Trash."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Moved %lld items to the Trash."
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 個をゴミ箱に入れました。"
+          }
+        }
+      }
+    },
+    "%lld 個をゴミ箱に入れますか？" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Move %lld item to the Trash?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Move %lld items to the Trash?"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 個をゴミ箱に入れますか？"
+          }
+        }
+      }
+    },
+    "%lld 個を完全に削除しました。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Permanently deleted %lld item."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Permanently deleted %lld items."
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 個を完全に削除しました。"
+          }
+        }
+      }
+    },
+    "%lld 個を完全に削除しますか？" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Permanently delete %lld item?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Permanently delete %lld items?"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 個を完全に削除しますか？"
+          }
+        }
+      }
+    },
+    "%lld 行" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld line"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld lines"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 行"
+          }
+        }
+      }
+    },
+    "%lld 行を .gitignore に追加しました。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Added %lld line to .gitignore."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Added %lld lines to .gitignore."
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 行を .gitignore に追加しました。"
           }
         }
       }
@@ -2228,6 +2384,23 @@
         }
       }
     },
+    "Terrapin のバッジやショートカットメニューが出ないことがあります。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terrapin’s badges and shortcut menu may not appear. "
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terrapin のバッジやショートカットメニューが出ないことがあります。"
+          }
+        }
+      }
+    },
     "Terrapin を終了" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2381,19 +2554,31 @@
         }
       }
     },
-    "bugtraq.logregex は 1 行か 2 行で書きます（%@ 行あります）。" : {
+    "bugtraq.logregex は 1 行か 2 行で書きます（%lld 行あります）。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "bugtraq.logregex must be one or two lines (it has %@ lines)."
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "bugtraq.logregex must be one or two lines (it has %lld line)."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "bugtraq.logregex must be one or two lines (it has %lld lines)."
+                }
+              }
+            }
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bugtraq.logregex は 1 行か 2 行で書きます（%@ 行あります）。"
+            "value" : "bugtraq.logregex は 1 行か 2 行で書きます（%lld 行あります）。"
           }
         }
       }
@@ -3571,19 +3756,31 @@
         }
       }
     },
-    "このうち %@ 件はすでに Push 済みです。書き換えた後に Push するには、強制 Push（Force with lease）が必要になります。他の人と共有しているブランチでは使わないでください。" : {
+    "このうち %lld 件はすでに Push 済みです。書き換えた後に Push するには、強制 Push（Force with lease）が必要になります。他の人と共有しているブランチでは使わないでください。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ of these have already been pushed. To push after rewriting them, you need a force push (Force with lease). Don’t use this on a branch you share with others."
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld of these has already been pushed. To push after rewriting it, you need a force push (Force with lease). Don’t use this on a branch you share with others."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld of these have already been pushed. To push after rewriting them, you need a force push (Force with lease). Don’t use this on a branch you share with others."
+                }
+              }
+            }
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このうち %@ 件はすでに Push 済みです。書き換えた後に Push するには、強制 Push（Force with lease）が必要になります。他の人と共有しているブランチでは使わないでください。"
+            "value" : "このうち %lld 件はすでに Push 済みです。書き換えた後に Push するには、強制 Push（Force with lease）が必要になります。他の人と共有しているブランチでは使わないでください。"
           }
         }
       }
@@ -3826,19 +4023,31 @@
         }
       }
     },
-    "このコミットは読み込んだ範囲（%@ 件）には見つかりませんでした。" : {
+    "このコミットは読み込んだ範囲（%lld 件）には見つかりませんでした。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This commit wasn’t found in the loaded range (%@ commits)."
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This commit wasn’t found in the loaded range (%lld commit)."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This commit wasn’t found in the loaded range (%lld commits)."
+                }
+              }
+            }
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このコミットは読み込んだ範囲（%@ 件）には見つかりませんでした。"
+            "value" : "このコミットは読み込んだ範囲（%lld 件）には見つかりませんでした。"
           }
         }
       }
@@ -4727,6 +4936,23 @@
         }
       }
     },
+    "その中では、Terrapin のバッジやショートカットメニューが出ないことがあります。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inside it, Terrapin’s badges and shortcut menu may not appear."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "その中では、Terrapin のバッジやショートカットメニューが出ないことがあります。"
+          }
+        }
+      }
+    },
     "その他（変更しない）" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4842,6 +5068,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ほか %@ 件"
+          }
+        }
+      }
+    },
+    "また Git は、リポジトリを同期サービスで同期すると壊れることがあると案内しています。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Git also warns that syncing a repository with a sync service can corrupt it."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "また Git は、リポジトリを同期サービスで同期すると壊れることがあると案内しています。"
           }
         }
       }
@@ -7413,19 +7656,31 @@
         }
       }
     },
-    "マージコミット %@ 件は一覧に含めていません（Rebase すると、マージせずに直線の履歴になります）。" : {
+    "マージコミット %lld 件は一覧に含めていません（Rebase すると、マージせずに直線の履歴になります）。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ merge commits aren’t included in the list (after Rebase, the history becomes linear without merges)."
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld merge commit isn’t included in the list (after Rebase, the history becomes linear without merges)."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld merge commits aren’t included in the list (after Rebase, the history becomes linear without merges)."
+                }
+              }
+            }
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "マージコミット %@ 件は一覧に含めていません（Rebase すると、マージせずに直線の履歴になります）。"
+            "value" : "マージコミット %lld 件は一覧に含めていません（Rebase すると、マージせずに直線の履歴になります）。"
           }
         }
       }
@@ -7515,19 +7770,31 @@
         }
       }
     },
-    "マージ（親 %@ 個）" : {
+    "マージ（親 %lld 個）" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Merge (%@ parents)"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Merge (%lld parent)"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Merge (%lld parents)"
+                }
+              }
+            }
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "マージ（親 %@ 個）"
+            "value" : "マージ（親 %lld 個）"
           }
         }
       }
@@ -8769,6 +9036,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "不要な登録を掃除しますか？"
+          }
+        }
+      }
+    },
+    "中に同期アプリのフォルダ（iCloud Drive・CloudStorage・Dropbox）があります。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This contains a sync app’s folder (iCloud Drive, CloudStorage, or Dropbox). "
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中に同期アプリのフォルダ（iCloud Drive・CloudStorage・Dropbox）があります。"
           }
         }
       }
@@ -10894,6 +11178,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "同じリポジトリの別のブランチを、別のフォルダに展開して並べて使えます。"
+          }
+        }
+      }
+    },
+    "同期アプリ（%@）のフォルダの中です。同じ場所を同期アプリも Finder に表示していると、" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is inside a sync app’s folder (%@). If the sync app also shows the same place in Finder, "
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同期アプリ（%@）のフォルダの中です。同じ場所を同期アプリも Finder に表示していると、"
           }
         }
       }
@@ -15012,19 +15313,31 @@
         }
       }
     },
-    "直近 %@ 件" : {
+    "直近 %lld 件" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Last %@ commits"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Last %lld commit"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Last %lld commits"
+                }
+              }
+            }
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "直近 %@ 件"
+            "value" : "直近 %lld 件"
           }
         }
       }
@@ -18276,36 +18589,60 @@
         }
       }
     },
-    "選んだ %@ 個のファイルの変更を捨てますか？" : {
+    "選んだ %lld 個のファイルの変更を捨てますか？" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Discard changes to the %@ selected files?"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Discard changes to the %lld selected file?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Discard changes to the %lld selected files?"
+                }
+              }
+            }
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選んだ %@ 個のファイルの変更を捨てますか？"
+            "value" : "選んだ %lld 個のファイルの変更を捨てますか？"
           }
         }
       }
     },
-    "選んだ %@ 個のファイルの変更を捨てる" : {
+    "選んだ %lld 個のファイルの変更を捨てる" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Discard Changes to %@ Selected Files"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Discard Changes to %lld Selected File"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Discard Changes to %lld Selected Files"
+                }
+              }
+            }
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選んだ %@ 個のファイルの変更を捨てる"
+            "value" : "選んだ %lld 個のファイルの変更を捨てる"
           }
         }
       }
@@ -18803,19 +19140,31 @@
         }
       }
     },
-    "（%@ 行はすでに書かれていました）" : {
+    "（%lld 行はすでに書かれていました）" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "(%@ lines were already there)"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "(%lld line was already there)"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "(%lld lines were already there)"
+                }
+              }
+            }
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "（%@ 行はすでに書かれていました）"
+            "value" : "（%lld 行はすでに書かれていました）"
           }
         }
       }

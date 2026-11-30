@@ -128,7 +128,7 @@ public enum UpdateCheckFailure: Error, Equatable, Sendable {
                 return tr("GitHub への問い合わせの回数の上限に達しました。しばらくしてからもう一度お試しください。")
             }
             let minutes = max(1, Int((resetAt.timeIntervalSince(now) / 60).rounded(.up)))
-            return tr("GitHub への問い合わせの回数の上限に達しました。約 \(minutes) 分後にもう一度お試しください。")
+            return tr("GitHub への問い合わせの回数の上限に達しました。約 \(count: minutes) 分後にもう一度お試しください。")
         case .noPublishedRelease:
             return tr("まだ公開されたリリースがありません。")
         case .unexpectedStatus(let status):

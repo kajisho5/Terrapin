@@ -24,6 +24,18 @@ final class LocalizationTests: XCTestCase {
         XCTAssertEqual(text.arguments, ["\(value as Any)", path])
     }
 
+    func testCountBecomesIntegerPlaceholder() {
+        let files: [String] = ["a", "b", "c"]
+        let text: LocalizedText = "\(count: files.count) 個をゴミ箱に入れますか？"
+        XCTAssertEqual(text.key, "%lld 個をゴミ箱に入れますか？")
+        XCTAssertEqual(text.arguments, ["3"])
+        XCTAssertEqual(text.count, 3)
+        XCTAssertNil(("「\(files[0])」" as LocalizedText).count)
+        // パッケージのテスト（表が無い）では、今までどおりの日本語の文になる。
+        XCTAssertEqual(Localization.string(text, table: "TerrapinIPC"), "3 個をゴミ箱に入れますか？")
+        XCTAssertEqual(Localization.format("Move %lld items? (%1$lld)", ["3"]), "Move 3 items? (3)")
+    }
+
     func testFormatPlaceholdersInOrderAndByNumber() {
         XCTAssertEqual(Localization.format("%@ of %@", ["2", "5"]), "2 of 5")
         XCTAssertEqual(Localization.format("%2$@ of %1$@", ["5", "2"]), "2 of 5")

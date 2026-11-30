@@ -715,7 +715,7 @@ extension CommitWindowModel {
         case .malformedOutput(let detail): return tr("git の出力を読めませんでした: \(detail)")
         case .unparsableVersion(let text): return tr("git のバージョンを読めませんでした: \(text)")
         case .invalidBugtraqRegex(let key, let pattern, let reason): return tr("\(key) の正規表現が不正です（\(pattern)）: \(reason)")
-        case .invalidBugtraqLogRegexLines(let count): return tr("bugtraq.logregex は 1 行か 2 行で書きます（\(count) 行あります）。")
+        case .invalidBugtraqLogRegexLines(let count): return tr("bugtraq.logregex は 1 行か 2 行で書きます（\(count: count) 行あります）。")
         case .bugtraqMessageUnusable(let detail): return tr("bugtraq.message を使えません: \(detail)")
         case .invalidBugtraqURL(let template): return tr("bugtraq.url が http / https の URL になりません: \(template)")
         case .invalidIssueNumber(let text): return tr("課題番号の形が合いません: \(text)")

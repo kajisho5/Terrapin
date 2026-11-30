@@ -83,7 +83,9 @@ GitHub Actions、macOS 26、3 CPU、3 回の中央値（事実）。数字は「
 - **未確認**: ブランチの切り替えやコミットのあと、Finder のバッジが変わる様子の目視。
 - **未確認**: 認証つきの通信。HTTPS のパスワード、ssh の鍵のパスフレーズ、ホスト鍵の確認。
 - **未確認**: アプリを移動・置き換えたときの、常駐サービスの登録し直し。
-- **未確認**: Git LFS のロック。
+- Git LFS のロック: 本物の git-lfs と、ロック API を持つテスト用サーバー（`Scripts/test-git-lfs-server.py`、127.0.0.1 だけ）を相手に、Lock → 一覧に出る → 解除 → 消える、他の人の Lock は強制しないと解除できない、を `LFSLockIntegrationTests` で確かめている（Linux の git-lfs 3.4.1 で 4 件とも通った。事実）。**未確認**: macOS の実行機での結果、画面テスト（`LFSLockUITests`）の結果、GitHub など実際の LFS サーバーでの動作。
+- Git LFS の画面テスト（`StructureOperationsUITests.testLFSTrackPatternAndListFiles`）は、実行機に git-lfs が入っている（Homebrew。runner-images の macos-15・macos-26 の一覧に Git LFS 3.8.1）のに、画面テストの実行役の PATH に Homebrew のフォルダが無く、飛ばされていた。直したあとの結果は**未確認**。
+- **未確認**: Git LFS のロック対象のファイルを、ロックするまで読み取り専用にする設定への対応と、Finder でロック中のファイルに印を付けること（どちらも未実装。Issue #67）。
 - **未確認**: 実際の SVN サーバー相手の動作。
 - **未確認**: Daemon の画面操作。
 - **未確認**: 画像の差分の見た目。

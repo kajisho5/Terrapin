@@ -261,7 +261,7 @@ public struct BugtraqConfig: Equatable, Sendable {
 
     private static func compile(_ pattern: String, key: String) throws -> NSRegularExpression {
         guard pattern.count <= maximumPatternLength else {
-            throw GitConfigError.invalidBugtraqRegex(key: key, pattern: String(pattern.prefix(80)) + "…", reason: tr("長すぎる（\(maximumPatternLength) 文字まで）"))
+            throw GitConfigError.invalidBugtraqRegex(key: key, pattern: String(pattern.prefix(80)) + "…", reason: tr("長すぎる（\(count: maximumPatternLength) 文字まで）"))
         }
         do {
             return try NSRegularExpression(pattern: pattern, options: [.anchorsMatchLines])

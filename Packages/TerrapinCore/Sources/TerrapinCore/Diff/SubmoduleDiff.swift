@@ -83,8 +83,8 @@ public enum SubmoduleCommitCount: Equatable, Sendable {
     public var text: String {
         switch self {
         case .counted(let ahead, let behind):
-            var result = tr("間のコミット \(ahead) 件")
-            if behind > 0 { result += tr("（古い側にだけあるコミット \(behind) 件）") }
+            var result = tr("間のコミット \(count: ahead) 件")
+            if behind > 0 { result += tr("（古い側にだけあるコミット \(count: behind) 件）") }
             return result
         case .notCheckedOut:
             return tr("サブモジュールの中身が取り出されていないため、間のコミットは数えられません。")

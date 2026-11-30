@@ -539,7 +539,7 @@ final class LogWindowModel {
                 self.select(hash: hash)
                 self.scrollTarget = hash
             } else if self.errorText == nil {
-                self.jumpNotice = tr("このコミットは読み込んだ範囲（\(self.commits.count) 件）には見つかりませんでした。")
+                self.jumpNotice = tr("このコミットは読み込んだ範囲（\(count: self.commits.count) 件）には見つかりませんでした。")
             }
         }
     }

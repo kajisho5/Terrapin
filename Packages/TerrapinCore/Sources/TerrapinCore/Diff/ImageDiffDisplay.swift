@@ -49,7 +49,7 @@ public enum ImageDiffDisplay {
 
     /// バイト数を「512 バイト」「12.3 KB」「4.5 MB」のように書く（1 KB = 1000 バイト）。
     public static func byteText(_ count: Int64) -> String {
-        if count < 1000 { return tr("\(count) バイト") }
+        if count < 1000 { return tr("\(count: count) バイト") }
         let units = ["KB", "MB", "GB", "TB"]
         var value = Double(count) / 1000
         var unit = 0

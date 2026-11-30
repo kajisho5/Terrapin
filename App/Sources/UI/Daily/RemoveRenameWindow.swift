@@ -125,7 +125,7 @@ struct RemoveWindowView: View {
             message = tr("Git の管理から外し、手元のファイルも削除します。この操作は取り消せません。")
         }
         let ok = DailyAlert.confirm(
-            title: tr("\(count) 個を Git から削除しますか？"),
+            title: tr("\(count: count) 個を Git から削除しますか？"),
             message: message,
             actionTitle: tr("削除"),
             isDestructive: !model.keepWorkingCopy

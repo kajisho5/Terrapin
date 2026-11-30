@@ -24,6 +24,11 @@ PLIST = """<?xml version="1.0" encoding="UTF-8"?>
 <dict>
 \t<key>CFBundleDevelopmentRegion</key>
 \t<string>en</string>
+\t<key>CFBundleLocalizations</key>
+\t<array>
+\t\t<string>en</string>
+\t\t<string>ja</string>
+\t</array>
 \t<key>NSLocalNetworkUsageDescription</key>
 \t<string>Used for Git servers on the same network.</string>
 </dict>
@@ -196,6 +201,8 @@ class CatalogTests(unittest.TestCase):
         self.assertIn("言語: en, ja, ko", out)
         self.assertIn("ko の訳が無い", out)
         self.assertIn("NSLocalNetworkUsageDescription の ko が無い", out)
+        self.assertIn("CFBundleLocalizations を対応する言語（en, ja, ko）にする", out)
+        self.write("App/Info.plist", PLIST.replace("\t\t<string>ja</string>\n", "\t\t<string>ja</string>\n\t\t<string>ko</string>\n"))
 
         strings = self.load("App/Localizable.xcstrings")["strings"]
         strings["コミット"]["localizations"]["ko"] = {"stringUnit": {"state": "translated", "value": "커밋"}}
@@ -223,6 +230,37 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("de の値にかながある", out)
         self.assertIn("de: %@ の数が合わない", out)
+
+    def test_plural_variations(self):
+        self.write("App/Sources/View.swift", 'Text("コミット")\nlet m = tr("\\(count: n) 件")\n')
+        plural = {
+            "en": {"variations": {"plural": {
+                "one": {"stringUnit": {"state": "translated", "value": "%lld item"}},
+                "other": {"stringUnit": {"state": "translated", "value": "%lld items"}},
+            }}},
+            "ja": {"stringUnit": {"state": "translated", "value": "%lld 件"}},
+        }
+        strings = {"コミット": entry({"en": "Commit", "ja": "コミット"}),
+                   "%lld 件": {"extractionState": "manual", "localizations": plural}}
+        self.save("App/Localizable.xcstrings", strings)
+        code, out = self.run_main()
+        self.assertEqual(code, 0, out)
+
+        plural["en"]["variations"]["plural"]["one"]["stringUnit"]["value"] = "%@ item"
+        del plural["en"]["variations"]["plural"]["other"]
+        self.save("App/Localizable.xcstrings", strings)
+        code, out = self.run_main()
+        self.assertEqual(code, 1)
+        self.assertIn("other が要る", out)
+        self.assertIn("%@ と %lld の並びが鍵と違う", out)
+
+    def test_count_text_must_have_a_single_argument(self):
+        self.write("App/Sources/View.swift", 'Text("コミット")\nlet m = tr("\\(name) に \\(count: n) 件")\n')
+        self.save("App/Localizable.xcstrings", {"コミット": entry({"en": "Commit", "ja": "コミット"}),
+                                                "%@ に %lld 件": entry({"en": "%@: %lld", "ja": "%@ に %lld 件"})})
+        code, out = self.run_main()
+        self.assertEqual(code, 1)
+        self.assertIn("差し込む値をその数 1 つだけにする", out)
 
     def test_invalid_language_id_is_refused(self):
         code, out = self.run_main("--add-language", "korean")

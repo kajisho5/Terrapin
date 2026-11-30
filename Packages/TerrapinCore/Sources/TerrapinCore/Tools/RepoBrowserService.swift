@@ -350,7 +350,7 @@ public struct RepoBrowserService: Sendable {
 public enum RepoBrowserDisplay {
     /// 大きさを「12 バイト」「3.4 KB」「1.2 MB」の形にする（1 KB = 1024 バイト）。
     public static func sizeText(_ bytes: Int) -> String {
-        if bytes < 1024 { return tr("\(bytes) バイト") }
+        if bytes < 1024 { return tr("\(count: bytes) バイト") }
         let units = ["KB", "MB", "GB", "TB"]
         var value = Double(bytes) / 1024
         var unit = 0

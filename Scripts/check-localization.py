@@ -93,7 +93,11 @@ class Literal:
     def tr_key(self):
         out = []
         for kind, value in self.parts:
-            out.append(value.replace("%", "%%") if kind == "text" else "%@")
+            if kind == "text":
+                out.append(value.replace("%", "%%"))
+            else:
+                # \(count: n) は数（複数形を選ぶ）。LocalizedText.appendInterpolation(count:) と同じく %lld。
+                out.append("%lld" if re.match(r"\s*count\s*:", value) else "%@")
         return "".join(out)
 
 
@@ -317,7 +321,8 @@ def dump_catalog(catalog):
 
 
 def placeholders(text):
-    """%@ / %n$@ / %% 以外の % を含むと None。"""
+    """書式の指定子の並び [(番号, 種類)]（番号は %n$ の n、無ければ 0。種類は "@" か "lld"）。
+    %@ / %lld / %n$@ / %n$lld / %% 以外の % を含むと None。"""
     found = []
     i = 0
     while i < len(text):
@@ -327,35 +332,57 @@ def placeholders(text):
         if text.startswith("%%", i):
             i += 2
             continue
-        m = re.match(r"%(?:(\d+)\$)?@", text[i:])
+        m = re.match(r"%(?:(\d+)\$)?(@|lld)", text[i:])
         if not m:
             return None
-        found.append(int(m.group(1)) if m.group(1) else 0)
+        found.append((int(m.group(1)) if m.group(1) else 0, m.group(2)))
         i += len(m.group(0))
     return found
 
 
 def check_format(key, value, how):
-    """鍵と英語の値の書式の指定子がそろっているか。問題があれば文を返す。"""
+    """鍵と訳の値の書式の指定子がそろっているか。問題があれば文を返す。"""
     if how == "auto":
         if "%" in key or "%" in value:
             return "SwiftUI がそのまま引く鍵には % を使わない（tr で包む）"
         return None
     want = placeholders(key)
     got = placeholders(value)
-    if want is None or any(want):
-        return "鍵の書式が tr の形（%@ と %% だけ）ではない"
+    if want is None or any(index for index, _ in want):
+        return "鍵の書式が tr の形（%@・%lld・%% だけ）ではない"
     if got is None:
-        return "英語の値に %@ / %n$@ / %% 以外の % がある"
+        return "値に %@ / %lld / %n$@ / %n$lld / %% 以外の % がある"
+    kinds = [kind for _, kind in want]
     count = len(want)
-    if all(index == 0 for index in got):
+    if all(index == 0 for index, _ in got):
         if len(got) != count:
-            return f"%@ の数が合わない（鍵 {count}、英語 {len(got)}）"
-    elif any(index == 0 for index in got):
+            return f"%@ の数が合わない（鍵 {count}、値 {len(got)}）"
+        if [kind for _, kind in got] != kinds:
+            return "%@ と %lld の並びが鍵と違う"
+    elif any(index == 0 for index, _ in got):
         return "%@ と %n$@ が混ざっている"
-    elif sorted(got) != list(range(1, count + 1)):
-        return f"%n$@ が 1〜{count} を 1 回ずつになっていない"
+    else:
+        if sorted(index for index, _ in got) != list(range(1, count + 1)):
+            return f"%n$@ が 1〜{count} を 1 回ずつになっていない"
+        if any(kinds[index - 1] != kind for index, kind in got):
+            return "%n$@ と %n$lld の種類が鍵と違う"
     return None
+
+
+PLURAL_CATEGORIES = ("zero", "one", "two", "few", "many", "other")
+
+
+def language_values(entry, language):
+    """その言語の値の一覧 [(名前, stringUnit)]。複数形（variations.plural）なら形ごと。無ければ []。"""
+    loc = entry.get("localizations", {}).get(language)
+    if not loc:
+        return []
+    if "variations" in loc:
+        plural = loc["variations"].get("plural")
+        if not isinstance(plural, dict):
+            return [("variations", {})]
+        return [(f"plural.{name}", (plural[name] or {}).get("stringUnit") or {}) for name in sorted(plural)]
+    return [("", loc.get("stringUnit") or {})]
 
 
 def unit(entry, language):
@@ -445,18 +472,35 @@ def check_value(table, key, language, value, how, where, errors):
 def check_entry(table, key, entry, how, where, errors, languages):
     if entry.get("extractionState") != "manual":
         errors.append(f"{table}: {key!r} の extractionState を manual にする（{where}）")
+    has_count = "%lld" in key
+    if has_count and len(placeholders(key) or []) != 1:
+        errors.append(f"{table}: \\(count:) を使う文は、差し込む値をその数 1 つだけにする（{where}）: {key!r}")
     for language in languages:
-        u = unit(entry, language)
-        if not u or not u.get("value"):
+        values = language_values(entry, language)
+        if not values:
             errors.append(f"{table}: {language} の訳が無い（{where}）: {key!r}")
             continue
-        if u.get("state") != "translated":
-            errors.append(f"{table}: {language} の状態が translated ではない（{where}）: {key!r}")
-        if language == KEY_LANGUAGE:
-            if u["value"] != key:
-                errors.append(f"{table}: 日本語の値が鍵と違う（今の日本語の文言を変えない）（{where}）: {key!r}")
-        else:
-            check_value(table, key, language, u["value"], how, where, errors)
+        names = [name for name, _ in values]
+        if names[0].startswith("plural.") or names[0] == "variations":
+            if language == KEY_LANGUAGE:
+                errors.append(f"{table}: 日本語は複数形に分けない（値は鍵と同じ文 1 つ）（{where}）: {key!r}")
+                continue
+            if not has_count:
+                errors.append(f"{table}: {language} の複数形は \\(count:) を使う文だけ（{where}）: {key!r}")
+            if "plural.other" not in names or any(name[len("plural."):] not in PLURAL_CATEGORIES for name in names):
+                errors.append(f"{table}: {language} の複数形の分け方が正しくない（other が要る）（{where}）: {key!r}")
+        for name, u in values:
+            label = f"{language}{'.' + name if name else ''}"
+            if not u.get("value"):
+                errors.append(f"{table}: {label} の訳が無い（{where}）: {key!r}")
+                continue
+            if u.get("state") != "translated":
+                errors.append(f"{table}: {label} の状態が translated ではない（{where}）: {key!r}")
+            if language == KEY_LANGUAGE:
+                if u["value"] != key:
+                    errors.append(f"{table}: 日本語の値が鍵と違う（今の日本語の文言を変えない）（{where}）: {key!r}")
+            else:
+                check_value(table, key, label, u["value"], how, where, errors)
 
 
 def plist_strings(path):
@@ -502,11 +546,26 @@ def check_info_plists(errors, languages):
             errors.append(f"{table}: Info.plist に無い鍵: {key}")
 
 
-def check_development_region(errors):
+def plist_array(path, key):
+    """Info.plist の <key>key</key><array><string>…</string>…</array> を読む。無ければ None。"""
+    with open(path, encoding="utf-8") as handle:
+        text = handle.read()
+    match = re.search(r"<key>" + re.escape(key) + r"</key>\s*<array>(.*?)</array>", text, re.S)
+    if not match:
+        return None
+    return re.findall(r"<string>([^<]*)</string>", match.group(1))
+
+
+def check_development_region(errors, languages):
     for plist, _ in INFO_PLISTS:
-        values = plist_strings(os.path.join(ROOT, plist))
+        path = os.path.join(ROOT, plist)
+        values = plist_strings(path)
         if values.get("CFBundleDevelopmentRegion") != SOURCE_LANGUAGE:
             errors.append(f"{plist}: CFBundleDevelopmentRegion を {SOURCE_LANGUAGE} にする（訳の無い言語の Mac で英語を出すため）")
+        # 対応する言語を Info.plist にも書く（表から作る <言語>.lproj に頼らず、アプリがその言語を持つと分かるように）。
+        declared = plist_array(path, "CFBundleLocalizations")
+        if declared is None or sorted(declared) != sorted(languages):
+            errors.append(f"{plist}: CFBundleLocalizations を対応する言語（{', '.join(languages)}）にする（今: {declared}）")
 
 
 LANGUAGE_ID = re.compile(r"^[a-z]{2,3}(?:-[A-Z][a-z]{3})?(?:-(?:[A-Z]{2}|[0-9]{3}))?$")
@@ -550,7 +609,7 @@ def main(argv):
     languages = supported_languages()
     check_catalogs(findings, errors, languages, add_missing="--add-missing" in argv)
     check_info_plists(errors, languages)
-    check_development_region(errors)
+    check_development_region(errors, languages)
     tables = {}
     for finding in findings:
         tables.setdefault(finding.table, set()).add(finding.key)

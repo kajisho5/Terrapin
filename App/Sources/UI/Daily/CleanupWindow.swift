@@ -97,7 +97,7 @@ final class CleanupWindowModel {
                 }
                 return failed
             }
-            noticeText = tr("\(urls.count - failures.count) 個をゴミ箱に入れました。")
+            noticeText = tr("\(count: urls.count - failures.count) 個をゴミ箱に入れました。")
             if !failures.isEmpty {
                 errorText = tr("ゴミ箱に入れられなかったもの:\n") + failures.joined(separator: "\n")
             }
@@ -122,7 +122,7 @@ final class CleanupWindowModel {
             let removed: [CleanupEntry] = try await queue.write(root: root) {
                 try await service.execute(root: root, options: options)
             }
-            noticeText = tr("\(removed.count) 個を完全に削除しました。")
+            noticeText = tr("\(count: removed.count) 個を完全に削除しました。")
         } catch {
             errorText = DailyErrorText.describe(error)
         }
@@ -243,7 +243,7 @@ struct CleanupWindowView: View {
     private func confirmTrash() {
         let count = model.entries.count
         let ok = DailyAlert.confirm(
-            title: tr("\(count) 個をゴミ箱に入れますか？"),
+            title: tr("\(count: count) 個をゴミ箱に入れますか？"),
             message: tr("一覧のファイルとフォルダをゴミ箱に移します。ゴミ箱から元に戻せます。"),
             actionTitle: tr("ゴミ箱に入れる"),
             isDestructive: false
@@ -255,7 +255,7 @@ struct CleanupWindowView: View {
     private func confirmDelete() {
         let count = model.entries.count
         let ok = DailyAlert.confirm(
-            title: tr("\(count) 個を完全に削除しますか？"),
+            title: tr("\(count: count) 個を完全に削除しますか？"),
             message: tr("一覧のファイルとフォルダをゴミ箱を通さずに削除します。この操作は取り消せません。"),
             actionTitle: tr("完全に削除する")
         )

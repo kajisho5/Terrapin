@@ -68,7 +68,17 @@ class TerrapinUITestCase: XCTestCase {
         process.executableURL = URL(fileURLWithPath: gitPath)
         process.arguments = arguments
         process.currentDirectoryURL = repo
-        process.environment = ProcessInfo.processInfo.environment.merging(gitEnvironment) { _, new in new }
+        var environment = ProcessInfo.processInfo.environment.merging(gitEnvironment) { _, new in new }
+        // 実行役（xctrunner）の PATH には Homebrew のフォルダが入っていない。git は `git lfs` の git-lfs を
+        // PATH からしか探さないので、GitHub の実行機（git も git-lfs も Homebrew で入っている）で、
+        // `swift test` では動く git-lfs が、画面テストでは「入っていない」と判断されていた。
+        // アプリ（`LoginEnvironment.addingDirectory(ofGit:to:)`）と同じく、使う git のフォルダを PATH の末尾に足す。
+        let gitFolder = (gitPath as NSString).deletingLastPathComponent
+        let path = environment["PATH"].flatMap { $0.isEmpty ? nil : $0 } ?? "/usr/bin:/bin:/usr/sbin:/sbin"
+        if !path.split(separator: ":").contains(Substring(gitFolder)) {
+            environment["PATH"] = path + ":" + gitFolder
+        }
+        process.environment = environment
         let output = Pipe()
         let errors = Pipe()
         process.standardOutput = output
@@ -111,8 +121,10 @@ class TerrapinUITestCase: XCTestCase {
     /// - Parameters:
     ///   - target: `--target` に渡すフォルダ。nil ならテスト用のリポジトリ。
     ///   - selecting: `--selected` に渡す、リポジトリの中の相対パス。
+    ///   - extraEnvironment: 足す環境変数。
     func launchAnsweringPanels(
-        action: String, panelAnswers: [String], target: URL? = nil, selecting relativePaths: [String] = []
+        action: String, panelAnswers: [String], target: URL? = nil, selecting relativePaths: [String] = [],
+        extraEnvironment: [String: String] = [:]
     ) -> XCUIApplication {
         XCTAssertFalse(panelAnswers.contains { $0.contains("|") }, "答えのパスに | は使えない（区切りに使う）")
         let app = XCUIApplication()
@@ -120,7 +132,7 @@ class TerrapinUITestCase: XCTestCase {
         for path in relativePaths { arguments += ["--selected", repo.appendingPathComponent(path).path] }
         app.launchArguments = arguments + launchLanguage
         app.launchEnvironment = gitEnvironment.merging(
-            ["TERRAPIN_UITEST_PANEL_ANSWERS": panelAnswers.joined(separator: "|")]
+            extraEnvironment.merging(["TERRAPIN_UITEST_PANEL_ANSWERS": panelAnswers.joined(separator: "|")]) { _, new in new }
         ) { _, new in new }
         app.launch()
         return app

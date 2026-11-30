@@ -235,7 +235,7 @@ final class RebaseWindowModel {
         if let pushedCount {
             if pushedCount > 0 {
                 lines.append("")
-                lines.append(tr("このうち \(pushedCount) 件はすでに Push 済みです。書き換えた後に Push するには、強制 Push（Force with lease）が必要になります。他の人と共有しているブランチでは使わないでください。"))
+                lines.append(tr("このうち \(count: pushedCount) 件はすでに Push 済みです。書き換えた後に Push するには、強制 Push（Force with lease）が必要になります。他の人と共有しているブランチでは使わないでください。"))
             }
         } else {
             lines.append("")
@@ -398,7 +398,7 @@ private struct RebaseAutosquashBar: View {
             .accessibilityIdentifier("rebase-autosquash")
             Spacer(minLength: 8)
             if model.autosquash {
-                Text(model.autosquashedCount == 0 ? tr("まとめるコミットはありません") : tr("\(model.autosquashedCount) 件をまとめます"))
+                Text(model.autosquashedCount == 0 ? tr("まとめるコミットはありません") : tr("\(count: model.autosquashedCount) 件をまとめます"))
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("rebase-autosquash-count")
@@ -531,12 +531,12 @@ private struct RebaseMessages: View {
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
             if model.mergeCount > 0 {
-                Text(tr("マージコミット \(model.mergeCount) 件は一覧に含めていません（Rebase すると、マージせずに直線の履歴になります）。"))
+                Text(tr("マージコミット \(count: model.mergeCount) 件は一覧に含めていません（Rebase すると、マージせずに直線の履歴になります）。"))
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
             }
             if let pushed = model.pushedCount, pushed > 0, !model.rows.isEmpty {
-                HistoryProblemText(text: tr("\(pushed) 件はすでに Push 済みです。書き換えると、Push に強制 Push（Force with lease）が必要になります。"))
+                HistoryProblemText(text: tr("\(count: pushed) 件はすでに Push 済みです。書き換えると、Push に強制 Push（Force with lease）が必要になります。"))
             }
             ForEach(model.problems, id: \.self) { problem in
                 HistoryProblemText(text: problem)

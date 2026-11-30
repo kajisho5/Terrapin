@@ -18,6 +18,23 @@
         }
       }
     },
+    "%@ さん" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ さん"
+          }
+        }
+      }
+    },
     "%@ と %@ は一緒に指定できません。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -239,23 +256,6 @@
         }
       }
     },
-    "%@ バイト" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ bytes"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ バイト"
-          }
-        }
-      }
-    },
     "%@ 件中 %@ 件目のパッチで止まりました。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -432,13 +432,42 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ (%@ arguments)"
+            "value" : "%@ (arguments: %@)"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@（引数 %@ 件）"
+          }
+        }
+      }
+    },
+    "%lld バイト" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld byte"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld bytes"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld バイト"
           }
         }
       }
@@ -630,19 +659,31 @@
         }
       }
     },
-    "GitHub への問い合わせの回数の上限に達しました。約 %@ 分後にもう一度お試しください。" : {
+    "GitHub への問い合わせの回数の上限に達しました。約 %lld 分後にもう一度お試しください。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The limit on requests to GitHub has been reached. Try again in about %@ minutes."
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The limit on requests to GitHub has been reached. Try again in about %lld minute."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The limit on requests to GitHub has been reached. Try again in about %lld minutes."
+                }
+              }
+            }
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "GitHub への問い合わせの回数の上限に達しました。約 %@ 分後にもう一度お試しください。"
+            "value" : "GitHub への問い合わせの回数の上限に達しました。約 %lld 分後にもう一度お試しください。"
           }
         }
       }
@@ -1582,6 +1623,23 @@
         }
       }
     },
+    "「%@」の Lock はもうありません（ほかの場所で解除された可能性があります）。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The lock on “%@” no longer exists (it may have been released elsewhere)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」の Lock はもうありません（ほかの場所で解除された可能性があります）。"
+          }
+        }
+      }
+    },
     "「%@」のファイルの種類を確かめられませんでした。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1616,6 +1674,23 @@
         }
       }
     },
+    "「%@」は %@ の Lock なので、そのままでは解除できません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” is locked by %@, so you can’t unlock it as is. "
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」は %@ の Lock なので、そのままでは解除できません。"
+          }
+        }
+      }
+    },
     "「%@」は git が使う名前なので使えません。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1629,6 +1704,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "「%@」は git が使う名前なので使えません。"
+          }
+        }
+      }
+    },
+    "「%@」は、すでにあなたが Lock しています。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have already locked “%@”."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」は、すでにあなたが Lock しています。"
+          }
+        }
+      }
+    },
+    "「%@」はすでに %@ が Lock しています。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” is already locked by %@. "
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」はすでに %@ が Lock しています。"
           }
         }
       }
@@ -2030,7 +2139,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "About %@ more steps to find it (%@ candidates left)"
+            "value" : "Steps left: about %@ (candidates left: %@)"
           }
         },
         "ja" : {
@@ -2194,6 +2303,23 @@
         }
       }
     },
+    "ほかの人" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "someone else"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ほかの人"
+          }
+        }
+      }
+    },
     "まだコミットされていない変更です" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2228,19 +2354,31 @@
         }
       }
     },
-    "まだ選んでいない競合が %@ 件あります。すべて選んでから保存してください。" : {
+    "まだ選んでいない競合が %lld 件あります。すべて選んでから保存してください。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ conflicts haven’t been chosen yet. Choose all of them, then save."
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld conflict hasn’t been chosen yet. Choose it, then save."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld conflicts haven’t been chosen yet. Choose all of them, then save."
+                }
+              }
+            }
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "まだ選んでいない競合が %@ 件あります。すべて選んでから保存してください。"
+            "value" : "まだ選んでいない競合が %lld 件あります。すべて選んでから保存してください。"
           }
         }
       }
@@ -4387,6 +4525,23 @@
         }
       }
     },
+    "持ち主に解除を頼むか、一覧の行のメニューの「強制的に解除...」を使ってください" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask the owner to unlock it, or use “Force Unlock...” in the row’s menu in the list"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "持ち主に解除を頼むか、一覧の行のメニューの「強制的に解除...」を使ってください"
+          }
+        }
+      }
+    },
     "指示のコミットが %@..HEAD のコミットと一致しない" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5458,6 +5613,23 @@
         }
       }
     },
+    "編集するには、持ち主に解除してもらってください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To edit it, ask the owner to unlock it."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "編集するには、持ち主に解除してもらってください。"
+          }
+        }
+      }
+    },
     "署名の鍵の指定が使えない形です（指定: %@）。空欄にすると git の設定の鍵を使います。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5798,19 +5970,31 @@
         }
       }
     },
-    "長すぎる（%@ 文字まで）" : {
+    "長すぎる（%lld 文字まで）" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Too long (up to %@ characters)"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Too long (up to %lld character)"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Too long (up to %lld characters)"
+                }
+              }
+            }
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "長すぎる（%@ 文字まで）"
+            "value" : "長すぎる（%lld 文字まで）"
           }
         }
       }
@@ -5849,19 +6033,31 @@
         }
       }
     },
-    "間のコミット %@ 件" : {
+    "間のコミット %lld 件" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ commits in between"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld commit in between"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld commits in between"
+                }
+              }
+            }
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "間のコミット %@ 件"
+            "value" : "間のコミット %lld 件"
           }
         }
       }
@@ -5900,19 +6096,48 @@
         }
       }
     },
-    "（古い側にだけあるコミット %@ 件）" : {
+    "（古い側にだけあるコミット %lld 件）" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "(%@ commits only on the old side)"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "(%lld commit only on the old side)"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "(%lld commits only on the old side)"
+                }
+              }
+            }
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "（古い側にだけあるコミット %@ 件）"
+            "value" : "（古い側にだけあるコミット %lld 件）"
+          }
+        }
+      }
+    },
+    "（強制的な解除は、サーバーで許されている人だけができます）。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " (only people the server allows can force unlock)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "（強制的な解除は、サーバーで許されている人だけができます）。"
           }
         }
       }

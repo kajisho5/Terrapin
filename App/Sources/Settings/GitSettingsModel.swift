@@ -79,7 +79,8 @@ final class GitSettingsModel {
         }
         let environment = await gitEnvironment()
         guard generation == loadGeneration else { return }
-        let runner = GitRunner(gitPath: gitPath, environment: environment)
+        // 常駐と同じく、git と同じフォルダにある git-lfs も見つかるようにする（Git LFS の欄の結果を揃える）。
+        let runner = GitRunner(gitPath: gitPath, environment: LoginEnvironment.addingDirectory(ofGit: gitPath, to: environment))
         let config = GitConfigService(runner: runner)
 
         do {

@@ -466,7 +466,7 @@ private struct SVNCommandBar: View {
                 return
             }
             guard ToolsActions.confirm(
-                title: tr("\(result.commits.count) 件のコミットを SVN へ送りますか？"),
+                title: tr("\(count: result.commits.count) 件のコミットを SVN へ送りますか？"),
                 message: Self.summary(result.plan, commits: result.commits),
                 button: "DCommit"
             ) else { return }

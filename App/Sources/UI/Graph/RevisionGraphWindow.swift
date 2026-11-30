@@ -361,8 +361,10 @@ private struct RevisionGraphRowView: View {
     var body: some View {
         HStack(spacing: 0) {
             LogGraphCell(row: row.graph, width: graphWidth, scale: scale)
+            // 参照ラベルが列より長いときも行全体を押し広げない（図・日時・ハッシュの列がずれないよう、はみ出した分は切る）。
             LogMessageCell(subject: row.node.commit.subject, refs: row.refs, textColor: primaryColor)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+                .clipped()
             Text(hiddenText)
                 .foregroundStyle(secondaryColor)
                 .monospacedDigit()
@@ -389,7 +391,7 @@ private struct RevisionGraphRowView: View {
 
     private var hiddenText: String {
         guard let hidden = row.node.edges.first?.hiddenCommitCount, hidden > 0 else { return "" }
-        return tr("\(hidden) 件")
+        return tr("\(count: hidden) 件")
     }
 
     private var primaryColor: Color {

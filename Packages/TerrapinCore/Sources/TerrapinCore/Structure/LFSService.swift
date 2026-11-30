@@ -186,6 +186,12 @@ public struct LFSService: Sendable {
         try LFSParser.parseLocks(try await git(["lfs", "locks", "--json"], readOnly: true).stdout)
     }
 
+    /// ロックを、自分のもの（ours）と他の人のもの（theirs）に分けて問い合わせる。
+    /// サーバーが利用者を見分けて答えるので、書き込みの権限が要る（無ければ git のエラーで失敗する）。
+    public func verifiedLocks() async throws -> LFSVerifiedLocks {
+        try LFSParser.parseVerifiedLocks(try await git(["lfs", "locks", "--verify", "--json"], readOnly: true).stdout)
+    }
+
     public func lock(path: String) async throws {
         try await git(["lfs", "lock", "--", path])
     }

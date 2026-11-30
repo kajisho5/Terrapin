@@ -221,22 +221,30 @@ private struct MergeSidesPane: View {
                         }
                         paneTitle(tr("自分側（ours）")).frame(width: half, alignment: .leading)
                     }
+                    // 区切りの線（Color）が縦に広がって見出しの帯が高くならないよう、見出しは文字の高さに留める。
+                    .fixedSize(horizontal: false, vertical: true)
                     .background(Theme.panel)
                     Divider()
-                    ScrollViewReader { proxy in
-                        ScrollView([.vertical, .horizontal]) {
-                            LazyVStack(alignment: .leading, spacing: 0) {
-                                ForEach(model.paneRows) { row in
-                                    rowView(row, half: half)
+                    GeometryReader { scrollArea in
+                        ScrollViewReader { proxy in
+                            ScrollView([.vertical, .horizontal]) {
+                                LazyVStack(alignment: .leading, spacing: 0) {
+                                    ForEach(model.paneRows) { row in
+                                        rowView(row, half: half)
+                                    }
                                 }
+                                // 縦横にスクロールする枠は、中身が短いと上下の中央に置く。行を上から並べるため、枠の高さを下限にする。
+                                .frame(
+                                    minWidth: geometry.size.width, minHeight: scrollArea.size.height,
+                                    alignment: .topLeading
+                                )
                             }
-                            .frame(minWidth: geometry.size.width, alignment: .topLeading)
-                        }
-                        .accessibilityIdentifier("merge-editor-sides")
-                        .onChange(of: model.scrollRequest) {
-                            guard let current = model.currentConflict else { return }
-                            withAnimation(.easeInOut(duration: 0.15)) {
-                                proxy.scrollTo(MergeScrollID.conflict(current), anchor: .top)
+                            .accessibilityIdentifier("merge-editor-sides")
+                            .onChange(of: model.scrollRequest) {
+                                guard let current = model.currentConflict else { return }
+                                withAnimation(.easeInOut(duration: 0.15)) {
+                                    proxy.scrollTo(MergeScrollID.conflict(current), anchor: .top)
+                                }
                             }
                         }
                     }
@@ -425,7 +433,8 @@ private struct MergeResultRows: View {
                             rowView(row)
                         }
                     }
-                    .frame(minWidth: geometry.size.width, alignment: .topLeading)
+                    // 中身が短いと上下の中央に置かれるので、枠の高さを下限にして上から並べる。
+                    .frame(minWidth: geometry.size.width, minHeight: geometry.size.height, alignment: .topLeading)
                 }
                 .accessibilityIdentifier("merge-editor-result")
                 .onChange(of: model.scrollRequest) {

@@ -48,7 +48,7 @@ public enum MergeEditorError: Error, Equatable, Sendable {
             return tr("\(path) は大きすぎるため（\(formatter.string(fromByteCount: byteCount))、")
                 + tr("上限 \(formatter.string(fromByteCount: limit))）、この画面では扱えません。")
         case .unresolvedConflicts(let count):
-            return tr("まだ選んでいない競合が \(count) 件あります。すべて選んでから保存してください。")
+            return tr("まだ選んでいない競合が \(count: count) 件あります。すべて選んでから保存してください。")
         case .conflictMarkersRemain(let lines):
             let shown = lines.prefix(5).map(String.init).joined(separator: ", ")
             let more = lines.count > 5 ? tr(" ほか") : ""

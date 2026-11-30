@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terrapin — Option D: Menu and Shell</title>
+<!-- 本番も同じ素材を使う（docs/site/assets。作り方は docs/design/logo/render-final.mjs） -->
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<meta property="og:image" content="../assets/ogp.png">
+<script>
+// 見本用: ?lang=ja で日本語（本番は URL の /Terrapin/ と /Terrapin/ja/ で分ける）。
+// ?theme=light|dark で明暗を固定（本番は切り替えのボタンの値を localStorage に 1 つだけ覚える）。
+// ?still=1 で、動きの無い表示（完成した甲羅と全項目）にする。
+(function(){var q=new URLSearchParams(location.search),d=document.documentElement,l=q.get('lang');
+if(l==='ja'||l==='en')d.lang=l;
+var t=q.get('theme');if(t==='light'||t==='dark')d.dataset.theme=t;
+var ja=(navigator.languages||[]).some(function(x){return /^ja\b/i.test(x)});
+if(d.lang==='en'&&(ja||q.get('hint')))d.classList.add('hint');
+var still=q.get('still')||matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(!still)d.classList.add('live');})();
+</script>
+<style>
+/* 色: 墨の地に生成りの文字。黄は HEAD（いま読んでいる所）の 1 か所だけ */
+:root{
+  color-scheme:dark;
+  --bg:#1C1D21; --surface:#24252A; --ink:#F2ECDF; --ink2:#B4AEA2; --rule:rgba(242,236,223,.14);
+  --dim:#383A41;            /* まだ読んでいない甲板 */
+  --lit:#F2ECDF;            /* 読んだ甲板（アイコンの生成り） */
+  --head:#F7CB46;           /* HEAD（いま読んでいる甲板と項目） */
+  --on-head:#1C1D21;
+  --chip-bg:#2E3036; --chip-ink:#F2ECDF;
+  --shot-edge:rgba(242,236,223,.22);
+  /* 本番は -apple-system,BlinkMacSystemFont が先頭。見本は Linux で撮るため Inter を SF の代わりに先頭に置く */
+  --sans:"Inter",-apple-system,BlinkMacSystemFont,"Helvetica Neue","Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans CJK JP",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,monospace;
+}
+:root[data-theme=light]{
+  color-scheme:light;
+  --bg:#F2ECDF; --surface:#FAF7F0; --ink:#25262B; --ink2:#5B5C63; --rule:rgba(37,38,43,.16);
+  --dim:#D8D0BF; --lit:#25262B; --head:#F7CB46; --on-head:#25262B;
+  --chip-bg:#25262B; --chip-ink:#F2ECDF; --shot-edge:rgba(37,38,43,.28);
+}
+@media (prefers-color-scheme:light){
+  :root:not([data-theme=dark]){
+    color-scheme:light;
+    --bg:#F2ECDF; --surface:#FAF7F0; --ink:#25262B; --ink2:#5B5C63; --rule:rgba(37,38,43,.16);
+    --dim:#D8D0BF; --lit:#25262B; --head:#F7CB46; --on-head:#25262B;
+    --chip-bg:#25262B; --chip-ink:#F2ECDF; --shot-edge:rgba(37,38,43,.28);
+  }
+}
+/* 甲板の色（読み始めの状態は JavaScript が変える。動きが無いときは完成したアイコン） */
+:root{--f1:var(--head);--f2:var(--lit);--f3:var(--lit);--f4:var(--lit);--f5:var(--lit);--f6:var(--lit);--f7:var(--lit)}
+
+html[lang=en] [data-l=ja],html[lang=ja] [data-l=en]{display:none!important}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--bg);color:var(--ink);-webkit-text-size-adjust:100%}
+body{font-family:var(--sans);font-size:17px;line-height:1.55;overflow-wrap:break-word;text-wrap:pretty}
+html[lang=ja] body{font-size:16px;line-height:1.85;line-break:strict;overflow-wrap:anywhere}
+a{color:inherit}
+.nb{display:inline-block}
+code,.mono{font-family:var(--mono);font-variant-ligatures:none}
+code{font-size:.9em}
+.wrap{max-width:1360px;margin:0 auto;padding:0 20px}
+:focus-visible{outline:2px solid var(--head);outline-offset:2px}
+
+.jahint{display:none;background:var(--surface);border-bottom:1px solid var(--rule);font-size:14px;line-height:1.6}
+html.hint .jahint{display:block}
+.jahint .wrap{display:flex;gap:12px;align-items:center;min-height:40px;font-family:"Hiragino Sans","Noto Sans CJK JP",sans-serif}
+.jahint a{font-weight:700}
+
+/* ロゴ（L2。docs/design/logo/final の高さ 32px 以下用の横組み）。明るい表示は角丸の地つき、暗い表示は生成りの甲羅だけ。
+   ロゴの字は JetBrains Mono のアウトライン（画像）で、メニューの等幅の字と同じ書体。見出しの Inter とは並べない（上部の左端とフッターだけに置く） */
+.logo{display:block;height:28px;width:auto}
+.logo-l{display:none}
+:root[data-theme=light] .logo-l{display:block}
+:root[data-theme=light] .logo-d{display:none}
+@media (prefers-color-scheme:light){
+  :root:not([data-theme=dark]) .logo-l{display:block}
+  :root:not([data-theme=dark]) .logo-d{display:none}
+}
+/* 上部 */
+.bar{display:flex;align-items:center;gap:10px;height:60px}
+.bar .home{display:block;text-decoration:none}
+.bar .tools{margin-left:auto;display:flex;gap:8px;align-items:center;font-size:13px}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:6px;overflow:hidden;white-space:nowrap}
+.seg a,.seg button{padding:3px 10px;line-height:1.6;text-decoration:none;color:var(--ink2);background:none;border:0;font:inherit;cursor:pointer}
+.seg a[aria-current]{color:var(--chip-ink);background:var(--chip-bg)}
+.theme{color:var(--ink2)}
+
+/* 全体の組み */
+.page{display:block}
+.hero{padding:28px 0 8px}
+.kicker{font-family:var(--mono);font-size:13px;color:var(--ink2)}
+html[lang=ja] .kicker{font-family:var(--sans);font-weight:700;letter-spacing:.04em}
+h1{font-size:clamp(46px,13.4vw,64px);line-height:.98;font-weight:600;letter-spacing:-.04em;margin-top:14px}
+html[lang=ja] h1{font-size:clamp(34px,9.6vw,50px);line-height:1.28;letter-spacing:0;font-feature-settings:"palt" 1}
+.lead{margin-top:20px;font-size:18px;line-height:1.5;max-width:31em}
+html[lang=ja] .lead{font-size:16.5px;line-height:1.85;max-width:34em}
+.facts{margin-top:24px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;font-size:14px;color:var(--ink2)}
+.dl{display:inline-flex;align-items:center;gap:10px;border:1.5px solid var(--ink);color:var(--ink);padding:9px 16px;border-radius:8px;font-weight:700}
+.dl small{font-weight:500;font-family:var(--mono);font-size:12px;color:var(--ink2)}
+
+/* メニューと甲羅（1 つの部品）: 項目＝節＝甲板 1 枚 */
+.rig{margin:32px 0 8px;max-width:560px}
+.rig-top{display:flex;gap:18px;align-items:center}
+.shell{display:block;width:112px;height:auto;flex:none}
+.shell .pl{transition:fill .35s ease}
+.rig-cap{font-size:14px;line-height:1.5;color:var(--ink2)}
+html[lang=ja] .rig-cap{font-size:13px;line-height:1.75}
+.now{display:none;font-family:var(--mono);font-size:12.5px;margin-top:8px;color:var(--ink)}
+.live .now{display:block}
+.now b{background:var(--head);color:var(--on-head);padding:1px 6px;border-radius:3px;font-weight:700}
+.menu{margin-top:18px;list-style:none;background:var(--surface);border:1px solid var(--rule);border-radius:10px;padding:6px}
+.menu a{display:flex;align-items:center;gap:12px;padding:10px 10px;border-radius:6px;text-decoration:none;font-family:var(--mono);font-variant-ligatures:none;font-size:clamp(14px,4vw,16px);line-height:1.25}
+.menu .sep{height:1px;background:var(--rule);margin:5px 8px}
+.menu .trig a{font-family:var(--sans);font-size:13px;color:var(--ink2)}
+.menu .in a{padding-left:34px}
+.menu .in .hx{margin-left:-4px}
+.menu .subcap{font-size:11.5px;color:var(--ink2);padding:2px 10px 2px 34px;font-family:var(--sans)}
+.hx{width:11px;height:12px;flex:none;fill:var(--lit)}
+html:not(.live) .menu li.p1 .hx{fill:var(--head)}
+.live .hx{fill:var(--dim)}
+.live li.read .hx{fill:var(--lit)}
+.live .menu li.cur a{background:var(--head);color:var(--on-head)}
+.live .menu li.cur .hx{fill:var(--on-head)}
+.live .menu li.cur.trig a{color:var(--on-head)}
+.menu a .k{margin-left:auto;font-family:var(--sans);font-size:12px;color:var(--ink2);white-space:nowrap}
+.live .menu li.cur a .k{color:var(--on-head)}
+
+/* スマートフォン幅: 最初の画面を過ぎると、上に 1 行の帯（小さな甲羅と、いま読んでいる項目）を固定する */
+.strip{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--rule);display:none}
+.live .strip{display:block}
+/* 最初の画面（大きな甲羅が見えている間）は帯を出さない。小さな甲羅と大きな甲羅を並べないため */
+.live[data-cur="0"] .strip{visibility:hidden}
+.strip .wrap{display:flex;align-items:center;gap:10px;height:46px}
+.strip .shell{width:24px}
+.strip .hd{background:var(--head);color:var(--on-head);font-family:var(--mono);font-size:11px;padding:1px 5px;border-radius:3px;flex:none}
+.strip .it{font-family:var(--mono);font-variant-ligatures:none;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.strip .n{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--ink2);flex:none}
+
+/* 節 */
+section{padding:56px 0;border-top:1px solid var(--rule);scroll-margin-top:52px}
+.chip{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;font-family:var(--mono);font-variant-ligatures:none;font-size:13px;color:var(--ink2);margin-bottom:14px}
+.chip .item{background:var(--chip-bg);color:var(--chip-ink);padding:3px 9px;border-radius:4px}
+h2{font-size:clamp(30px,8.4vw,42px);line-height:1.06;font-weight:700;letter-spacing:-.03em;max-width:16em}
+html[lang=ja] h2{font-size:clamp(24px,6.4vw,34px);line-height:1.4;letter-spacing:0;font-feature-settings:"palt" 1}
+.body{margin-top:16px;max-width:34em}
+html[lang=ja] .body{max-width:36em}
+.shot{margin-top:26px;border:1px solid var(--shot-edge);border-radius:10px;overflow:hidden;background:#fff}
+.shot.dark{background:#1e1e1e}
+.shot img{display:block;width:100%;height:auto}
+figcaption{font-size:13px;line-height:1.5;color:var(--ink2);margin-top:8px;max-width:48em}
+.badges{margin-top:24px;display:grid;grid-template-columns:repeat(2,1fr);border-top:1px solid var(--rule)}
+.badges div{display:flex;gap:10px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--rule);font-size:15.5px}
+.badges svg{width:22px;height:24px;flex:none}
+.feat{margin-top:24px;border-top:1px solid var(--rule)}
+.feat div{display:grid;gap:4px;padding:14px 0;border-bottom:1px solid var(--rule)}
+.feat dt{font-weight:700}
+.feat dd{font-family:var(--mono);font-variant-ligatures:none;font-size:13.5px;line-height:1.8;color:var(--ink2)}
+html[lang=ja] .feat dd{font-family:var(--sans);font-size:14.5px}
+.env{margin-top:16px;width:100%;border-collapse:collapse;font-size:15px}
+.env th,.env td{text-align:left;padding:10px 6px;border-bottom:1px solid var(--rule);vertical-align:top}
+.env th{font-weight:700;width:1%;white-space:nowrap;padding-right:18px}
+.tag{display:inline-block;font-size:12px;border:1px solid var(--ink2);border-radius:4px;padding:0 6px;line-height:1.7;margin-left:4px;white-space:nowrap;color:var(--ink2)}
+.tag.ok{border-color:var(--ink);color:var(--ink)}
+h3.small{font-size:16px;font-weight:700;margin-top:32px}
+ul.plain{margin-top:10px;padding-left:1.1em}
+ul.plain li{margin:4px 0}
+.sub2{margin-top:4px}
+footer{padding:32px 0 60px;font-size:13.5px;color:var(--ink2);border-top:1px solid var(--rule)}
+footer .row{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
+footer .logo{height:22px;margin-right:8px}
+
+/* パソコン幅: 本文の段と、右に固定した 1 列（メニューと甲羅の部品）だけ。最初の画面からこの部品が右にあり、そのまま目次になる */
+@media (min-width:1024px){
+  .wrap{padding:0 56px}
+  .page{display:grid;grid-template-columns:minmax(0,1fr) 392px;column-gap:88px;align-items:start}
+  .hero,.secs{grid-column:1}
+  .rail{grid-column:2;grid-row:1 / span 2;align-self:stretch}
+  .rig{position:sticky;top:28px;margin:44px 0 40px}
+  .strip{display:none!important}
+  .hero{min-height:calc(100vh - 150px);display:flex;flex-direction:column;justify-content:center;padding:40px 0 72px}
+  h1{font-size:clamp(80px,6.6vw,104px);letter-spacing:-.045em;line-height:.95}
+  html[lang=ja] h1{font-size:clamp(54px,4.6vw,70px);line-height:1.24}
+  .lead{font-size:21px;margin-top:30px;max-width:30em}
+  html[lang=ja] .lead{font-size:18px}
+  .facts{margin-top:32px}
+  .rig-top{gap:22px}
+  .shell{width:150px}
+  .menu{margin-top:22px;padding:7px}
+  .menu a{font-size:16.5px;padding:11px 12px}
+  section{padding:96px 0}
+  h2{font-size:clamp(44px,3.7vw,58px);letter-spacing:-.04em}
+  html[lang=ja] h2{font-size:clamp(34px,2.8vw,42px)}
+  .body{font-size:19px;margin-top:22px}
+  html[lang=ja] .body{font-size:17px}
+  .shot{margin-top:40px}
+  .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:start}
+  .cols .body{margin-top:22px}
+  .badges{grid-template-columns:repeat(3,1fr)}
+  .feat{display:grid;grid-template-columns:1fr 1fr;column-gap:48px}
+  .feat div{padding:20px 0}
+  .feat dd{font-size:14.5px}
+  #settings .cols{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+  .env{font-size:14.5px}
+  .logrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:start;margin-top:8px}
+  .logrow .shot{margin-top:30px}
+  .logrow .body{margin-top:30px}
+}
+@media (min-width:1600px){
+  .wrap{max-width:1520px}
+  .page{grid-template-columns:minmax(0,1fr) 420px;column-gap:120px}
+  .shell{width:164px}
+}
+@media (prefers-reduced-motion:reduce){.shell .pl{transition:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <clipPath id="shc"><path d="M-304,0 A304,360 0 0 1 304,0 A304,336 0 0 1 -304,0 Z"/></clipPath>
+    <!-- アイコン S2 と同じ形。甲板 7 枚（f1 がいちばん前の HEAD） -->
+    <symbol id="shell" viewBox="-330 -380 660 740">
+      <g clip-path="url(#shc)">
+        <path class="pl" style="fill:var(--f1)" d="M-76,-432 L76,-432 L136,-234 L76,-108 L-76,-108 L-136,-234Z"/>
+        <path class="pl" style="fill:var(--f2)" d="M-76,-108 L76,-108 L136,0 L76,108 L-76,108 L-136,0Z"/>
+        <path class="pl" style="fill:var(--f3)" d="M76,-460 L76,-432 L136,-234 L76,-108 L136,0 L420,0 L420,-460Z"/>
+        <path class="pl" style="fill:var(--f4)" d="M-76,-460 L-76,-432 L-136,-234 L-76,-108 L-136,0 L-420,0 L-420,-460Z"/>
+        <path class="pl" style="fill:var(--f5)" d="M136,0 L76,108 L136,222 L76,408 L76,460 L420,460 L420,0Z"/>
+        <path class="pl" style="fill:var(--f6)" d="M-136,0 L-76,108 L-136,222 L-76,408 L-76,460 L-420,460 L-420,0Z"/>
+        <path class="pl" style="fill:var(--f7)" d="M-76,108 L76,108 L136,222 L76,408 L-76,408 L-136,222Z"/>
+        <g fill="none" stroke="var(--bg)" stroke-width="36" stroke-linejoin="round"><path d="M76,-432 L136,-234 L76,-108 L136,0 L76,108 L136,222 L76,408"/><path d="M-76,-432 L-136,-234 L-76,-108 L-136,0 L-76,108 L-136,222 L-76,408"/><path d="M-76,-108 L76,-108"/><path d="M-76,108 L76,108"/><path d="M136,0 L376,0"/><path d="M-136,0 L-376,0"/></g>
+      </g>
+    </symbol>
+    <symbol id="hx" viewBox="-12 -13 24 26"><path d="M0,-12 L11,-6 L11,6 L0,12 L-11,6 L-11,-6Z"/></symbol>
+  </defs>
+</svg>
+
+<div class="jahint" data-l="en"><div class="wrap"><span lang="ja">このページは日本語でも読めます。</span><a href="?lang=ja" lang="ja">日本語で読む →</a></div></div>
+<header>
+  <div class="wrap bar">
+    <a class="home" href="#top" aria-label="Terrapin"><img class="logo logo-l" src="../../design/logo/final/horizontal-small-light.svg" alt="Terrapin" width="128" height="28"><img class="logo logo-d" src="../../design/logo/final/horizontal-small-dark.svg" alt="Terrapin" width="128" height="28"></a>
+    <div class="tools">
+      <nav aria-label="Language"><span class="seg"><a href="?lang=en" lang="en" data-cur="en">English</a><a href="?lang=ja" lang="ja" data-cur="ja">日本語</a></span></nav>
+      <span class="seg"><button type="button" class="theme" id="theme" aria-label="Appearance"><span data-l="en">Auto</span><span data-l="ja">自動</span></button></span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap page">
+  <div class="hero" id="top" data-step="0">
+    <p class="kicker" data-l="en">A Git client for the macOS Finder</p>
+    <p class="kicker" data-l="ja">Mac の Finder から使う Git クライアント</p>
+    <h1 data-l="en"><span class="nb">Git starts</span> <span class="nb">in Finder.</span></h1>
+    <h1 data-l="ja"><span class="nb">Git は</span><br><span class="nb">Finder から始まる。</span></h1>
+    <p class="lead" data-l="en">Terrapin puts Git status badges on your files and folders in Finder. Control-click inside a repository, and the shortcut menu opens Commit, Pull, Push, Log and the rest.</p>
+    <p class="lead" data-l="ja">Terrapin は Mac 用の Git クライアントです。Finder のファイルとフォルダに Git の状態のバッジを出し、Control キーを押しながらクリックしたときのショートカットメニューから、Commit・Pull・Push・Log などの画面を開きます。</p>
+    <div class="facts">
+      <span class="dl" aria-disabled="true"><span data-l="en">Download</span><span data-l="ja">ダウンロード</span> <small data-l="en">coming soon</small><small data-l="ja">準備中</small></span>
+      <span data-l="en"><span class="nb">Version 0.1.0 is not released yet.</span> <span class="nb">macOS 14 or later.</span> <span class="nb">English and Japanese interface.</span></span>
+      <span data-l="ja"><span class="nb">最初のバージョン 0.1.0 は未公開です。</span><span class="nb">対応は macOS 14 以降です。</span><span class="nb">アプリの画面は英語と日本語に対応します。</span></span>
+    </div>
+  </div>
+
+  <div class="rail">
+    <nav class="rig" aria-label="Contents">
+      <div class="rig-top">
+        <svg class="shell" viewBox="-330 -380 660 740" role="img" aria-label="Terrapin's shell. The yellow plate is HEAD."><use href="#shell" x="-330" y="-380" width="660" height="740"/></svg>
+        <div>
+          <p class="rig-cap" data-l="en">The shortcut menu Finder shows inside a repository, word for word. Each item is a chapter. Each chapter you read lights one plate.</p>
+          <p class="rig-cap" data-l="ja">リポジトリの中で Control キーを押しながらクリックしたときに Finder に出るショートカットメニューです（文言は実物と同じ）。項目がこのページの目次で、1 節読むごとに甲羅の甲板が 1 枚灯ります。</p>
+          <p class="now" aria-live="off"><b>HEAD</b> → <span id="nowname">start</span> · <span id="nown">1</span>/7</p>
+        </div>
+      </div>
+      <ol class="menu">
+        <li class="trig p7" data-i="0"><a href="#top"><svg class="hx" viewBox="-12 -13 24 26" aria-hidden="true"><use href="#hx" x="-12" y="-13" width="24" height="26"/></svg><span data-l="en">Control-click</span><span data-l="ja">Control キーを押しながらクリック</span></a></li>
+        <li class="sep" aria-hidden="true"></li>
+        <li class="p6" data-i="1"><a href="#commit"><svg class="hx" viewBox="-12 -13 24 26" aria-hidden="true"><use href="#hx" x="-12" y="-13" width="24" height="26"/></svg>Git Commit -&gt; "main"...</a></li>
+        <li class="p5" data-i="2"><a href="#sync"><svg class="hx" viewBox="-12 -13 24 26" aria-hidden="true"><use href="#hx" x="-12" y="-13" width="24" height="26"/></svg>Git Sync (Pull / Push)...</a></li>
+        <li class="p2" data-i="3"><a href="#diff"><svg class="hx" viewBox="-12 -13 24 26" aria-hidden="true"><use href="#hx" x="-12" y="-13" width="24" height="26"/></svg>Diff<span class="k" data-l="en">badges</span><span class="k" data-l="ja">バッジ</span></a></li>
+        <li class="sep" aria-hidden="true"></li>
+        <li class="p4" data-i="4"><a href="#more"><svg class="hx" viewBox="-12 -13 24 26" aria-hidden="true"><use href="#hx" x="-12" y="-13" width="24" height="26"/></svg>Terrapin ▸</a></li>
+        <li class="subcap" aria-hidden="true"><span data-l="en">in the submenu</span><span data-l="ja">サブメニューの中</span></li>
+        <li class="in p3" data-i="5"><a href="#log"><svg class="hx" viewBox="-12 -13 24 26" aria-hidden="true"><use href="#hx" x="-12" y="-13" width="24" height="26"/></svg>Show Log</a></li>
+        <li class="in p1" data-i="6"><a href="#settings"><svg class="hx" viewBox="-12 -13 24 26" aria-hidden="true"><use href="#hx" x="-12" y="-13" width="24" height="26"/></svg>Settings...</a></li>
+      </ol>
+    </nav>
+  </div>
+
+  <div class="strip" aria-hidden="true">
+    <div class="wrap"><svg class="shell" viewBox="-330 -380 660 740"><use href="#shell" x="-330" y="-380" width="660" height="740"/></svg><b class="hd">HEAD</b><span class="it" id="stripname">start</span><span class="n"><span id="stripn">1</span>/7</span></div>
+  </div>
+
+  <main class="secs">
+  <section id="commit" data-step="1">
+    <p class="chip"><span class="item">Git Commit -&gt; "main"...</span></p>
+    <h2 data-l="en">Files on the left. Diff on the right. Message below.</h2>
+    <h2 data-l="ja"><span class="nb">左に一覧、</span><span class="nb">右に差分、</span><span class="nb">下にメッセージ。</span></h2>
+    <p class="body" data-l="en">Pick files, read the diff as you write, and commit. You can stage single hunks, too.</p>
+    <p class="body" data-l="ja">ファイルを選んで、差分を見ながらメッセージを書けます。ハンク単位で選んでコミットすることもできます。</p>
+    <figure>
+      <div class="shot"><picture><source media="(min-width:700px)" srcset="img/commit-light.png"><img src="img/commit-light-crop.png" alt="The Commit window: a file list on the left, the diff on the right, and a commit message field below" width="620" height="300"></picture></div>
+      <figcaption data-l="en">The real Commit window on a sample repository (sample-shop), captured with the Japanese interface.</figcaption>
+      <figcaption data-l="ja">実際の画面（sample-shop の Commit の画面）。スマートフォンでは左上を切り出しています。</figcaption>
+    </figure>
+  </section>
+
+  <section id="sync" data-step="2">
+    <p class="chip"><span class="item">Git Sync (Pull / Push)...</span></p>
+    <h2 data-l="en">It runs the git already on your Mac.</h2>
+    <h2 data-l="ja"><span class="nb">Mac に入っている git を</span><span class="nb">そのまま呼びます。</span></h2>
+    <div class="cols">
+      <p class="body" data-l="en">Pull, Push, Fetch and Sync call the <code>git</code> from the Xcode Command Line Tools or Homebrew.</p>
+      <p class="body" data-l="ja">Pull・Push・Fetch・Sync は、Xcode のコマンドラインツールか Homebrew の <code>git</code> を呼びます。</p>
+      <p class="body" data-l="en">Your remotes and settings stay exactly as they are.</p>
+      <p class="body" data-l="ja">リモートや設定はそのまま使います。</p>
+    </div>
+  </section>
+
+  <section id="diff" data-step="3">
+    <p class="chip"><span class="item">Diff</span><span data-l="en">shown when a file has changes</span><span data-l="ja">変更のあるファイルを選んだとき</span></p>
+    <h2 data-l="en">Status sits on the corner of every file.</h2>
+    <h2 data-l="ja"><span class="nb">状態は</span><span class="nb">ファイルの角に出る</span><span class="nb">六角形で。</span></h2>
+    <p class="body" data-l="en">Six hexagonal badges. A folder shows the most important state inside it: conflicted first, then modified, then added.</p>
+    <p class="body" data-l="ja">変更・追加・競合・未追跡・無視・変更なしの 6 種類です。フォルダには、中でいちばん大事な状態が伝わります（競合 → 変更 → 追加の順）。</p>
+    <div class="badges" role="list">
+      <div role="listitem"><svg viewBox="-12 -13 24 26" aria-hidden="true"><path d="M0,-11 L10,-5.5 L10,5.5 L0,11 L-10,5.5 L-10,-5.5Z" fill="#E5484D" stroke="#fff" stroke-width="1.5"/><text y="4.5" text-anchor="middle" font-size="12" font-weight="800" fill="#fff" font-family="sans-serif">!</text></svg><span data-l="en">Conflicted</span><span data-l="ja">競合</span></div>
+      <div role="listitem"><svg viewBox="-12 -13 24 26" aria-hidden="true"><path d="M0,-11 L10,-5.5 L10,5.5 L0,11 L-10,5.5 L-10,-5.5Z" fill="#F08A24" stroke="#fff" stroke-width="1.5"/><path d="M-4,4 L3,-3 L5,-1 L-2,6 L-5,6Z" fill="#fff"/></svg><span data-l="en">Modified</span><span data-l="ja">変更</span></div>
+      <div role="listitem"><svg viewBox="-12 -13 24 26" aria-hidden="true"><path d="M0,-11 L10,-5.5 L10,5.5 L0,11 L-10,5.5 L-10,-5.5Z" fill="#2F81F7" stroke="#fff" stroke-width="1.5"/><path d="M-5,0H5M0,-5V5" stroke="#fff" stroke-width="2.4"/></svg><span data-l="en">Added</span><span data-l="ja">追加</span></div>
+      <div role="listitem"><svg viewBox="-12 -13 24 26" aria-hidden="true"><path d="M0,-11 L10,-5.5 L10,5.5 L0,11 L-10,5.5 L-10,-5.5Z" fill="#8B93A1" stroke="#fff" stroke-width="1.5"/><text y="4.5" text-anchor="middle" font-size="12" font-weight="800" fill="#fff" font-family="sans-serif">?</text></svg><span data-l="en">Untracked</span><span data-l="ja">未追跡</span></div>
+      <div role="listitem"><svg viewBox="-12 -13 24 26" aria-hidden="true"><path d="M0,-11 L10,-5.5 L10,5.5 L0,11 L-10,5.5 L-10,-5.5Z" fill="#6F6F76" stroke="#fff" stroke-width="1.5"/><path d="M-5,0H5" stroke="#fff" stroke-width="2.4"/></svg><span data-l="en">Ignored</span><span data-l="ja">無視</span></div>
+      <div role="listitem"><svg viewBox="-12 -13 24 26" aria-hidden="true"><path d="M0,-11 L10,-5.5 L10,5.5 L0,11 L-10,5.5 L-10,-5.5Z" fill="#2FA84F" stroke="#fff" stroke-width="1.5"/><path d="M-5,0 L-1.5,3.5 L5,-3.5" fill="none" stroke="#fff" stroke-width="2.4"/></svg><span data-l="en">Unchanged</span><span data-l="ja">変更なし</span></div>
+    </div>
+    <figure>
+      <div class="shot"><img src="img/finder-badges.png" alt="Finder in icon view, with hexagonal badges on the lower right of files and folders" width="675" height="225"></div>
+      <figcaption data-l="en">The real Finder, captured on a GitHub Actions Mac running macOS 26.</figcaption>
+      <figcaption data-l="ja">実際の画面（GitHub Actions の Mac で撮影。macOS 26）</figcaption>
+    </figure>
+  </section>
+
+  <section id="more" data-step="4">
+    <p class="chip"><span class="item">Terrapin ▸</span><span data-l="en">everything else</span><span data-l="ja">すべての操作</span></p>
+    <h2 data-l="en">The rest of Git, one submenu away.</h2>
+    <h2 data-l="ja"><span class="nb">残りの操作は</span><span class="nb">サブメニューの中に。</span></h2>
+    <dl class="feat">
+      <div><dt data-l="en">Everyday</dt><dt data-l="ja">日々の操作</dt><dd data-l="en">Commit (with per-hunk staging), Diff, Pull / Push / Fetch / Sync, Revert, Add, Stash, Clean up, Clone, Init</dd><dd data-l="ja">Commit（ハンク単位の選択を含む）、Diff、Pull / Push / Fetch / Sync、Revert、Add、Stash、Clean up、Clone、Init</dd></div>
+      <div><dt data-l="en">History</dt><dt data-l="ja">履歴</dt><dd data-l="en">Show Log, Reflog, Blame, Revision Graph, <span class="nb">Repo-browser</span>, Bisect</dd><dd data-l="ja">Show Log、Reflog、Blame、Revision Graph、<span class="nb">Repo-browser</span>、Bisect</dd></div>
+      <div><dt data-l="en">Branches and references</dt><dt data-l="ja">ブランチと参照</dt><dd data-l="en">Switch / Checkout, new branches and tags, Merge, interactive Rebase, Cherry-pick, conflict resolution</dd><dd data-l="ja">Switch / Checkout、ブランチ・タグの作成、Merge、対話式の Rebase、Cherry-pick、競合の解決</dd></div>
+      <div><dt data-l="en">More</dt><dt data-l="ja">そのほか</dt><dd data-l="en">Submodule, Worktree, Git LFS, create and apply patches, Export, Remotes, client-side hooks, credential prompts</dd><dd data-l="ja">Submodule、Worktree、Git LFS、パッチの作成と適用、Export、Remotes、クライアント側フック、認証の入力</dd></div>
+    </dl>
+  </section>
+
+  <section id="log" data-step="5">
+    <p class="chip"><span class="item">Terrapin ▸ Show Log</span></p>
+    <h2 data-l="en">History, read next to your files.</h2>
+    <h2 data-l="ja"><span class="nb">履歴は</span><span class="nb">ファイルのそばで読む。</span></h2>
+    <div class="logrow">
+      <figure>
+        <div class="shot dark"><img src="img/log-graph-dark.png" alt="The left side of the Log window: commits with HEAD, main, a v1.0 tag and the feature/payment branch" width="352" height="194"></div>
+        <figcaption data-l="en">The real Log window (left side, dark appearance).</figcaption>
+        <figcaption data-l="ja">実際の画面（Log の左側を切り出し。ダーク表示）</figcaption>
+      </figure>
+      <div>
+        <p class="body" data-l="en">Show Log lists the commits of the repository you Control-clicked, with branch and tag names beside them.</p>
+        <p class="body" data-l="ja">Show Log は、Control キーを押しながらクリックしたリポジトリのコミットを、ブランチとタグの名前を添えて一覧にします。</p>
+        <p class="body" data-l="en">When a Merge, Rebase or Cherry-pick stops halfway, Continue and Abort appear at the top of the shortcut menu.</p>
+        <p class="body" data-l="ja">Merge・Rebase・Cherry-pick が途中で止まったときは、ショートカットメニューの先頭に Continue と Abort の項目が出ます。</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="settings" data-step="6">
+    <p class="chip"><span class="item">Terrapin ▸ Settings...</span></p>
+    <h2 data-l="en">One check a day, and you can turn it off.</h2>
+    <h2 data-l="ja"><span class="nb">自分から通信するのは</span> <span class="nb">1 日 1 回まで。</span></h2>
+    <p class="body" data-l="en">The only request Terrapin makes on its own is a check for a new version, at most once a day. You can turn it off in Settings.</p>
+    <p class="body" data-l="ja">Terrapin が自分から通信するのは、新しいバージョンの確認だけです。確認は 1 日 1 回までで、設定で止められます。</p>
+    <div class="cols">
+      <div>
+        <h3 class="small" data-l="en">Requirements</h3><h3 class="small" data-l="ja">動く環境</h3>
+        <table class="env">
+          <tr><th>macOS 26.7.2</th><td><span class="nb" data-l="en">tests, build, UI tests</span><span class="nb" data-l="ja">テスト・ビルド・画面操作</span> <span class="tag ok" data-l="en">verified</span><span class="tag ok" data-l="ja">確認済み</span></td></tr>
+          <tr><th>macOS 15.8.2</th><td><span class="nb" data-l="en">tests, build, smoke test</span><span class="nb" data-l="ja">テスト・ビルド・疎通確認</span> <span class="tag ok" data-l="en">verified</span><span class="tag ok" data-l="ja">確認済み</span></td></tr>
+          <tr><th>macOS 14</th><td><span class="nb" data-l="en">minimum supported</span><span class="nb" data-l="ja">対応の下限</span> <span class="tag" data-l="en">not yet verified</span><span class="tag" data-l="ja">未確認</span></td></tr>
+          <tr><th>Git</th><td data-l="en">Xcode Command Line Tools or Homebrew</td><td data-l="ja">Xcode の<span class="nb">コマンドラインツール、</span>または Homebrew の git</td></tr>
+        </table>
+      </div>
+      <div>
+        <h3 class="small" data-l="en">Not yet verified</h3><h3 class="small" data-l="ja">まだ確かめていないこと</h3>
+        <ul class="plain" data-l="en">
+          <li>Choosing items from the Finder shortcut menu on a real Mac</li>
+          <li>Authenticated network operations (HTTPS password, ssh key)</li>
+          <li>A signed and notarized dmg</li>
+          <li>Long-running stability</li>
+        </ul>
+        <ul class="plain" data-l="ja">
+          <li>Finder のショートカットメニューを実際に押す操作</li>
+          <li>認証つきの通信（HTTPS のパスワード、ssh の鍵）</li>
+          <li>署名・公証をした dmg での動作</li>
+          <li>長時間の安定性</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+  </main>
+</div>
+
+<footer>
+  <div class="wrap row">
+    <img class="logo logo-l" src="../../design/logo/final/horizontal-small-light.svg" alt="Terrapin" width="101" height="22"><img class="logo logo-d" src="../../design/logo/final/horizontal-small-dark.svg" alt="Terrapin" width="101" height="22">
+    <span>Apache License 2.0</span><a href="#" data-l="en">Source code (GitHub)</a><a href="#" data-l="ja">ソースコード（GitHub）</a><a href="#" data-l="en">Changelog</a><a href="#" data-l="ja">変更履歴</a>
+    <span data-l="en">Modelled on the usability of TortoiseGit for Windows. A separate project, not affiliated with TortoiseGit.</span>
+    <span data-l="ja">Windows の TortoiseGit の使い勝手を手本にしていますが、TortoiseGit とは無関係の別のソフトです。</span>
+  </div>
+</footer>
+<script>
+var d=document.documentElement;
+document.querySelectorAll('[data-cur]').forEach(function(a){if(a.dataset.cur===d.lang)a.setAttribute('aria-current','true')});
+// 明暗の切り替え（自動 → 明 → 暗）。見本では URL の ?theme= と同じ
+(function(){var b=document.getElementById('theme'),order=['auto','light','dark'],lab={en:['Auto','Light','Dark'],ja:['自動','明','暗']};
+ function show(){var i=order.indexOf(d.dataset.theme||'auto');b.querySelector('[data-l=en]').textContent=lab.en[i];b.querySelector('[data-l=ja]').textContent=lab.ja[i]}
+ b.addEventListener('click',function(){var i=(order.indexOf(d.dataset.theme||'auto')+1)%3;if(order[i]==='auto')delete d.dataset.theme;else d.dataset.theme=order[i];show()});show();})();
+// 見本用: いま読んでいる節（＝メニューの項目＝甲板 1 枚）を決め、甲板と項目を灯す。
+// 本番は CSS の animation-timeline（節ごとの view-timeline）で同じことをする（設計書 3.5）。
+// 甲板は後ろ（f7）から前（f1）へ灯り、最後の節で前の 1 枚が黄（HEAD）になって、アイコン S2 と同じ姿になる。
+if(d.classList.contains('live')){
+  var plate=[7,6,5,2,4,3,1];
+  var names=[d.lang==='ja'?'はじめ':'start','Git Commit -> "main"...','Git Sync (Pull / Push)...','Diff','Terrapin ▸','Terrapin ▸ Show Log','Terrapin ▸ Settings...'];
+  var short=[d.lang==='ja'?'はじめ':'start','Commit','Sync','Diff','Terrapin ▸','Show Log','Settings...'];
+  var steps=[].slice.call(document.querySelectorAll('[data-step]'));
+  var rows=[].slice.call(document.querySelectorAll('.menu li[data-i]'));
+  var last=-1;
+  function set(cur){if(cur===last)return;last=cur;d.dataset.cur=cur;
+    plate.forEach(function(p,i){d.style.setProperty('--f'+p,i<cur?'var(--lit)':i===cur?'var(--head)':'var(--dim)')});
+    rows.forEach(function(li){var i=+li.dataset.i;li.classList.toggle('read',i<cur);li.classList.toggle('cur',i===cur);
+      var a=li.querySelector('a');if(i===cur)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')});
+    document.getElementById('nowname').textContent=short[cur];document.getElementById('stripname').textContent=names[cur];
+    document.getElementById('nown').textContent=document.getElementById('stripn').textContent=cur+1;}
+  function upd(){var cur=0,line=innerHeight*0.45;
+    steps.forEach(function(s){if(s.getBoundingClientRect().top<line)cur=+s.dataset.step});
+    // ページの終わりまで来たら、最後の節を読んでいることにする
+    if(innerHeight+scrollY>=d.scrollHeight-2)cur=steps.length-1;
+    set(cur)}
+  addEventListener('scroll',upd,{passive:true});addEventListener('resize',upd);upd();
+}
+</script>
+</body>
+</html>

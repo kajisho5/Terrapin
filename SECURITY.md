@@ -25,19 +25,19 @@ Terrapin is developed by an individual, and replies may take time. No deadline c
 
 [English](#security)
 
-## 弱点（脆弱性）の報告
-Terrapin の弱点を見つけたときは、公開の Issue には書かず、GitHub の非公開の報告機能（Private vulnerability reporting）を使ってください。
+## 脆弱性の報告
+Terrapin の脆弱性を見つけたときは、公開の Issue には書かず、GitHub の非公開の報告機能（Private vulnerability reporting）を使ってください。
 
 1. このリポジトリの「Security」タブを開く。
 2. 「Report a vulnerability」を押し、再現の手順と影響を書いて送る。
 
-報告は、リポジトリの管理者だけに届きます。
+報告はリポジトリの管理者だけに届きます。
 
 ## 対象
-Terrapin 本体アプリ、Finder 拡張、常駐サービス、それらの通信の部分です。Terrapin が呼ぶ `git` 自体の弱点は、Git のプロジェクトへ報告してください。
+Terrapin 本体アプリ、Finder 拡張、常駐サービス、それらの通信の部分です。Terrapin が呼ぶ `git` 自体の脆弱性は、Git のプロジェクトへ報告してください。
 
 ## 対応するバージョン
-まだ公開したバージョンはありません。公開後は、最新のバージョンだけを対象にします。
+まだ公開したバージョンはありません。公開後は最新のバージョンだけを対象にします。
 
 ## 返事について
-個人の開発で、返事までに時間がかかることがあります。期限は約束できません。
+個人で開発しており、返事までに時間がかかることがあります。期限は約束できません。

@@ -10,12 +10,12 @@
 Finder のファイルに Git の状態バッジを出し、ショートカットメニューから Commit や Log を開ける、macOS 用の Git クライアントです（開発中・未公開）。
 
 ## どんなソフトか
-Finder のファイルとフォルダに、変更・追加・競合・未追跡などの状態のバッジを出します。Control キーを押しながらクリック（2 本指でクリック、またはマウスの副ボタンでも同じ）して開くショートカットメニューや、ツールバーのボタンから、Commit・Diff・Pull・Push・Log などの専用の画面を開けます。Mac で、TortoiseGit のように Finder から Git を使うための道具です。
+Finder のファイルとフォルダに、変更・追加・競合・未追跡などの状態のバッジを出します。Control キーを押しながらクリック（2 本指でクリック、またはマウスの副ボタンでも同じ）して開くショートカットメニューや、ツールバーのボタンから、Commit・Diff・Pull・Push・Log などの専用の画面を開けます。Mac で TortoiseGit のように Finder から Git を使うための道具です。
 
-メニューバーに常駐する本体アプリと、Finder 拡張の 2 つでできています。Git の操作は、Mac に入っている `git` をそのまま呼びます。
+メニューバーに常駐する本体アプリと、Finder 拡張の 2 つでできています。Git の操作は Mac に入っている `git` をそのまま呼びます。
 TortoiseGit の使い勝手を手本にしていますが、TortoiseGit とは無関係の別のソフトです。TortoiseGit のコードや画像、名前やロゴは使っていません。
 
-こんな人向けです。Finder から離れずに Git を使いたい人。ターミナルの `git` は使えるが、差分の確認や履歴の調査、競合の解決は画面でやりたい人。
+Finder から離れずに Git を使いたい人や、ターミナルの `git` は使えても、差分の確認や履歴の調査、競合の解決は画面でやりたい人に向けたソフトです。
 
 ## 画面
 GitHub Actions の Mac の実行機で撮った画面です（開発の途中のもので、いまの見た目とは細部が違います）。持ち主は Mac を持っていないため、実機の画面は載せていません。
@@ -41,7 +41,7 @@ GitHub Actions の Mac の実行機で撮った画面です（開発の途中の
 ## 動く環境
 - 対象は macOS 14 以降です。
 - Mac に `git` が必要です（Xcode のコマンドラインツール、または Homebrew の git）。
-- 確認できたのは macOS 15.8.2 と macOS 26.7.2 です（GitHub Actions、2026-11-29）。macOS 14 は、GitHub の実行機が提供終了のため未確認です。
+- 確認できたのは macOS 15.8.2 と macOS 26.7.2 です（GitHub Actions、2026-11-29）。macOS 14 は、GitHub の実行機の提供が終わったため未確認です。
 
 | 環境 | 確認できたこと |
 |---|---|
@@ -54,7 +54,7 @@ GitHub Actions の Mac の実行機で撮った画面です（開発の途中の
 
 ビルドは GitHub Actions で行っています。
 - `.github/workflows/ci.yml`: パッケージのテスト、アプリのビルド、疎通確認、安定性の確認、画面操作のテスト。
-- `.github/workflows/release.yml`: Developer ID の署名と Apple の公証をして dmg を作り、その dmg のアプリで疎通確認をします（[kajisho5/runway](https://github.com/kajisho5/runway) の共通ワークフロー）。
+- `.github/workflows/release.yml`: Developer ID で署名し、Apple の公証を受けて dmg を作り、その dmg のアプリで疎通確認をします（[kajisho5/runway](https://github.com/kajisho5/runway) の共通ワークフロー）。
 
 手元の Mac でビルドするときは、macOS 14 以降、Xcode、[XcodeGen](https://github.com/yonaskolb/XcodeGen) が要ります。
 
@@ -91,7 +91,7 @@ brew install xcodegen
    ```sh
    /Applications/Terrapin.app/Contents/MacOS/Terrapin --unregister-agent
    ```
-2. Terrapin の Finder 拡張をオフにする（設定画面「一般」の「拡張機能の設定を開く…」で開く画面）。
+2. 設定画面の「一般」で「拡張機能の設定を開く…」を押し、開いた画面で Terrapin の Finder 拡張をオフにする。
 3. `Terrapin.app` をゴミ箱に入れる。
 4. 設定も消す場合: `defaults delete com.seventh-well.terrapin`
 

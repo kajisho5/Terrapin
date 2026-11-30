@@ -920,7 +920,7 @@ private struct TransferPlanSummary: View {
         .padding(.horizontal, 12)
         .frame(height: 30)
         .background(Theme.panel)
-        .help("入ってくるコミットは、最後に Fetch した時点のリモートの内容から数えます。")
+        .help("入ってくるコミットは最後に Fetch した時点のリモートの内容から数えます。")
     }
 }
 

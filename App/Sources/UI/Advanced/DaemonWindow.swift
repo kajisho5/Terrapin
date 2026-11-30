@@ -319,7 +319,7 @@ private struct DaemonOptionsPane: View {
                     Toggle("ネットワークに公開する（同じネットワークの誰でも読めるようにする）", isOn: networkBinding)
                         .accessibilityIdentifier("daemon-expose-network")
                     AdvancedHint(text: model.exposeToNetwork
-                        ? "すべてのネットワークの口で待ち受けます。"
+                        ? "すべてのネットワークインターフェースで待ち受けます。"
                         : "このコンピュータの中（127.0.0.1）だけで待ち受けます。ほかのコンピュータからは繋がりません。")
                     if model.exposeToNetwork {
                         HStack(spacing: 6) {

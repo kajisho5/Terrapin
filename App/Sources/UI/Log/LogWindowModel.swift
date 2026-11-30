@@ -514,7 +514,7 @@ final class LogWindowModel {
             return
         }
         guard hasMore else {
-            jumpNotice = "このコミットは、今の表示範囲と条件の一覧にはありません。"
+            jumpNotice = "このコミットは今の表示範囲と条件の一覧にはありません。"
             return
         }
         jumpTask?.cancel()
@@ -539,7 +539,7 @@ final class LogWindowModel {
                 self.select(hash: hash)
                 self.scrollTarget = hash
             } else if self.errorText == nil {
-                self.jumpNotice = "このコミットは、読み込んだ範囲（\(self.commits.count) 件）には見つかりませんでした。"
+                self.jumpNotice = "このコミットは読み込んだ範囲（\(self.commits.count) 件）には見つかりませんでした。"
             }
         }
     }

@@ -139,7 +139,7 @@ final class SettingsModel {
             switch result {
             case .success:
                 Log.host.notice("agent re-registration launched from settings")
-                self.agentMessage = "登録し直しを始めました。常駐サービスが入れ替わると、設定画面が開き直します。"
+                self.agentMessage = "登録し直しを始めました。常駐サービスが入れ替わると、設定画面がもう一度開きます。"
             case .failure(.bundleMissing):
                 Log.host.error("agent re-registration not launched: this app is no longer at its location")
                 self.agentMessage = "動いている Terrapin が元の場所にありません。移動した先の Terrapin を開くと、自動で登録し直します。"

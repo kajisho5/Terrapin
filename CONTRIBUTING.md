@@ -62,7 +62,7 @@ swift test --package-path Packages/TerrapinIPC          # 本体と拡張の通�
 ./Scripts/ui-test.sh                                    # 画面操作のテスト（XCUITest）
 ```
 
-2 つのパッケージ（TerrapinCore、TerrapinIPC）は Linux でもテストできます。アプリと Finder 拡張のビルドは Mac が要ります。CI（`.github/workflows/ci.yml`）が同じ確認を GitHub Actions の Mac で行います。
+2 つのパッケージ（TerrapinCore、TerrapinIPC）は Linux でもテストできます。アプリと Finder 拡張のビルドには Mac が要ります。CI（`.github/workflows/ci.yml`）が同じ確認を GitHub Actions の Mac で行います。
 
 設計と決まりごとは [docs/DESIGN.md](docs/DESIGN.md) にあります。
 
@@ -75,13 +75,13 @@ swift test --package-path Packages/TerrapinIPC          # 本体と拡張の通�
 脆弱性は Issue に書かず、[SECURITY.md](SECURITY.md) の方法で報告してください。
 
 ## Pull Request
-- 変更は小さく、1 つの目的にしてください。大きな変更は、先に Issue で相談してください。
+- 変更は小さくし、目的を 1 つにしてください。大きな変更は先に Issue で相談してください。
 - 上のテストを通してください。画面を変えるときは、画面操作のテストを足すか、直してください。
 - 既存の書き方に合わせてください（Swift 5 モード、モデルは `@Observable`、書き込みの Git 操作は順番待ちの `writeQueue` を通す、画面には `.accessibilityIdentifier` を付ける）。
-- 貢献された内容は、このリポジトリと同じ [Apache License 2.0](LICENSE) で提供されるものとします。
+- 貢献された内容はこのリポジトリと同じ [Apache License 2.0](LICENSE) で提供されるものとします。
 
 ## 文言の決まり
-- 画面の文言とドキュメントは日本語です。操作の名前は、ショートカットメニューに合わせて英語のままにします（Commit、Pull など）。
+- 画面の文言とドキュメントは日本語です。操作の名前はショートカットメニューに合わせて英語のままにします（Commit、Pull など）。
 - バージョンを指す語は「バージョン」に統一します（コメントでも同じです）。
 - 事実だけを書きます。確かめていないことを、できたように書きません。
 - テストの例やドキュメントの例には、架空の名前（sample-shop、Test User、example.com など）だけを使います。実在の人名・社名・メールアドレスは書きません。

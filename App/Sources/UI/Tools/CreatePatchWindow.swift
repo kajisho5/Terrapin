@@ -176,7 +176,7 @@ private struct CreatePatchResult: View {
                 if model.phase == .running {
                     ProgressView().controlSize(.small)
                 } else {
-                    Text("作ったパッチのファイルが、ここに並びます。")
+                    Text("作ったパッチのファイルがここに並びます。")
                         .font(.system(size: 12))
                         .foregroundStyle(.tertiary)
                 }

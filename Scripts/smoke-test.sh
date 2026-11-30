@@ -419,6 +419,23 @@ check "リポジトリの外では terrapin status が 0 以外で終わる" tes
 check "リポジトリの外では terrapin commit が 0 以外で終わる" test "$outside_commit" -ne 0
 rm -rf "$NOT_REPO"
 
+echo "== 7h. ショートカット App に出す操作（App Intents、docs/SHORTCUTS.md）"
+# Xcode がビルドのときにコードから取り出す情報（Metadata.appintents）。これが無いと、ショートカット App に操作が出ない。
+# ショートカット App からの実行そのものは、ここでは確かめていない（docs/MANUAL_CHECK.md の 20）。
+INTENTS_METADATA="$(find "$APP/Contents" -type d -name "Metadata.appintents" 2>> "$OUT/commands.log" | head -n 1)"
+echo "Metadata.appintents: ${INTENTS_METADATA:-（無い）}" | tee -a "$OUT/commands.log"
+check "アプリに App Intents の情報（Metadata.appintents）が入っている" test -n "$INTENTS_METADATA"
+intents_listed() { # 2 つのインテントの型の名前が、取り出された情報の中にある
+  grep -rqa "GetRepositoryStatusIntent" "$INTENTS_METADATA" && grep -rqa "OpenTerrapinWindowIntent" "$INTENTS_METADATA"
+}
+if [ -n "$INTENTS_METADATA" ]; then
+  { echo "--- Metadata.appintents"; ls -la "$INTENTS_METADATA"; } >> "$OUT/bundle.txt" 2>&1
+  check "App Intents の情報に、状態を得る操作と画面を開く操作が入っている" intents_listed
+fi
+check "ショートカット App の文の日本語の値（Get Repository Status → リポジトリの状態を取得）" \
+  localized_value_is "$APP" ja AppIntents "Get Repository Status" "リポジトリの状態を取得"
+{ echo "--- ja.lproj"; ls "$APP/Contents/Resources/ja.lproj"; } >> "$OUT/bundle.txt" 2>&1
+
 echo "== 8. 画面キャプチャ（取れた場合のみ）"
 sleep 2
 if screencapture -x "$OUT/screen.png" >> "$OUT/commands.log" 2>&1 && [ -s "$OUT/screen.png" ]; then

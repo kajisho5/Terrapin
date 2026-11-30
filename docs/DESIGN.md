@@ -35,6 +35,7 @@ Finder 上のアイコンバッジ（状態表示）とショートカットメ�
 - クライアント側フック（16 章）。
 - 合わせる前の競合の知らせ（6.6）。
 - コマンドラインの `terrapin`（2.4。使い方は `docs/CLI.md`）。
+- ショートカット App のアクション（2.5。使い方は `docs/SHORTCUTS.md`）。
 - 画面の言葉の英語化（8.6。進め方は `docs/LOCALIZATION.md`）。
 
 作らないもの:
@@ -154,6 +155,15 @@ Finder 拡張（サンドボックス。軽い。Git を実行しない）
 - PATH: Homebrew の Cask は `binary` で `$(brew --prefix)/bin` にリンクする（`packaging/homebrew-tap/Casks/terrapin.rb`）。dmg で入れた人には設定の「一般」の「コマンドラインツール」に、置き場所と PATH に足す 1 行をコピーするボタンつきで見せる。Terrapin が利用者のシェルの設定やリンクを黙って作ることはしない。
 - 文言（`--help` と誤りの文）は英語だけで、String Catalog を通さない（8.6）。
 - 疎通確認（`Scripts/smoke-test.sh` の 7g）が、コマンドがアプリの中にあること、`--version` がアプリと同じであること、`status --json` が git の報告と合うこと、`terrapin commit` で Commit の画面が開くこと、リポジトリの外では失敗することを確かめる。**未確認**: Mac での実行結果（`VERIFICATION.md`）。
+
+### 2.5 ショートカット App のアクション
+ショートカット App と Spotlight に出すアクション（App Intents。Issue #90）。使い方、根拠にした Apple の文書、まだ確かめていないことは `docs/SHORTCUTS.md`。
+- アクションは 2 つ。「リポジトリの状態を取得」はフォルダかファイルを受け取り、`terrapin status --json` と同じ中身を返す。「Terrapin の画面を開く」は画面（Commit・Log・Diff・状態の一覧・Push・Pull・Fetch）とフォルダかファイルを受け取り、その画面を開く。コマンドラインと同じく、Commit や Push を画面なしで実行するアクションは作らない。通信もしない。
+- 置き場所: App Intents の型は `App/Sources/Shortcuts/TerrapinShortcuts.swift`（Xcode がビルドのときにコードから情報を取り出すので、アプリのターゲットに直接置く）。常駐とのやり取りは `ShortcutAgentBridge.swift`。用件の組み立て・状態の読み方・文は TerrapinCore の `Shortcuts/`（`ShortcutActions`）で、Linux のテストがある。
+- つなぎ方: システムはアプリのプロセスの中で `perform()` を呼ぶ。それが常駐か、直接起動されたプロセスかは決められないので、どちらでも常駐の Mach Service へ `queryMenuContext` と `triggerAction` を送る（新しい XPC の呼び出しは足していない）。常駐が答えないときは失敗として返し、ほかの道で値を作らない。
+- 直接起動されたプロセス（2.3）は、ショートカットの操作が動いている間は終了を待ち、操作がすでに始まっていれば設定画面を開かない（TerrapinCore の `ShortcutActivity`）。
+- 文言は、鍵が英語の 2 つの表（`AppIntents.xcstrings`、`AppShortcuts.xcstrings`）に 11 言語で入れる（8.6）。
+- 疎通確認（`Scripts/smoke-test.sh` の 7h）が、出来上がったアプリに App Intents の情報（`Metadata.appintents`）と 2 つのアクションの名前が入っていることを確かめる。ショートカット App からの実行は自動では確かめていない（**未確認**。手順は `MANUAL_CHECK.md` の 20）。
 
 ## 3. macOS 特有の制約と必須回避策（Must-Follow Rules）
 
@@ -648,6 +658,7 @@ Issue #27。画面の言葉は英語（既定）、日本語と、次の段階�
 - `Scripts/check-localization.py` が、日本語の文字列が上の 2 つのどちらかの書き方であること、使う鍵が全部表にあること、全部の言語の値がそろい書式の指定子が合うことを確かめる。CI の「パッケージのテスト」で動く。
 - 画面テストは日本語の文言で探す既存のものを `-AppleLanguages (ja)` で動かし、英語は `EnglishUITests` と `ScreenshotGalleryEnglishUITests`、9 言語は `ScreenshotGalleryLanguagesUITests`（言語ごとに 5 画面をライトで撮る）が受け持つ。
 - コマンドラインの `terrapin` の文言は、いまは英語だけ（2.4）。
+- ショートカット App のアクションの名前・説明・呼び出しの文だけは、鍵が英語の 2 つの表（`AppIntents`、`AppShortcuts`）に入れる（2.5）。訳を引けなかったときにシステムが鍵をそのまま出すので、英語の Mac に日本語が出ないようにするため。`check-localization.py` は、この 2 つの表も `App/Sources/Shortcuts` のコードと突き合わせる。
 - **未確認**: 英語と 9 言語の画面の実機での見え方（`VERIFICATION.md`、手順は `MANUAL_CHECK.md`）。
 
 ### 8.7 終わった操作の通知
@@ -669,7 +680,8 @@ Terrapin/
 +- Config/            Base.xcconfig / Local.xcconfig.example
 +- App/
 |  +- Sources/        AppDelegate*, RepositoryStore, XPCServer, FSEventsMonitor, AgentRegistrar,
-|  |                  CommandLineTools, Preferences, UpdateNotifier, UI/, Settings/, AskPass/
+|  |                  CommandLineTools, Preferences, UpdateNotifier, UI/, Settings/, AskPass/,
+|  |                  Shortcuts/（ショートカット App のアクション。2.5）
 |  +- Resources/      Info.plist, Terrapin.entitlements, LaunchAgent.plist.template, Assets.xcassets,
 |                     Localization/
 +- FinderSyncExtension/

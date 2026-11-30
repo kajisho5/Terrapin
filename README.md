@@ -132,6 +132,9 @@ After you move the app or replace it with a new version, open the new Terrapin o
 ## Command line
 In Terminal, `terrapin commit` or `terrapin log <path>` opens Terrapin's window, and `terrapin status --json` prints the branch, how far it is ahead of or behind its upstream, the number of changes and any operation in progress. The command only opens windows and reads the state; it never commits or pushes by itself. Homebrew adds it to PATH; if you installed from the dmg, Settings > General > Command Line Tool shows the line to add to PATH. See [docs/CLI.md](docs/CLI.md).
 
+## Shortcuts
+The Shortcuts app on your Mac has two Terrapin actions. Get Repository Status returns the branch, the number of changes, and how far the branch is ahead of or behind its upstream. Open Terrapin Window opens Commit, Log, Diff and other windows. Like the command, they only read the state and open windows; they never commit or push by themselves. Running them from the Shortcuts app has not been verified on a Mac yet. See [docs/SHORTCUTS.md](docs/SHORTCUTS.md).
+
 ## Programs in a repository's settings
 When Terrapin reads a repository's status on its own (for the Finder badges), it does not run programs written in that repository's settings (a `core.fsmonitor` hook, `filter.<name>.clean` / `smudge` / `process`). If you trust the repository in the Performance tab of Settings, they are used; the trust is saved in Terrapin's settings. Operations you start yourself, such as Commit and Pull, behave as in Git in the terminal.
 
@@ -142,6 +145,7 @@ Version 0.1.0 is being prepared and has not been tagged or published. It is wait
 - Visually checking that the Finder badges change after switching branches or committing
 - Authenticated network operations (HTTPS passwords, ssh key passphrases, host key confirmation)
 - Registering the background service again after the app is moved or replaced
+- Running the actions from the Shortcuts app
 - Running on macOS 14, and long-running stability
 
 The full list is in [docs/VERIFICATION.md](docs/VERIFICATION.md), and the steps for a person to check on a Mac are in [docs/MANUAL_CHECK.md](docs/MANUAL_CHECK.md) (both in Japanese).

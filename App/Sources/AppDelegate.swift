@@ -11,8 +11,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let isAgent = ProcessInfo.processInfo.environment[IPCConfig.agentEnvironmentKey] == "1"
     private let store = WatchedFolderStore()
     private let repositories = RepositoryStore()
+    /// 「新しいバージョンがあります」の通知。自動の確認は常駐だけが始める。
+    private let updates = UpdateNotifier()
     private lazy var settings = SettingsWindowController(model: SettingsModel(
-        store: store, repositories: repositories, writeQueue: writeQueue,
+        store: store, repositories: repositories, writeQueue: writeQueue, updates: updates,
         onPreferencesChanged: { [weak self] in self?.configureRepositories() }
     ))
     private lazy var client = IPCConfig.machServiceName().map { HostClient(serviceName: $0) }
@@ -114,11 +116,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func startHosting(withListener: Bool) {
         isHosting = true
         statusItem = StatusItemController(
+            updates: updates,
             onShowSettings: { [weak self] in self?.settings.show() },
             onAction: { [weak self] in self?.perform($0) }
         )
         // 常駐側と話せず単独で動く場合も、操作を受けられるよう git の準備は必ず行う。
         configureRepositories()
+        // 新しいバージョンの自動の確認は常駐だけ（直接起動・画面操作のテストでは「今すぐ確認」だけが確認する）。
+        if isAgent { updates.startAutomaticChecks() }
         if withListener {
             guard let name = IPCConfig.machServiceName() else {
                 Log.host.error("XPCMachServiceName is missing in Info.plist; listener not started")

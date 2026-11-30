@@ -56,6 +56,16 @@ ditto "$APP_SRC" "$APP"
 } > "$OUT/bundle.txt" 2>&1
 check "アプリ内に常駐サービスの登録用ファイルがある" test -f "$APP/Contents/Library/LaunchAgents/$LABEL.plist"
 check "Finder 拡張がアプリに入っている" test -d "$APPEX"
+app_icon_ok() { # Xcode が asset catalog（AppIcon.appiconset）から作る Assets.car と、Info.plist に書き足すアイコンの名前
+  test -f "$APP/Contents/Resources/Assets.car" &&
+    [ "$(/usr/libexec/PlistBuddy -c "Print :CFBundleIconName" "$APP/Contents/Info.plist")" = "AppIcon" ]
+}
+check "アプリのアイコンが入っている（Assets.car と CFBundleIconName = AppIcon）" app_icon_ok
+if [ -f "$APP/Contents/Resources/AppIcon.icns" ]; then
+  record INFO "AppIcon.icns もある（CFBundleIconFile: $(/usr/libexec/PlistBuddy -c "Print :CFBundleIconFile" "$APP/Contents/Info.plist" 2>/dev/null)）"
+else
+  record INFO "AppIcon.icns は無い（Assets.car だけ）"
+fi
 
 echo "== 2. 監視フォルダ（架空のサンプルリポジトリ）"
 REPO="$WATCHED/sample-shop"

@@ -201,6 +201,12 @@ class GalleryUITestCase: TerrapinUITestCase {
 
     private func save(_ shot: GalleryShot, appearance: GalleryAppearance, screenshot: XCUIScreenshot, roots: [XCUIElement]) {
         let name = "\(shot.id)--\(appearance.rawValue)"
+        if let dialog = gallerySystemDialogText() {
+            // システムの対話（ローカルネットワークの許可など）が重なった画像は一覧に載せず、テストを失敗にする。
+            print("gallery: system dialog over \(name) in \(self.name): \(dialog)")
+            XCTFail("「\(shot.title)」（\(appearance.rawValue)）を撮るときにシステムの対話が出ていた: \(dialog)")
+            return
+        }
         var findings: [GalleryFinding] = []
         if layoutChecked.insert(shot.id).inserted {
             findings = roots.flatMap { galleryLayoutFindings(in: $0) }
@@ -241,6 +247,17 @@ class GalleryUITestCase: TerrapinUITestCase {
         if Self.failsOnDefiniteProblems, !definite.isEmpty {
             XCTFail("「\(shot.title)」の見た目の不具合: " + definite.map { "\($0.element): \($0.reason)" }.joined(separator: " / "))
         }
+    }
+
+    /// macOS がほかのアプリの上に出す対話（ローカルネットワークの許可など。`com.apple.UserNotificationCenter` が出す）
+    /// が出ていれば、その文言。無ければ nil。撮った画像にこれが重なると、一覧が役に立たなくなる。
+    func gallerySystemDialogText() -> String? {
+        let center = XCUIApplication(bundleIdentifier: "com.apple.UserNotificationCenter")
+        guard center.state != .notRunning else { return nil }
+        let dialog = center.dialogs.firstMatch
+        guard dialog.exists else { return nil }
+        let texts = dialog.staticTexts.allElementsBoundByIndex.map(\.label).filter { !$0.isEmpty }
+        return texts.isEmpty ? "（文言を読めない対話）" : texts.joined(separator: " / ")
     }
 
     // MARK: - はみ出し・重なりの確認

@@ -1,6 +1,7 @@
 import AppKit
 import Observation
 import SwiftUI
+import SystemConfiguration
 import TerrapinCore
 
 /// Daemon（`git daemon`）の画面の状態。画面に関わる変更はメインスレッドで行う。
@@ -92,10 +93,18 @@ final class DaemonWindowModel {
         } catch {
             loadError = AdvancedText.describe(error)
         }
-        if hostName.isEmpty {
-            // 名前の解決に時間がかかることがあるので、画面を止めないよう裏で読む。
-            hostName = await Task.detached { ProcessInfo.processInfo.hostName }.value
-        }
+        if hostName.isEmpty { hostName = Self.bonjourHostName() ?? "" }
+    }
+
+    /// このコンピュータの Bonjour 名（システム設定の「共有」の「ローカルホスト名」）に `.local` を付けたもの。
+    ///
+    /// `ProcessInfo.processInfo.hostName` は名前を DNS で引き直す。CI の Mac のように名前が `.local` で終わると、
+    /// その解決はローカルネットワークの操作になり、窓を開いただけで macOS 15 以降の
+    /// 「ローカルネットワーク上のデバイスを探す」許可ダイアログが出てしまう（TN3179 の DNS operations）。
+    /// ここでは設定の値を読むだけで、名前の解決（通信）はしない。
+    static func bonjourHostName() -> String? {
+        guard let name = SCDynamicStoreCopyLocalHostName(nil) as String?, !name.isEmpty else { return nil }
+        return name + ".local"
     }
 
     @MainActor

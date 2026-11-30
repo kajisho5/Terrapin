@@ -106,12 +106,15 @@ final class LoginEnvironmentTests: XCTestCase {
 
         var environment = sandbox.runner.baseEnvironment
         environment["PATH"] = "/usr/bin:/bin"
+        var foundWithoutFix = false
         do {
             try await GitRunner(gitPath: bin + "/git", environment: environment).run(["terrapin-probe"], in: sandbox.base.path)
-            XCTFail("PATH に無いフォルダの拡張コマンドが見つかってしまった（前提が違う）")
+            foundWithoutFix = true
         } catch let error as GitError {
             XCTAssertNotEqual(error.kind, .launchFailed, error.stderr)
         }
+        // この git が自分の置き場所を自分で探す作りなら、足す前後の差を確かめられない（製品の不具合ではない）。
+        try XCTSkipIf(foundWithoutFix, "この git は PATH に無い自分の置き場所の拡張コマンドも見つける。足す前後の差を確かめられないので飛ばす")
         let fixed = LoginEnvironment.addingDirectory(ofGit: bin + "/git", to: environment)
         let result = try await GitRunner(gitPath: bin + "/git", environment: fixed).run(["terrapin-probe"], in: sandbox.base.path)
         XCTAssertEqual(String(decoding: result.stdout, as: UTF8.self), "probe-ok\n")

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 「一般」タブ: Finder 拡張、常駐サービス、画面の明るさ。
+/// 「一般」タブ: Finder 拡張、常駐サービス、画面の明るさ、新しいバージョンの確認。
 struct GeneralSettingsTab: View {
     let model: SettingsModel
 
@@ -63,6 +63,25 @@ struct GeneralSettingsTab: View {
                     Text("ダーク").tag("dark")
                 }
                 .accessibilityIdentifier("settings-appearance")
+            }
+
+            Section("新しいバージョン") {
+                Toggle("新しいバージョンを自動で確認する", isOn: Binding(
+                    get: { model.updates.automaticCheck },
+                    set: { model.updates.setAutomaticCheck($0) }
+                ))
+                .accessibilityIdentifier("settings-update-automatic")
+                Button("今すぐ確認") { Task { await model.updates.checkNow() } }
+                    .disabled(model.updates.isChecking)
+                    .accessibilityIdentifier("settings-update-check-now")
+                if let result = model.updates.resultText {
+                    Text(result)
+                        .font(.footnote)
+                        .accessibilityIdentifier("settings-update-result")
+                }
+                Text("1 日に 1 回まで、GitHub で公開されたリリースを確かめます。新しいバージョンがあれば、メニューバーのメニューに出します。ダウンロードや入れ替えはしません。送るのはバージョンの問い合わせだけで、利用者やリポジトリの情報は送りません。")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)

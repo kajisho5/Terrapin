@@ -1,0 +1,21 @@
+{
+  "images": [
+    {
+      "idiom": "mac",
+      "scale": "1x",
+      "filename": "menubar-terrapin.png"
+    },
+    {
+      "idiom": "mac",
+      "scale": "2x",
+      "filename": "menubar-terrapin@2x.png"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  },
+  "properties": {
+    "template-rendering-intent": "template"
+  }
+}

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#393B42"/><stop offset="1" stop-color="#25262B"/></linearGradient></defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/><g transform="translate(512,512)"><path d="M-25.04,-307.48 A56,56 0 0 1 25.04,-307.48 L289.04,-175.48 A56,56 0 0 1 320,-125.39 L320,125.39 A56,56 0 0 1 289.04,175.48 L25.04,307.48 A56,56 0 0 1 -25.04,307.48 L-289.04,175.48 A56,56 0 0 1 -320,125.39 L-320,-125.39 A56,56 0 0 1 -289.04,-175.48 Z" fill="#45474F"/>
+  <defs><mask id="k12" maskUnits="userSpaceOnUse" x="-4000" y="-4000" width="8000" height="8000">
+    <rect x="-4000" y="-4000" width="8000" height="8000" fill="#fff"/><circle cx="0" cy="128" r="62" fill="#000"/><circle cx="0" cy="-128" r="68" fill="#000"/></mask></defs>
+  <g mask="url(#k12)" fill="none" stroke="#F2ECDF" stroke-width="56" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M-25.04,-307.48 A56,56 0 0 1 25.04,-307.48 L289.04,-175.48 A56,56 0 0 1 320,-125.39 L320,125.39 A56,56 0 0 1 289.04,175.48 L25.04,307.48 A56,56 0 0 1 -25.04,307.48 L-289.04,175.48 A56,56 0 0 1 -320,125.39 L-320,-125.39 A56,56 0 0 1 -289.04,-175.48 Z"/><path d="M0,-313.39 L0,-128"/><path d="M0,313.39 L0,128"/><path d="M0,-128 L128,-64 L128,64 L0,128 L-128,64 L-128,-64 Z"/></g>
+  <circle cx="0" cy="128" r="46" fill="#F2ECDF"/><circle cx="0" cy="-128" r="52" fill="#F7CB46"/></g></svg>

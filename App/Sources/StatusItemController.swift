@@ -3,8 +3,10 @@ import TerrapinCore
 import TerrapinIPC
 
 /// メニューバーのアイコン。最近操作したリポジトリと、そのよく使う操作を並べる。
+/// 新しいバージョンが見つかっていれば、先頭にその知らせを出す（窓は出さない）。
 final class StatusItemController: NSObject, NSMenuDelegate {
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+    private let updates: UpdateNotifier
     private let onShowSettings: () -> Void
     private let onAction: (ActionRequest) -> Void
 
@@ -16,15 +18,33 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         (.status, "Check for Modifications"),
     ]
 
-    init(onShowSettings: @escaping () -> Void, onAction: @escaping (ActionRequest) -> Void) {
+    init(updates: UpdateNotifier, onShowSettings: @escaping () -> Void, onAction: @escaping (ActionRequest) -> Void) {
+        self.updates = updates
         self.onShowSettings = onShowSettings
         self.onAction = onAction
         super.init()
-        item.button?.image = NSImage(systemSymbolName: "tortoise.fill", accessibilityDescription: "Terrapin")
+        setIcon()
         let menu = NSMenu()
         menu.delegate = self
         rebuild(menu)
         item.menu = menu
+    }
+
+    /// メニューバーの画像（`Assets.xcassets` のテンプレート画像。アプリアイコンと同じ甲羅の絵を黒と透明だけにしたもの。
+    /// `docs/design/icons/final-s2.mjs` で作る）。
+    private static let iconName = "menubar-terrapin"
+
+    private func setIcon() {
+        guard let image = NSImage(named: Self.iconName) else {
+            // 画像が無いのはビルドの不備。押せる項目が消えないよう名前を出し、ログに残す。
+            Log.host.error("menu bar image is missing: \(Self.iconName, privacy: .public)")
+            item.button?.title = "Terrapin"
+            return
+        }
+        // Asset の指定に加えて、ここでもテンプレートとして扱わせる（ライト・ダーク・選択中で色を変えてもらうため）。
+        image.isTemplate = true
+        image.accessibilityDescription = "Terrapin"
+        item.button?.image = image
     }
 
     /// 開くたびに作り直す（最近の一覧が変わる・フォルダが消えることがあるため）。
@@ -35,6 +55,18 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
     private func rebuild(_ menu: NSMenu) {
         menu.removeAllItems()
+        if let update = updates.available {
+            let notice = menu.addItem(
+                withTitle: "新しいバージョン \(update.version) があります", action: #selector(openReleasePage), keyEquivalent: ""
+            )
+            notice.target = self
+            notice.toolTip = update.pageURL.absoluteString
+            notice.identifier = NSUserInterfaceItemIdentifier("status-update-available")
+            let ignore = menu.addItem(withTitle: "このバージョンは知らせない", action: #selector(ignoreUpdate), keyEquivalent: "")
+            ignore.target = self
+            ignore.identifier = NSUserInterfaceItemIdentifier("status-update-ignore")
+            menu.addItem(.separator())
+        }
         let recent = RecentRepositories(paths: Preferences.recentRepositories)
         let roots = recent.available { FileManager.default.fileExists(atPath: $0 + "/.git") }
         if !roots.isEmpty {
@@ -117,6 +149,14 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     @objc private func clearRecent() {
         Preferences.recentRepositories = []
         Log.host.notice("recent repositories cleared")
+    }
+
+    @objc private func openReleasePage() {
+        updates.openReleasePage()
+    }
+
+    @objc private func ignoreUpdate() {
+        updates.ignoreAvailableVersion()
     }
 
     @objc private func showSettings() {

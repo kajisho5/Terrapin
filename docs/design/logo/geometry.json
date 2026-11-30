@@ -1,0 +1,45 @@
+{
+ "aspect": {
+  "l1": {
+   "horizontal": 3.38283633351326,
+   "horizontal-unit": 1.0,
+   "horizontal-small": 3.4621905517578124,
+   "stacked": 0.9639028108272798,
+   "stacked-unit": 0.6410256410256411,
+   "wordmark": 5.012294616699219,
+   "symbol": 0.8724902799759788,
+   "symbol-small": 0.9523809523809524
+  },
+  "l2": {
+   "horizontal": 4.397572051286698,
+   "horizontal-unit": 1.0,
+   "horizontal-small": 4.47692626953125,
+   "stacked": 1.3274547448878118,
+   "stacked-unit": 0.598737184926616,
+   "wordmark": 4.82672378595343,
+   "symbol": 0.8724902799759788,
+   "symbol-small": 0.9523809523809524
+  },
+  "l3": {
+   "horizontal": 3.7546675427459286,
+   "horizontal-unit": 0.5240756526281001,
+   "horizontal-small": 3.8045796571089094,
+   "stacked": 1.1573578770999071,
+   "stacked-unit": 0.5494505494505495,
+   "wordmark": 3.7546675427459286,
+   "wordmark-unit": 0.5240756526281001,
+   "symbol": 0.8724902799759788,
+   "symbol-small": 0.9523809523809524
+  }
+ },
+ "fonts": {
+  "jbm": {
+   "name": "JetBrains Mono Bold",
+   "version": "Version 2.304; ttfautohint (v1.8.4.7-5d5b)"
+  },
+  "jost": {
+   "name": "Jost (wght 560)",
+   "version": "Version 3.710"
+  }
+ }
+}

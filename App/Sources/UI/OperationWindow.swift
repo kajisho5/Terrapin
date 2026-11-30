@@ -139,6 +139,8 @@ final class OperationWindowModel {
     private var nextLineID = 0
     private var lastLineIndex: [GitOutputSource: Int] = [:]
     private var planGeneration = 0
+    /// 実行が終わったとき（成功・失敗・中止）に呼ばれる。終わった操作の通知に使う。
+    @ObservationIgnored var onFinished: ((CompletionNotice.Completion) -> Void)?
 
     init(
         kind: OperationKind, root: String, runner: GitRunner, queue: RepositoryQueue,
@@ -363,6 +365,7 @@ final class OperationWindowModel {
         let fetchSettings = fetchOptions
         let pullSettings = kind == .sync ? syncPullOptions : pullOptions
         let pushSettings = kind == .sync ? syncPushOptions : pushOptions
+        let started = Date()
         var failure: Error?
         do {
             // クライアント側フックは Push（Sync の Push 側を含む）の前後だけ。Fetch・Pull に当たる種類は無い。
@@ -407,6 +410,15 @@ final class OperationWindowModel {
         } else {
             phase = .succeeded
         }
+        let outcome: CompletionNotice.Outcome
+        switch phase {
+        case .succeeded: outcome = .succeeded
+        case .cancelled: outcome = .cancelled
+        default: outcome = .failed
+        }
+        onFinished?(CompletionNotice.Completion(
+            operation: kind.rawValue, repositoryPath: root, duration: Date().timeIntervalSince(started), outcome: outcome
+        ))
     }
 
     /// フックを実行し、その出力を git の出力と同じ流れで出力欄に足す（届いた順を保つため）。

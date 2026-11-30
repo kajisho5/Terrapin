@@ -70,6 +70,25 @@ final class DialogWindowManager: NSObject, NSWindowDelegate {
         windows[key]?.performClose(nil)
     }
 
+    /// その画面が開いていて、いちばん手前にあるか（アプリが前面で、その窓がキーウィンドウ）。閉じたあとは false。
+    func isFrontmost(key: String) -> Bool {
+        guard let window = windows[key] else { return false }
+        return NSApp.isActive && window.isKeyWindow
+    }
+
+    /// 開いている画面を前面に出す。もう閉じていれば、アプリを前面に出すだけ。
+    /// - Returns: 画面が開いていたか。
+    @discardableResult
+    func bringToFront(key: String) -> Bool {
+        guard let window = windows[key] else {
+            NSApp.activate(ignoringOtherApps: true)
+            return false
+        }
+        if window.isMiniaturized { window.deminiaturize(nil) }
+        bringToFront(window)
+        return true
+    }
+
     private func bringToFront(_ window: NSWindow) {
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)

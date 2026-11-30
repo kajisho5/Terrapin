@@ -30,8 +30,12 @@ final class SettingsModel {
     let hooks = HooksModel()
     /// 「高速化」タブの状態。
     let fsMonitor: FSMonitorSettingsModel
+    /// 「高速化」タブの「定期的な手入れ」の状態。
+    let maintenance: MaintenanceSettingsModel
     /// 「一般」タブの「新しいバージョン」の状態（メニューバーのメニューと共有する）。
     let updates: UpdateNotifier
+    /// 「一般」タブの「通知」の状態（操作の窓と共有する）。
+    let completionNotifier: CompletionNotifier
 
     /// 無視されたファイルのバッジを表示するか。
     private(set) var showIgnoredBadge = Preferences.showIgnoredBadge
@@ -70,13 +74,15 @@ final class SettingsModel {
 
     init(
         store: WatchedFolderStore, repositories: RepositoryStore, writeQueue: RepositoryQueue, updates: UpdateNotifier,
-        onPreferencesChanged: @escaping () -> Void
+        completionNotifier: CompletionNotifier, onPreferencesChanged: @escaping () -> Void
     ) {
         self.store = store
         self.updates = updates
+        self.completionNotifier = completionNotifier
         self.onPreferencesChanged = onPreferencesChanged
         self.git = GitSettingsModel(onPreferencesChanged: onPreferencesChanged)
         self.fsMonitor = FSMonitorSettingsModel(store: store, repositories: repositories, queue: writeQueue)
+        self.maintenance = MaintenanceSettingsModel(store: store, repositories: repositories, queue: writeQueue)
     }
 
     func refresh() {
@@ -87,6 +93,8 @@ final class SettingsModel {
         agentRunning = status == .enabled
         agentNeedsApproval = status == .requiresApproval
         loadRunningAgent()
+        // システム設定の「通知」で変えて戻ってきたときのため（設定が切のあいだは読まない）。
+        Task { @MainActor [completionNotifier] in await completionNotifier.refreshAuthorization() }
     }
 
     /// 動いている常駐のバージョンと場所を読む。このプロセスが常駐なら自分の情報、そうでなければ常駐に聞く。

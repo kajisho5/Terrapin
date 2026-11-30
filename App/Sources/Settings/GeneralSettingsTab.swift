@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import TerrapinCore
 
-/// 「一般」タブ: Finder 拡張、常駐サービス、画面の明るさ、新しいバージョンの確認、コマンドラインツール。
+/// 「一般」タブ: Finder 拡張、常駐サービス、画面の明るさ、新しいバージョンの確認、終わった操作の通知、コマンドラインツール。
 struct GeneralSettingsTab: View {
     let model: SettingsModel
 
@@ -85,6 +85,28 @@ struct GeneralSettingsTab: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("settings-update-description")
+            }
+
+            Section("通知") {
+                Toggle("時間のかかった操作が終わったら通知する", isOn: Binding(
+                    get: { model.completionNotifier.isEnabled },
+                    set: { value in Task { await model.completionNotifier.setEnabled(value) } }
+                ))
+                .accessibilityIdentifier("settings-notify-long-operations")
+                if model.completionNotifier.showsDeniedNote {
+                    Text("通知が許可されていません。システム設定の「通知」で Terrapin を選び、「通知を許可」をオンにしてください。")
+                        .font(.footnote)
+                        .accessibilityIdentifier("settings-notify-denied")
+                }
+                if let problem = model.completionNotifier.requestProblem {
+                    Text(problem)
+                        .font(.footnote)
+                        .accessibilityIdentifier("settings-notify-problem")
+                }
+                Text("オンにすると、Clone・Fetch・Pull・Push・Sync が 30 秒以上かかり、その画面が手前にないときに、終わったこと（成功・失敗）を macOS の通知で知らせます。通知を押すと、その画面が手前に出ます。通知に出すのは操作の名前とリポジトリのフォルダの名前だけで、リモートの URL は出しません。初めてオンにしたときに、macOS が通知の許可を尋ねます。")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("settings-notify-description")
             }
 
             CommandLineToolSection()

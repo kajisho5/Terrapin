@@ -386,6 +386,47 @@ Issue #83。
 - 識別子: `apply-patch-clipboard`、`apply-patch-file`（一覧の行）、`stash-list-save-patch`。
 - 根拠: https://git-scm.com/docs/git-stash （`show`）、https://git-scm.com/docs/git-apply 。
 
+### 6.10 選んだ行の履歴（`git log -L`）
+Issue #87。Blame の画面で選んだ行の範囲の履歴を、履歴の画面（Log）に出す。新しい画面は作らない。
+- 選び方: 行をクリックし、Shift を押しながら別の行をクリックする。下の欄の「選んだ行の履歴」を押すと、履歴の画面が開く。
+- git の決まり（https://git-scm.com/docs/git-log の `-L`）と、それに合わせた作り。
+  - パスの指定と一緒に渡せない（「You may not give any pathspec limiters」）。`--follow` もパスの指定が 1 つ要るので付けない（git 2.43.0 で「--follow requires exactly one pathspec」と断られることを確かめた）。`-L` は自分でリネーム前まで辿る。
+  - 起点は 1 つだけ（「you may only give zero or one positive revision arguments」）。`--all` は渡せない。
+  - 行番号は起点のコミットのファイルでの番号（「<start> and <end> … must exist in the starting revision」）。コミットを調べている Blame からはそのコミットを起点にする。作業ツリーの Blame からは HEAD が起点になるので、コミットしていない変更でずれた行番号を HEAD の行番号に直す（`LineRangeMapping`。`git diff -U0 HEAD -- <ファイル>` の `@@` の行から計算する）。範囲の中にコミットしていない変更があれば、開かずに理由を出す。
+  - パッチを伴う（「Implies --patch」）。パッチと `--no-patch` 以外の出し方（`--name-status` など）は、今の git の文書では使えると書いてあるが、git 2.43.0 では「-L does not yet support diff formats besides -p and -s」と断られる。古い git でも動くよう、パッチだけを使う。
+  - `-S` / `-G` との組み合わせは Git 2.54 から。git 2.43.0 では、渡すと別のコミットが出た（正しく絞られない）。使わせない。
+- 読み方: 書式の前後に NUL を置き（`%x00<項目>%x00`）、`-z` は付けない。出力は「NUL、項目、NUL、パッチ」の繰り返しになる。NUL で切って、コミットの項目とパッチを分ける（`LineRangeLogParser`）。コミットごとのパッチは範囲の中の変更だけ。履歴の画面は選んだコミットの差分の欄にこのパッチを出す（コミット全体の差分ではない）。
+- 履歴の画面でそのまま使えるもの: ページ送り（`--max-count`・`--skip`）、メッセージと作者の検索、絞り込み（作者・期間・マージ・最初の親）。ページ送り・メッセージの検索・期間は統合テストで確かめ、作者・マージ・最初の親は git 2.43.0 で動かして確かめた。
+- 履歴の画面で使えなくするもの: 表示範囲の切り替え（起点を変えると行番号が合わなくなる）、ハッシュでの検索（起点を変える）、変更パスの検索（パスの指定）、変更の中身の検索（上のとおり）、統計（`git shortlog` は `-L` を受け取らない）。理由は上の帯の下の説明（`log-line-range-note`）に出す。枝分かれの図はパスで絞った履歴と同じく出さない。
+- 上の帯（`LogToolbar`）に部品は足していない。パスで絞った履歴の表示（`log-path-filter`）に、`パス:開始-終了` を出す。
+- 識別子: `blame-line-history`（ボタン）、`blame-line-selection`（選んでいる行の説明）、`blame-line-history-notice`（開けなかった理由）、`log-line-range-note`。
+- 差分の画面からは開けない（行を選ぶ仕組みが無い）。関数の名前で範囲を決める書き方（`-L:<関数名>:<ファイル>`）も使っていない。
+### 6.11 部分クローンと浅い複製
+Clone の画面の「取り方」（Issue #82）。新しい窓は作らず、既存の画面に 2 つの選択肢を足した。
+- 「過去のファイルの中身は、必要になったときに取る」は `git clone --filter=blob:none`。いまのファイルと履歴の全部を取り、過去のファイルの中身（blob）を省く。「履歴を浅く取る」は `--depth=<数>`。数は 1 以上の整数で、読めないあいだは Clone を押せない。git は `--depth` を付けると既定のブランチだけを取る（`--single-branch`）ので、画面にもそう書く。引数は `CloneOptions`（`TerrapinCore/Operations/PartialClone.swift`）が組み立てる。
+- git のバージョン: `--filter` は git 2.17 の `git clone` からあり、受け取ったものの確かめ方が 2.19 で直った（RelNotes/2.19.0）。`GitFeature.cloneFilter` は 2.19 で、アプリの最低のバージョン（2.36）より古いので、画面での切り替えは要らない。
+- リモートの条件: リモートが `uploadpack.allowFilter` を有効にしていないと、git は「filtering not recognized by server, ignoring」と警告して全部を取る。`file://` でない手元のパスからの Clone では、`--filter` も `--depth` も警告を出して無視する。どちらも終了コードは 0。設定には部分クローンと書かれる（`remote.origin.promisor`）ので、設定からは効いたかどうかが分からない。
+- そこで、Clone のあとに読むだけの確認をする（`PartialCloneService`）。`git rev-list --objects --missing=print --max-count=200 HEAD` に `?` で始まる行があれば、省かれたものがある。`git rev-parse --is-shallow-repository` が `true` なら浅い複製。指定したのに効いていなければ、その理由の候補を画面に出す（`CloneOutcome.notes`）。調べるのは HEAD から 200 コミットの範囲だけ（大きなリポジトリで待たせないため）。
+- 読み取りが起こす通信: 部分クローンでは、足りない中身が要るたびに git が自分でリモートから取る。git 2.43.0 で 1 つずつ確かめた。取りに行くのは blame、`log -S`・`-G`、`log --numstat`・`--stat`、`show`・`diff`（差分の本文と行数）、`cat-file`、`ls-tree -l`、`grep`、`archive`、`checkout`。取りに行かないのは `log`（一覧）、`--name-status`、`status`、大きさを出さない `ls-tree`。
+- 案内: Blame と履歴の画面は開いたときに `remote.<名前>.promisor` を読み、部分クローンなら 1 行の案内を出す（`PartialCloneState.readingNotice`）。Blame は 1 コミットごとに取りに行くことがあり、変更内容の検索（-S・-G）は全部の履歴の中身を取るので、待ち時間が長くなりやすい。案内を出していない画面もある。Repo-browser、ファイルの情報、Export、リビジョンどうしの Diff、Switch / Checkout でも通信は起きる。
+- 認証: 読み取りの実行には認証の入力（askpass）を付けていない。credential helper や ssh-agent で通らないリモートでは、足りない中身を取れず、git のエラーが画面に出る。
+- 識別子: `clone-filter-blobs`、`clone-shallow`、`clone-depth`、`clone-depth-problem`、`clone-options-note`、`clone-result-notes`、`blame-partial-clone-notice`、`log-partial-clone-notice`。
+- テスト: `PartialCloneTests`（`file://` のリモートで、`uploadpack.allowFilter` がある場合と無い場合、`--depth`、手元のパス、Blame が取りに行くこと）。画面は `PartialCloneMaintenanceUITests`。本物のサーバー（GitHub など）相手の部分クローンは**未確認**。
+- 根拠: https://git-scm.com/docs/git-clone （`--filter`、`--depth`）、https://git-scm.com/docs/partial-clone 、https://git-scm.com/docs/git-config （`uploadpack.allowFilter`）、https://github.com/git/git/blob/v2.19.0/Documentation/RelNotes/2.19.0.txt 。
+
+### 6.12 定期的な手入れ（`git maintenance`）
+設定の「高速化」タブの「定期的な手入れ」（Issue #91）。リポジトリごとに登録する・外す。Terrapin が自分から登録することはなく、ボタンを押したあとにも確認を出す。
+- 登録（`MaintenanceService.register`）は `git maintenance start` を実行する。git がすることは 3 つ。利用者の設定（global）の `maintenance.repo` にリポジトリのパスを足す。リポジトリの設定に `maintenance.auto=false` を書き、`maintenance.strategy` がどこにも無ければ `incremental` を書く。macOS では `~/Library/LaunchAgents/` に `org.git-scm.git.hourly.plist`・`daily`・`weekly` を書いて `launchctl bootstrap gui/<利用者の番号>` で launchd に登録する。plist は `start` を実行した git で `git for-each-repo --config=maintenance.repo maintenance run --schedule=<頻度>` を動かす。
+- 通信: `incremental` の予定には 1 時間ごとの prefetch（登録されたすべてのリモートへの `git fetch`）が入っている。Terrapin は完全に手元で動く方針なので、`maintenance.prefetch.enabled` がどこにも無ければ、登録の前にリポジトリの設定へ `false` を書く。利用者が自分で決めた値があれば変えず、通信が起きることを行の状態に出す。`false` のときに予定の実行で `git fetch` が動かないことは、`GIT_TRACE` を見るテストで確かめた。
+- 外す（`MaintenanceService.unregister`）は `git maintenance unregister`。`maintenance.repo` から消すだけで、launchd の登録は残る。git は `maintenance.auto=false` と `maintenance.strategy` を残すので、そのままでは外したあともコマンドのあとの自動の手入れが止まったままになる。そこで、登録のときにリポジトリの設定へ新しく増えた値を Terrapin の設定（`maintenanceAddedSettings`）に覚え、外すときに、値が登録のときのままなら消す。利用者がもともと書いていた値と、あとで変えた値は残す。ターミナルで登録したリポジトリには記録が無いので、設定は消さない。
+- 止める（`MaintenanceService.stopScheduler`）は `git maintenance stop`。launchd の登録を外して 3 つの plist を消す。`maintenance.repo` は変えない。Terrapin の外で登録したリポジトリの定期実行も止まるので、確認にそう書く。
+- 失敗したとき: `start` は一覧と設定を書いたあとで launchd への登録に失敗することがある。そのときは書かれた一覧と設定を外してから理由を出す。外せなかったものがあれば、その名前も出す。
+- 状態の表示: 登録の有無は `maintenance.repo` の値と、git が書くパス（`git rev-parse --show-toplevel`。bare では `--absolute-git-dir`）を比べて決める。launchd の登録は plist のファイルがあるかどうかだけを見る。launchd に読み込まれているかは見ていない。plist の置き場所は git に渡す環境変数 `HOME` から求めて画面に出す。
+- git のバージョン: `register`・`unregister`・`start`・`stop` は git 2.30 から、launchd を使うのは 2.31 から（RelNotes/2.31.0）。`GitFeature.maintenanceLaunchctl` は 2.31 で、アプリの最低のバージョン（2.36）より古い。
+- 識別子: `settings-maintenance-description`、`settings-maintenance-agents-folder`、`settings-maintenance-scheduler`、`settings-maintenance-stop`、`settings-maintenance-notice`、`settings-maintenance-empty`、`settings-maintenance-error`、`settings-maintenance-reload`、行ごとの `settings-maintenance-row-<パス>`・`-state-<パス>`・`-register-<パス>`・`-unregister-<パス>`。
+- テスト: `MaintenanceTests` と `PartialCloneMaintenanceUITests`。どちらも実行機の本物の設定と launchd に触れない。利用者の設定は `GIT_CONFIG_GLOBAL` の一時ファイルにし、plist の置き場所は `HOME` を一時フォルダにして変える。launchctl は git の公式のテスト（t/t7900-maintenance.sh）と同じ `GIT_TEST_MAINT_SCHEDULER="launchctl:<代わりのコマンド>"` で、引数を書き留めるだけのスクリプトに置き換える。本物の launchd に登録して実際に定期実行されることは**未確認**。
+- 根拠: https://git-scm.com/docs/git-maintenance 、https://github.com/git/git/blob/v2.43.0/builtin/gc.c 、https://github.com/git/git/blob/v2.43.0/t/t7900-maintenance.sh 、https://github.com/git/git/blob/v2.31.0/Documentation/RelNotes/2.31.0.txt 。
+
 ## 7. Finder Sync Extension
 
 ### 7.1 ショートカットメニュー
@@ -578,7 +619,7 @@ Issue #83。
 - **バッジ**: 未追跡を親フォルダに伝えるか、無視されたファイルのバッジを表示するか。
 - **Git**: git の場所（自動 / 手動指定）、git のバージョン、利用者の設定（global）の編集。`pull.rebase`、`core.autocrlf` などを選べる。空欄で保存すると、その項目は設定から削除される。
 - **フック**: クライアント側フックの登録（16 章）。
-- **高速化**（`FSMonitorSettingsTab`）: 監視中のリポジトリの一覧。リポジトリごとに、git 組み込みのファイル監視（`core.fsmonitor=true`）を入れる・外す（既定はどれもオフ。オンにすると、そのリポジトリの git の設定に書くので、ターミナルの git にも効く）。見込める効果はコードのコメントでは 10 万ファイルで 1.1 秒が 0.39 秒で、1 万では速くならなかった（Mac での再計測は**未確認**）。そのリポジトリの設定にプログラム（`core.fsmonitor` のフックやフィルター）があるときは、自動の読み取りでは使っていないことと見つかった設定を出し、「このリポジトリを信頼する…」（確認つき）と「信頼をやめる」で切り替える（6.4。保存先は `Preferences.trustedRepositoryRoots`）。
+- **高速化**（`FSMonitorSettingsTab`）: 監視中のリポジトリの一覧。リポジトリごとに、git 組み込みのファイル監視（`core.fsmonitor=true`）を入れる・外す（既定はどれもオフ。オンにすると、そのリポジトリの git の設定に書くので、ターミナルの git にも効く）。見込める効果はコードのコメントでは 10 万ファイルで 1.1 秒が 0.39 秒で、1 万では速くならなかった（Mac での再計測は**未確認**）。そのリポジトリの設定にプログラム（`core.fsmonitor` のフックやフィルター）があるときは、自動の読み取りでは使っていないことと見つかった設定を出し、「このリポジトリを信頼する…」（確認つき）と「信頼をやめる」で切り替える（6.4。保存先は `Preferences.trustedRepositoryRoots`）。同じタブの下に「定期的な手入れ（git maintenance）」がある（`MaintenanceSettingsSections`）。同じ一覧のリポジトリを、確認つきで登録する・外す。何がどこに書かれ、何が launchd に登録されるかを先に見せる（6.11）。
 
 ### 8.5 新しいバージョンの通知
 `UpdateCheck`（`TerrapinCore/Update/`）と `UpdateNotifier`（`App/Sources/`）。自前の通知だけで、ダウンロードや入れ替えはしない（`RELEASE_PLAN.md` 1 章の A）。
@@ -607,6 +648,18 @@ Issue #27。画面の言葉は英語（既定）、日本語と、次の段階�
 - 画面テストは日本語の文言で探す既存のものを `-AppleLanguages (ja)` で動かし、英語は `EnglishUITests` と `ScreenshotGalleryEnglishUITests`、9 言語は `ScreenshotGalleryLanguagesUITests`（言語ごとに 5 画面をライトで撮る）が受け持つ。
 - コマンドラインの `terrapin` の文言は、いまは英語だけ（2.4）。
 - **未確認**: 英語と 9 言語の画面の実機での見え方（`VERIFICATION.md`、手順は `MANUAL_CHECK.md`）。
+
+### 8.7 終わった操作の通知
+Issue #84。`CompletionNotice`（`TerrapinCore/Operations/`。判断と文面）と `CompletionNotifier`（`App/Sources/`。macOS の UserNotifications）。
+- 対象: Clone・Fetch・Pull・Push・Sync（`CloneWindowModel` と `OperationWindowModel`）。ほかの操作（Submodule の更新、Git LFS、`git svn` など）は対象にしていない。
+- 出す条件（`CompletionNotice.shouldNotify`）: 設定がオン、30 秒以上かかった、その画面が手前にない（アプリが前面でないか、その画面がキーウィンドウでない。閉じたあとも含む）、成功か失敗で終わった。利用者が中止したものは知らせない。
+- 既定はオフ。オフのあいだは `UNUserNotificationCenter` に触らず、許可のダイアログも出さない。設定の「一般」でオンにしたときに、まだ聞いていなければ許可を求める（Apple の案内:「Make the request in a context that helps people understand why your app needs authorization」、https://developer.apple.com/documentation/usernotifications/asking-permission-to-use-notifications ）。
+- 断られているとき: 設定はオンのまま、「一般」にそのことと直し方（システム設定の「通知」）を出す。システム設定を開くボタンは置いていない（システム設定のその画面を開く URL を、Apple が文書にしていないため）。出す前にも許可の状態を読み（「Always check your app's authorization status before scheduling local notifications」）、許可が無ければ出さない。
+- 文面（`CompletionNotice.content`）: 題は「<操作の名前> が終わりました」か「<操作の名前> に失敗しました」、本文はリポジトリのフォルダの名前。リモートの URL、資格情報、git のエラーの文面、フォルダの場所は出さない。Clone は保存先のフォルダの名前を出す。
+- 押したとき: 通知に持たせた画面の名前（`DialogWindowManager` の key）で、その画面を手前に出す。もう閉じていれば、アプリを前面に出すだけ。同じ画面の通知は 1 つにまとめる（要求の名前を画面ごとに同じにする。「If the identifier matches a previously delivered notification, the system … replaces the old notification with the new one」）。
+- アプリが前面のとき（Terrapin のほかの画面を見ているとき）も出すよう、`userNotificationCenter(_:willPresent:withCompletionHandler:)` で表示を指定する。実装しないと出ない（「the system behaves as if you had passed the UNNotificationPresentationOptionNone option」）。
+- Info.plist の鍵と entitlement は足していない。Apple の上の文書と `UNUserNotificationCenter` の文書に、手元の通知のために要る鍵の指定は無い。メニューバーに常駐するアプリ（`LSUIElement`）についての制限も、文書には見当たらなかった。**Mac の実機では未確認**（12 章）。
+- 画面操作のテスト（DEBUG ビルドの `--ui-test`）: 本物の通知にも許可の要求にも触らない（18.5）。
 
 ## 9. リポジトリ構成
 ```
@@ -683,6 +736,7 @@ Phase 2 で確認したもの（`macos-26`、仮署名ビルド）:
 6. 本物の LFS サーバーと本物の SVN サーバー相手の動作、Daemon の画面操作、画像の差分の見た目。
 7. 英語の画面の実機での見え方、Homebrew からのインストール、iPhone での紹介サイトの動き、同期アプリのフォルダと並べたときの見え方。
 8. 新しい機能（合わせる前の競合の知らせ、`terrapin`、競合の印の確認、自動の読み取りの守り）の、Mac での動き。
+9. 終わった操作の通知（8.7）。通知が実際に出るか、押すと画面が手前に出るか、メニューバーに常駐するアプリ（`LSUIElement`）と仮署名のビルドで許可のダイアログが出るかは、どれも未確認。自動で確かめたのは、判断のロジックと、設定の保存、出したことにした通知の記録だけ。手順は `MANUAL_CHECK.md` の 18。
 
 長時間の安定性（`Scripts/stability-test.sh`、約 300 回の操作）は、PR #97 の実行で PASS 41・FAIL 0 だった（常駐のメモリ約 69MB、拡張約 35MB で増えない）。
 
@@ -873,6 +927,7 @@ TortoiseGit の Client Side Hook Scripts に相当する。git 標準の `.git/h
 - 新しいバージョンの確認: 本物の通信をしない。環境変数 `TERRAPIN_UITEST_UPDATE_RESPONSE` が指すファイルを応答（HTTP 200）の本文として読む。無ければ通信せずに失敗にする。自動の確認は始めない。
 - Commit 画面の保存（下書きなど）: 一時フォルダの `terrapin-ui-test-state/` の下に、対象のリポジトリごとに分ける。
 - 履歴の列の設定も、テスト時は専用の保存先を使う。
+- 終わった操作の通知（8.7）: 本物の通知も許可の要求も行わない（許可のダイアログが出ると、ほかの画面テストのクリックを覆う）。`CompletionNotifier` が、記録だけの `RecordingNotificationBackend` を使う。出したことにした通知は環境変数 `TERRAPIN_UITEST_NOTIFICATION_LOG` が指すファイルに「題、タブ、本文」の 1 行で足す。許可を求められたときの答えは `TERRAPIN_UITEST_NOTIFICATION_AUTHORIZATION`（`deny` で断る）、時間の決まりは `TERRAPIN_UITEST_NOTIFICATION_MIN_SECONDS`、画面が手前にないものとして扱うかは `TERRAPIN_UITEST_NOTIFICATION_ASSUME_BACKGROUND=1` で決める。配布用のビルドを `--ui-test` で起動したときも、本物の通知には触らない（`SystemNotificationBackend` が何もしない）。
 
 ### 18.6 対話の入口 `PanelChooser`
 - ファイル・フォルダを選ぶ対話（`NSOpenPanel` / `NSSavePanel`）の入口。アプリの中で対話を出すときは、必ずここを通す。

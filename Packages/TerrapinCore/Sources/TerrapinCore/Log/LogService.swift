@@ -82,6 +82,12 @@ public struct LogQuery: Equatable, Sendable {
     /// 大文字小文字は `ignoresCase` に従う（git の `--regexp-ignore-case` は `-S` / `-G` にも効く）。
     public var contentSearch: String?
     public var contentSearchKind: LogContentSearchKind
+    /// `path` のファイルの、この行の範囲の履歴だけを辿る（`-L<開始>,<終了>:<ファイル>`）。nil は範囲なし。
+    /// git の決まり（https://git-scm.com/docs/git-log の `-L`）で、パスの指定（`path` の `--` 以降、`pathSearch`）とは一緒に渡せず、
+    /// 起点は 1 つだけ（`scope` の `.all` は使えない）。行番号は起点のコミットのファイルでの番号。
+    /// `--follow` も付けない（パスの指定が 1 つ要るため。`-L` は自分でリネーム前まで辿る）。
+    /// 変更の中身の検索（`-S` / `-G`）と `--no-walk` も渡さない（`-L` との組み合わせは Git 2.54 より前では正しく絞られない）。
+    public var lineRange: LogLineRange?
 
     public init(
         scope: Scope = .head, maxCount: Int? = nil, skip: Int = 0,
@@ -194,12 +200,35 @@ public struct LogService: Sendable {
     /// `git log` に渡す引数の並び。
     public static func logArguments(_ query: LogQuery) -> [String] {
         // 子より先に親が出ない順にする（枝分かれ図の計算がこの順を前提にしている）。
+        if let lineRange = query.lineRange, let path = nonEmpty(query.path) {
+            return lineRangeLogArguments(query, path: path, lineRange: lineRange)
+        }
         var arguments = ["log"] + LogParser.outputArguments + ["--date-order"]
         if let maxCount = query.maxCount { arguments.append("--max-count=\(maxCount)") }
         if query.skip > 0 { arguments.append("--skip=\(query.skip)") }
         arguments += filterArguments(query)
         if nonEmpty(query.path) != nil && query.followsRenames { arguments.append("--follow") }
         return arguments + revisionAndPathArguments(query)
+    }
+
+    /// 行の範囲の履歴（`-L`）の引数の並び。出力はパッチを伴うので、読むのは `LineRangeLogParser`。
+    static func lineRangeLogArguments(_ query: LogQuery, path: String, lineRange: LogLineRange) -> [String] {
+        var arguments = ["log"] + LineRangeLogParser.outputArguments + ["--date-order"]
+        if let maxCount = query.maxCount { arguments.append("--max-count=\(maxCount)") }
+        if query.skip > 0 { arguments.append("--skip=\(query.skip)") }
+        var filters = query
+        filters.contentSearch = nil
+        filters.noWalk = false
+        arguments += filterArguments(filters)
+        arguments.append("-L\(lineRange.start),\(lineRange.end):" + path)
+        switch query.scope {
+        case .head, .all:
+            // 起点は 1 つだけ。`.all` は渡せないので、現在のブランチから辿る。
+            break
+        case .ref(let name):
+            arguments += ["--end-of-options", name]
+        }
+        return arguments
     }
 
     /// 件数・出力の形を除いた、コミットの絞り込みの引数（検索語、期間、マージ、最初の親）。
@@ -284,6 +313,9 @@ public struct LogService: Sendable {
     /// - Parameter root: リポジトリの最上位（正規化済みの絶対パス）。
     /// - Throws: それ以外の失敗（参照が存在しない、リポジトリではない、など）は `GitError`。
     public func commits(root: String, query: LogQuery = LogQuery()) async throws -> [Commit] {
+        if query.lineRange != nil, Self.nonEmpty(query.path) != nil {
+            return try await lineRangePage(root: root, query: query).commits
+        }
         let result: GitCommandResult
         do {
             if Self.nonEmpty(query.contentSearch) != nil {

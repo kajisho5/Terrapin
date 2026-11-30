@@ -39,11 +39,13 @@ These are implemented and pass the automated checks described in `docs/VERIFICAT
 | Area | Main features |
 |---|---|
 | Finder | Status badges (modified, added, conflicted, untracked, ignored and more), shortcut menu (Git operations, and opening or copying the link to the page of a file or folder on the remote), toolbar menu (branch and how far it is ahead of or behind its upstream) |
-| Daily operations | Commit (including selecting individual hunks), Pull / Push / Fetch / Sync, Revert, Add, Stash, Clean up, Clone, Init |
-| History and diffs | Diff, Show Log, Reflog, Blame, Revision Graph, Repo-browser, Bisect |
+| Daily operations | Commit (including selecting individual hunks), Pull / Push / Fetch / Sync, Revert, Add, Stash, Clean up, Clone, Init, a notification when a long operation finishes (off until you turn it on) |
+| History and diffs | Diff, Show Log, Reflog, Blame (with the history of the lines you select), Revision Graph, Repo-browser, Bisect |
 | Branches and integration | Switch / Checkout, creating branches and tags, Merge, interactive Rebase, Cherry-pick, continuing or aborting an operation in progress, resolving conflicts |
 | Remotes | Adding, changing and removing remotes, entering credentials (askpass) |
 | Other | Submodule, Worktree, Git LFS, creating and applying patches (also from diff text on the clipboard; a stash can be saved as a patch), Export, client-side hooks |
+
+Clone can fetch the contents of older files later (`--filter=blob:none`) and can fetch a shallow history (`--depth`). In the Performance tab of Settings you can register a repository for scheduled maintenance (`git maintenance`). Nothing is registered automatically.
 
 Diff shows the changes of a file, unified or side by side.
 
@@ -167,7 +169,12 @@ In Settings under General > New Versions, the switch “Check for new versions a
 - Result: if there is a newer version, Terrapin only shows a notice in the menu bar menu. It downloads and installs nothing.
 
 ### Network operations you start (done by your Mac's `git`)
-Clone, Fetch, Pull, Push, Sync, updating submodules, Git LFS fetch and locks, and `git svn` are run by the `git` on your Mac when you start them in a window. The servers and the authentication follow your git, ssh and credential helper settings. Terrapin never runs Fetch or the like by itself, and there is no background fetch. Terrapin takes your password or passphrase in its own window and hands it to git, and does not store it.
+Clone, Fetch, Pull, Push, Sync, updating submodules, Git LFS fetch and locks, and `git svn` are run by the `git` on your Mac when you start them in a window. The servers and the authentication follow your git, ssh and credential helper settings. Terrapin takes your password or passphrase in its own window and hands it to git, and does not store it.
+
+Terrapin never runs Fetch or the like by itself. git connects on its own in two cases:
+
+- In a partial clone (a repository cloned with "Fetch the contents of older files only when needed" in the Clone window), git fetches the missing contents from the remote during Blame, showing diffs, searching changed content, and switching to older commits. The Blame and Show Log windows say so.
+- When you register a repository for scheduled maintenance (`git maintenance`) in the Performance tab of Settings, git runs on a schedule from launchd. When you register from Terrapin, it writes a setting that turns off the background fetch (prefetch). A repository where you have turned on `maintenance.prefetch.enabled` yourself uses the network on a schedule, and its row says so.
 
 Three other things happen only when you press something:
 - Terrapin opens the release page or an issue tracker link in your default browser. The browser makes the request.

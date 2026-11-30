@@ -38,11 +38,13 @@ Finder から離れずに Git を使いたい人や、ターミナルの `git` �
 | 分類 | 主な機能 |
 |---|---|
 | Finder | 状態のバッジ（変更・追加・競合・未追跡・無視など）、ショートカットメニュー（Git の操作と、ファイルやフォルダのリモートのページを開く・リンクをコピー）、ツールバーのメニュー（ブランチと上流との差） |
-| 日常の操作 | Commit（ハンク単位の選択を含む）、Pull / Push / Fetch / Sync、Revert、Add、Stash、Clean up、Clone、Init |
-| 履歴と差分 | Diff、Show Log、Reflog、Blame、Revision Graph、Repo-browser、Bisect |
+| 日常の操作 | Commit（ハンク単位の選択を含む）、Pull / Push / Fetch / Sync、Revert、Add、Stash、Clean up、Clone、Init、時間のかかった操作が終わったときの通知（設定でオンにしたときだけ） |
+| 履歴と差分 | Diff、Show Log、Reflog、Blame（選んだ行の履歴も見られる）、Revision Graph、Repo-browser、Bisect |
 | ブランチと統合 | Switch / Checkout、ブランチ・タグの作成、Merge、対話式の Rebase、Cherry-pick、途中の操作の続行・中止、競合の解決 |
 | リモート | Remotes の追加・変更・削除、認証の入力（askpass） |
 | そのほか | Submodule、Worktree、Git LFS、パッチの作成と適用（クリップボードの差分も当てられる。Stash はパッチとして保存できる）、Export、クライアント側フック |
+
+Clone では過去のファイルの中身を後で取る（`--filter=blob:none`）ことと、履歴を浅く取る（`--depth`）ことを選べます。設定の「高速化」タブではリポジトリを定期的な手入れ（`git maintenance`）に登録できます。登録は自動ではしません。
 
 Diff はファイルの変更を 1 列（Unified）か左右に並べて（Side by Side）表示します。
 
@@ -166,7 +168,12 @@ Terrapin は初期設定では自分から通信しません。自分から通�
 - 結果: 新しいバージョンがあれば、メニューバーのメニューに知らせを出すだけです。ダウンロードも入れ替えもしません。
 
 ### 利用者の操作で Mac の git が行う通信
-Clone、Fetch、Pull、Push、Sync、Submodule の更新、Git LFS の取得とロック、git svn は、利用者が画面で操作したときに、Mac の `git` が行います。接続先と認証は、git・ssh・credential helper の設定のとおりです。Terrapin が自分で Fetch などを動かすことはなく、バックグラウンドで Fetch する仕組みもありません。認証の入力は Terrapin の窓で受けて git に渡しますが、保存はしません。
+Clone、Fetch、Pull、Push、Sync、Submodule の更新、Git LFS の取得とロック、git svn は、利用者が画面で操作したときに、Mac の `git` が行います。接続先と認証は、git・ssh・credential helper の設定のとおりです。認証の入力は Terrapin の窓で受けて git に渡しますが、保存はしません。
+
+Terrapin が自分で Fetch などを動かすことはありません。git が自分で通信するのは、次の 2 つの場合です。
+
+- 部分クローンのリポジトリ（Clone の画面で「過去のファイルの中身は、必要になったときに取る」を選んだもの）では、Blame、差分の表示、変更内容の検索、過去のコミットへの切り替えのときに、git が足りない中身をリモートから取ります。Blame と Show Log の画面に、その案内を出します。
+- 設定の「高速化」タブでリポジトリを定期的な手入れ（`git maintenance`）に登録すると、git が launchd から定期的に動きます。Terrapin から登録したときは、裏での Fetch（prefetch）をしない設定を書きます。`maintenance.prefetch.enabled` を自分で有効にしているリポジトリでは、定期的に通信が起きます。その行には「定期的に通信が起きます」と出します。
 
 利用者が押したときだけ起きることが、ほかに 3 つあります。
 - リリースのページや課題管理システムのリンクを、既定のブラウザで開きます。通信するのはブラウザです。

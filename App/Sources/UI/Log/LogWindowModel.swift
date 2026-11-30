@@ -124,6 +124,8 @@ final class LogWindowModel {
     /// リモート（origin）の Web のページの元の場所。origin が無い・ホスティングの種類が分からないときは nil
     /// （そのときは「リモートで開く」などの項目を出さない）。
     private(set) var remoteWeb: RemoteWebRepository?
+    /// 部分クローンのリポジトリで出す案内（差分の表示や変更内容の検索で通信が起きること）。そうでなければ nil。
+    private(set) var partialCloneNotice: String?
 
     // MARK: 選択中のコミット
 
@@ -172,6 +174,9 @@ final class LogWindowModel {
     @ObservationIgnored private var jumpTask: Task<Void, Never>?
     @ObservationIgnored private var hasLoadedBugtraq = false
     @ObservationIgnored private var hasLoadedRemoteWeb = false
+    /// 行の範囲の履歴で、コミットごとの「範囲の中の変更だけ」のパッチ（ハッシュ → パッチ）。一覧と一緒に読む。
+    @ObservationIgnored private var lineRangePatches: [String: String] = [:]
+    @ObservationIgnored private var hasLoadedPartialClone = false
 
     /// - Parameters:
     ///   - initialScope: 最初に出す表示範囲。参照ブラウザから開くときは、選んだ参照（refs/heads/main など）を渡す。
@@ -191,6 +196,20 @@ final class LogWindowModel {
         guard let path = selectedFilePath else { return nil }
         if let diff = fileDiffs.first(where: { $0.path == path }) { return diff }
         return FileDiff(oldPath: path, newPath: path, kind: .modified)
+    }
+
+    /// 行の範囲の履歴（`git log -L`）を出しているときの、その範囲。ふつうの履歴では nil。
+    var lineRange: LogLineRange? { pathFilter?.lineRange }
+
+    /// 表示範囲（ブランチ）を切り替えられるか。行の範囲の履歴では、行番号が起点のコミットのものなので切り替えない。
+    var canChangeScope: Bool { lineRange == nil }
+
+    /// 統計を出せるか。行の範囲の履歴では、同じ範囲を数える手段（`git shortlog`）が `-L` を受け取らないので出せない。
+    var canShowStatistics: Bool { lineRange == nil }
+
+    /// その検索の対象を、今の履歴で使えるか。
+    func isAvailable(_ field: LogSearchField) -> Bool {
+        LogDisplay.isAvailable(field, pathFilter: pathFilter)
     }
 
     /// 図を出すか。
@@ -248,13 +267,13 @@ final class LogWindowModel {
     }
 
     func changeScope(_ newScope: LogScopeChoice) {
-        guard newScope != scope else { return }
+        guard canChangeScope, newScope != scope else { return }
         scope = newScope
         reload()
     }
 
     func changeSearchField(_ field: LogSearchField) {
-        guard field != searchField else { return }
+        guard field != searchField, isAvailable(field) else { return }
         searchField = field
         if LogDisplay.isFiltering(searchText: searchText) { reload() }
     }
@@ -451,11 +470,14 @@ final class LogWindowModel {
             guard let self else { return }
             await self.loadBugtraqIfNeeded()
             await self.loadRemoteWebIfNeeded()
+            await self.loadPartialCloneIfNeeded()
             do {
                 let list = try await self.logService.branches(root: self.root)
                 let tags = try await HistoryOperations(root: self.root, runner: self.runner).tags()
-                let page = try await self.logService.commits(root: self.root, query: query)
+                let loaded = try await self.loadPage(query)
                 guard generation == self.historyGeneration else { return }
+                self.lineRangePatches = loaded.patches
+                let page = loaded.commits
                 self.branches = list
                 self.jumpTargets = LogDisplay.jumpTargets(branches: list, tags: tags)
                 self.appliedQuery = query
@@ -517,6 +539,7 @@ final class LogWindowModel {
 
     /// 統計の画面を、今出している一覧と同じ範囲・条件で開く。
     func showStatistics() {
+        guard canShowStatistics else { return }
         statsModel = LogStatsModel(root: root, runner: runner, query: statisticsQuery, conditionText: conditionText)
         isStatsShown = true
     }
@@ -529,7 +552,7 @@ final class LogWindowModel {
         case .all: parts = [tr("すべてのブランチ")]
         case .branch(let name): parts = [LogDisplay.shortRevision(name)]
         }
-        if let pathFilter { parts.append(pathFilter.path) }
+        if let pathFilter { parts.append(pathFilter.displayText) }
         if isShowingFilteredResults && (LogDisplay.isFiltering(searchText: searchText) || filter.isActive) {
             parts.append(tr("絞り込みあり"))
         }
@@ -656,6 +679,19 @@ final class LogWindowModel {
         }
     }
 
+    /// 部分クローンかどうかを、開いたときに 1 回だけ読む（設定を読むだけで通信しない）。読めなければ案内を出さないだけにする。
+    @MainActor
+    private func loadPartialCloneIfNeeded() async {
+        guard !hasLoadedPartialClone else { return }
+        hasLoadedPartialClone = true
+        do {
+            partialCloneNotice = try await PartialCloneService(runner: runner).state(root: root).readingNotice
+        } catch {
+            partialCloneNotice = nil
+            Log.host.error("reading partial clone state failed: \(String(describing: error), privacy: .public)")
+        }
+    }
+
     private func reloadAfterTyping() {
         searchTask?.cancel()
         searchTask = Task { @MainActor [weak self] in
@@ -688,8 +724,10 @@ final class LogWindowModel {
         query.skip = fetchedCount
         isLoadingMore = true
         do {
-            let page = try await logService.commits(root: root, query: query)
+            let loaded = try await loadPage(query)
             guard generation == historyGeneration else { return false }
+            lineRangePatches.merge(loaded.patches) { _, new in new }
+            let page = loaded.commits
             fetchedCount += page.count
             hasMore = page.count >= Self.pageSize
             applyCommits(LogDisplay.appendingPage(commits, page))
@@ -702,6 +740,32 @@ final class LogWindowModel {
             isLoadingMore = false
             return false
         }
+    }
+
+    /// 履歴の 1 ページを読む。行の範囲の履歴では、コミットごとのパッチも一緒に受け取る（`-L` はパッチを伴う）。
+    @MainActor
+    private func loadPage(_ query: LogQuery) async throws -> LineRangeLogPage {
+        if query.lineRange != nil {
+            return try await logService.lineRangePage(root: root, query: query)
+        }
+        return LineRangeLogPage(commits: try await logService.commits(root: root, query: query), patches: [:])
+    }
+
+    /// 行の範囲の履歴で、選んだコミットの「範囲の中の変更だけ」を差分の欄に出す形にする。
+    private func lineRangeDetail(for hash: String) throws -> (files: [ChangedFile], diffs: [FileDiff]) {
+        guard let patch = lineRangePatches[hash] else { return ([], []) }
+        let diffs = try DiffParser.parse(patch)
+        let files = diffs.map { diff -> ChangedFile in
+            let status: ChangedFile.Status
+            switch diff.kind {
+            case .added: status = .added
+            case .deleted: status = .deleted
+            case .renamed: status = .renamed
+            case .modified, .binary: status = .modified
+            }
+            return ChangedFile(path: diff.path, status: status, originalPath: diff.kind == .renamed ? diff.oldPath : nil)
+        }
+        return (files, diffs)
     }
 
     private func applyCommits(_ newCommits: [Commit]) {
@@ -771,8 +835,17 @@ final class LogWindowModel {
                 let detail = try await self.logService.commitDetail(root: self.root, commit: hash)
                 guard generation == self.detailGeneration else { return }
                 self.commitDetail = detail
-                let files = try await self.logService.changedFiles(root: self.root, commit: hash)
-                let diffs = try await self.diffService.commitDiff(root: self.root, commit: hash)
+                let files: [ChangedFile]
+                let diffs: [FileDiff]
+                if self.lineRange != nil {
+                    // コミット全体の差分ではなく、選んだ行の範囲の中の変更だけを出す。
+                    let ranged = try self.lineRangeDetail(for: hash)
+                    files = ranged.files
+                    diffs = ranged.diffs
+                } else {
+                    files = try await self.logService.changedFiles(root: self.root, commit: hash)
+                    diffs = try await self.diffService.commitDiff(root: self.root, commit: hash)
+                }
                 guard generation == self.detailGeneration else { return }
                 self.changedFiles = files
                 self.fileDiffs = diffs

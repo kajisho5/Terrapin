@@ -13,8 +13,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let repositories = RepositoryStore()
     /// 「新しいバージョンがあります」の通知。自動の確認は常駐だけが始める。
     private let updates = UpdateNotifier()
+    /// 時間のかかった操作が終わったときの通知（設定で入にしたときだけ）。
+    let completionNotifier = CompletionNotifier()
     private lazy var settings = SettingsWindowController(model: SettingsModel(
         store: store, repositories: repositories, writeQueue: writeQueue, updates: updates,
+        completionNotifier: completionNotifier,
         onPreferencesChanged: { [weak self] in self?.configureRepositories() }
     ))
     private lazy var client = IPCConfig.machServiceName().map { HostClient(serviceName: $0) }
@@ -120,6 +123,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             onShowSettings: { [weak self] in self?.settings.show() },
             onAction: { [weak self] in self?.perform($0) }
         )
+        // 終わった操作の通知。設定が切のあいだは、macOS の通知の仕組みに触らない。
+        completionNotifier.isWindowFrontmost = { [weak self] key in self?.dialogs.isFrontmost(key: key) ?? false }
+        completionNotifier.start { [weak self] key in
+            // 通知が押された。操作の窓がまだ開いていれば前面に出す。
+            if let key {
+                self?.dialogs.bringToFront(key: key)
+            } else {
+                NSApp.activate(ignoringOtherApps: true)
+            }
+        }
         // 常駐側と話せず単独で動く場合も、操作を受けられるよう git の準備は必ず行う。
         configureRepositories()
         // 新しいバージョンの自動の確認は常駐だけ（直接起動・画面操作のテストでは「今すぐ確認」だけが確認する）。
@@ -427,8 +440,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         var key = ref.map { "log:\(context.root):\($0)" } ?? "log:\(context.root)"
         var title = "Log — \(name)"
         if let pathFilter {
-            key += ":path:\(pathFilter.path)"
-            title = "Log — \(name)/\(pathFilter.path)"
+            // 行の範囲の履歴は、範囲ごとに別の画面にする。
+            key += ":path:\(pathFilter.displayText)"
+            title = "Log — \(name)/\(pathFilter.displayText)"
         }
         dialogs.show(
             key: key, title: title,

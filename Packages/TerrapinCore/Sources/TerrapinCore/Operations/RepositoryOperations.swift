@@ -480,16 +480,23 @@ public struct RepositoryOperations: Sendable {
     /// - Returns: 複製してできたリポジトリへの操作。
     @discardableResult
     public static func clone(
-        url: String, into destination: String, runner: GitRunner,
+        url: String, into destination: String, options: CloneOptions = CloneOptions(), runner: GitRunner,
         onOutput: @escaping @Sendable (GitOutputLine) -> Void = { _ in }
     ) async throws -> RepositoryOperations {
         guard !url.isEmpty else { throw RepositoryOperationError.invalidArgument(url) }
         guard !destination.isEmpty else { throw RepositoryOperationError.invalidArgument(destination) }
         let parent = (destination as NSString).deletingLastPathComponent
         try await runner.runStreaming(
-            ["clone", "--progress", "--", url, destination], in: parent, interactive: true, onOutput: onOutput
+            try cloneArguments(url: url, destination: destination, options: options),
+            in: parent, interactive: true, onOutput: onOutput
         )
         return RepositoryOperations(runner: runner, root: PathKey.normalize(path: destination))
+    }
+
+    /// `git clone` に渡す引数の並び。
+    /// - Throws: 取り方の指定が使えない形（`--depth` が 1 未満）のとき `RepositoryOperationError.invalidArgument`。
+    public static func cloneArguments(url: String, destination: String, options: CloneOptions = CloneOptions()) throws -> [String] {
+        ["clone", "--progress"] + (try options.arguments()) + ["--", url, destination]
     }
 
     /// フォルダを新しいリポジトリにする。

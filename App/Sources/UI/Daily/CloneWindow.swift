@@ -16,16 +16,26 @@ final class CloneWindowModel {
 
     var url: String
     var parentPath: String
+    /// 過去のファイルの中身を、必要になるまで省く（`--filter=blob:none`）。
+    var omitsBlobs = false
+    /// 履歴を浅く取る（`--depth`）。
+    var isShallow = false
+    /// 浅く取るときのコミットの数（入力欄の文字）。
+    var depthText = "1"
     private(set) var folderName: String
     private(set) var lines: [DailyLogView.Line] = []
     private(set) var phase: Phase = .idle
     private(set) var clonedPath: String?
+    /// Clone のあとで確かめて分かった、効かなかった指定の案内。
+    private(set) var resultNotes: [String] = []
 
     private let runner: GitRunner
     private var folderNameEdited = false
     private var task: Task<Void, Never>?
     private var nextLineID = 0
     private var lastLineIndex: [GitOutputSource: Int] = [:]
+    /// 実行が終わったとき（成功・失敗・中止）に呼ばれる。終わった操作の通知に使う。
+    @ObservationIgnored var onFinished: ((CompletionNotice.Completion) -> Void)?
 
     init(url: String, parentPath: String, runner: GitRunner) {
         self.url = url
@@ -60,7 +70,34 @@ final class CloneWindowModel {
     }
 
     var canStart: Bool {
-        !isRunning && !trimmedURL.isEmpty && !trimmedFolderName.isEmpty && inputProblem == nil
+        !isRunning && !trimmedURL.isEmpty && !trimmedFolderName.isEmpty && inputProblem == nil && depthProblem == nil
+    }
+
+    /// 取り方の指定。浅く取る数が読めないときは nil（`depthProblem` に理由が出る）。
+    var options: CloneOptions? {
+        guard isShallow else { return CloneOptions(omitsBlobs: omitsBlobs) }
+        guard let depth = CloneOptions.depth(fromText: depthText) else { return nil }
+        return CloneOptions(omitsBlobs: omitsBlobs, depth: depth)
+    }
+
+    var depthProblem: String? {
+        options == nil ? tr("コミットの数は、1 以上の整数で入れてください。") : nil
+    }
+
+    /// 取り方を指定したときに、実行の前に出す案内。指定していなければ空。
+    var optionNotes: [String] {
+        var notes: [String] = []
+        if omitsBlobs {
+            notes.append(tr("あとで差分の表示・Blame・変更内容の検索・過去のコミットへの切り替えをすると、足りない中身をリモートから取るため通信が起きます。リモートにつながらないと、それらの操作は失敗します。"))
+        }
+        if isShallow {
+            notes.append(tr("指定した数より前の履歴は取りません。既定のブランチだけを取ります（--single-branch）。"))
+        }
+        // git は、file:// でない手元のパスからの Clone では --filter も --depth も無視する。
+        if !notes.isEmpty, trimmedURL.hasPrefix("/"), FileManager.default.fileExists(atPath: trimmedURL) {
+            notes.append(tr("ローカルのパスからの Clone では、git はこの指定を無視します。効かせるには、file:// で始まる URL にしてください。"))
+        }
+        return notes
     }
 
     /// URL が変わったとき、フォルダ名を手で直していなければ URL から決め直す。
@@ -78,12 +115,13 @@ final class CloneWindowModel {
 
     @MainActor
     func start() {
-        guard canStart else { return }
+        guard canStart, let options else { return }
         lines = []
+        resultNotes = []
         lastLineIndex = [:]
         clonedPath = nil
         phase = .running
-        task = Task { await self.run() }
+        task = Task { await self.run(options: options) }
     }
 
     func cancel() {
@@ -91,7 +129,7 @@ final class CloneWindowModel {
     }
 
     @MainActor
-    private func run() async {
+    private func run(options: CloneOptions) async {
         // git の出力は別のスレッドから届く。届いた順を保ったまま、メインスレッドで画面に足す。
         let (stream, continuation) = AsyncStream<GitOutputLine>.makeStream()
         let pump = Task { @MainActor [weak self] in
@@ -102,9 +140,12 @@ final class CloneWindowModel {
         let runner = self.runner
         let address = trimmedURL
         let destination = destinationPath
+        let started = Date()
         var failure: Error?
         do {
-            try await RepositoryOperations.clone(url: address, into: destination, runner: runner, onOutput: sink)
+            try await RepositoryOperations.clone(
+                url: address, into: destination, options: options, runner: runner, onOutput: sink
+            )
         } catch {
             failure = error
         }
@@ -118,8 +159,38 @@ final class CloneWindowModel {
                 phase = .failed(DailyErrorText.describe(failure))
             }
         } else {
+            if options != CloneOptions() {
+                resultNotes = await Self.notes(afterCloning: destination, options: options, runner: runner)
+            }
             clonedPath = destination
             phase = .succeeded
+        }
+        let outcome: CompletionNotice.Outcome
+        switch phase {
+        case .succeeded: outcome = .succeeded
+        case .cancelled: outcome = .cancelled
+        default: outcome = .failed
+        }
+        // 通知に出すのは保存先のフォルダの名前だけ（URL は渡さない）。
+        onFinished?(CompletionNotice.Completion(
+            operation: "Clone", repositoryPath: destination, duration: Date().timeIntervalSince(started), outcome: outcome
+        ))
+    }
+
+    /// 指定が効いたかを、出来たリポジトリで確かめる（読むだけで、リモートへは取りに行かない）。
+    /// git は、リモートが対応していない指定を警告だけ出して無視するので、出力の中の 1 行に気づかないと分からない。
+    @MainActor
+    private static func notes(afterCloning root: String, options: CloneOptions, runner: GitRunner) async -> [String] {
+        let service = PartialCloneService(runner: runner)
+        do {
+            let outcome = CloneOutcome(
+                isShallow: try await service.state(root: root).isShallow,
+                hasOmittedObjects: try await service.hasOmittedObjects(root: root)
+            )
+            return outcome.notes(for: options)
+        } catch {
+            Log.host.error("checking the clone result failed: \(String(describing: error), privacy: .public)")
+            return [tr("Clone はできましたが、取り方の指定が効いたかを確かめられませんでした: \(DailyErrorText.describe(error))")]
         }
     }
 
@@ -156,6 +227,18 @@ struct CloneWindowView: View {
                     .padding(.horizontal, 14)
                     .padding(.vertical, 8)
             }
+            if !model.resultNotes.isEmpty {
+                Divider()
+                Text(model.resultNotes.joined(separator: "\n"))
+                    .font(.system(size: 11))
+                    .foregroundStyle(Color.orange)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .accessibilityIdentifier("clone-result-notes")
+            }
             Divider()
             footer
         }
@@ -189,6 +272,7 @@ struct CloneWindowView: View {
                 .textFieldStyle(.roundedBorder)
                 .accessibilityIdentifier("clone-folder-name")
             }
+            optionsSection
             if let problem = model.inputProblem {
                 Text(problem)
                     .font(.system(size: 11))
@@ -202,6 +286,40 @@ struct CloneWindowView: View {
         }
         .disabled(model.isRunning)
         .padding(14)
+    }
+
+    /// 取り方の指定（部分クローン・浅い複製）と、その案内。
+    private var optionsSection: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("取り方").font(.system(size: 11)).foregroundStyle(.secondary)
+            Toggle("過去のファイルの中身は、必要になったときに取る（--filter=blob:none）", isOn: $model.omitsBlobs)
+                .toggleStyle(.checkbox)
+                .accessibilityIdentifier("clone-filter-blobs")
+            HStack(spacing: 8) {
+                Toggle("履歴を浅く取る（--depth）", isOn: $model.isShallow)
+                    .toggleStyle(.checkbox)
+                    .accessibilityIdentifier("clone-shallow")
+                TextField("コミットの数", text: $model.depthText)
+                    .textFieldStyle(.roundedBorder)
+                    .frame(width: 80)
+                    .disabled(!model.isShallow)
+                    .accessibilityLabel("コミットの数")
+                    .accessibilityIdentifier("clone-depth")
+            }
+            if let problem = model.depthProblem {
+                Text(problem)
+                    .font(.system(size: 11))
+                    .foregroundStyle(Color.orange)
+                    .accessibilityIdentifier("clone-depth-problem")
+            }
+            if !model.optionNotes.isEmpty {
+                Text(model.optionNotes.joined(separator: "\n"))
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("clone-options-note")
+            }
+        }
     }
 
     private var footer: some View {

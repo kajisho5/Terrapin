@@ -57,7 +57,7 @@ final class CommitFlowUITests: XCTestCase {
 
     private func launch(action: String) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["--ui-test", "--action", action, "--target", repo.path]
+        app.launchArguments = ["--ui-test", "--action", action, "--target", repo.path] + UITestLanguage.japanese
         app.launchEnvironment = gitEnvironment
         app.launch()
         return app

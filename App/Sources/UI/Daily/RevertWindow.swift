@@ -93,7 +93,7 @@ struct RevertWindowView: View {
         VStack(spacing: 0) {
             DailyHeader(
                 title: "Revert — \(model.repositoryName)",
-                subtitle: "選んだファイルの、コミットされていない変更を捨てて、最後のコミットの状態に戻します。"
+                subtitle: tr("選んだファイルの、コミットされていない変更を捨てて、最後のコミットの状態に戻します。")
             )
             Divider()
             fileList
@@ -135,7 +135,7 @@ struct RevertWindowView: View {
                 if model.isWorking { ProgressView().controlSize(.small) }
                 Button("閉じる") { onClose() }
                     .keyboardShortcut(.cancelAction)
-                Button("選んだ \(model.checkedCount) 個のファイルの変更を捨てる") { confirmRevert() }
+                Button(tr("選んだ \(count: model.checkedCount) 個のファイルの変更を捨てる")) { confirmRevert() }
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.return, modifiers: .command)
                     .disabled(!model.canRevert)
@@ -150,9 +150,9 @@ struct RevertWindowView: View {
     private func confirmRevert() {
         let count = model.checkedCount
         let ok = DailyAlert.confirm(
-            title: "選んだ \(count) 個のファイルの変更を捨てますか？",
-            message: "コミットされていない変更が失われます。この操作は取り消せません。",
-            actionTitle: "変更を捨てる"
+            title: tr("選んだ \(count: count) 個のファイルの変更を捨てますか？"),
+            message: tr("コミットされていない変更が失われます。この操作は取り消せません。"),
+            actionTitle: tr("変更を捨てる")
         )
         guard ok else { return }
         Task {

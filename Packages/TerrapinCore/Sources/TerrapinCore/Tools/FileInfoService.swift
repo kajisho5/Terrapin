@@ -15,7 +15,7 @@ public struct FileInfoService: Sendable {
     /// 情報をまとめて読む。
     /// - Parameter path: リポジトリの最上位からの相対パス（最上位そのものは受け付けない）。
     public func load(root: String, path: String) async throws -> FileInfo {
-        let path = try ToolsSupport.requirePath(path, label: "対象のパス")
+        let path = try ToolsSupport.requirePath(path, label: tr("対象のパス"))
 
         let staged = try await runner.run(Self.literal + ["ls-files", "-s", "-z", "--", path], in: root, readOnly: true)
         let stageEntries = try FileInfoParser.parseStageEntries(staged.stdout)
@@ -88,7 +88,7 @@ public struct FileInfoService: Sendable {
     /// 索引に記録された中身が LFS のポインタなら読む。普通のファイル以外・ポインタより大きいものは nil。
     private func lfsPointer(root: String, entry: FileInfoParser.StageEntry?) async throws -> LFSPointer? {
         guard let entry, FileInfo.IndexMode(octal: entry.mode).canToggleExecutable else { return nil }
-        let hash = try ToolsSupport.requireRevision(entry.hash, label: "ファイルのハッシュ")
+        let hash = try ToolsSupport.requireRevision(entry.hash, label: tr("ファイルのハッシュ"))
         let sizeText = ToolsSupport.trimmed(try await runner.run(["cat-file", "-s", hash], in: root, readOnly: true).stdout)
         guard let size = Int(sizeText) else {
             throw FileInfoParseError(record: sizeText)
@@ -102,7 +102,7 @@ public struct FileInfoService: Sendable {
 
     /// `assume-unchanged` の印を付ける・外す（`git update-index --[no-]assume-unchanged`）。
     public func setAssumeUnchanged(root: String, path: String, _ value: Bool) async throws {
-        let path = try ToolsSupport.requirePath(path, label: "対象のパス")
+        let path = try ToolsSupport.requirePath(path, label: tr("対象のパス"))
         try await runner.run(
             ["update-index", value ? "--assume-unchanged" : "--no-assume-unchanged", "--", path], in: root
         )
@@ -110,7 +110,7 @@ public struct FileInfoService: Sendable {
 
     /// `skip-worktree` の印を付ける・外す（`git update-index --[no-]skip-worktree`）。
     public func setSkipWorktree(root: String, path: String, _ value: Bool) async throws {
-        let path = try ToolsSupport.requirePath(path, label: "対象のパス")
+        let path = try ToolsSupport.requirePath(path, label: tr("対象のパス"))
         try await runner.run(
             ["update-index", value ? "--skip-worktree" : "--no-skip-worktree", "--", path], in: root
         )
@@ -120,7 +120,7 @@ public struct FileInfoService: Sendable {
     /// 索引だけを変えると、作業ツリーのファイルの権限と食い違って「変更あり」に見えるので、
     /// 作業ツリーにファイルがあれば、その実行権も同じにそろえる（読み取りの権限がある人に実行権を付ける・すべて外す）。
     public func setExecutable(root: String, path: String, _ value: Bool) async throws {
-        let path = try ToolsSupport.requirePath(path, label: "対象のパス")
+        let path = try ToolsSupport.requirePath(path, label: tr("対象のパス"))
         try await runner.run(["update-index", value ? "--chmod=+x" : "--chmod=-x", "--", path], in: root)
 
         let absolute = (root as NSString).appendingPathComponent(path)

@@ -16,6 +16,7 @@ A Git client for the Mac that adds Git status badges and a shortcut menu to Find
 - History: Show Log, Reflog, Blame, Revision Graph, Repo-browser, Bisect.
 - Branches and refs: Switch / Checkout, creating branches and tags, Merge, interactive Rebase, Cherry-pick, continuing or aborting an operation in progress, resolving conflicts.
 - Other: Submodule, Worktree, Git LFS, creating and applying patches, Export, Remotes, client-side hooks, entering credentials (askpass).
+- Interface in English and Japanese, following the language of your Mac (English for every language other than Japanese). This covers the app, the Finder extension's menus and the system permission text ([#27](https://github.com/kajisho5/Terrapin/issues/27)).
 - Licensed under Apache-2.0.
 
 ### Network use
@@ -60,6 +61,7 @@ Finder に Git の状態バッジとショートカットメニューを足す�
 - 履歴: Show Log、Reflog、Blame、Revision Graph、Repo-browser、Bisect。
 - ブランチと参照: Switch / Checkout、ブランチ・タグの作成、Merge、対話式の Rebase、Cherry-pick、途中の操作の続行・中止、競合の解決。
 - そのほか: Submodule、Worktree、Git LFS、パッチの作成と適用、Export、Remotes、クライアント側フック、認証の入力（askpass）。
+- 画面の言葉は英語と日本語。Mac の言語に合わせて切り替わります（日本語以外の言語では英語）。アプリ、Finder 拡張のメニュー、システムの許可の説明まで含みます（[#27](https://github.com/kajisho5/Terrapin/issues/27)）。
 - ライセンスは Apache-2.0。
 
 ### 通信

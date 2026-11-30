@@ -15,7 +15,7 @@
 
 A Git client for macOS that shows Git status badges on files in Finder and lets you open Commit, Log and more from the shortcut menu (in development, not yet released).
 
-**Language:** The app's interface is currently in Japanese only; the names of Git operations in the menus are in English (Commit, Pull and so on). An English interface is in preparation ([#27](https://github.com/kajisho5/Terrapin/issues/27)). The documents under `docs/` are in Japanese.
+**Language:** The app's interface is in English and Japanese. It follows the language of your Mac: on a Mac set to Japanese it appears in Japanese, and in every other language it appears in English. To use a different language for Terrapin only, choose it in System Settings > General > Language & Region > Applications. The names of Git operations stay in English in both languages (Commit, Pull and so on). How to fix a translation or add a language is in [docs/LOCALIZATION.md](docs/LOCALIZATION.md). The documents under `docs/` are in Japanese.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/commit-dark.png">
@@ -23,7 +23,7 @@ A Git client for macOS that shows Git status badges on files in Finder and lets 
   <img alt="The Commit window on the sample repository sample-shop: the file list on the left, the diff of the selected file on the right, and the commit message field below" src="docs/screenshots/commit-light.png">
 </picture>
 
-The screenshots in this README are of the real app, taken on a GitHub Actions Mac runner on 2026-11-30 with the sample repository `sample-shop`. The interface in them is in Japanese. They switch between the light and dark appearance to match your GitHub theme. Screenshots of the Log, conflict resolution and the Revision Graph will be added after their layout fixes are captured again.
+The screenshots in this README are of the real app, taken on a GitHub Actions Mac runner on 2026-11-30 with the sample repository `sample-shop`. They show the Japanese interface; on a Mac set to any other language, the same windows appear in English. They switch between the light and dark appearance to match your GitHub theme. Screenshots of the Log, conflict resolution and the Revision Graph will be added after their layout fixes are captured again.
 
 ## What it is
 Terrapin shows status badges such as modified, added, conflicted and untracked on files and folders in Finder. From the shortcut menu (Control-click, or click with two fingers on a trackpad or with the secondary mouse button) or a toolbar button, you can open dedicated windows for Commit, Diff, Pull, Push, Log and more. It is a tool for using Git from Finder on a Mac, like TortoiseGit.
@@ -96,13 +96,11 @@ brew install xcodegen
 ```
 
 ## Getting started
-The labels below are the Japanese ones shown in the app, with English translations in parentheses.
-
 1. Open `Terrapin.app`. A turtle icon appears in the menu bar.
-2. From the icon, open 「設定…」 (Settings…). In 「一般」 (General), click 「拡張機能の設定を開く…」 (Open Extensions Settings…) and turn on the Terrapin Finder extension.
-3. In the 「フォルダ」 (Folders) tab of Settings, click 「フォルダを追加…」 (Add Folder…) and add the folder where you keep your repositories. Badges and menus appear only inside these folders.
+2. From the icon, open Settings…. In General, click Open Extensions Settings… and turn on the Terrapin Finder extension.
+3. In the Folders tab of Settings, click Add Folder… and add the folder where you keep your repositories. Badges and menus appear only inside these folders.
 
-In the 「バッジ」 (Badges) tab of Settings, you can choose whether folders that contain untracked files are marked as untracked, and whether ignored files get a badge.
+In the Badges tab of Settings, you can choose whether folders that contain untracked files are marked as untracked, and whether ignored files get a badge.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/settings-badges-dark.png">
@@ -110,7 +108,7 @@ In the 「バッジ」 (Badges) tab of Settings, you can choose whether folders 
   <img alt="The Badges tab of the Settings window, with two switches for untracked folders and ignored files" src="docs/screenshots/settings-badges-light.png">
 </picture>
 
-After you move the app or replace it with a new version, open the new Terrapin once. If the location or version of the background service differs, Terrapin registers it again automatically (the same as 「一般」 (General) > 「常駐サービス」 (Background Service) > 「登録し直す」 (Register Again) in Settings).
+After you move the app or replace it with a new version, open the new Terrapin once. If the location or version of the background service differs, Terrapin registers it again automatically (the same as General > Background Service > Register Again in Settings).
 
 
 ## Status
@@ -130,7 +128,7 @@ The full list is in [docs/VERIFICATION.md](docs/VERIFICATION.md), and the steps 
    ```sh
    /Applications/Terrapin.app/Contents/MacOS/Terrapin --unregister-agent
    ```
-2. Turn off the Terrapin Finder extension (in the window that 「拡張機能の設定を開く…」 (Open Extensions Settings…) in 「一般」 (General) of Settings opens).
+2. Turn off the Terrapin Finder extension (in the window that Open Extensions Settings… in General of Settings opens).
 3. Move `Terrapin.app` to the Trash.
 4. To delete the settings too: `defaults delete com.seventh-well.terrapin`
 
@@ -140,7 +138,7 @@ Commands for checking: `--agent-identity` (shows the location and version of the
 By default, Terrapin makes no network requests of its own. It makes one only if you turn on the new-version check, described below.
 
 ### Checking for a new version
-In Settings under 「一般」 (General) > 「新しいバージョン」 (New Version), the switch 「新しいバージョンを自動で確認する」 (check for new versions automatically) is off by default. If you turn it on, Terrapin sends a plain GET request for GitHub's public release information (`https://api.github.com/repos/kajisho5/Terrapin/releases/latest`) at most once a day. While it is off, Terrapin does not send it. 「今すぐ確認」 (Check Now) sends the same request only when you press it.
+In Settings under General > New Versions, the switch “Check for new versions automatically” is off by default. If you turn it on, Terrapin sends a plain GET request for GitHub's public release information (`https://api.github.com/repos/kajisho5/Terrapin/releases/latest`) at most once a day. While it is off, Terrapin does not send it. 「今すぐ確認」 (Check Now) sends the same request only when you press it.
 
 - Sent: the request itself and three headers that Terrapin sets (`User-Agent: Terrapin/<version>`, `Accept`, `Accept-Language: en`). As with any request, GitHub sees your IP address. Cookies and the local cache are not used.
 - Not sent: your name, the names or contents of your repositories, folder locations, information about your Mac, or any identifier of you.

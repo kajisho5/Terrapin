@@ -56,15 +56,15 @@ public struct PatchService: Sendable {
     /// - Parameter outputDirectory: 出力先のフォルダ（無ければ git が作る）。絶対パスで渡す。
     /// - Returns: 作ったファイルのパス（`outputDirectory` の下。作った順）。
     public func createPatches(root: String, range: PatchRange, outputDirectory: String) async throws -> [String] {
-        guard !outputDirectory.isEmpty else { throw ToolsInputError("出力先のフォルダが空です") }
+        guard !outputDirectory.isEmpty else { throw ToolsInputError(tr("出力先のフォルダが空です")) }
         var arguments = ["format-patch", "-o", outputDirectory]
         switch range {
         case let .commits(from, to):
-            let start = try ToolsSupport.requireRevision(from, label: "開始のコミット")
-            let end = try ToolsSupport.requireRevision(to, label: "終了のコミット")
+            let start = try ToolsSupport.requireRevision(from, label: tr("開始のコミット"))
+            let end = try ToolsSupport.requireRevision(to, label: tr("終了のコミット"))
             arguments.append("\(start)..\(end)")
         case let .latest(count):
-            guard count >= 1 else { throw ToolsInputError("件数は 1 以上にしてください") }
+            guard count >= 1 else { throw ToolsInputError(tr("件数は 1 以上にしてください")) }
             arguments += ["-\(count)", "HEAD"]
         }
         let result = try await runner.run(arguments, in: root, readOnly: true)
@@ -101,7 +101,7 @@ public struct PatchService: Sendable {
     /// `git format-patch` で作ったパッチ群を、コミットとして順に取り込む（`git am`）。
     /// 競合で止まったときは `.stopped` を返す。
     public func applyMailbox(root: String, patchFiles: [String], threeWay: Bool = false) async throws -> MailboxResult {
-        guard !patchFiles.isEmpty else { throw ToolsInputError("パッチのファイルが指定されていません") }
+        guard !patchFiles.isEmpty else { throw ToolsInputError(tr("パッチのファイルが指定されていません")) }
         var arguments = ["am"]
         if threeWay { arguments.append("--3way") }
         arguments.append("--")
@@ -163,9 +163,9 @@ public struct PatchService: Sendable {
     ///   - url: 変更を取り込む先が読むリポジトリの URL またはパス。`end` がそこに公開済みでないと git が失敗する。
     ///   - end: 変更の終点。
     public func requestPull(root: String, start: String, url: String, end: String = "HEAD") async throws -> String {
-        let startRevision = try ToolsSupport.requireRevision(start, label: "起点")
+        let startRevision = try ToolsSupport.requireRevision(start, label: tr("起点"))
         let location = try ToolsSupport.requireRevision(url, label: "URL")
-        let endRevision = try ToolsSupport.requireRevision(end, label: "終点")
+        let endRevision = try ToolsSupport.requireRevision(end, label: tr("終点"))
         let result = try await runner.run(["request-pull", startRevision, location, endRevision], in: root, readOnly: true)
         return String(decoding: result.stdout, as: UTF8.self)
     }

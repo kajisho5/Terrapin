@@ -55,7 +55,7 @@ struct ImageDiffLoaderView: View {
     static func describe(_ error: Error) -> String {
         if let error = error as? ImageDiffError { return ImageDiffDisplay.message(for: error) }
         if let error = error as? GitError {
-            return error.stderr.isEmpty ? "git の実行に失敗しました（終了コード \(error.exitCode)）。" : error.stderr
+            return error.stderr.isEmpty ? tr("git の実行に失敗しました（終了コード \(error.exitCode)）。") : error.stderr
         }
         return String(describing: error)
     }
@@ -146,7 +146,7 @@ private struct UnavailableSidePane: View {
             message(note)
                 .accessibilityIdentifier("\(idPrefix)-note")
         } else if side == .absent {
-            message("この側にはファイルがありません。")
+            message(tr("この側にはファイルがありません。"))
                 .accessibilityIdentifier("\(idPrefix)-absent")
         } else {
             switch content {
@@ -164,7 +164,7 @@ private struct UnavailableSidePane: View {
                 message(reason)
                     .accessibilityIdentifier("\(idPrefix)-error")
             case .absent:
-                message("この側にはファイルがありません。")
+                message(tr("この側にはファイルがありません。"))
                     .accessibilityIdentifier("\(idPrefix)-absent")
             }
         }

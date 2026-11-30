@@ -162,7 +162,7 @@ final class SwitchWindowModel {
         } catch {
             errorText = CommitWindowModel.describe(error)
             if error is GitError, await refsRepositoryHasLocalChanges(root: root, runner: runner) {
-                hint = "未コミットの変更があるため切り替えられなかった可能性があります。先に Stash か Commit をしてください。"
+                hint = tr("未コミットの変更があるため切り替えられなかった可能性があります。先に Stash か Commit をしてください。")
             }
             return false
         }
@@ -177,7 +177,7 @@ struct SwitchWindowView: View {
         VStack(spacing: 0) {
             RefDialogHeader(
                 title: "Switch / Checkout — \(model.repositoryName)",
-                explanation: "切り替え先のブランチ・タグを選びます。手元のファイルは切り替え先の内容になります。"
+                explanation: tr("切り替え先のブランチ・タグを選びます。手元のファイルは切り替え先の内容になります。")
             )
             Divider()
             TextField("名前で絞り込み", text: $model.filter)
@@ -238,9 +238,9 @@ private struct SwitchTargetList: View {
                 get: { model.selection },
                 set: { id in model.select(id) }
             )) {
-                section(title: "ローカルブランチ", items: model.visibleLocals)
-                section(title: "リモートブランチ", items: model.visibleRemotes)
-                section(title: "タグ", items: model.visibleTags)
+                section(title: tr("ローカルブランチ"), items: model.visibleLocals)
+                section(title: tr("リモートブランチ"), items: model.visibleRemotes)
+                section(title: tr("タグ"), items: model.visibleTags)
             }
             .listStyle(.plain)
             .accessibilityIdentifier("switch-list")
@@ -255,7 +255,7 @@ private struct SwitchTargetList: View {
                     SwitchTargetRow(item: item)
                 }
             } header: {
-                Text("\(title)（\(items.count)）")
+                Text(tr("\(title)（\(items.count)）"))
             }
         }
     }
@@ -343,7 +343,7 @@ private struct SwitchDetailPanel: View {
     @ViewBuilder
     private func trackingFields(for item: SwitchWindowModel.Item) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("「\(item.name)」を追跡するローカルブランチを作って切り替えます。")
+            Text(tr("「\(item.name)」を追跡するローカルブランチを作って切り替えます。"))
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
             HStack(spacing: 8) {

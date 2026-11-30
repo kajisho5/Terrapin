@@ -23,10 +23,10 @@ public enum TrackedFileNames {
         public func message(for newName: String) -> String {
             switch self {
             case .sameName(let existing):
-                return "同じ名前の「\(existing)」が既にあります。"
+                return tr("同じ名前の「\(existing)」が既にあります。")
             case .caseOnly(let existing):
-                return "大文字小文字だけが違う「\(existing)」が既にあります。"
-                    + "macOS の既定のファイルシステムでは「\(newName)」と同じ名前として扱われるため、このままでは変更できません。"
+                return tr("大文字小文字だけが違う「\(existing)」が既にあります。")
+                    + tr("macOS の既定のファイルシステムでは「\(newName)」と同じ名前として扱われるため、このままでは変更できません。")
             }
         }
     }
@@ -71,13 +71,13 @@ public enum TrackedFileNames {
         public var message: String {
             switch self {
             case .intoItself(let source):
-                return "「\(source)」を、そのフォルダ自身やその中へは移せません。"
+                return tr("「\(source)」を、そのフォルダ自身やその中へは移せません。")
             case .alreadyInFolder(let source):
-                return "「\(source)」はすでに移動先のフォルダにあります。"
+                return tr("「\(source)」はすでに移動先のフォルダにあります。")
             case .conflict(let source, let conflict):
-                return "「\(source)」: 移動先のフォルダに" + conflict.message(for: TrackedFileNames.name(of: source))
+                return tr("「\(source)」: 移動先のフォルダに") + conflict.message(for: TrackedFileNames.name(of: source))
             case .sourcesCollide(let first, let second):
-                return "「\(first)」と「\(second)」は、移動先で同じ名前になります（macOS の既定では大文字小文字を区別しません）。"
+                return tr("「\(first)」と「\(second)」は、移動先で同じ名前になります（macOS の既定では大文字小文字を区別しません）。")
             }
         }
     }
@@ -136,15 +136,15 @@ public enum TrackedFileNames {
     public static func normalizeFolder(_ text: String) throws -> String {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.hasPrefix("/") || trimmed.hasPrefix("~") {
-            throw ToolsInputError("移動先はリポジトリの最上位からの相対パスで入力してください: \(trimmed)")
+            throw ToolsInputError(tr("移動先はリポジトリの最上位からの相対パスで入力してください: \(trimmed)"))
         }
         let components = trimmed.split(separator: "/", omittingEmptySubsequences: true).map(String.init)
         for component in components {
             if component == "." || component == ".." {
-                throw ToolsInputError("移動先に . や .. は使えません: \(trimmed)")
+                throw ToolsInputError(tr("移動先に . や .. は使えません: \(trimmed)"))
             }
             if isSameOnCaseInsensitiveFileSystem(component, ".git") {
-                throw ToolsInputError("移動先に .git は使えません: \(trimmed)")
+                throw ToolsInputError(tr("移動先に .git は使えません: \(trimmed)"))
             }
         }
         return components.joined(separator: "/")

@@ -70,7 +70,7 @@ public struct BugtraqConfig: Equatable, Sendable {
         func flag(_ name: String, default fallback: Bool) throws -> Bool {
             guard let found = find(name) else { return fallback }
             guard let parsed = GitConfigBool.parse(found.value) else {
-                throw GitConfigError.invalidValue(key: found.key, reason: "真偽値として読めない: \(found.value ?? "")")
+                throw GitConfigError.invalidValue(key: found.key, reason: tr("真偽値として読めない: \(found.value ?? "")"))
             }
             return parsed
         }
@@ -108,7 +108,7 @@ public struct BugtraqConfig: Equatable, Sendable {
 
         return try found.sorted { $0.range.location < $1.range.location }.map { item in
             guard let swiftRange = Range(item.range, in: text) else {
-                throw GitConfigError.malformedOutput("正規表現の範囲を文字の範囲に直せない")
+                throw GitConfigError.malformedOutput(tr("正規表現の範囲を文字の範囲に直せない"))
             }
             let lower = text.distance(from: text.startIndex, to: swiftRange.lowerBound)
             let upper = text.distance(from: text.startIndex, to: swiftRange.upperBound)
@@ -139,7 +139,7 @@ public struct BugtraqConfig: Equatable, Sendable {
     /// - Throws: message が未設定、`bugtraq.number` が true なのに数字（とカンマ）以外、など。
     public func appendingIssue(_ issue: String, to commitMessage: String) throws -> String {
         guard let template = message, template.contains(Self.placeholder) else {
-            throw GitConfigError.bugtraqMessageUnusable("bugtraq.message が未設定、または \(Self.placeholder) を含まない")
+            throw GitConfigError.bugtraqMessageUnusable(tr("bugtraq.message が未設定、または \(Self.placeholder) を含まない"))
         }
         let id = issue.trimmingCharacters(in: .whitespaces)
         if id.isEmpty || id.contains("\n") || id.contains("\r") {
@@ -261,7 +261,7 @@ public struct BugtraqConfig: Equatable, Sendable {
 
     private static func compile(_ pattern: String, key: String) throws -> NSRegularExpression {
         guard pattern.count <= maximumPatternLength else {
-            throw GitConfigError.invalidBugtraqRegex(key: key, pattern: String(pattern.prefix(80)) + "…", reason: "長すぎる（\(maximumPatternLength) 文字まで）")
+            throw GitConfigError.invalidBugtraqRegex(key: key, pattern: String(pattern.prefix(80)) + "…", reason: tr("長すぎる（\(count: maximumPatternLength) 文字まで）"))
         }
         do {
             return try NSRegularExpression(pattern: pattern, options: [.anchorsMatchLines])

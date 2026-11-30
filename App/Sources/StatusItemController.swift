@@ -57,12 +57,12 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         menu.removeAllItems()
         if let update = updates.available {
             let notice = menu.addItem(
-                withTitle: "新しいバージョン \(update.version) があります", action: #selector(openReleasePage), keyEquivalent: ""
+                withTitle: tr("新しいバージョン \(update.version) があります"), action: #selector(openReleasePage), keyEquivalent: ""
             )
             notice.target = self
             notice.toolTip = update.pageURL.absoluteString
             notice.identifier = NSUserInterfaceItemIdentifier("status-update-available")
-            let ignore = menu.addItem(withTitle: "このバージョンは知らせない", action: #selector(ignoreUpdate), keyEquivalent: "")
+            let ignore = menu.addItem(withTitle: tr("このバージョンは知らせない"), action: #selector(ignoreUpdate), keyEquivalent: "")
             ignore.target = self
             ignore.identifier = NSUserInterfaceItemIdentifier("status-update-ignore")
             menu.addItem(.separator())
@@ -70,7 +70,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         let recent = RecentRepositories(paths: Preferences.recentRepositories)
         let roots = recent.available { FileManager.default.fileExists(atPath: $0 + "/.git") }
         if !roots.isEmpty {
-            let header = NSMenuItem(title: "最近のリポジトリ", action: nil, keyEquivalent: "")
+            let header = NSMenuItem(title: tr("最近のリポジトリ"), action: nil, keyEquivalent: "")
             header.isEnabled = false
             menu.addItem(header)
             for (root, title) in zip(roots, RecentRepositories.titles(for: roots)) {
@@ -81,14 +81,14 @@ final class StatusItemController: NSObject, NSMenuDelegate {
             }
         }
         if !recent.paths.isEmpty {
-            let clear = menu.addItem(withTitle: "最近の項目を消去", action: #selector(clearRecent), keyEquivalent: "")
+            let clear = menu.addItem(withTitle: tr("最近の項目を消去"), action: #selector(clearRecent), keyEquivalent: "")
             clear.target = self
             menu.addItem(.separator())
         }
-        let settings = menu.addItem(withTitle: "設定…", action: #selector(showSettings), keyEquivalent: ",")
+        let settings = menu.addItem(withTitle: tr("設定…"), action: #selector(showSettings), keyEquivalent: ",")
         settings.target = self
         menu.addItem(.separator())
-        menu.addItem(withTitle: "Terrapin を終了", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        menu.addItem(withTitle: tr("Terrapin を終了"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
     }
 
     private func submenu(for root: String) -> NSMenu {
@@ -100,10 +100,10 @@ final class StatusItemController: NSObject, NSMenuDelegate {
             entry.representedObject = root
         }
         menu.addItem(.separator())
-        let reveal = menu.addItem(withTitle: "Finder で表示", action: #selector(revealInFinder(_:)), keyEquivalent: "")
+        let reveal = menu.addItem(withTitle: tr("Finder で表示"), action: #selector(revealInFinder(_:)), keyEquivalent: "")
         reveal.target = self
         reveal.representedObject = root
-        let terminal = menu.addItem(withTitle: "ターミナルで開く", action: #selector(openInTerminal(_:)), keyEquivalent: "")
+        let terminal = menu.addItem(withTitle: tr("ターミナルで開く"), action: #selector(openInTerminal(_:)), keyEquivalent: "")
         terminal.target = self
         terminal.representedObject = root
         return menu
@@ -117,7 +117,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         }
         guard let terminal = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.Terminal") else {
             Log.host.error("Terminal.app was not found")
-            DailyAlert.notify(title: "ターミナルが見つかりません", message: "Terminal.app を見つけられませんでした。")
+            DailyAlert.notify(title: tr("ターミナルが見つかりません"), message: tr("Terminal.app を見つけられませんでした。"))
             return
         }
         let folder = URL(fileURLWithPath: root, isDirectory: true)
@@ -125,7 +125,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
             guard let error else { return }
             Log.host.error("could not open repository in terminal")
             DispatchQueue.main.async {
-                DailyAlert.notify(title: "ターミナルで開けませんでした", message: "\(root)\n\n\(error.localizedDescription)")
+                DailyAlert.notify(title: tr("ターミナルで開けませんでした"), message: "\(root)\n\n\(error.localizedDescription)")
             }
         }
     }

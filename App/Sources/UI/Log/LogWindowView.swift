@@ -74,7 +74,7 @@ struct LogToolbar: View {
                         .lineLimit(1)
                         .truncationMode(.middle)
                 }
-                .help("この\(pathFilter.isFolder ? "フォルダ" : "ファイル")の履歴だけを表示しています: \(pathFilter.path)")
+                .help(pathFilter.isFolder ? tr("このフォルダの履歴だけを表示しています: \(pathFilter.path)") : tr("このファイルの履歴だけを表示しています: \(pathFilter.path)"))
                 .accessibilityIdentifier("log-path-filter")
             }
 
@@ -126,7 +126,7 @@ struct LogToolbar: View {
                 Image(systemName: model.filter.isActive
                     ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
             }
-            .help(model.filter.isActive ? "絞り込み（使用中）" : "絞り込み（作者・期間・マージ・最初の親）")
+            .help(model.filter.isActive ? tr("絞り込み（使用中）") : tr("絞り込み（作者・期間・マージ・最初の親）"))
             .accessibilityIdentifier("log-filter-toggle")
 
             Button {
@@ -156,10 +156,10 @@ struct LogToolbar: View {
 
     private var searchPlaceholder: String {
         switch model.searchField {
-        case .message: return "メッセージを検索"
-        case .author: return "作者を検索"
-        case .hash: return "ハッシュ（4 文字以上）"
-        case .path: return "変更したパスの一部"
+        case .message: return tr("メッセージを検索")
+        case .author: return tr("作者を検索")
+        case .hash: return tr("ハッシュ（4 文字以上）")
+        case .path: return tr("変更したパスの一部")
         }
     }
 
@@ -186,9 +186,9 @@ struct LogJumpMenu: View {
 
     var body: some View {
         Menu {
-            section("ローカルブランチ", kind: .localBranch)
-            section("リモートブランチ", kind: .remoteBranch)
-            section("タグ", kind: .tag)
+            section(tr("ローカルブランチ"), kind: .localBranch)
+            section(tr("リモートブランチ"), kind: .remoteBranch)
+            section(tr("タグ"), kind: .tag)
         } label: {
             Image(systemName: "arrow.down.to.line")
         }
@@ -232,7 +232,7 @@ struct LogColumnsMenu: View {
     }
 
     private func toggle(_ column: LogColumn) -> some View {
-        Toggle(column.title + "の列", isOn: Binding(
+        Toggle(tr("\(column.title)の列"), isOn: Binding(
             get: { model.columns.isShown(column) }, set: { model.setColumn(column, shown: $0) }
         ))
     }
@@ -271,7 +271,7 @@ struct LogHistoryPane: View {
             ProgressView()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if model.rows.isEmpty {
-            Text(model.isShowingFilteredResults ? "条件に合うコミットはありません。" : "コミットはまだありません。")
+            Text(model.isShowingFilteredResults ? tr("条件に合うコミットはありません。") : tr("コミットはまだありません。"))
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
@@ -416,7 +416,7 @@ struct LogRowContextMenu: View {
         if !openable.isEmpty {
             Divider()
             ForEach(openable, id: \.id) { issue in
-                Button(openable.count == 1 ? "課題を開く（\(issue.id)）" : "課題 \(issue.id) を開く") { model.openIssue(issue) }
+                Button(openable.count == 1 ? tr("課題を開く（\(issue.id)）") : tr("課題 \(issue.id) を開く")) { model.openIssue(issue) }
                     .accessibilityIdentifier("log-menu-open-issue-\(issue.id)")
             }
         }
@@ -475,8 +475,8 @@ struct LogFilterBar: View {
                     .accessibilityIdentifier("log-filter-author")
             }
 
-            dayField(title: "開始日", day: model.filter.startDay, identifier: "log-filter-start") { model.setStartDay($0) }
-            dayField(title: "終了日", day: model.filter.endDay, identifier: "log-filter-end") { model.setEndDay($0) }
+            dayField(title: tr("開始日"), day: model.filter.startDay, identifier: "log-filter-start") { model.setStartDay($0) }
+            dayField(title: tr("終了日"), day: model.filter.endDay, identifier: "log-filter-end") { model.setEndDay($0) }
 
             Toggle("マージを隠す", isOn: Binding(get: { model.filter.hidesMerges }, set: { model.setHidesMerges($0) }))
                 .toggleStyle(.checkbox)

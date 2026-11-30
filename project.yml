@@ -4,6 +4,9 @@ options:
   deploymentTarget:
     macOS: "14.0"
   createIntermediateGroups: true
+  # 画面の言葉は英語と日本語（Issue #27、docs/LOCALIZATION.md）。開発言語（訳の無い言語の Mac で出る言語）は英語。
+  # 対応する言語（knownRegions）は、XcodeGen が .xcstrings の中の言語（en・ja）から足す。
+  developmentLanguage: en
 configFiles:
   Debug: Config/Base.xcconfig
   Release: Config/Base.xcconfig
@@ -19,6 +22,9 @@ targets:
     sources:
       - App/Sources
       - App/Resources/Assets.xcassets
+      # 文言の表（String Catalog）。Localizable はアプリ、TerrapinCore・TerrapinIPC はパッケージの文、InfoPlist は Info.plist の説明。
+      - App/Resources/Localization
+      - FinderSyncExtension/Resources/Localization/TerrapinIPC.xcstrings
     dependencies:
       - package: TerrapinCore
       - package: TerrapinIPC
@@ -65,6 +71,8 @@ targets:
     sources:
       - FinderSyncExtension/Sources
       - FinderSyncExtension/Resources/Assets.xcassets
+      # Finder のメニューの文（TerrapinIPC が作る）の表。
+      - FinderSyncExtension/Resources/Localization
     dependencies:
       - package: TerrapinIPC
       - sdk: FinderSync.framework

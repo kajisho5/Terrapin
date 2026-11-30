@@ -96,7 +96,7 @@ public actor TrackedFileCache {
         let result = try await runner.run(arguments, in: root, readOnly: true)
         let output = String(decoding: result.stdout, as: UTF8.self).trimmingCharacters(in: .newlines)
         guard !output.isEmpty else {
-            throw GitError(arguments: arguments, exitCode: 0, stderr: "索引の場所が空だった")
+            throw GitError(arguments: arguments, exitCode: 0, stderr: tr("索引の場所が空だった"))
         }
         // 実行場所からの相対パスで返ることがあるので、最上位を基準に絶対パスにする。
         let path = output.hasPrefix("/") ? output : (root as NSString).appendingPathComponent(output)

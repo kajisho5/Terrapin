@@ -427,7 +427,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let name = (root as NSString).lastPathComponent
         let model = LogWorkingTreeDiffModel(root: root, runner: runner, commit: commit)
         dialogs.show(
-            key: "worktree-diff:\(root):\(commit.hash)", title: "Diff \(commit.shortHash)..作業ツリー — \(name)",
+            key: "worktree-diff:\(root):\(commit.hash)", title: tr("Diff \(commit.shortHash)..作業ツリー — \(name)"),
             size: NSSize(width: 960, height: 620), minSize: NSSize(width: 560, height: 340)
         ) { _ in
             LogWorkingTreeDiffView(model: model)

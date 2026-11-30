@@ -33,15 +33,15 @@ struct LogCommitInfoView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 6) {
                 infoLine(label: "Commit", value: commit.hash, monospaced: true)
-                infoLine(label: "作者", value: person(commit.authorName, commit.authorEmail), monospaced: false)
-                infoLine(label: "日時", value: LogDisplay.fullDate(commit.authorDate), monospaced: false)
+                infoLine(label: tr("作者"), value: person(commit.authorName, commit.authorEmail), monospaced: false)
+                infoLine(label: tr("日時"), value: LogDisplay.fullDate(commit.authorDate), monospaced: false)
                 if let detail = model.commitDetail {
                     if LogDisplay.committerDiffers(commit, detail) {
-                        infoLine(label: "コミッター", value: person(detail.committerName, detail.committerEmail), monospaced: false)
+                        infoLine(label: tr("コミッター"), value: person(detail.committerName, detail.committerEmail), monospaced: false)
                             .accessibilityIdentifier("log-detail-committer")
                     }
                     if LogDisplay.commitDateDiffers(commit, detail) {
-                        infoLine(label: "コミット日時", value: LogDisplay.fullDate(detail.committerDate), monospaced: false)
+                        infoLine(label: tr("コミット日時"), value: LogDisplay.fullDate(detail.committerDate), monospaced: false)
                             .accessibilityIdentifier("log-detail-commit-date")
                     }
                 }
@@ -95,7 +95,7 @@ struct LogCommitInfoView: View {
     @ViewBuilder
     private var parentsLine: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            fieldLabel("親")
+            fieldLabel(tr("親"))
             if commit.parents.isEmpty {
                 Text("なし（最初のコミット）")
                     .font(.system(size: 12))
@@ -106,7 +106,7 @@ struct LogCommitInfoView: View {
                         .buttonStyle(.plain)
                         .font(Theme.monospaced)
                         .foregroundStyle(Color.accentColor)
-                        .help("このコミットへ移動: \(parent)")
+                        .help(tr("このコミットへ移動: \(parent)"))
                         .accessibilityIdentifier("log-detail-parent")
                 }
                 if model.isJumping {
@@ -121,7 +121,7 @@ struct LogCommitInfoView: View {
     @ViewBuilder
     private var containmentLine: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            fieldLabel("含む参照")
+            fieldLabel(tr("含む参照"))
             if let containment = model.containment {
                 if containment.isEmpty {
                     Text("どのブランチ・タグにも含まれていません。")
@@ -156,9 +156,9 @@ struct LogCommitInfoView: View {
 
     private func containmentText(_ containment: CommitContainment) -> String {
         var lines: [String] = []
-        if !containment.localBranches.isEmpty { lines.append("ブランチ: " + containment.localBranches.joined(separator: ", ")) }
-        if !containment.remoteBranches.isEmpty { lines.append("リモート: " + containment.remoteBranches.joined(separator: ", ")) }
-        if !containment.tags.isEmpty { lines.append("タグ: " + containment.tags.joined(separator: ", ")) }
+        if !containment.localBranches.isEmpty { lines.append(tr("ブランチ: ") + containment.localBranches.joined(separator: ", ")) }
+        if !containment.remoteBranches.isEmpty { lines.append(tr("リモート: ") + containment.remoteBranches.joined(separator: ", ")) }
+        if !containment.tags.isEmpty { lines.append(tr("タグ: ") + containment.tags.joined(separator: ", ")) }
         return lines.joined(separator: "\n")
     }
 }
@@ -222,12 +222,12 @@ struct LogChangedFileRow: View {
 
     private var statusHelp: String {
         switch file.status {
-        case .added: return "追加"
-        case .modified: return "変更"
-        case .deleted: return "削除"
-        case .renamed: return "名前の変更"
-        case .copied: return "コピー"
-        case .typeChanged: return "種類の変更"
+        case .added: return tr("追加")
+        case .modified: return tr("変更")
+        case .deleted: return tr("削除")
+        case .renamed: return tr("名前の変更")
+        case .copied: return tr("コピー")
+        case .typeChanged: return tr("種類の変更")
         }
     }
 }

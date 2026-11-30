@@ -1,0 +1,24 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSLocalNetworkUsageDescription" : {
+      "comment" : "ローカルネットワークの利用の許可を求めるときに出る説明（Info.plist）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Used to clone, fetch, pull, and push with Git servers on the same network (such as an office server or a NAS)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同じネットワークの中にある Git のサーバー（社内のサーバーや NAS など）と Clone・Fetch・Pull・Push をするときに使います。"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

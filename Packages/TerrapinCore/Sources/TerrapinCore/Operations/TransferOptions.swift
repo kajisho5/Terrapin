@@ -16,11 +16,11 @@ public enum TransferOptionsError: Error, Equatable, Sendable {
     public var message: String {
         switch self {
         case .conflicting(let first, let second):
-            return "\(first) と \(second) は一緒に指定できません。"
+            return tr("\(first) と \(second) は一緒に指定できません。")
         case .remoteRequired:
-            return "ブランチやタグを指定するときは、リモートも指定してください。"
+            return tr("ブランチやタグを指定するときは、リモートも指定してください。")
         case .invalidDepth(let depth):
-            return "取得する深さには 1 以上を指定してください（指定: \(depth)）。"
+            return tr("取得する深さには 1 以上を指定してください（指定: \(depth)）。")
         }
     }
 }
@@ -99,14 +99,14 @@ public struct PushOptions: Equatable, Sendable {
         if allBranches {
             if tags == .all { throw TransferOptionsError.conflicting("--all", "--tags") }
             if localBranch != nil || remoteBranch != nil {
-                throw TransferOptionsError.conflicting("--all", "ブランチの指定")
+                throw TransferOptionsError.conflicting("--all", tr("ブランチの指定"))
             }
         }
         if tag != nil {
-            if allBranches { throw TransferOptionsError.conflicting("--all", "タグの指定") }
-            if tags == .all { throw TransferOptionsError.conflicting("--tags", "タグの指定") }
+            if allBranches { throw TransferOptionsError.conflicting("--all", tr("タグの指定")) }
+            if tags == .all { throw TransferOptionsError.conflicting("--tags", tr("タグの指定")) }
             if localBranch != nil || remoteBranch != nil || setUpstream {
-                throw TransferOptionsError.conflicting("タグの指定", "ブランチの指定")
+                throw TransferOptionsError.conflicting(tr("タグの指定"), tr("ブランチの指定"))
             }
             if remote == nil { throw TransferOptionsError.remoteRequired }
         }
@@ -265,7 +265,7 @@ public struct FetchOptions: Equatable, Sendable {
     }
 
     public func validate() throws {
-        if allRemotes, remote != nil { throw TransferOptionsError.conflicting("--all", "リモートの指定") }
+        if allRemotes, remote != nil { throw TransferOptionsError.conflicting("--all", tr("リモートの指定")) }
         if let depth, depth < 1 { throw TransferOptionsError.invalidDepth(depth) }
         if let remote { try TransferNames.validate(remote) }
     }

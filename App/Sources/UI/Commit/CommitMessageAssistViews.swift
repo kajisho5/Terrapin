@@ -12,7 +12,7 @@ struct CommitIssueField: View {
             Text(model.issueLabel)
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)
-            TextField(model.bugtraq?.number == false ? "課題番号" : "例: 12, 34", text: $model.issueText)
+            TextField(model.bugtraq?.number == false ? tr("課題番号") : tr("例: 12, 34"), text: $model.issueText)
                 .textFieldStyle(.roundedBorder)
                 .frame(width: 200)
                 .help(Self.help(model.bugtraq))
@@ -29,8 +29,8 @@ struct CommitIssueField: View {
 
     private static func help(_ config: BugtraqConfig?) -> String {
         guard let format = config?.message else { return "" }
-        let place = config?.append == false ? "先頭" : "末尾"
-        return "コミットのとき、メッセージの\(place)に「\(format)」の形で足します"
+        let place = config?.append == false ? tr("先頭") : tr("末尾")
+        return tr("コミットのとき、メッセージの\(place)に「\(format)」の形で足します")
     }
 }
 
@@ -82,7 +82,7 @@ struct CommitMessageFooter: View {
             if !links.references.isEmpty {
                 Menu("課題を開く") {
                     ForEach(links.references, id: \.id) { reference in
-                        Button("\(reference.id) を開く") { model.openIssue(reference) }
+                        Button(tr("\(reference.id) を開く")) { model.openIssue(reference) }
                     }
                 }
                 .controlSize(.small)
@@ -90,7 +90,7 @@ struct CommitMessageFooter: View {
                 .accessibilityIdentifier("commit-open-issue")
             }
             let position = model.cursorPosition
-            Text("\(position.line) 行・\(position.column) 桁")
+            Text(tr("\(position.line) 行・\(position.column) 桁"))
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
                 .accessibilityIdentifier("commit-message-position")
@@ -106,10 +106,10 @@ enum CommitIssueConfirmation {
     static func confirm() -> Bool {
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = "課題番号が入っていません"
-        alert.informativeText = "このリポジトリの設定（bugtraq.warnifnoissue）では、コミットに課題番号を付けることになっています。このままコミットしますか？"
-        alert.addButton(withTitle: "このままコミット")
-        alert.addButton(withTitle: "キャンセル")
+        alert.messageText = tr("課題番号が入っていません")
+        alert.informativeText = tr("このリポジトリの設定（bugtraq.warnifnoissue）では、コミットに課題番号を付けることになっています。このままコミットしますか？")
+        alert.addButton(withTitle: tr("このままコミット"))
+        alert.addButton(withTitle: tr("キャンセル"))
         return alert.runModal() == .alertFirstButtonReturn
     }
 }

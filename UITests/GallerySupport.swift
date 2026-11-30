@@ -66,6 +66,8 @@ class GalleryUITestCase: TerrapinUITestCase {
     private var currentAppearance: GalleryAppearance = .light
     /// はみ出し・重なりを確かめ終えた id。位置は明るさで変わらないので、最初に撮った 1 枚でだけ確かめる。
     private var layoutChecked: Set<String> = []
+    /// 撮る明るさ。英語の画面の組（ScreenshotGalleryEnglishUITests）はライトだけにする（Issue #27）。
+    var galleryAppearances: [GalleryAppearance] { GalleryAppearance.allCases }
 
     // MARK: - 起動と撮影の流れ
 
@@ -128,12 +130,13 @@ class GalleryUITestCase: TerrapinUITestCase {
             // 切り替えが効かない起動。今の明るさだけ撮り、もう一方は撮り直しに回す。
             save(shot, appearance: currentAppearance, screenshot: element.screenshot(), roots: roots)
             let other: GalleryAppearance = currentAppearance == .light ? .dark : .light
-            pending[shot.id, default: []].insert(other)
+            if galleryAppearances.contains(other) { pending[shot.id, default: []].insert(other) }
             return
         }
         let light = element.screenshot()
         let lightLevel = Self.averageLuminance(light)
         save(shot, appearance: .light, screenshot: light, roots: roots)
+        guard galleryAppearances.contains(.dark) else { return }
 
         postAppearance(.dark)
         guard waitForLuminance(of: element, { $0 < lightLevel - 0.15 }) != nil else {
@@ -219,7 +222,7 @@ class GalleryUITestCase: TerrapinUITestCase {
 
         let meta: [String: Any] = [
             "id": shot.id, "title": shot.title, "order": shot.order, "appearance": appearance.rawValue,
-            "image": "\(name).png",
+            "image": "\(name).png", "appearances": galleryAppearances.map(\.rawValue),
         ]
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -364,7 +367,7 @@ class GalleryUITestCase: TerrapinUITestCase {
         let app = XCUIApplication()
         var arguments = ["--ui-test", "--action", action, "--target", (target ?? repo).path]
         for path in relativePaths { arguments += ["--selected", repo.appendingPathComponent(path).path] }
-        app.launchArguments = arguments
+        app.launchArguments = arguments + launchLanguage
         app.launchEnvironment = gitEnvironment.merging(environment) { _, new in new }
         app.launch()
         return app

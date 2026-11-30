@@ -30,11 +30,11 @@ extension AppDelegate {
         // 同じリポジトリの Daemon の窓がすでに開いていれば、確認を出さずに前に出すだけ。
         if !AdvancedWindowHooks.isOpen(key) {
             guard ToolsActions.confirm(
-                title: "「\(name)」を Daemon で公開しますか？",
-                message: "このフォルダを、同じネットワークの誰でも認証なしで読める形（git://）で公開するための画面を開きます。"
-                    + "既定ではこのコンピュータの中（127.0.0.1）だけで待ち受け、「ネットワークに公開する」を選んだときだけ外から繋がります。"
-                    + "窓を閉じるか、アプリを終了すると止まります。",
-                button: "開く"
+                title: tr("「\(name)」を Daemon で公開しますか？"),
+                message: tr("このフォルダを、同じネットワークの誰でも認証なしで読める形（git://）で公開するための画面を開きます。")
+                    + tr("既定ではこのコンピュータの中（127.0.0.1）だけで待ち受け、「ネットワークに公開する」を選んだときだけ外から繋がります。")
+                    + tr("窓を閉じるか、アプリを終了すると止まります。"),
+                button: tr("開く")
             ) else { return }
         }
         let model = DaemonWindowModel(root: root, runner: context.runner)

@@ -35,19 +35,19 @@ public enum SVNAvailability: Equatable, Sendable {
     /// 使えないときの理由と入れ方の案内。使えるときは nil。
     /// - Parameter gitPath: 今使っている git の場所（案内に出す）。
     public func guidance(gitPath: String) -> String? {
-        let install = "Homebrew で「brew install git-svn」を実行すると、git svn と、それが使う Subversion が入ります。"
-            + "Homebrew の git-svn は Homebrew の git に組み込まれるので、Terrapin の設定で使う git を "
-            + "Homebrew の git（Apple シリコンは /opt/homebrew/bin/git、Intel は /usr/local/bin/git）にしてください。"
+        let install = tr("Homebrew で「brew install git-svn」を実行すると、git svn と、それが使う Subversion が入ります。")
+            + tr("Homebrew の git-svn は Homebrew の git に組み込まれるので、Terrapin の設定で使う git を ")
+            + tr("Homebrew の git（Apple シリコンは /opt/homebrew/bin/git、Intel は /usr/local/bin/git）にしてください。")
         switch self {
         case .available:
             return nil
         case .notInstalled:
-            return "いま使っている git（\(gitPath)）には git svn が含まれていません。"
-                + "Apple 付属の git（Xcode の Command Line Tools）には含まれていないことがあります。\n" + install
+            return tr("いま使っている git（\(gitPath)）には git svn が含まれていません。")
+                + tr("Apple 付属の git（Xcode の Command Line Tools）には含まれていないことがあります。\n") + install
         case .missingPerlBindings:
-            return "git svn はありますが、Subversion の Perl 用の部品（SVN::Core）を読み込めませんでした。\n" + install
+            return tr("git svn はありますが、Subversion の Perl 用の部品（SVN::Core）を読み込めませんでした。\n") + install
         case .failed:
-            return "git svn --version が失敗しました。下の出力を確認してください。\n" + install
+            return tr("git svn --version が失敗しました。下の出力を確認してください。\n") + install
         }
     }
 
@@ -118,16 +118,16 @@ public enum SVNCommand: String, CaseIterable, Identifiable, Sendable {
         case .fetch: return "SVN Fetch"
         case .rebase: return "SVN Rebase"
         case .dcommit: return "SVN DCommit"
-        case .info: return "SVN の情報"
+        case .info: return tr("SVN の情報")
         }
     }
 
     public var explanation: String {
         switch self {
-        case .fetch: return "SVN の新しいリビジョンを取得します。手元のブランチは変わりません。"
-        case .rebase: return "SVN の新しいリビジョンを取得し、手元のコミットをその上に付け直します。"
-        case .dcommit: return "手元のコミットを 1 つずつ SVN へ送ります。送ったコミットは SVN のリビジョンに置き換わります。"
-        case .info: return "作業ツリーの SVN 側の情報（URL・リビジョンなど）を表示します。"
+        case .fetch: return tr("SVN の新しいリビジョンを取得します。手元のブランチは変わりません。")
+        case .rebase: return tr("SVN の新しいリビジョンを取得し、手元のコミットをその上に付け直します。")
+        case .dcommit: return tr("手元のコミットを 1 つずつ SVN へ送ります。送ったコミットは SVN のリビジョンに置き換わります。")
+        case .info: return tr("作業ツリーの SVN 側の情報（URL・リビジョンなど）を表示します。")
         }
     }
 
@@ -231,14 +231,14 @@ public struct SVNCloneOptions: Equatable, Sendable {
     /// `git svn clone` に渡す引数。
     public static func arguments(_ options: SVNCloneOptions) throws -> [String] {
         let url = options.url.trimmingCharacters(in: .whitespaces)
-        guard !url.isEmpty else { throw ToolsInputError("SVN の URL が空です") }
-        guard !url.hasPrefix("-") else { throw ToolsInputError("URL の先頭に - は使えません: \(url)") }
+        guard !url.isEmpty else { throw ToolsInputError(tr("SVN の URL が空です")) }
+        guard !url.hasPrefix("-") else { throw ToolsInputError(tr("URL の先頭に - は使えません: \(url)")) }
         guard url.contains("://") else {
-            throw ToolsInputError("URL は svn:// や https:// などの形で入力してください: \(url)")
+            throw ToolsInputError(tr("URL は svn:// や https:// などの形で入力してください: \(url)"))
         }
         let destination = options.destination.trimmingCharacters(in: .whitespaces)
-        guard !destination.isEmpty else { throw ToolsInputError("作るフォルダが空です") }
-        guard destination.hasPrefix("/") else { throw ToolsInputError("作るフォルダは絶対パスで指定してください") }
+        guard !destination.isEmpty else { throw ToolsInputError(tr("作るフォルダが空です")) }
+        guard destination.hasPrefix("/") else { throw ToolsInputError(tr("作るフォルダは絶対パスで指定してください")) }
         var arguments = ["svn", "clone"]
         switch options.layout {
         case .none:
@@ -246,7 +246,7 @@ public struct SVNCloneOptions: Equatable, Sendable {
         case .standard:
             arguments.append("-s")
         case let .custom(trunk, branches, tags):
-            let pairs = [("-T", trunk, "trunk の場所"), ("-b", branches, "branches の場所"), ("-t", tags, "tags の場所")]
+            let pairs = [("-T", trunk, tr("trunk の場所")), ("-b", branches, tr("branches の場所")), ("-t", tags, tr("tags の場所"))]
             var any = false
             for (flag, value, label) in pairs {
                 let text = value.trimmingCharacters(in: .whitespaces)
@@ -254,7 +254,7 @@ public struct SVNCloneOptions: Equatable, Sendable {
                 arguments += [flag, try ToolsSupport.requireRevision(text, label: label)]
                 any = true
             }
-            guard any else { throw ToolsInputError("trunk・branches・tags の場所を 1 つ以上入れてください") }
+            guard any else { throw ToolsInputError(tr("trunk・branches・tags の場所を 1 つ以上入れてください")) }
         }
         arguments += [url, destination]
         return arguments

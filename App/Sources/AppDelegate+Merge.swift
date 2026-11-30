@@ -12,7 +12,7 @@ extension AppDelegate {
         let name = (path as NSString).lastPathComponent
         let model = MergeEditorModel(root: root, runner: runner, queue: writeQueue, path: path)
         dialogs.show(
-            key: "merge-editor:\(root):\(path)", title: "競合の解決 — \(name)",
+            key: "merge-editor:\(root):\(path)", title: tr("競合の解決 — \(name)"),
             size: NSSize(width: 1180, height: 800), minSize: NSSize(width: 760, height: 520)
         ) { close in
             MergeEditorView(model: model, onClose: close, onResolved: onResolved)

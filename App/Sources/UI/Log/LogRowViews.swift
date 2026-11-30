@@ -63,7 +63,7 @@ struct LogColumnHeader: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            Text(graphWidth > 16 ? "図" : "")
+            Text(graphWidth > 16 ? tr("図") : "")
                 .frame(width: graphWidth, alignment: .center)
             Text("メッセージ")
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -254,17 +254,17 @@ struct RefLabel: View {
                     .stroke(color.opacity(0.6), lineWidth: 1)
             }
             .fixedSize(horizontal: !shrinks, vertical: true)
-            .help(shrinks ? "\(ref.name)（\(helpText(style))）" : helpText(style))
+            .help(shrinks ? tr("\(ref.name)（\(helpText(style))）") : helpText(style))
     }
 
     private func helpText(_ style: RefLabelStyle) -> String {
         switch style {
-        case .head: return "HEAD（今いる場所）"
-        case .currentBranch: return "現在のブランチ"
-        case .localBranch: return "ローカルブランチ"
-        case .remoteBranch: return "リモートブランチ"
-        case .tag: return "タグ"
-        case .other: return "参照"
+        case .head: return tr("HEAD（今いる場所）")
+        case .currentBranch: return tr("現在のブランチ")
+        case .localBranch: return tr("ローカルブランチ")
+        case .remoteBranch: return tr("リモートブランチ")
+        case .tag: return tr("タグ")
+        case .other: return tr("参照")
         }
     }
 }

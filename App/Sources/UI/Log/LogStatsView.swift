@@ -75,7 +75,7 @@ struct LogStatsView: View {
         VStack(alignment: .leading, spacing: 3) {
             Text("統計")
                 .font(.system(size: 14, weight: .semibold))
-            Text("\(model.conditionText)のコミットを数えています。")
+            Text(tr("\(model.conditionText)のコミットを数えています。"))
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
         }
@@ -97,7 +97,7 @@ struct LogStatsView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             HSplitView {
-                section(title: "作者ごと（\(model.authors.count) 人）") {
+                section(title: tr("作者ごと（\(model.authors.count) 人）")) {
                     ForEach(Array(model.authors.enumerated()), id: \.offset) { _, author in
                         LogStatsBarRow(
                             label: author.name, help: author.email.isEmpty ? author.name : author.name + " <" + author.email + ">",
@@ -109,10 +109,10 @@ struct LogStatsView: View {
                 }
                 .accessibilityIdentifier("log-stats-authors")
                 .frame(minWidth: 260)
-                section(title: "週ごと（\(model.weeks.count) 週）") {
+                section(title: tr("週ごと（\(model.weeks.count) 週）")) {
                     ForEach(model.weeks, id: \.weekStart) { week in
                         LogStatsBarRow(
-                            label: LogDisplay.dayText(week.weekStart) + " の週", help: nil,
+                            label: tr("\(LogDisplay.dayText(week.weekStart)) の週"), help: nil,
                             count: week.count, maximum: model.maxWeekCount
                         )
                     }
@@ -144,7 +144,7 @@ struct LogStatsView: View {
 
     private var footer: some View {
         HStack(spacing: 10) {
-            Text("合計 \(model.totalCount) 件")
+            Text(tr("合計 \(model.totalCount) 件"))
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)
             Spacer()

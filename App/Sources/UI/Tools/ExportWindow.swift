@@ -6,11 +6,21 @@ import TerrapinCore
 /// 書き出す対象の種類。
 enum ExportTarget: String, CaseIterable, Identifiable {
     case head = "HEAD"
-    case branch = "ブランチ"
-    case tag = "タグ"
-    case hash = "ハッシュ"
+    case branch = "ブランチ" // l10n-ignore（識別用。画面には title を出す）
+    case tag = "タグ" // l10n-ignore（識別用。画面には title を出す）
+    case hash = "ハッシュ" // l10n-ignore（識別用。画面には title を出す）
 
     var id: String { rawValue }
+
+    /// 画面に出す名前。
+    var title: String {
+        switch self {
+        case .head: return rawValue
+        case .branch: return tr("ブランチ")
+        case .tag: return tr("タグ")
+        case .hash: return tr("ハッシュ")
+        }
+    }
 }
 
 /// Export 画面の状態。画面に関わる変更はメインスレッドで行う。
@@ -115,7 +125,7 @@ struct ExportWindowView: View {
         VStack(spacing: 0) {
             ToolsHeader(
                 title: "Export — \(model.repositoryName)",
-                subtitle: "指定した時点のファイルを、Git の管理ファイルなしで zip / tar.gz に書き出します。"
+                subtitle: tr("指定した時点のファイルを、Git の管理ファイルなしで zip / tar.gz に書き出します。")
             )
             Divider()
             ExportForm(model: model)
@@ -167,7 +177,7 @@ private struct ExportTargetSection: View {
             Text("対象").font(.system(size: 12, weight: .semibold))
             Picker("", selection: $model.target) {
                 ForEach(ExportTarget.allCases) { kind in
-                    Text(kind.rawValue).tag(kind)
+                    Text(kind.title).tag(kind)
                 }
             }
             .pickerStyle(.segmented)
@@ -217,7 +227,7 @@ private struct ExportDestinationSection: View {
         VStack(alignment: .leading, spacing: 4) {
             Text("保存先").font(.system(size: 12, weight: .semibold))
             HStack(spacing: 8) {
-                Text(model.outputPath ?? "まだ選んでいません")
+                Text(model.outputPath ?? tr("まだ選んでいません"))
                     .font(Theme.monospaced)
                     .foregroundStyle(model.outputPath == nil ? Color.secondary : Color.primary)
                     .lineLimit(1)
@@ -252,7 +262,7 @@ private struct ExportFooter: View {
                     Text("書き出し中")
                 }
             case .done(let path):
-                Label("書き出しました: \(path)", systemImage: "checkmark.circle.fill")
+                Label(tr("書き出しました: \(path)"), systemImage: "checkmark.circle.fill")
                     .foregroundStyle(.green)
                     .font(.system(size: 12))
                     .textSelection(.enabled)

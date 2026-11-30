@@ -422,7 +422,7 @@ extension RepositoryOperations {
     private func headHash(after arguments: [String]) async throws -> String {
         let result = try await runner.run(["rev-parse", "--verify", "HEAD^{commit}"], in: root, readOnly: true)
         let hash = String(decoding: result.stdout, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !hash.isEmpty else { throw GitError(arguments: arguments, exitCode: 0, stderr: "HEAD を確認できない") }
+        guard !hash.isEmpty else { throw GitError(arguments: arguments, exitCode: 0, stderr: tr("HEAD を確認できない")) }
         return hash
     }
 

@@ -98,7 +98,7 @@ enum AgentRegistrar {
             do {
                 try process.run()
                 process.waitUntilExit()
-                result = process.terminationStatus == 0 ? .success(()) : .failure(.openFailed("終了コード \(process.terminationStatus)"))
+                result = process.terminationStatus == 0 ? .success(()) : .failure(.openFailed(tr("終了コード \(process.terminationStatus)")))
             } catch {
                 result = .failure(.openFailed(String(describing: error)))
             }
@@ -167,11 +167,11 @@ enum AgentRegistrar {
 
     static func localizedText(_ status: SMAppService.Status) -> String {
         switch status {
-        case .enabled: return "動作中"
-        case .notRegistered: return "未登録"
-        case .requiresApproval: return "システム設定での許可が必要"
-        case .notFound: return "登録用ファイルが見つかりません"
-        @unknown default: return "不明"
+        case .enabled: return tr("動作中")
+        case .notRegistered: return tr("未登録")
+        case .requiresApproval: return tr("システム設定での許可が必要")
+        case .notFound: return tr("登録用ファイルが見つかりません")
+        @unknown default: return tr("不明")
         }
     }
 }

@@ -78,7 +78,7 @@ final class RepoBrowserWindowModel {
             branchNames = branches.local.map(\.name) + branches.remote.map(\.name)
             tagNames = try await HistoryOperations(root: root, runner: runner).tags().map(\.name)
         } catch {
-            let text = "ブランチ・タグの一覧を読めませんでした: " + ToolsText.describe(error)
+            let text = tr("ブランチ・タグの一覧を読めませんでした: ") + ToolsText.describe(error)
             errorText = errorText.map { $0 + "\n" + text } ?? text
         }
     }
@@ -249,7 +249,7 @@ private struct RepoBrowserToolbar: View {
                 }
             }
             if let info = model.commitInfo {
-                Text("\(info.shortHash)  \(info.subject)  — \(info.authorName)、\(LogDisplay.fullDate(info.authorDate))")
+                Text(tr("\(info.shortHash)  \(info.subject)  — \(info.authorName)、\(LogDisplay.fullDate(info.authorDate))"))
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -281,7 +281,7 @@ private struct RepoBrowserTreePane: View {
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if model.rows.isEmpty {
-                Text(model.commit == nil ? "表示できるファイルがありません。" : "このコミットにはファイルがありません。")
+                Text(model.commit == nil ? tr("表示できるファイルがありません。") : tr("このコミットにはファイルがありません。"))
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -406,10 +406,10 @@ private struct RepoBrowserEntryMenu: View {
 enum RepoBrowserExport {
     static func choose(model: RepoBrowserWindowModel, entry: RepoTreeEntry) {
         let message = entry.isFolder
-            ? "フォルダ「\(entry.name)」を、表示中のコミットの中身で書き出します。"
-            : "ファイル「\(entry.name)」を、表示中のコミットの中身で書き出します。"
+            ? tr("フォルダ「\(entry.name)」を、表示中のコミットの中身で書き出します。")
+            : tr("ファイル「\(entry.name)」を、表示中のコミットの中身で書き出します。")
         guard let url = PanelChooser.chooseSaveLocation(
-            suggestedName: entry.name, title: "書き出し先を選ぶ", message: message, canCreateDirectories: true
+            suggestedName: entry.name, title: tr("書き出し先を選ぶ"), message: message, canCreateDirectories: true
         ) else { return }
         Task { await model.export(entry, to: url.path) }
     }
@@ -487,12 +487,12 @@ private struct RepoBrowserPreviewPane: View {
             ProgressView()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if let entry = model.selectedEntry, entry.isFolder {
-            placeholder("フォルダです。左の ▸ で中身を開けます。書き出しはフォルダごとできます。")
+            placeholder(tr("フォルダです。左の ▸ で中身を開けます。書き出しはフォルダごとできます。"))
         } else if let preview = model.preview {
             if let refusal = RepoBrowserDisplay.refusal(preview) {
                 placeholder(refusal)
             } else if model.previewLines.isEmpty {
-                placeholder("空のファイルです。")
+                placeholder(tr("空のファイルです。"))
             } else {
                 RepoBrowserTextView(lines: model.previewLines)
             }
@@ -552,13 +552,13 @@ private struct RepoBrowserExportStatus: View {
         case .running(let path):
             bar {
                 ProgressView().controlSize(.small)
-                Text("書き出し中: \(path)")
+                Text(tr("書き出し中: \(path)"))
                     .font(.system(size: 12))
                 Spacer(minLength: 0)
             }
         case .done(let destination):
             bar {
-                Label("書き出しました: \(destination)", systemImage: "checkmark.circle.fill")
+                Label(tr("書き出しました: \(destination)"), systemImage: "checkmark.circle.fill")
                     .foregroundStyle(.green)
                     .font(.system(size: 12))
                     .lineLimit(1)

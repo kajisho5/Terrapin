@@ -42,7 +42,7 @@ struct CommitOptionsSection: View {
                     Toggle("作者の日時を指定", isOn: $model.overridesAuthorDate)
                         .accessibilityIdentifier("commit-author-date-toggle")
                         .frame(width: 170, alignment: .leading)
-                    DatePicker("作者の日時", selection: $model.authorDate, displayedComponents: [.date, .hourAndMinute])
+                    DatePicker(tr("作者の日時"), selection: $model.authorDate, displayedComponents: [.date, .hourAndMinute])
                         .labelsHidden()
                         .fixedSize()
                         .disabled(!model.overridesAuthorDate)

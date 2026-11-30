@@ -79,7 +79,7 @@ final class ResetWindowModel {
         let title = choice.title
         do {
             try await queue.write(root: root) { try await operations.reset(to: target, mode: mode) }
-            completedText = "Reset（\(title)）が完了しました。"
+            completedText = tr("Reset（\(title)）が完了しました。")
         } catch {
             errorText = HistoryText.describe(error)
         }
@@ -95,7 +95,7 @@ struct ResetWindowView: View {
         VStack(spacing: 0) {
             HistoryHeader(
                 title: "Reset — \(model.repositoryName)",
-                subtitle: "現在のブランチ（\(model.currentBranch ?? "detached HEAD")）の先端を、選んだコミットへ動かします。"
+                subtitle: tr("現在のブランチ（\(model.currentBranch ?? "detached HEAD")）の先端を、選んだコミットへ動かします。")
             )
             Divider()
             ScrollView {
@@ -116,7 +116,7 @@ struct ResetWindowView: View {
             }
             Button("閉じる") { onClose() }
                 .keyboardShortcut(.cancelAction)
-            Button("Reset（\(model.choice.title)）") { confirmAndRun() }
+            Button(tr("Reset（\(model.choice.title)）")) { confirmAndRun() }
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.return, modifiers: .command)
                 .disabled(model.isRunning || model.completedText != nil)
@@ -130,8 +130,8 @@ struct ResetWindowView: View {
     private func confirmAndRun() {
         if model.choice == .hard {
             let confirmed = HistoryAlerts.confirm(
-                message: "Hard reset を実行しますか？",
-                informative: "\(model.shortHash) へ戻します。コミットされていない変更（索引と作業ツリーの、追跡しているファイルの変更）が失われます。この操作は取り消せません。",
+                message: tr("Hard reset を実行しますか？"),
+                informative: tr("\(model.shortHash) へ戻します。コミットされていない変更（索引と作業ツリーの、追跡しているファイルの変更）が失われます。この操作は取り消せません。"),
                 confirmTitle: "Hard reset"
             )
             guard confirmed else { return }
@@ -145,7 +145,7 @@ private struct ResetForm: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HistorySectionTitle(text: "対象のコミット")
+            HistorySectionTitle(text: tr("対象のコミット"))
             HStack(spacing: 8) {
                 Text(model.shortHash)
                     .font(Theme.monospaced)
@@ -160,7 +160,7 @@ private struct ResetForm: View {
             .background(RoundedRectangle(cornerRadius: 6).fill(Theme.panel))
             .overlay(RoundedRectangle(cornerRadius: 6).stroke(Theme.separator, lineWidth: 1))
 
-            HistorySectionTitle(text: "モード")
+            HistorySectionTitle(text: tr("モード"))
             ForEach(ResetChoice.allCases) { choice in
                 ResetChoiceRow(choice: choice, isSelected: model.choice == choice) {
                     model.choice = choice

@@ -43,10 +43,10 @@ public enum LogColumn: String, CaseIterable, Hashable, Sendable {
 
     public var title: String {
         switch self {
-        case .author: return "作者"
-        case .date: return "日時"
-        case .hash: return "ハッシュ"
-        case .issue: return "課題番号"
+        case .author: return tr("作者")
+        case .date: return tr("日時")
+        case .hash: return tr("ハッシュ")
+        case .issue: return tr("課題番号")
         }
     }
 }

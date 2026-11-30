@@ -309,9 +309,9 @@ enum ImageDiffDisplayMode: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .sideBySide: return "左右に並べる"
-        case .overlay: return "重ねる"
-        case .swipe: return "スワイプ"
+        case .sideBySide: return tr("左右に並べる")
+        case .overlay: return tr("重ねる")
+        case .swipe: return tr("スワイプ")
         }
     }
 }
@@ -326,7 +326,7 @@ enum ImageDiffZoom: Hashable {
 
     var title: String {
         switch self {
-        case .fit: return "画面に合わせる"
+        case .fit: return tr("画面に合わせる")
         case .factor(let value): return "\(Int((value * 100).rounded()))%"
         }
     }
@@ -369,8 +369,8 @@ enum ImageDiffBadge {
 
     var title: String {
         switch self {
-        case .added: return "追加"
-        case .removed: return "削除"
+        case .added: return tr("追加")
+        case .removed: return tr("削除")
         }
     }
 }
@@ -523,7 +523,7 @@ struct DecodedImage: @unchecked Sendable {
     /// 例: `320 × 240 px　12.3 KB`
     var summary: String {
         let size = ByteCountFormatter.string(fromByteCount: Int64(byteCount), countStyle: .file)
-        return "\(width) × \(height) px　\(size)"
+        return tr("\(width) × \(height) px　\(size)")
     }
 }
 
@@ -563,18 +563,18 @@ enum ImageDiffDecoder {
     /// 向きの情報（EXIF）を反映した画素で返す。nil（その側にファイルが無い）は `.absent`。
     static func decode(_ data: Data?) -> ImageSideContent {
         guard let data else { return .absent }
-        if data.isEmpty { return .failure("ファイルが空のため、画像として読み込めません。") }
+        if data.isEmpty { return .failure(tr("ファイルが空のため、画像として読み込めません。")) }
         guard let source = CGImageSourceCreateWithData(data as CFData, nil) else {
-            return .failure("画像として読み込めません。形式がこの Mac で未対応か、データが壊れています。")
+            return .failure(tr("画像として読み込めません。形式がこの Mac で未対応か、データが壊れています。"))
         }
         guard CGImageSourceGetCount(source) > 0 else {
-            return .failure("画像のデータが含まれていません。")
+            return .failure(tr("画像のデータが含まれていません。"))
         }
         guard let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
               let pixelWidth = properties[kCGImagePropertyPixelWidth] as? Int,
               let pixelHeight = properties[kCGImagePropertyPixelHeight] as? Int,
               pixelWidth > 0, pixelHeight > 0 else {
-            return .failure("画像の大きさを読み取れません。データが壊れている可能性があります。")
+            return .failure(tr("画像の大きさを読み取れません。データが壊れている可能性があります。"))
         }
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
@@ -582,7 +582,7 @@ enum ImageDiffDecoder {
             kCGImageSourceThumbnailMaxPixelSize: max(pixelWidth, pixelHeight),
         ]
         guard let cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
-            return .failure("画像を展開できません。データが途中で切れているか、壊れている可能性があります。")
+            return .failure(tr("画像を展開できません。データが途中で切れているか、壊れている可能性があります。"))
         }
         return .image(DecodedImage(
             cgImage: cgImage, width: cgImage.width, height: cgImage.height, byteCount: data.count

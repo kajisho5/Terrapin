@@ -1,0 +1,72 @@
+import XCTest
+
+// MARK: - 英語の画面（ライトだけ撮る組）
+
+/// 主な画面を英語で起動して撮る（Issue #27）。英語で長くなった文言のはみ出し・重なりを、日本語の組と同じ仕組みで指摘に残す。
+/// 撮る数を抑えるため、ライトだけ（ダークの見た目は日本語の組で確かめる）。手順は ScreenshotGalleryUITests と同じで、
+/// 部品は識別子で探す。窓の題は英語（Commit・Log・Push などは日本語でも英語の題）。
+final class ScreenshotGalleryEnglishUITests: GalleryUITestCase {
+    override var launchLanguage: [String] { UITestLanguage.english }
+    override var galleryAppearances: [GalleryAppearance] { [.light] }
+
+    func testCommitInEnglish() throws {
+        try prepareGalleryHistory()
+        try makeGalleryWorkingChanges()
+        galleryRun(launch: { galleryLaunch(action: "commit", environment: $0) }) { app in
+            let window = waitForWindow(app, title: "Commit — sample-shop")
+            let row = anyElement("commit-path-Sources/Cart/CartView.swift", in: window)
+            if galleryWait(row, "Commit の行") { row.click() }
+            galleryWait(anyElement("diff-content", in: window), timeout: 15, "Commit の差分")
+            galleryCapture(GalleryShot(id: "en-commit", title: "英語: Commit", order: 5000), of: window, app: app)
+        }
+    }
+
+    func testLogInEnglish() throws {
+        let history = try prepareGalleryHistory()
+        galleryRun(launch: { galleryLaunch(action: "log", environment: $0) }) { app in
+            let window = waitForWindow(app, title: "Log — sample-shop")
+            let mergeRow = anyElement("log-row-\(history.merge)", in: window)
+            if galleryWait(mergeRow, "マージコミットの行") { mergeRow.click() }
+            galleryWait(anyElement("log-detail-message", in: window), timeout: 15, "コミットの詳細")
+            galleryCapture(GalleryShot(id: "en-log", title: "英語: 履歴（コミットの詳細）", order: 5010), of: window, app: app)
+        }
+    }
+
+    func testPushInEnglish() throws {
+        try prepareGalleryHistory()
+        galleryRun(launch: { galleryLaunch(action: "push", environment: $0) }) { app in
+            let window = waitForWindow(app, title: "Push — sample-shop")
+            galleryWait(anyElement("operation-plan-outgoing", in: window), "送るコミット")
+            galleryCapture(GalleryShot(id: "en-push", title: "英語: Push", order: 5020), of: window, app: app)
+        }
+    }
+
+    func testStatusInEnglish() throws {
+        try prepareGalleryHistory()
+        try makeGalleryWorkingChanges()
+        galleryRun(launch: { galleryLaunch(action: "status", environment: $0) }) { app in
+            let window = waitForWindow(app, title: "Check for Modifications — sample-shop")
+            galleryWait(window.staticTexts["status-path-README.md"], "状態の一覧の行")
+            galleryCapture(GalleryShot(id: "en-status", title: "英語: 状態の一覧", order: 5030), of: window, app: app)
+        }
+    }
+
+    func testSettingsInEnglish() throws {
+        let tabs: [(tab: String, identifier: String, id: String)] = [
+            ("General", "settings-appearance", "en-settings-general"),
+            ("Git", "settings-git-user-name", "en-settings-git"),
+            ("Hooks", "settings-hook-add", "en-settings-hooks"),
+            ("Performance", "settings-fsmonitor-reload", "en-settings-performance"),
+        ]
+        galleryRun(launch: { galleryLaunch(action: "settings", environment: $0) }) { app in
+            let window = waitForWindow(app, title: "Terrapin Settings")
+            for (offset, item) in tabs.enumerated() {
+                chooseSettingsTab(item.tab, in: window)
+                galleryWait(anyElement(item.identifier, in: window), timeout: 15, "設定の「\(item.tab)」タブ")
+                galleryCapture(
+                    GalleryShot(id: item.id, title: "英語: 設定（\(item.tab)）", order: 5100 + offset * 10), of: window, app: app
+                )
+            }
+        }
+    }
+}

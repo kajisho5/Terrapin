@@ -55,20 +55,20 @@ public enum ClientHookGateError: Error, Equatable, Sendable {
     public var message: String {
         switch self {
         case .storeUnreadable(let kind, let path, let detail):
-            return "フックの登録（\(path)）を読めないため、\(Self.consequence(kind)): \(detail)"
+            return tr("フックの登録（\(path)）を読めないため、\(Self.consequence(kind)): \(detail)")
         case .temporaryFilesFailed(let kind, let reason):
-            return "フック（\(kind.rawValue)）に渡す一時ファイルを作れないため、\(Self.consequence(kind)): \(reason)"
+            return tr("フック（\(kind.rawValue)）に渡す一時ファイルを作れないため、\(Self.consequence(kind)): \(reason)")
         case .aborted(let report):
-            guard let outcome = report.result.abortingOutcome else { return "フックが失敗しました。" }
+            guard let outcome = report.result.abortingOutcome else { return tr("フックが失敗しました。") }
             let lead = report.kind.runsBeforeOperation
-                ? "フックが失敗したため、操作を実行しませんでした。"
-                : "操作は済んでいますが、そのあとのフックが失敗しました。"
+                ? tr("フックが失敗したため、操作を実行しませんでした。")
+                : tr("操作は済んでいますが、そのあとのフックが失敗しました。")
             return lead + "\n" + ClientHookGate.failureText(kind: report.kind, outcome: outcome)
         }
     }
 
     private static func consequence(_ kind: ClientHookKind) -> String {
-        kind.runsBeforeOperation ? "操作を止めました" : "操作は済んでいますが、そのあとのフック（\(kind.rawValue)）を実行できませんでした"
+        kind.runsBeforeOperation ? tr("操作を止めました") : tr("操作は済んでいますが、そのあとのフック（\(kind.rawValue)）を実行できませんでした")
     }
 }
 
@@ -133,9 +133,9 @@ public struct ClientHookGate: Sendable {
 
     static func describe(_ result: ClientHookOutcome.Result) -> String {
         switch result {
-        case .finished(let code): return "終了コード \(code)"
-        case .launched: return "起動しました（終わるのを待ちません）"
-        case .launchFailed(let reason): return "起動できませんでした（\(reason)）"
+        case .finished(let code): return tr("終了コード \(code)")
+        case .launched: return tr("起動しました（終わるのを待ちません）")
+        case .launchFailed(let reason): return tr("起動できませんでした（\(reason)）")
         }
     }
 
@@ -151,7 +151,7 @@ public struct ClientHookGate: Sendable {
     }
 
     static func failureText(kind: ClientHookKind, outcome: ClientHookOutcome) -> String {
-        var text = "フック「\(name(of: outcome.hook))」（\(kind.rawValue)）: \(describe(outcome.result))"
+        var text = tr("フック「\(name(of: outcome.hook))」（\(kind.rawValue)）: \(describe(outcome.result))")
         let tail = tail(of: outcome)
         if !tail.isEmpty { text += "\n" + tail.joined(separator: "\n") }
         return text
@@ -160,8 +160,8 @@ public struct ClientHookGate: Sendable {
     static func describeStoreError(_ error: Error) -> String {
         guard let hookError = error as? ClientHookError else { return String(describing: error) }
         switch hookError {
-        case .invalidFormat(let detail): return "ファイルの形式が正しくありません（\(detail)）"
-        case .unsupportedVersion(let version): return "対応していない形式のバージョンです（バージョン \(version)）"
+        case .invalidFormat(let detail): return tr("ファイルの形式が正しくありません（\(detail)）")
+        case .unsupportedVersion(let version): return tr("対応していない形式のバージョンです（バージョン \(version)）")
         case .fileUnreadable(_, let reason): return reason
         case .fileUnwritable(_, let reason): return reason
         case .temporaryFilesFailed(let reason): return reason

@@ -57,8 +57,8 @@ enum MergeResultMode: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .choose: return "塊ごとに選ぶ"
-        case .edit: return "手で編集"
+        case .choose: return tr("塊ごとに選ぶ")
+        case .edit: return tr("手で編集")
         }
     }
 }
@@ -123,9 +123,9 @@ final class MergeEditorModel {
     }
 
     var unresolvedText: String {
-        if mode == .edit { return "手で編集中" }
-        if conflictCount == 0 { return "競合はありません" }
-        return unresolvedCount == 0 ? "すべて選びました（\(conflictCount) 件）" : "未解決 \(unresolvedCount) / \(conflictCount) 件"
+        if mode == .edit { return tr("手で編集中") }
+        if conflictCount == 0 { return tr("競合はありません") }
+        return unresolvedCount == 0 ? tr("すべて選びました（\(conflictCount) 件）") : tr("未解決 \(unresolvedCount) / \(conflictCount) 件")
     }
 
     // MARK: - 読み込み
@@ -347,11 +347,11 @@ extension MergeChoice {
     /// ボタンの文言。
     var buttonTitle: String {
         switch self {
-        case .unresolved: return "未解決に戻す"
-        case .ours: return "自分側を使う"
-        case .theirs: return "相手側を使う"
-        case .oursThenTheirs: return "自分→相手の順で両方"
-        case .theirsThenOurs: return "相手→自分の順で両方"
+        case .unresolved: return tr("未解決に戻す")
+        case .ours: return tr("自分側を使う")
+        case .theirs: return tr("相手側を使う")
+        case .oursThenTheirs: return tr("自分→相手の順で両方")
+        case .theirsThenOurs: return tr("相手→自分の順で両方")
         }
     }
 
@@ -369,11 +369,11 @@ extension MergeChoice {
     /// 結果の欄の見出しに出す説明。
     var resultLabel: String {
         switch self {
-        case .unresolved: return "未解決"
-        case .ours: return "自分側"
-        case .theirs: return "相手側"
-        case .oursThenTheirs: return "自分側 → 相手側"
-        case .theirsThenOurs: return "相手側 → 自分側"
+        case .unresolved: return tr("未解決")
+        case .ours: return tr("自分側")
+        case .theirs: return tr("相手側")
+        case .oursThenTheirs: return tr("自分側 → 相手側")
+        case .theirsThenOurs: return tr("相手側 → 自分側")
         }
     }
 }

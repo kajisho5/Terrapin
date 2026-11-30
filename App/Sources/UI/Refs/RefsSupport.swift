@@ -13,7 +13,7 @@ enum RefPrompts {
         alert.messageText = title
         alert.informativeText = message
         alert.addButton(withTitle: actionTitle)
-        alert.addButton(withTitle: "キャンセル")
+        alert.addButton(withTitle: tr("キャンセル"))
         return alert.runModal() == .alertFirstButtonReturn
     }
 
@@ -24,7 +24,7 @@ enum RefPrompts {
         alert.messageText = title
         alert.informativeText = message
         alert.addButton(withTitle: actionTitle)
-        alert.addButton(withTitle: "キャンセル")
+        alert.addButton(withTitle: tr("キャンセル"))
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 320, height: 24))
         field.stringValue = initial
         alert.accessoryView = field
@@ -41,7 +41,7 @@ enum RefPrompts {
         alert.messageText = title
         alert.informativeText = message
         alert.addButton(withTitle: actionTitle)
-        alert.addButton(withTitle: "キャンセル")
+        alert.addButton(withTitle: tr("キャンセル"))
         let popup = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 320, height: 26), pullsDown: false)
         popup.addItems(withTitles: options)
         if let initial, options.contains(initial) { popup.selectItem(withTitle: initial) }

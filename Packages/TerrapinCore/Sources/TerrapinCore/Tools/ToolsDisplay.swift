@@ -43,7 +43,7 @@ public enum BlameDisplay {
 
     /// 余白に出す短いハッシュ。未コミットの行は「未コミット」。
     public static func shortHash(_ line: BlameLine, length: Int = 8) -> String {
-        line.isUncommitted ? "未コミット" : String(line.commit.prefix(length))
+        line.isUncommitted ? tr("未コミット") : String(line.commit.prefix(length))
     }
 
     /// 余白に出す作者。未コミットの行は空。
@@ -62,7 +62,7 @@ public enum BlameDisplay {
 
     /// 行にマウスを乗せたときに出す件名。
     public static func tooltip(_ line: BlameLine) -> String {
-        line.isUncommitted ? "まだコミットされていない変更です" : line.summary
+        line.isUncommitted ? tr("まだコミットされていない変更です") : line.summary
     }
 
     /// 「ひとつ前のコミット」を指す revision。未コミットの行には前のコミットがないので nil。
@@ -75,7 +75,7 @@ public enum BlameDisplay {
 public enum BisectDisplay {
     /// 残りの見込みの文章。
     public static func progressText(revisionsLeft: Int, estimatedSteps: Int) -> String {
-        "あと約 \(estimatedSteps) 回で見つかります（候補はあと \(revisionsLeft) 件）"
+        tr("あと約 \(estimatedSteps) 回で見つかります（候補はあと \(revisionsLeft) 件）")
     }
 }
 
@@ -110,9 +110,9 @@ public enum PatchDisplay {
     /// 止まった位置の文章（「3 件中 2 件目で止まりました」）。番号が分からないときは汎用の文。
     public static func stopText(_ stop: MailboxStop) -> String {
         switch (stop.patchNumber, stop.patchCount) {
-        case let (number?, count?): return "\(count) 件中 \(number) 件目のパッチで止まりました。"
-        case let (number?, nil): return "\(number) 件目のパッチで止まりました。"
-        default: return "パッチの取り込みが途中で止まっています。"
+        case let (number?, count?): return tr("\(count) 件中 \(number) 件目のパッチで止まりました。")
+        case let (number?, nil): return tr("\(number) 件目のパッチで止まりました。")
+        default: return tr("パッチの取り込みが途中で止まっています。")
         }
     }
 

@@ -53,12 +53,12 @@ public struct DaemonOptions: Equatable, Sendable {
     /// `git daemon` に渡す引数（`daemon` から。`GitRunner.fullArguments` を付ける前）。
     public static func arguments(_ options: DaemonOptions) throws -> [String] {
         let root = options.normalizedRoot
-        guard !root.isEmpty else { throw ToolsInputError("公開するフォルダが空です") }
-        guard root.hasPrefix("/") else { throw ToolsInputError("公開するフォルダは絶対パスで指定してください: \(root)") }
-        guard root != "/" else { throw ToolsInputError("最上位のフォルダ（/）は公開できません") }
-        guard !root.contains("\n") else { throw ToolsInputError("改行を含むパスは扱えません") }
+        guard !root.isEmpty else { throw ToolsInputError(tr("公開するフォルダが空です")) }
+        guard root.hasPrefix("/") else { throw ToolsInputError(tr("公開するフォルダは絶対パスで指定してください: \(root)")) }
+        guard root != "/" else { throw ToolsInputError(tr("最上位のフォルダ（/）は公開できません")) }
+        guard !root.contains("\n") else { throw ToolsInputError(tr("改行を含むパスは扱えません")) }
         guard (1...65535).contains(options.port) else {
-            throw ToolsInputError("ポートは 1〜65535 の数にしてください: \(options.port)")
+            throw ToolsInputError(tr("ポートは 1〜65535 の数にしてください: \(options.port)"))
         }
         var arguments = [
             "daemon", "--verbose", "--export-all", "--base-path=" + options.basePath, "--reuseaddr",
@@ -182,7 +182,7 @@ public final class GitDaemonProcess: @unchecked Sendable {
     public init(
         runner: GitRunner, programPath: String, options: DaemonOptions, registry: GitDaemonRegistry = .shared
     ) throws {
-        guard !programPath.isEmpty else { throw ToolsInputError("git-daemon のプログラムの場所が空です") }
+        guard !programPath.isEmpty else { throw ToolsInputError(tr("git-daemon のプログラムの場所が空です")) }
         self.runner = runner
         self.programPath = programPath
         self.options = options
@@ -217,7 +217,7 @@ public final class GitDaemonProcess: @unchecked Sendable {
         lock.lock()
         guard !started else {
             lock.unlock()
-            throw GitError(arguments: full, exitCode: -1, stderr: "git daemon はすでに起動しています", kind: .launchFailed)
+            throw GitError(arguments: full, exitCode: -1, stderr: tr("git daemon はすでに起動しています"), kind: .launchFailed)
         }
         started = true
         lock.unlock()

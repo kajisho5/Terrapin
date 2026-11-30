@@ -29,13 +29,13 @@ public enum FSMonitorUnavailableReason: Equatable, Sendable {
         switch self {
         case .gitTooOld(let version):
             let needed = GitFeature.builtinFSMonitor.minimumVersion
-            return "git \(version) では使えません（git \(needed.major).\(needed.minor) 以降が必要です）"
+            return tr("git \(version) では使えません（git \(needed.major).\(needed.minor) 以降が必要です）")
         case .notBuiltIn:
-            return "使っている git にファイル監視の機能が組み込まれていません"
+            return tr("使っている git にファイル監視の機能が組み込まれていません")
         case .networkVolume:
-            return "ネットワーク上のボリュームにあるため使えません"
+            return tr("ネットワーク上のボリュームにあるため使えません")
         case .bareRepository:
-            return "作業ツリーの無い（bare）リポジトリでは使えません"
+            return tr("作業ツリーの無い（bare）リポジトリでは使えません")
         }
     }
 }
@@ -125,27 +125,39 @@ public struct FSMonitorStatus: Equatable, Sendable {
         if let unavailableReason { return unavailableReason.message }
         switch setting {
         case .notSet:
-            return "オフ"
+            return tr("オフ")
         case .enabledByApp:
-            return daemonRunning ? "オン（監視中）" : "オン（監視の常駐は止まっています。次の git の実行で動き出します）"
+            return daemonRunning ? tr("オン（監視中）") : tr("オン（監視の常駐は止まっています。次の git の実行で動き出します）")
         case .user(let scope, let value):
             if setting.isEnabledByUser {
-                return "すでに有効です（あなたの git の設定: \(scope) の core.fsmonitor=\(value)）"
+                return tr("すでに有効です（あなたの git の設定: \(scope) の core.fsmonitor=\(value)）")
             }
-            return "あなたの git の設定があります（\(scope) の core.fsmonitor=\(value)）。この画面からは変えません"
+            return tr("あなたの git の設定があります（\(scope) の core.fsmonitor=\(value)）。この画面からは変えません")
         }
     }
 }
 
 /// 失敗の理由。どの手順で失敗したかと、git の出したメッセージを持つ。
 public struct FSMonitorError: Error, Equatable, Sendable, CustomStringConvertible {
-    public enum Step: String, Sendable {
-        case writeConfig = "設定の書き込み"
-        case startDaemon = "監視の常駐プロセスの起動"
-        case attachIndex = "索引への監視の情報の追加"
-        case removeConfig = "設定の取り消し"
-        case stopDaemon = "監視の常駐プロセスの停止"
-        case detachIndex = "索引からの監視の情報の削除"
+    public enum Step: Sendable {
+        case writeConfig
+        case startDaemon
+        case attachIndex
+        case removeConfig
+        case stopDaemon
+        case detachIndex
+
+        /// 画面に出す名前。
+        public var title: String {
+            switch self {
+            case .writeConfig: return tr("設定の書き込み")
+            case .startDaemon: return tr("監視の常駐プロセスの起動")
+            case .attachIndex: return tr("索引への監視の情報の追加")
+            case .removeConfig: return tr("設定の取り消し")
+            case .stopDaemon: return tr("監視の常駐プロセスの停止")
+            case .detachIndex: return tr("索引からの監視の情報の削除")
+            }
+        }
     }
 
     public let step: Step
@@ -154,8 +166,8 @@ public struct FSMonitorError: Error, Equatable, Sendable, CustomStringConvertibl
     public let rollbackProblem: String?
 
     public var description: String {
-        var text = "\(step.rawValue)に失敗しました: \(detail)"
-        if let rollbackProblem { text += "（元に戻せなかったもの: \(rollbackProblem)）" }
+        var text = tr("\(step.title)に失敗しました: \(detail)")
+        if let rollbackProblem { text += tr("（元に戻せなかったもの: \(rollbackProblem)）") }
         return text
     }
 }
@@ -375,27 +387,27 @@ public struct FSMonitorService: Sendable {
         do {
             try await runner.run(Self.removeConfigArguments, in: root)
         } catch {
-            problems.append("core.fsmonitor の設定（\(Self.describe(error))）")
+            problems.append(tr("core.fsmonitor の設定（\(Self.describe(error))）"))
         }
         if stopDaemon {
             do {
                 if try await daemonRunning(root: root) { try await runner.run(Self.daemonStopArguments, in: root) }
             } catch {
-                problems.append("監視の常駐プロセス（\(Self.describe(error))）")
+                problems.append(tr("監視の常駐プロセス（\(Self.describe(error))）"))
             }
         }
         do {
             try await runner.run(Self.detachIndexArguments, in: root)
         } catch {
-            problems.append("索引の監視の情報（\(Self.describe(error))）")
+            problems.append(tr("索引の監視の情報（\(Self.describe(error))）"))
         }
-        return problems.isEmpty ? nil : problems.joined(separator: "、")
+        return problems.isEmpty ? nil : problems.joined(separator: tr("、"))
     }
 
     static func describe(_ error: Error) -> String {
         if let error = error as? GitError {
             let text = error.stderr.trimmingCharacters(in: .whitespacesAndNewlines)
-            return text.isEmpty ? "終了コード \(error.exitCode)" : text
+            return text.isEmpty ? tr("終了コード \(error.exitCode)") : text
         }
         return String(describing: error)
     }

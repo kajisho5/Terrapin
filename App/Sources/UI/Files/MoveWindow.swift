@@ -163,8 +163,8 @@ struct MoveWindowView: View {
     var body: some View {
         VStack(spacing: 0) {
             DailyHeader(
-                title: "移動 — \(model.repositoryName)",
-                subtitle: "Git に記録されたまま、同じリポジトリの別のフォルダへ移します（git mv）。履歴はそのまま辿れます。"
+                title: tr("移動 — \(model.repositoryName)"),
+                subtitle: tr("Git に記録されたまま、同じリポジトリの別のフォルダへ移します（git mv）。履歴はそのまま辿れます。")
             )
             Divider()
             HSplitView {
@@ -206,7 +206,7 @@ private struct MoveItemList: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("移すもの（\(items.count) 個）")
+            Text(tr("移すもの（\(items.count) 個）"))
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 12)
@@ -295,7 +295,7 @@ private struct MoveStatusArea: View {
                 HStack(spacing: 6) {
                     Text("移動先:")
                         .foregroundStyle(.secondary)
-                    Text(folder.isEmpty ? "（最上位）" : folder + "/")
+                    Text(folder.isEmpty ? tr("（最上位）") : folder + "/")
                         .font(Theme.monospaced)
                         .lineLimit(1)
                         .truncationMode(.middle)

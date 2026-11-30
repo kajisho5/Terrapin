@@ -30,6 +30,10 @@ jobs:
         run: swift test --package-path Packages/TerrapinCore
       - name: TerrapinIPC
         run: swift test --package-path Packages/TerrapinIPC
+      - name: 画面の文言の訳（全部の文字列が表にあり、訳の抜けと書式の食い違いが無い。docs/LOCALIZATION.md）
+        run: |
+          python3 -B Scripts/check-localization.py
+          python3 -B -m unittest discover -s Scripts/tests
       - name: 大きなリポジトリでの速度計測（1 万・10 万ファイル）
         # 計測が目的で、合否を決めるものではない。git の設定ごとの計測（fsmonitor など）は
         # 実行機によって動かないことがあるので、失敗しても全体の失敗にはしない（結果は成果物で確かめる）。
@@ -74,6 +78,7 @@ jobs:
           ./Scripts/ui-test.sh
           -skip-testing:TerrapinUITests/ScreenshotGalleryUITests
           -skip-testing:TerrapinUITests/ScreenshotGalleryMoreUITests
+          -skip-testing:TerrapinUITests/ScreenshotGalleryEnglishUITests
       - name: Finder の上での表示と操作（ショートカットメニュー・ツールバー・バッジ）
         # 疎通確認が用意した状態と、上の画面テストのビルドを使う。画面テストに失敗があっても動かす。
         # 初めて実機で動かす確認なので、まずは結果を集める（結果は smoke-output/finder に残る）。
@@ -97,7 +102,7 @@ jobs:
   # Xcode も macos-15 の既定（16.4）に固定し、Xcode 26 の SDK に頼っていないことを確かめる。
   # 画面操作のテストは時間がかかるので行わない。最初は失敗しても全体を赤にしない。
   gallery:
-    name: 画面一覧（各画面の見た目をライトとダークで撮る）
+    name: 画面一覧（各画面の見た目をライトとダークで撮る。英語の画面はライトだけ）
     # 各画面の画像と、はみ出し・重なりの指摘を 1 枚のページにして、成果物 gallery に残す（Issue #25）。
     # 初めて実機で動かす仕組みなので、まずは結果を集める（失敗しても全体の失敗にしない）。
     # 結果が安定したら continue-on-error を外す。
@@ -118,6 +123,7 @@ jobs:
           ./Scripts/ui-test.sh
           -only-testing:TerrapinUITests/ScreenshotGalleryUITests
           -only-testing:TerrapinUITests/ScreenshotGalleryMoreUITests
+          -only-testing:TerrapinUITests/ScreenshotGalleryEnglishUITests
       - name: 画面一覧のページを作る
         if: always()
         run: python3 Scripts/build-gallery.py build/gallery-raw build/gallery

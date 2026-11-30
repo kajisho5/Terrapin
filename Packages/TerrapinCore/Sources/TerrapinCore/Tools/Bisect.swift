@@ -31,9 +31,9 @@ public struct BisectService: Sendable {
 
     /// bisect を始める。bad と good を最低 1 つずつ指定する。指定したコミットのうち途中のものが取り出される。
     public func start(root: String, bad: String, good: [String]) async throws -> BisectResult {
-        let badRevision = try ToolsSupport.requireRevision(bad, label: "bad のコミット")
-        guard !good.isEmpty else { throw ToolsInputError("good のコミットを 1 つ以上指定してください") }
-        let goodRevisions = try good.map { try ToolsSupport.requireRevision($0, label: "good のコミット") }
+        let badRevision = try ToolsSupport.requireRevision(bad, label: tr("bad のコミット"))
+        guard !good.isEmpty else { throw ToolsInputError(tr("good のコミットを 1 つ以上指定してください")) }
+        let goodRevisions = try good.map { try ToolsSupport.requireRevision($0, label: tr("good のコミット")) }
         try await runner.run(["bisect", "start", badRevision] + goodRevisions + ["--"], in: root)
         return try await currentResult(root: root)
     }
@@ -41,7 +41,7 @@ public struct BisectService: Sendable {
     /// 取り出し中（または指定した）コミットに印を付ける。
     public func mark(root: String, _ verdict: BisectVerdict, revision: String? = nil) async throws -> BisectResult {
         var arguments = ["bisect", verdict.rawValue]
-        if let revision { arguments.append(try ToolsSupport.requireRevision(revision, label: "コミット")) }
+        if let revision { arguments.append(try ToolsSupport.requireRevision(revision, label: tr("コミット"))) }
         try await runner.run(arguments, in: root)
         return try await currentResult(root: root)
     }
@@ -49,7 +49,7 @@ public struct BisectService: Sendable {
     /// bisect を終えて、始める前のブランチ（`to` を指定したときはそのコミット）に戻る。
     public func reset(root: String, to commit: String? = nil) async throws {
         var arguments = ["bisect", "reset"]
-        if let commit { arguments.append(try ToolsSupport.requireRevision(commit, label: "コミット")) }
+        if let commit { arguments.append(try ToolsSupport.requireRevision(commit, label: tr("コミット"))) }
         try await runner.run(arguments, in: root)
     }
 
@@ -62,7 +62,7 @@ public struct BisectService: Sendable {
             ["for-each-ref", "--format=%(refname)", "refs/bisect/good-*"], in: root, readOnly: true
         ).stdout)
         guard !goodRefs.isEmpty else {
-            throw ToolsInputError("good のコミットがまだ指定されていません")
+            throw ToolsInputError(tr("good のコミットがまだ指定されていません"))
         }
         let range = ["refs/bisect/bad", "--not"] + goodRefs
 
@@ -70,7 +70,7 @@ public struct BisectService: Sendable {
             ["rev-list", "--count"] + range, in: root, readOnly: true
         ).stdout)
         guard let count = Int(countText) else {
-            throw ToolsInputError("候補の数を読めませんでした: \(countText)")
+            throw ToolsInputError(tr("候補の数を読めませんでした: \(countText)"))
         }
         if count <= 1 { return .found(commit: bad) }
 
@@ -78,7 +78,7 @@ public struct BisectService: Sendable {
             ["rev-list", "--bisect-vars"] + range, in: root, readOnly: true
         ).stdout)
         guard let left = vars["bisect_nr"].flatMap(Int.init), let steps = vars["bisect_steps"].flatMap(Int.init) else {
-            throw ToolsInputError("残りの回数を読めませんでした")
+            throw ToolsInputError(tr("残りの回数を読めませんでした"))
         }
         let head = ToolsSupport.trimmed(try await runner.run(["rev-parse", "HEAD"], in: root, readOnly: true).stdout)
         return .continuing(next: head, revisionsLeft: left, estimatedSteps: steps)

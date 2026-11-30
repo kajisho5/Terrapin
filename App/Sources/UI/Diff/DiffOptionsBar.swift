@@ -27,7 +27,7 @@ struct DiffOptionsBar: View {
             Picker("前後の文脈", selection: $options.contextLines) {
                 Text("既定").tag(Int?.none)
                 ForEach(DiffOptions.contextLineChoices, id: \.self) { count in
-                    Text("\(count) 行").tag(Int?.some(count))
+                    Text(tr("\(count) 行")).tag(Int?.some(count))
                 }
             }
             .fixedSize()

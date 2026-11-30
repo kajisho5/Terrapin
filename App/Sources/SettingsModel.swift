@@ -100,12 +100,12 @@ final class SettingsModel {
             return
         }
         guard agentRunning, let client else {
-            runningAgentVersion = "動いていません"
+            runningAgentVersion = tr("動いていません")
             runningAgentLocation = ""
             runningAgentBundleMissing = false
             return
         }
-        runningAgentVersion = "確認中…"
+        runningAgentVersion = tr("確認中…")
         client.queryAgentIdentity(timeout: 3) { [weak self] result in
             DispatchQueue.main.async { self?.showRunningAgent(result) }
         }
@@ -120,8 +120,8 @@ final class SettingsModel {
         case .failure(let error):
             Log.host.error("running agent identity unavailable: \(String(describing: error), privacy: .public)")
             runningAgentVersion = error as? HostClient.AgentIdentityQueryError == .timedOut
-                ? "答えがありません（古いバージョンの常駐の可能性があります）"
-                : "確認できません"
+                ? tr("答えがありません（古いバージョンの常駐の可能性があります）")
+                : tr("確認できません")
             runningAgentLocation = ""
             runningAgentBundleMissing = false
         }
@@ -132,20 +132,20 @@ final class SettingsModel {
     func reregisterAgent() {
         guard !isReregisteringAgent else { return }
         isReregisteringAgent = true
-        agentMessage = "登録し直しています…"
+        agentMessage = tr("登録し直しています…")
         AgentRegistrar.launchReregistration { [weak self] result in
             guard let self else { return }
             self.isReregisteringAgent = false
             switch result {
             case .success:
                 Log.host.notice("agent re-registration launched from settings")
-                self.agentMessage = "登録し直しを始めました。常駐サービスが入れ替わると、設定画面がもう一度開きます。"
+                self.agentMessage = tr("登録し直しを始めました。常駐サービスが入れ替わると、設定画面がもう一度開きます。")
             case .failure(.bundleMissing):
                 Log.host.error("agent re-registration not launched: this app is no longer at its location")
-                self.agentMessage = "動いている Terrapin が元の場所にありません。移動した先の Terrapin を開くと、自動で登録し直します。"
+                self.agentMessage = tr("動いている Terrapin が元の場所にありません。移動した先の Terrapin を開くと、自動で登録し直します。")
             case .failure(.openFailed(let detail)):
                 Log.host.error("agent re-registration launch failed: \(detail, privacy: .public)")
-                self.agentMessage = "登録し直しを始められませんでした（\(detail)）。"
+                self.agentMessage = tr("登録し直しを始められませんでした（\(detail)）。")
             }
         }
     }
@@ -159,18 +159,18 @@ final class SettingsModel {
     }
 
     func addFolder() {
-        guard let url = PanelChooser.chooseFolder(prompt: "追加") else { return }
+        guard let url = PanelChooser.chooseFolder(prompt: tr("追加")) else { return }
         switch store.add(url) {
         case .ok:
             message = nil
         case .duplicate:
-            message = "すでに追加されています。"
+            message = tr("すでに追加されています。")
         case .insideExisting(let other):
-            message = "「\(other)」の中にあるため追加できません（監視フォルダは入れ子にできません）。"
+            message = tr("「\(other)」の中にあるため追加できません（監視フォルダは入れ子にできません）。")
         case .containsExisting(let other):
-            message = "「\(other)」を中に含むため追加できません（監視フォルダは入れ子にできません）。"
+            message = tr("「\(other)」を中に含むため追加できません（監視フォルダは入れ子にできません）。")
         case .rootNotAllowed:
-            message = "ディスクの最上位は追加できません。"
+            message = tr("ディスクの最上位は追加できません。")
         }
         folders = store.folders
     }

@@ -20,7 +20,7 @@ final class DailyUITests: XCTestCase {
         let app = XCUIApplication()
         var arguments = ["--ui-test", "--action", action, "--target", target.path]
         for url in selected { arguments += ["--selected", url.path] }
-        app.launchArguments = arguments
+        app.launchArguments = arguments + UITestLanguage.japanese
         app.launchEnvironment = fixture.gitEnvironment
         app.launch()
         return app

@@ -16,11 +16,11 @@ public enum HunkCommitError: Error, Equatable, Sendable {
     public var message: String {
         switch self {
         case .diffChanged(let path):
-            return "「\(path)」の内容がハンクを選んだあとで変わりました。差分を読み込み直して、ハンクを選び直してください。"
+            return tr("「\(path)」の内容がハンクを選んだあとで変わりました。差分を読み込み直して、ハンクを選び直してください。")
         case .operationInProgress:
-            return "マージ・cherry-pick・revert の途中は、ハンク単位でコミットできません。ファイル単位で選んでください。"
+            return tr("マージ・cherry-pick・revert の途中は、ハンク単位でコミットできません。ファイル単位で選んでください。")
         case .overlappingSelection(let path):
-            return "「\(path)」が、ファイル全体とハンク単位の両方で選ばれています。"
+            return tr("「\(path)」が、ファイル全体とハンク単位の両方で選ばれています。")
         }
     }
 }
@@ -30,31 +30,31 @@ extension CommitExtrasError {
     public var message: String {
         switch self {
         case .noHunksSelected:
-            return "ハンクが 1 つも選ばれていません。"
+            return tr("ハンクが 1 つも選ばれていません。")
         case .hunkOutOfRange(let index):
-            return "存在しないハンクが指定されました（\(index + 1) 番目）。差分を読み込み直してください。"
+            return tr("存在しないハンクが指定されました（\(index + 1) 番目）。差分を読み込み直してください。")
         case .unsupportedFileKind(let kind):
             let name: String
             switch kind {
-            case .binary: name = "テキストではないファイル"
-            case .renamed: name = "名前を変えたファイル"
-            case .added: name = "新しいファイル"
-            case .deleted: name = "削除したファイル"
-            case .modified: name = "変更したファイル"
+            case .binary: name = tr("テキストではないファイル")
+            case .renamed: name = tr("名前を変えたファイル")
+            case .added: name = tr("新しいファイル")
+            case .deleted: name = tr("削除したファイル")
+            case .modified: name = tr("変更したファイル")
             }
-            return "\(name)は、ハンク単位では選べません。ファイル単位で選んでください。"
+            return tr("\(name)は、ハンク単位では選べません。ファイル単位で選んでください。")
         case .partialSelectionOfWholeFileChange:
-            return "新しいファイル・削除したファイルは、一部のハンクだけを選ぶことはできません。"
+            return tr("新しいファイル・削除したファイルは、一部のハンクだけを選ぶことはできません。")
         case .undecodableText(let path):
-            return "「\(path)」には UTF-8 として読めない行があるため、ハンク単位では選べません。ファイル単位で選んでください。"
+            return tr("「\(path)」には UTF-8 として読めない行があるため、ハンク単位では選べません。ファイル単位で選んでください。")
         case .fileModeUnknown(let path):
-            return "「\(path)」のファイルの種類を確かめられませんでした。"
+            return tr("「\(path)」のファイルの種類を確かめられませんでした。")
         case .invalidAuthor(let text):
-            return "作者は「名前 <メール>」の形で指定してください（指定: \(text)）。"
+            return tr("作者は「名前 <メール>」の形で指定してください（指定: \(text)）。")
         case .invalidSigningKey(let text):
-            return "署名の鍵の指定が使えない形です（指定: \(text)）。空欄にすると git の設定の鍵を使います。"
+            return tr("署名の鍵の指定が使えない形です（指定: \(text)）。空欄にすると git の設定の鍵を使います。")
         case .nothingStaged:
-            return "コミットする変更がありません。"
+            return tr("コミットする変更がありません。")
         }
     }
 }

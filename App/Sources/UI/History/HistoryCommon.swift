@@ -29,7 +29,7 @@ enum HistoryAlerts {
         alert.messageText = message
         alert.informativeText = informative
         alert.addButton(withTitle: confirmTitle)
-        alert.addButton(withTitle: "キャンセル")
+        alert.addButton(withTitle: tr("キャンセル"))
         return alert.runModal() == .alertFirstButtonReturn
     }
 
@@ -38,7 +38,7 @@ enum HistoryAlerts {
         let alert = NSAlert()
         alert.alertStyle = .warning
         alert.messageText = title
-        alert.informativeText = "git の出力:"
+        alert.informativeText = tr("git の出力:")
         let scroll = NSTextView.scrollableTextView()
         scroll.frame = NSRect(x: 0, y: 0, width: 420, height: 120)
         if let textView = scroll.documentView as? NSTextView {
@@ -48,7 +48,7 @@ enum HistoryAlerts {
             textView.font = NSFont.monospacedSystemFont(ofSize: 11, weight: .regular)
         }
         alert.accessoryView = scroll
-        alert.addButton(withTitle: "閉じる")
+        alert.addButton(withTitle: tr("閉じる"))
         alert.runModal()
     }
 }

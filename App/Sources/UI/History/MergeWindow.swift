@@ -13,7 +13,7 @@ enum MergeFastForwardChoice: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .allowed: return "Fast-forward を許可"
+        case .allowed: return tr("Fast-forward を許可")
         case .never: return "No fast-forward"
         case .only: return "Fast-forward only"
         }
@@ -106,9 +106,9 @@ final class MergeWindowModel {
             // Fast-forward only で早送りできないときは、git に任せて失敗させる前に、理由を日本語で出して止める
             // （git の失敗の文面は英語で、利用者の設定やバージョンで変わるため）。
             if options.fastForward == .only, !(try await operations.isAncestor("HEAD", of: ref)) {
-                errorText = "Fast-forward only を選んでいますが、早送りできないためマージしませんでした。"
-                    + "現在のブランチに、\(ref) に含まれていないコミットがあります。"
-                    + "マージコミットを作ってよければ「Fast-forward を許可」を、相手の上に載せ直すなら Rebase を使ってください。"
+                errorText = tr("Fast-forward only を選んでいますが、早送りできないためマージしませんでした。")
+                    + tr("現在のブランチに、\(ref) に含まれていないコミットがあります。")
+                    + tr("マージコミットを作ってよければ「Fast-forward を許可」を、相手の上に載せ直すなら Rebase を使ってください。")
                 return false
             }
             let result = try await queue.write(root: root) {
@@ -118,8 +118,8 @@ final class MergeWindowModel {
             case .completed:
                 hasCompleted = true
                 completedText = options.squash
-                    ? "変更を 1 つにまとめて索引に載せました。Commit 画面でコミットしてください。"
-                    : "Merge が完了しました。"
+                    ? tr("変更を 1 つにまとめて索引に載せました。Commit 画面でコミットしてください。")
+                    : tr("Merge が完了しました。")
                 return false
             case .conflicted, .paused:
                 return true
@@ -142,7 +142,7 @@ struct MergeWindowView: View {
         VStack(spacing: 0) {
             HistoryHeader(
                 title: "Merge — \(model.repositoryName)",
-                subtitle: "選んだブランチやタグを、現在のブランチ（\(model.currentBranch ?? "detached HEAD")）に取り込みます。"
+                subtitle: tr("選んだブランチやタグを、現在のブランチ（\(model.currentBranch ?? "detached HEAD")）に取り込みます。")
             )
             Divider()
             ScrollView {
@@ -193,12 +193,12 @@ private struct MergeOptionsForm: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HistorySectionTitle(text: "マージ元")
+            HistorySectionTitle(text: tr("マージ元"))
             RefChoiceField(
-                text: $model.source, choices: model.sources, placeholder: "ブランチ・タグ・コミット", identifier: "merge-source"
+                text: $model.source, choices: model.sources, placeholder: tr("ブランチ・タグ・コミット"), identifier: "merge-source"
             )
 
-            HistorySectionTitle(text: "オプション")
+            HistorySectionTitle(text: tr("オプション"))
             Picker("早送り", selection: $model.fastForward) {
                 ForEach(MergeFastForwardChoice.allCases) { choice in
                     Text(choice.title).tag(choice)
@@ -215,7 +215,7 @@ private struct MergeOptionsForm: View {
             Toggle("メッセージを指定する", isOn: $model.useMessage)
                 .accessibilityIdentifier("merge-use-message")
             if model.useMessage {
-                HistoryTextEditor(text: $model.message, placeholder: "マージコミットのメッセージ")
+                HistoryTextEditor(text: $model.message, placeholder: tr("マージコミットのメッセージ"))
             }
 
             if let problem = model.problem {

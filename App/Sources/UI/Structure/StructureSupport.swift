@@ -10,17 +10,17 @@ enum StructureText {
         if let structure = error as? StructureError {
             switch structure {
             case .submoduleNameUnknown(let path):
-                return "「\(path)」の名前が .gitmodules に見つからないため、.git/modules の後始末ができません。"
+                return tr("「\(path)」の名前が .gitmodules に見つからないため、.git/modules の後始末ができません。")
             case .unsafeModulesPath(let path):
-                return "安全と確かめられない場所のため、削除しませんでした: \(path)"
+                return tr("安全と確かめられない場所のため、削除しませんでした: \(path)")
             case .unsupportedPath(let path):
-                return "このパスは扱えません: \(path)"
+                return tr("このパスは扱えません: \(path)")
             case .unexpectedOutput(let text):
-                return "git の出力を読み取れませんでした: \(text)"
+                return tr("git の出力を読み取れませんでした: \(text)")
             }
         }
         if let parse = error as? LFSParseError {
-            return "git lfs の出力を読み取れませんでした: \(parse.reason)"
+            return tr("git lfs の出力を読み取れませんでした: \(parse.reason)")
         }
         return DailyErrorText.describe(error)
     }
@@ -49,7 +49,7 @@ enum StructurePrompts {
         alert.messageText = title
         alert.informativeText = message
         alert.addButton(withTitle: actionTitle)
-        alert.addButton(withTitle: "キャンセル")
+        alert.addButton(withTitle: tr("キャンセル"))
         let checkbox = NSButton(checkboxWithTitle: checkboxTitle, target: nil, action: nil)
         checkbox.state = checkboxInitial ? .on : .off
         alert.accessoryView = checkbox
@@ -65,7 +65,7 @@ enum StructurePrompts {
         alert.messageText = title
         alert.informativeText = explanation + "\n\n" + output
         alert.addButton(withTitle: actionTitle)
-        alert.addButton(withTitle: "キャンセル")
+        alert.addButton(withTitle: tr("キャンセル"))
         return alert.runModal() == .alertFirstButtonReturn
     }
 

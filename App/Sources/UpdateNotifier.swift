@@ -86,7 +86,7 @@ final class UpdateNotifier {
     private func runCheck(manual: Bool) async {
         guard !isChecking else { return }
         isChecking = true
-        if manual { resultText = "確認しています…" }
+        if manual { resultText = tr("確認しています…") }
         // 結果によらず記録する（失敗しても、自動の確認は 1 日 1 回までのまま）。
         Preferences.lastUpdateCheck = Date()
         Log.host.notice("update check started (\(manual ? "manual" : "automatic", privacy: .public))")
@@ -95,7 +95,7 @@ final class UpdateNotifier {
         switch result {
         case .success(.upToDate):
             Log.host.notice("update check: up to date (\(self.currentVersion, privacy: .public))")
-            if manual { resultText = "最新です（バージョン \(currentVersion)）。" }
+            if manual { resultText = tr("最新です（バージョン \(currentVersion)）。") }
             // 前に知らせたものが取り下げられた場合も、知らせを消す。
             setAvailable(nil)
         case .success(.available(let update)):
@@ -104,7 +104,7 @@ final class UpdateNotifier {
             if manual {
                 // 自分で確かめたときは、知らせない設定にしたバージョンでも知らせる（設定は解く）。
                 if ignored { Preferences.ignoredUpdateVersion = nil }
-                resultText = "新しいバージョン \(update.version) があります。メニューバーのメニューからリリースのページを開けます。"
+                resultText = tr("新しいバージョン \(update.version) があります。メニューバーのメニューからリリースのページを開けます。")
                 setAvailable(update)
             } else {
                 setAvailable(ignored ? nil : update)
@@ -113,7 +113,7 @@ final class UpdateNotifier {
             let message = failure.message(now: Date())
             // 自動の確認では画面に出さず、次回へ回す（仕様）。理由はログに残す。
             Log.host.error("update check failed (\(failure.logName, privacy: .public)): \(message, privacy: .public)")
-            if manual { resultText = "確認できませんでした。\(message)" }
+            if manual { resultText = tr("確認できませんでした。\(message)") }
         }
     }
 
@@ -128,7 +128,7 @@ final class UpdateNotifier {
         Log.host.notice("opening release page for \(available.version.description, privacy: .public)")
         if !NSWorkspace.shared.open(available.pageURL) {
             Log.host.error("could not open release page")
-            DailyAlert.notify(title: "リリースのページを開けませんでした", message: available.pageURL.absoluteString)
+            DailyAlert.notify(title: tr("リリースのページを開けませんでした"), message: available.pageURL.absoluteString)
         }
     }
 
@@ -154,7 +154,7 @@ private struct URLSessionUpdateTransport: UpdateTransport {
         }
         let (data, response) = try await Self.session.data(for: urlRequest)
         guard let http = response as? HTTPURLResponse else {
-            throw UpdateCheckFailure.invalidResponse("HTTP の応答ではありません")
+            throw UpdateCheckFailure.invalidResponse(tr("HTTP の応答ではありません"))
         }
         var headers: [String: String] = [:]
         for (key, value) in http.allHeaderFields {
@@ -173,7 +173,7 @@ private struct SampleFileUpdateTransport: UpdateTransport {
         do {
             return UpdateHTTPResponse(statusCode: 200, body: try Data(contentsOf: URL(fileURLWithPath: path)))
         } catch {
-            throw UpdateCheckFailure.invalidResponse("テスト用の応答の見本を読めません: \(error.localizedDescription)")
+            throw UpdateCheckFailure.invalidResponse(tr("テスト用の応答の見本を読めません: \(error.localizedDescription)"))
         }
     }
 }
@@ -181,7 +181,7 @@ private struct SampleFileUpdateTransport: UpdateTransport {
 /// 画面操作のテストで見本が渡されなかったとき: 通信せずに失敗にする。
 private struct NoNetworkUpdateTransport: UpdateTransport {
     func send(_ request: UpdateHTTPRequest) async throws -> UpdateHTTPResponse {
-        throw UpdateCheckFailure.network("画面操作のテスト中は通信しません")
+        throw UpdateCheckFailure.network(tr("画面操作のテスト中は通信しません"))
     }
 }
 #endif

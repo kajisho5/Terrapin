@@ -13,11 +13,20 @@ struct RefChoice: Identifiable, Hashable {
 @Observable
 final class CreateBranchWindowModel {
     enum Source: String, CaseIterable, Identifiable {
-        case head = "現在の HEAD"
-        case branch = "ブランチ"
-        case tag = "タグ"
+        case head = "現在の HEAD" // l10n-ignore（識別用。画面には title を出す）
+        case branch = "ブランチ" // l10n-ignore（識別用。画面には title を出す）
+        case tag = "タグ" // l10n-ignore（識別用。画面には title を出す）
 
         var id: String { rawValue }
+
+        /// 画面に出す名前。
+        var title: String {
+            switch self {
+            case .head: return tr("現在の HEAD")
+            case .branch: return tr("ブランチ")
+            case .tag: return tr("タグ")
+            }
+        }
     }
 
     var name = ""
@@ -116,7 +125,7 @@ final class CreateBranchWindowModel {
         } catch {
             errorText = CommitWindowModel.describe(error)
             if switchTo, error is GitError, await refsRepositoryHasLocalChanges(root: root, runner: runner) {
-                hint = "未コミットの変更があるため切り替えられなかった可能性があります。先に Stash か Commit をしてください。"
+                hint = tr("未コミットの変更があるため切り替えられなかった可能性があります。先に Stash か Commit をしてください。")
             }
             return false
         }
@@ -131,7 +140,7 @@ struct CreateBranchWindowView: View {
         VStack(spacing: 0) {
             RefDialogHeader(
                 title: "Create Branch — \(model.repositoryName)",
-                explanation: "新しいブランチを作ります。上流（追跡先）は設定しません。"
+                explanation: tr("新しいブランチを作ります。上流（追跡先）は設定しません。")
             )
             Divider()
             CreateBranchFields(model: model)
@@ -181,7 +190,7 @@ private struct CreateBranchFields: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                RefFieldLabel(text: "ブランチ名")
+                RefFieldLabel(text: tr("ブランチ名"))
                 TextField("例: feature/cart-badge", text: $model.name)
                     .textFieldStyle(.roundedBorder)
                     .font(Theme.monospaced)
@@ -189,9 +198,9 @@ private struct CreateBranchFields: View {
                 RefValidationText(text: model.nameProblem)
             }
             VStack(alignment: .leading, spacing: 6) {
-                RefFieldLabel(text: "作成元")
+                RefFieldLabel(text: tr("作成元"))
                 Picker("作成元", selection: $model.source) {
-                    ForEach(CreateBranchWindowModel.Source.allCases) { Text($0.rawValue).tag($0) }
+                    ForEach(CreateBranchWindowModel.Source.allCases) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
@@ -216,9 +225,9 @@ private struct CreateBranchFields: View {
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
         case .branch:
-            RefChoicePicker(title: "ブランチ", choices: model.branchChoices, selection: $model.branchRef)
+            RefChoicePicker(title: tr("ブランチ"), choices: model.branchChoices, selection: $model.branchRef)
         case .tag:
-            RefChoicePicker(title: "タグ", choices: model.tagChoices, selection: $model.tagRef)
+            RefChoicePicker(title: tr("タグ"), choices: model.tagChoices, selection: $model.tagRef)
         }
     }
 }
@@ -231,7 +240,7 @@ struct RefChoicePicker: View {
 
     var body: some View {
         if choices.isEmpty {
-            Text("\(title)がありません。")
+            Text(tr("\(title)がありません。"))
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
         } else {

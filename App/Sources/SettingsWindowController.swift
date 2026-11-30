@@ -17,7 +17,7 @@ final class SettingsWindowController: NSObject {
             // 項目はタブで分けてあり、各タブの中は必要に応じてスクロールする。
             let new = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(model: model)))
             new.setContentSize(DialogWindowManager.fitted(NSSize(width: 560, height: 620), minimum: nil))
-            new.title = "Terrapin 設定"
+            new.title = tr("Terrapin 設定")
             new.styleMask = [.titled, .closable, .miniaturizable]
             new.isReleasedWhenClosed = false
             new.center()

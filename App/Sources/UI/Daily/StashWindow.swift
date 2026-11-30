@@ -43,11 +43,11 @@ final class StashSaveModel {
             }
             if saved {
                 didSave = true
-                resultText = "変更を退避しました。作業ツリーは最後のコミットの状態に戻っています。"
+                resultText = tr("変更を退避しました。作業ツリーは最後のコミットの状態に戻っています。")
             } else if untracked {
-                resultText = "退避する変更がありません。"
+                resultText = tr("退避する変更がありません。")
             } else {
-                resultText = "退避する変更がありません。未追跡のファイルだけが増えている場合は、「未追跡ファイルも含める」を選んでください。"
+                resultText = tr("退避する変更がありません。未追跡のファイルだけが増えている場合は、「未追跡ファイルも含める」を選んでください。")
             }
         } catch {
             errorText = DailyErrorText.describe(error)
@@ -64,7 +64,7 @@ struct StashSaveView: View {
         VStack(spacing: 0) {
             DailyHeader(
                 title: "Stash Save — \(model.repositoryName)",
-                subtitle: "作業中の変更をいったん退避して、作業ツリーを最後のコミットの状態に戻します。"
+                subtitle: tr("作業中の変更をいったん退避して、作業ツリーを最後のコミットの状態に戻します。")
             )
             Divider()
             VStack(alignment: .leading, spacing: 12) {
@@ -185,9 +185,9 @@ final class StashListModel {
                 }
             }
             switch action {
-            case .pop: noticeText = "stash@{\(index)} を作業ツリーに戻し、一覧から消しました。"
-            case .apply: noticeText = "stash@{\(index)} を作業ツリーに戻しました（一覧には残しています）。"
-            case .drop: noticeText = "stash@{\(index)} を削除しました。"
+            case .pop: noticeText = tr("stash@{\(index)} を作業ツリーに戻し、一覧から消しました。")
+            case .apply: noticeText = tr("stash@{\(index)} を作業ツリーに戻しました（一覧には残しています）。")
+            case .drop: noticeText = tr("stash@{\(index)} を削除しました。")
             }
         } catch {
             errorText = DailyErrorText.describe(error)
@@ -210,7 +210,7 @@ final class StashListModel {
             let report = try StatusParser.parse(result.stdout)
             return report.entries.filter { $0.state == .conflict }.map(\.path)
         } catch {
-            errorText = (errorText.map { $0 + "\n\n" } ?? "") + "競合の状態を読めませんでした: " + DailyErrorText.describe(error)
+            errorText = (errorText.map { $0 + "\n\n" } ?? "") + tr("競合の状態を読めませんでした: ") + DailyErrorText.describe(error)
             return []
         }
     }
@@ -226,7 +226,7 @@ struct StashListView: View {
         VStack(spacing: 0) {
             DailyHeader(
                 title: "Stash — \(model.repositoryName)",
-                subtitle: "退避した変更の一覧です。選んで、戻す（Pop / Apply）か削除（Drop）できます。"
+                subtitle: tr("退避した変更の一覧です。選んで、戻す（Pop / Apply）か削除（Drop）できます。")
             )
             Divider()
             list
@@ -300,12 +300,12 @@ struct StashListView: View {
     /// 競合で止まったときの案内。stash は残っていること、競合しているファイル、解決の画面への入口。
     private func conflictGuide(_ guide: StashListModel.ConflictGuide) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("競合で止まりました。stash@{\(guide.index)} は消えずに一覧に残っています。競合を解決してから、不要になれば Drop してください。")
+            Text(tr("競合で止まりました。stash@{\(guide.index)} は消えずに一覧に残っています。競合を解決してから、不要になれば Drop してください。"))
                 .font(.system(size: 12))
                 .foregroundStyle(Color.orange)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("stash-conflict-guide")
-            Text("競合しているファイル: " + guide.paths.joined(separator: ", "))
+            Text(tr("競合しているファイル: ") + guide.paths.joined(separator: ", "))
                 .font(Theme.monospaced)
                 .lineLimit(3)
                 .truncationMode(.middle)
@@ -321,8 +321,8 @@ struct StashListView: View {
     private func confirmDrop() {
         guard let index = model.selection else { return }
         let ok = DailyAlert.confirm(
-            title: "stash@{\(index)} を削除しますか？",
-            message: "退避した変更は戻せなくなります。この操作は取り消せません。",
+            title: tr("stash@{\(index)} を削除しますか？"),
+            message: tr("退避した変更は戻せなくなります。この操作は取り消せません。"),
             actionTitle: "Drop"
         )
         guard ok else { return }

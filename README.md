@@ -9,7 +9,7 @@
 
 A Git client for macOS that shows Git status badges on files in Finder and lets you open Commit, Log and more from the shortcut menu (in development, not yet released).
 
-**Language:** The app's interface is currently in Japanese only; the names of Git operations in the menus are in English (Commit, Pull and so on). An English interface is in preparation ([#27](https://github.com/kajisho5/Terrapin/issues/27)). The documents under `docs/` are in Japanese.
+**Language:** The app's interface is in English and Japanese. It follows the language of your Mac: on a Mac set to Japanese it appears in Japanese, and in every other language it appears in English. To use a different language for Terrapin only, choose it in System Settings > General > Language & Region > Applications. The names of Git operations stay in English in both languages (Commit, Pull and so on). How to fix a translation or add a language is in [docs/LOCALIZATION.md](docs/LOCALIZATION.md). The documents under `docs/` are in Japanese.
 
 ## What it is
 Terrapin shows status badges such as modified, added, conflicted and untracked on files and folders in Finder. From the shortcut menu (Control-click, or click with two fingers on a trackpad or with the secondary mouse button) or a toolbar button, you can open dedicated windows for Commit, Diff, Pull, Push, Log and more. It is a tool for using Git from Finder on a Mac, like TortoiseGit.
@@ -67,15 +67,13 @@ brew install xcodegen
 ```
 
 ## Getting started
-The labels below are the Japanese ones shown in the app, with English translations in parentheses.
-
 1. Open `Terrapin.app`. A turtle icon appears in the menu bar.
-2. From the icon, open 「設定…」 (Settings…). In 「一般」 (General), click 「拡張機能の設定を開く…」 (Open Extensions Settings…) and turn on the Terrapin Finder extension.
-3. In the 「フォルダ」 (Folders) tab of Settings, click 「フォルダを追加…」 (Add Folder…) and add the folder where you keep your repositories. Badges and menus appear only inside these folders.
+2. From the icon, open Settings…. In General, click Open Extensions Settings… and turn on the Terrapin Finder extension.
+3. In the Folders tab of Settings, click Add Folder… and add the folder where you keep your repositories. Badges and menus appear only inside these folders.
 
 ![Badges in Finder](docs/design/phase2-ci-badges.png)
 
-After you move the app or replace it with a new version, open the new Terrapin once. If the location or version of the background service differs, Terrapin registers it again automatically (the same as 「一般」 (General) > 「常駐サービス」 (Background Service) > 「登録し直す」 (Register Again) in Settings).
+After you move the app or replace it with a new version, open the new Terrapin once. If the location or version of the background service differs, Terrapin registers it again automatically (the same as General > Background Service > Register Again in Settings).
 
 
 ## Status
@@ -95,14 +93,14 @@ The full list is in [docs/VERIFICATION.md](docs/VERIFICATION.md), and the steps 
    ```sh
    /Applications/Terrapin.app/Contents/MacOS/Terrapin --unregister-agent
    ```
-2. Turn off the Terrapin Finder extension (in the window that 「拡張機能の設定を開く…」 (Open Extensions Settings…) in 「一般」 (General) of Settings opens).
+2. Turn off the Terrapin Finder extension (in the window that Open Extensions Settings… in General of Settings opens).
 3. Move `Terrapin.app` to the Trash.
 4. To delete the settings too: `defaults delete com.seventh-well.terrapin`
 
 Commands for checking: `--agent-identity` (shows the location and version of the running background service, and exits with code 0 if it matches this app) and `--reregister-agent` (unregisters, then registers again).
 
 ## Network use
-The only network access Terrapin makes on its own is checking for a new version. At most once a day, it sends a plain GET request for GitHub's public release information (`https://api.github.com/repos/kajisho5/Terrapin/releases/latest`). The User-Agent is `Terrapin/<version>`, and no information about you or your repositories is sent. You can turn this off in Settings under 「一般」 (General) > 「新しいバージョン」 (New Version). (Network operations such as Git Pull and Push are done by your Mac's `git`.)
+The only network access Terrapin makes on its own is checking for a new version. At most once a day, it sends a plain GET request for GitHub's public release information (`https://api.github.com/repos/kajisho5/Terrapin/releases/latest`). The User-Agent is `Terrapin/<version>`, and no information about you or your repositories is sent. You can turn this off in Settings under General > New Versions. (Network operations such as Git Pull and Push are done by your Mac's `git`.)
 
 ## License
 Terrapin is licensed under the [Apache License 2.0](LICENSE). Copyright SEVENTHWELL ([NOTICE](NOTICE)). No third-party components are bundled; see [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md) for details.

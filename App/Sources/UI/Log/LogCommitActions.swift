@@ -16,15 +16,15 @@ enum LogCommitActions {
         do {
             existing = try await LogService(runner: runner).branches(root: root).local.map(\.name)
         } catch {
-            HistoryAlerts.showError(title: "ブランチの一覧を読めませんでした", text: CommitWindowModel.describe(error))
+            HistoryAlerts.showError(title: tr("ブランチの一覧を読めませんでした"), text: CommitWindowModel.describe(error))
             return
         }
-        var message = "コミット \(commit.shortHash)「\(commit.subject)」を起点に、新しいブランチを作ります。作ったブランチには切り替えません。"
+        var message = tr("コミット \(commit.shortHash)「\(commit.subject)」を起点に、新しいブランチを作ります。作ったブランチには切り替えません。")
         var initial = ""
         var name: String?
         while name == nil {
             guard let entered = RefPrompts.askText(
-                title: "このコミットからブランチを作成", message: message, initial: initial, actionTitle: "Create"
+                title: tr("このコミットからブランチを作成"), message: message, initial: initial, actionTitle: "Create"
             ) else { return }
             if let problem = RefNameValidator.problem(entered, kind: .branch, existing: existing) {
                 // だめな理由を添えて、入力した名前のまま聞き直す。
@@ -45,7 +45,7 @@ enum LogCommitActions {
             onCreated()
         } catch {
             Log.host.error("create branch from log failed")
-            HistoryAlerts.showError(title: "ブランチを作成できませんでした", text: CommitWindowModel.describe(error))
+            HistoryAlerts.showError(title: tr("ブランチを作成できませんでした"), text: CommitWindowModel.describe(error))
         }
     }
 }
@@ -104,7 +104,7 @@ struct LogWorkingTreeDiffView: View {
     private var header: some View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 3) {
-                Text("\(model.commit.shortHash) と作業ツリーの比較")
+                Text(tr("\(model.commit.shortHash) と作業ツリーの比較"))
                     .font(.system(size: 14, weight: .semibold))
                 Text("コミットしていない変更（ステージ済みと未ステージ）も含みます。未追跡のファイルは含みません。")
                     .font(.system(size: 11))

@@ -34,7 +34,7 @@ enum AskPassPanel {
             alert.accessoryView = field
             alert.window.initialFirstResponder = field
         } else if let fingerprint = dialog.fingerprint {
-            let label = NSTextField(labelWithString: "指紋: \(fingerprint)")
+            let label = NSTextField(labelWithString: tr("指紋: \(fingerprint)"))
             label.font = NSFont.monospacedSystemFont(ofSize: NSFont.smallSystemFontSize, weight: .regular)
             label.isSelectable = true
             label.sizeToFit()

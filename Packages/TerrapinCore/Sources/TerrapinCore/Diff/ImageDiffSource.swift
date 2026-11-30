@@ -214,7 +214,7 @@ public struct ImageDiffSource: Sendable {
             } else if let value = attributes[.size] as? UInt64 {
                 size = Int64(value)
             } else {
-                throw ImageDiffError.unreadable(path: path, reason: "ファイルの大きさを取得できません。")
+                throw ImageDiffError.unreadable(path: path, reason: tr("ファイルの大きさを取得できません。"))
             }
             if size > maximumBytes { return .tooLarge(byteCount: size, limit: maximumBytes) }
             let data = try Data(contentsOf: URL(fileURLWithPath: full))
@@ -272,7 +272,7 @@ public struct ImageDiffSource: Sendable {
         let sizeResult = try await runner.run(["cat-file", "-s", oid], in: root, readOnly: true)
         let sizeText = String(decoding: sizeResult.stdout, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
         guard let size = Int64(sizeText) else {
-            throw ImageDiffError.unreadable(path: oid, reason: "blob の大きさを読み取れません: \(sizeText)")
+            throw ImageDiffError.unreadable(path: oid, reason: tr("blob の大きさを読み取れません: \(sizeText)"))
         }
         if size > maximumBytes { return .tooLarge(byteCount: size, limit: maximumBytes) }
         let content = try await runner.run(["cat-file", "blob", oid], in: root, readOnly: true)

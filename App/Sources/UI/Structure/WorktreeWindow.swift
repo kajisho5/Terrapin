@@ -17,10 +17,18 @@ final class WorktreeWindowModel {
     }
 
     enum CreateMode: String, CaseIterable, Identifiable {
-        case existing = "既存のブランチ"
-        case new = "新しいブランチ"
+        case existing = "既存のブランチ" // l10n-ignore（識別用。画面には title を出す）
+        case new = "新しいブランチ" // l10n-ignore（識別用。画面には title を出す）
 
         var id: String { rawValue }
+
+        /// 画面に出す名前。
+        var title: String {
+            switch self {
+            case .existing: return tr("既存のブランチ")
+            case .new: return tr("新しいブランチ")
+            }
+        }
     }
 
     enum RemoveResult {
@@ -89,7 +97,7 @@ final class WorktreeWindowModel {
     var branchProblem: String? {
         switch createMode {
         case .existing:
-            return existingBranch.isEmpty ? "展開するブランチを選んでください。" : nil
+            return existingBranch.isEmpty ? tr("展開するブランチを選んでください。") : nil
         case .new:
             return RefNameValidator.problem(chosenBranch, kind: .branch, existing: localBranches)?.message
         }
@@ -97,9 +105,9 @@ final class WorktreeWindowModel {
 
     var locationProblem: String? {
         let name = effectiveFolderName
-        if parentPath.isEmpty { return "置き場所の親フォルダを選んでください。" }
-        if name.contains("/") || name == "." || name == ".." { return "フォルダ名に「/」は使えません。" }
-        if FileManager.default.fileExists(atPath: targetPath) { return "「\(name)」は既にあります。別の名前にしてください。" }
+        if parentPath.isEmpty { return tr("置き場所の親フォルダを選んでください。") }
+        if name.contains("/") || name == "." || name == ".." { return tr("フォルダ名に「/」は使えません。") }
+        if FileManager.default.fileExists(atPath: targetPath) { return tr("「\(name)」は既にあります。別の名前にしてください。") }
         return nil
     }
 
@@ -162,7 +170,7 @@ final class WorktreeWindowModel {
             newBranch = ""
             startPoint = ""
             folderName = ""
-            hint = "「\(path)」に作成しました。"
+            hint = tr("「\(path)」に作成しました。")
         }
     }
 
@@ -284,9 +292,9 @@ private struct WorktreeTopBar: View {
 
     private func prune() {
         guard RefPrompts.confirm(
-            title: "不要な登録を掃除しますか？",
-            message: "フォルダが見つからないワークツリーの登録を取り除きます。外付けのディスクなど、いま繋がっていない場所にあるワークツリーは、ロックしておかないと登録が消えます。",
-            actionTitle: "掃除"
+            title: tr("不要な登録を掃除しますか？"),
+            message: tr("フォルダが見つからないワークツリーの登録を取り除きます。外付けのディスクなど、いま繋がっていない場所にあるワークツリーは、ロックしておかないと登録が消えます。"),
+            actionTitle: tr("掃除")
         ) else { return }
         Task { await model.prune() }
     }
@@ -298,7 +306,7 @@ private struct WorktreeCreateForm: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Picker("ブランチ", selection: $model.createMode) {
-                ForEach(WorktreeWindowModel.CreateMode.allCases) { Text($0.rawValue).tag($0) }
+                ForEach(WorktreeWindowModel.CreateMode.allCases) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented)
             .labelsHidden()
@@ -331,18 +339,18 @@ private struct WorktreeCreateForm: View {
     private var branchFields: some View {
         switch model.createMode {
         case .existing:
-            RefChoicePicker(title: "ブランチ", choices: model.branchChoices, selection: $model.existingBranch)
+            RefChoicePicker(title: tr("ブランチ"), choices: model.branchChoices, selection: $model.existingBranch)
         case .new:
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
-                    RefFieldLabel(text: "新しいブランチ名")
+                    RefFieldLabel(text: tr("新しいブランチ名"))
                     TextField("例: feature/cart-badge", text: $model.newBranch)
                         .textFieldStyle(.roundedBorder)
                         .font(Theme.monospaced)
                         .accessibilityIdentifier("worktree-new-branch")
                 }
                 VStack(alignment: .leading, spacing: 4) {
-                    RefFieldLabel(text: "作成元（省略すると現在の HEAD）")
+                    RefFieldLabel(text: tr("作成元（省略すると現在の HEAD）"))
                     TextField("main", text: $model.startPoint)
                         .textFieldStyle(.roundedBorder)
                         .font(Theme.monospaced)
@@ -355,7 +363,7 @@ private struct WorktreeCreateForm: View {
     private var locationFields: some View {
         HStack(alignment: .bottom, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                RefFieldLabel(text: "置き場所の親フォルダ")
+                RefFieldLabel(text: tr("置き場所の親フォルダ"))
                 HStack(spacing: 6) {
                     TextField("親フォルダ", text: $model.parentPath)
                         .textFieldStyle(.roundedBorder)
@@ -366,7 +374,7 @@ private struct WorktreeCreateForm: View {
                 }
             }
             VStack(alignment: .leading, spacing: 4) {
-                RefFieldLabel(text: "フォルダ名")
+                RefFieldLabel(text: tr("フォルダ名"))
                 TextField(model.suggestedFolderName, text: $model.folderName)
                     .textFieldStyle(.roundedBorder)
                     .font(Theme.monospaced)
@@ -378,7 +386,7 @@ private struct WorktreeCreateForm: View {
 
     private func chooseParentFolder() {
         let chosen = PanelChooser.chooseFolder(
-            prompt: "選択",
+            prompt: tr("選択"),
             directoryURL: URL(fileURLWithPath: model.parentPath, isDirectory: true),
             canCreateDirectories: true
         )
@@ -421,8 +429,8 @@ private struct WorktreeList: View {
 private struct WorktreeColumnHeader: View {
     var body: some View {
         HStack(spacing: 8) {
-            StructureColumnTitle(text: "場所")
-            StructureColumnTitle(text: "ブランチ", width: WorktreeColumns.branch)
+            StructureColumnTitle(text: tr("場所"))
+            StructureColumnTitle(text: tr("ブランチ"), width: WorktreeColumns.branch)
             StructureColumnTitle(text: "HEAD", width: WorktreeColumns.hash)
             StructureColumnTitle(text: "", width: WorktreeColumns.marks)
         }
@@ -481,22 +489,22 @@ private struct WorktreeMarks: View {
     var body: some View {
         HStack(spacing: 4) {
             if row.worktree.isMain {
-                StructureMark(text: "メイン", color: Color.accentColor)
+                StructureMark(text: tr("メイン"), color: Color.accentColor)
             }
             if row.isCurrent {
-                StructureMark(text: "この画面", color: Color.accentColor)
+                StructureMark(text: tr("この画面"), color: Color.accentColor)
             }
             if row.worktree.isDetached {
                 StructureMark(text: "detached", color: Theme.badgeColor(.untracked))
             }
             if row.worktree.isLocked {
-                StructureMark(text: "ロック中", color: Theme.badgeColor(.modified))
-                    .help(row.worktree.lockReason ?? "理由は書かれていません。")
+                StructureMark(text: tr("ロック中"), color: Theme.badgeColor(.modified))
+                    .help(row.worktree.lockReason ?? tr("理由は書かれていません。"))
                     .accessibilityIdentifier("worktree-locked-\(row.folderName)")
             }
             if row.worktree.isPrunable {
-                StructureMark(text: "実体なし", color: Theme.badgeColor(.conflict))
-                    .help(row.worktree.prunableReason ?? "フォルダが見つかりません。")
+                StructureMark(text: tr("実体なし"), color: Theme.badgeColor(.conflict))
+                    .help(row.worktree.prunableReason ?? tr("フォルダが見つかりません。"))
                     .accessibilityIdentifier("worktree-prunable-\(row.folderName)")
             }
         }
@@ -526,16 +534,16 @@ private struct WorktreeRowMenu: View {
     }
 
     private var deleteTitle: String {
-        if row.worktree.isLocked { return "削除...（先にロックを解除してください）" }
-        if row.isCurrent { return "削除...（この画面のワークツリーは削除できません）" }
-        return "削除..."
+        if row.worktree.isLocked { return tr("削除...（先にロックを解除してください）") }
+        if row.isCurrent { return tr("削除...（この画面のワークツリーは削除できません）") }
+        return tr("削除...")
     }
 
     private func lock() {
         guard let reason = RefPrompts.askText(
-            title: "「\(row.folderName)」をロック",
-            message: "ロックすると、削除や掃除（prune）の対象になりません。理由を書いておけます（省略可）。",
-            initial: "", actionTitle: "ロック"
+            title: tr("「\(row.folderName)」をロック"),
+            message: tr("ロックすると、削除や掃除（prune）の対象になりません。理由を書いておけます（省略可）。"),
+            initial: "", actionTitle: tr("ロック")
         ) else { return }
         let model = self.model
         let row = self.row
@@ -544,9 +552,9 @@ private struct WorktreeRowMenu: View {
 
     private func remove() {
         guard RefPrompts.confirm(
-            title: "ワークツリー「\(row.folderName)」を削除しますか？",
-            message: "フォルダ「\(row.id)」を削除します。ブランチとコミットは残ります。",
-            actionTitle: "削除"
+            title: tr("ワークツリー「\(row.folderName)」を削除しますか？"),
+            message: tr("フォルダ「\(row.id)」を削除します。ブランチとコミットは残ります。"),
+            actionTitle: tr("削除")
         ) else { return }
         let model = self.model
         let row = self.row
@@ -554,10 +562,10 @@ private struct WorktreeRowMenu: View {
             let first = await model.remove(row, force: false)
             guard case .failed(let output) = first else { return }
             let force = StructurePrompts.askForce(
-                title: "「\(row.folderName)」を削除できませんでした。強制的に削除しますか？",
+                title: tr("「\(row.folderName)」を削除できませんでした。強制的に削除しますか？"),
                 output: output,
-                explanation: "未コミットの変更や未追跡のファイルがあると失敗します。強制すると、それらは失われます。この操作は取り消せません。",
-                actionTitle: "強制的に削除"
+                explanation: tr("未コミットの変更や未追跡のファイルがあると失敗します。強制すると、それらは失われます。この操作は取り消せません。"),
+                actionTitle: tr("強制的に削除")
             )
             if force {
                 let second = await model.remove(row, force: true)

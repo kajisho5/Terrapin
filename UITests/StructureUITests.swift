@@ -11,7 +11,7 @@ extension TerrapinUITestCase {
     /// 環境変数を足して起動する（引数は `launch(action:)` と同じ）。
     func launch(action: String, extraEnvironment: [String: String]) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["--ui-test", "--action", action, "--target", repo.path]
+        app.launchArguments = ["--ui-test", "--action", action, "--target", repo.path] + launchLanguage
         app.launchEnvironment = gitEnvironment.merging(extraEnvironment) { _, new in new }
         app.launch()
         return app

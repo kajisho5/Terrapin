@@ -352,7 +352,7 @@ if git -C "$REPO" switch -c "$SWITCHED_BRANCH" >> "$CMDLOG" 2>&1; then
   run_ui_test testContextMenuFollowsSwitchedBranch \
     "ブランチの切り替え後、ショートカットメニューの Commit の項目が Git Commit -> \"$SWITCHED_BRANCH\"... になる" "$SWITCHED_BRANCH"
   run_ui_test testToolbarItemShowsBranchMenu \
-    "ツールバーの Terrapin の項目を押すと「ブランチ: ${SWITCHED_BRANCH}」のメニューが出る" "$SWITCHED_BRANCH"
+    "ツールバーの Terrapin の項目を押すと「ブランチ: ${SWITCHED_BRANCH}」（英語の Mac では「Branch: ${SWITCHED_BRANCH}」）のメニューが出る" "$SWITCHED_BRANCH"
   defaults read com.apple.finder "NSToolbar Configuration Browser" > "$OUT/finder-toolbar-after.txt" 2>&1
 else
   record FAIL "確認用のリポジトリでブランチを切り替える（${SWITCHED_BRANCH}）"

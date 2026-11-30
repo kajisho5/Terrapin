@@ -137,7 +137,7 @@ extension AppDelegate {
         let model = ConflictsWindowModel(root: root, runner: runner, queue: writeQueue)
         let key = "conflicts:\(root)"
         dialogs.show(
-            key: key, title: "進行中の操作 — \(name)",
+            key: key, title: tr("進行中の操作 — \(name)"),
             size: NSSize(width: 860, height: 520), minSize: NSSize(width: 620, height: 360)
         ) { close in
             ConflictsWindowView(

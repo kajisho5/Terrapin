@@ -47,14 +47,14 @@ final class CreateTagWindowModel {
     }
 
     var targetProblem: String? {
-        if trimmedTarget.isEmpty { return "対象を入力してください（既定は HEAD）。" }
-        if trimmedTarget.hasPrefix("-") { return "「-」で始まる指定は使えません。" }
+        if trimmedTarget.isEmpty { return tr("対象を入力してください（既定は HEAD）。") }
+        if trimmedTarget.hasPrefix("-") { return tr("「-」で始まる指定は使えません。") }
         return nil
     }
 
     var messageProblem: String? {
         guard annotated, message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
-        return "注釈つきのタグにはメッセージが要ります。"
+        return tr("注釈つきのタグにはメッセージが要ります。")
     }
 
     var canCreate: Bool {
@@ -120,7 +120,7 @@ final class CreateTagWindowModel {
             return true
         } catch {
             createdButNotPushed = true
-            errorText = "タグ「\(tagName)」は作りましたが、Push に失敗しました。\n\n" + CommitWindowModel.describe(error)
+            errorText = tr("タグ「\(tagName)」は作りましたが、Push に失敗しました。\n\n") + CommitWindowModel.describe(error)
             return false
         }
     }
@@ -134,7 +134,7 @@ struct CreateTagWindowView: View {
         VStack(spacing: 0) {
             RefDialogHeader(
                 title: "Create Tag — \(model.repositoryName)",
-                explanation: "コミットに名前（タグ）を付けます。リリースの印などに使います。"
+                explanation: tr("コミットに名前（タグ）を付けます。リリースの印などに使います。")
             )
             Divider()
             CreateTagFields(model: model)
@@ -158,7 +158,7 @@ struct CreateTagWindowView: View {
             Button("閉じる") { onClose() }
                 .keyboardShortcut(.cancelAction)
                 .accessibilityIdentifier("create-tag-close")
-            Button(model.createdButNotPushed ? "もう一度 Push" : "Create") { create() }
+            Button(model.createdButNotPushed ? tr("もう一度 Push") : "Create") { create() }
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.return, modifiers: .command)
                 .disabled(model.createdButNotPushed ? model.isWorking : !model.canCreate)
@@ -184,7 +184,7 @@ private struct CreateTagFields: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
-                    RefFieldLabel(text: "タグ名")
+                    RefFieldLabel(text: tr("タグ名"))
                     TextField("例: v1.2.0", text: $model.name)
                         .textFieldStyle(.roundedBorder)
                         .font(Theme.monospaced)
@@ -192,7 +192,7 @@ private struct CreateTagFields: View {
                     RefValidationText(text: model.nameProblem)
                 }
                 VStack(alignment: .leading, spacing: 4) {
-                    RefFieldLabel(text: "対象")
+                    RefFieldLabel(text: tr("対象"))
                     TextField("HEAD", text: $model.target)
                         .textFieldStyle(.roundedBorder)
                         .font(Theme.monospaced)

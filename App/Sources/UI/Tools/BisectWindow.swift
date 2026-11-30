@@ -179,7 +179,7 @@ struct BisectWindowView: View {
         VStack(spacing: 0) {
             ToolsHeader(
                 title: "Bisect — \(model.repositoryName)",
-                subtitle: "問題が入ったコミットを、good と bad の判定を繰り返して絞り込みます。"
+                subtitle: tr("問題が入ったコミットを、good と bad の判定を繰り返して絞り込みます。")
             )
             Divider()
             BisectBody(model: model, onShowCommit: onShowCommit)
@@ -233,11 +233,11 @@ private struct BisectStartForm: View {
                         .accessibilityIdentifier("bisect-good-field")
                     Menu("候補から選ぶ") {
                         ForEach(model.tagNames, id: \.self) { name in
-                            Button("タグ: " + name) { model.goodText = name }
+                            Button(tr("タグ: ") + name) { model.goodText = name }
                         }
                         Divider()
                         ForEach(model.branchNames, id: \.self) { name in
-                            Button("ブランチ: " + name) { model.goodText = name }
+                            Button(tr("ブランチ: ") + name) { model.goodText = name }
                         }
                     }
                     .fixedSize()
@@ -354,9 +354,9 @@ private struct BisectFinishButton: View {
 
     private func confirmAndFinish() {
         let agreed = ToolsActions.confirm(
-            title: "Bisect を終了して元に戻しますか？",
-            message: "調べた結果の記録は消え、作業ツリーは Bisect を始める前の状態に戻ります。",
-            button: "終了して元に戻る"
+            title: tr("Bisect を終了して元に戻しますか？"),
+            message: tr("調べた結果の記録は消え、作業ツリーは Bisect を始める前の状態に戻ります。"),
+            button: tr("終了して元に戻る")
         )
         guard agreed else { return }
         Task { await model.finish() }

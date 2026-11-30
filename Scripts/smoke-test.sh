@@ -66,6 +66,27 @@ if [ -f "$APP/Contents/Resources/AppIcon.icns" ]; then
 else
   record INFO "AppIcon.icns は無い（Assets.car だけ）"
 fi
+# 画面の言葉の表（Issue #27、docs/LOCALIZATION.md）。String Catalog（.xcstrings）から Xcode が作る <言語>.lproj/<表>.strings。
+localized_value_is() { # localized_value_is <バンドル> <言語> <表> <鍵> <期待する値>
+  local file="$1/Contents/Resources/${2}.lproj/${3}.strings"
+  test -f "$file" && [ "$(plutil -extract "$4" raw -o - "$file" 2>/dev/null)" = "$5" ]
+}
+for lang in en ja; do
+  for table in Localizable TerrapinCore TerrapinIPC InfoPlist; do
+    check "アプリに ${lang}.lproj/${table}.strings がある" test -f "$APP/Contents/Resources/${lang}.lproj/${table}.strings"
+  done
+  check "Finder 拡張に ${lang}.lproj/TerrapinIPC.strings がある" test -f "$APPEX/Contents/Resources/${lang}.lproj/TerrapinIPC.strings"
+done
+check "英語の表の値（コミットメッセージ → Commit Message）" localized_value_is "$APP" en Localizable "コミットメッセージ" "Commit Message"
+check "日本語の表の値（コミットメッセージ）" localized_value_is "$APP" ja Localizable "コミットメッセージ" "コミットメッセージ"
+check "パッケージの文の英語の表の値（最新 → Up to date）" localized_value_is "$APP" en TerrapinCore "最新" "Up to date"
+check "Finder 拡張の英語の表の値（変更あり → Has changes）" localized_value_is "$APPEX" en TerrapinIPC "変更あり" "Has changes"
+check "Info.plist の説明の英語の値が Info.plist と同じ" localized_value_is "$APP" en InfoPlist NSLocalNetworkUsageDescription \
+  "$(/usr/libexec/PlistBuddy -c "Print :NSLocalNetworkUsageDescription" "$APP/Contents/Info.plist")"
+{
+  echo "--- CFBundleDevelopmentRegion"; /usr/libexec/PlistBuddy -c "Print :CFBundleDevelopmentRegion" "$APP/Contents/Info.plist"
+  echo "--- lproj"; ls -d "$APP"/Contents/Resources/*.lproj "$APPEX"/Contents/Resources/*.lproj
+} >> "$OUT/bundle.txt" 2>&1
 
 echo "== 2. 監視フォルダ（架空のサンプルリポジトリ）"
 REPO="$WATCHED/sample-shop"

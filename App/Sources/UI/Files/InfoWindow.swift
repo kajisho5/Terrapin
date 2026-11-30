@@ -93,7 +93,7 @@ final class InfoWindowModel {
 enum InfoErrorText {
     static func describe(_ error: Error) -> String {
         if let parse = error as? FileInfoParseError {
-            return "git の出力を読み取れませんでした: \(parse.record)"
+            return tr("git の出力を読み取れませんでした: \(parse.record)")
         }
         return DailyErrorText.describe(error)
     }
@@ -103,22 +103,22 @@ enum InfoErrorText {
 enum InfoLabels {
     static func state(_ state: BadgeState) -> String {
         switch state {
-        case .conflict: return "競合"
-        case .modified: return "変更"
-        case .added: return "追加"
-        case .untracked: return "未追跡"
-        case .clean: return "変更なし"
-        case .ignored: return "無視"
-        case .none: return "Git の対象外"
+        case .conflict: return tr("競合")
+        case .modified: return tr("変更")
+        case .added: return tr("追加")
+        case .untracked: return tr("未追跡")
+        case .clean: return tr("変更なし")
+        case .ignored: return tr("無視")
+        case .none: return tr("Git の対象外")
         }
     }
 
     static func mode(_ mode: FileInfo.IndexMode) -> String {
         switch mode {
-        case .regular: return "100644（普通のファイル）"
-        case .executable: return "100755（実行できるファイル）"
-        case .symlink: return "120000（シンボリックリンク）"
-        case .submodule: return "160000（サブモジュール）"
+        case .regular: return tr("100644（普通のファイル）")
+        case .executable: return tr("100755（実行できるファイル）")
+        case .symlink: return tr("120000（シンボリックリンク）")
+        case .submodule: return tr("160000（サブモジュール）")
         case .other(let value): return value
         }
     }
@@ -134,7 +134,7 @@ struct InfoWindowView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            DailyHeader(title: "情報 — \(model.name)", subtitle: "\(model.repositoryName) / \(model.path)")
+            DailyHeader(title: tr("情報 — \(model.name)"), subtitle: "\(model.repositoryName) / \(model.path)")
             Divider()
             if let info = model.info {
                 ScrollView {
@@ -192,14 +192,14 @@ private struct InfoContent: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            InfoSection(title: "Git の状態") {
-                InfoRow(label: "パス") {
+            InfoSection(title: tr("Git の状態")) {
+                InfoRow(label: tr("パス")) {
                     Text(info.path + (info.isDirectory ? "/" : ""))
                         .font(Theme.monospaced)
                         .textSelection(.enabled)
                         .accessibilityIdentifier("info-path")
                 }
-                InfoRow(label: "状態") {
+                InfoRow(label: tr("状態")) {
                     HStack(spacing: 6) {
                         StructureMark(text: InfoLabels.state(info.state), color: Theme.badgeColor(info.state))
                         if !info.kinds.isEmpty {
@@ -210,7 +210,7 @@ private struct InfoContent: View {
                     }
                     .accessibilityIdentifier("info-state")
                 }
-                InfoRow(label: "追跡") {
+                InfoRow(label: tr("追跡")) {
                     Text(trackingText)
                         .accessibilityIdentifier("info-tracked")
                 }
@@ -220,11 +220,11 @@ private struct InfoContent: View {
                         .accessibilityIdentifier("info-lfs")
                 }
                 if let rule = info.ignoreRule {
-                    InfoRow(label: "無視の規則") {
+                    InfoRow(label: tr("無視の規則")) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(rule.pattern)
                                 .font(Theme.monospaced)
-                            Text("\(rule.source) の \(rule.line) 行目")
+                            Text(tr("\(rule.source) の \(rule.line) 行目"))
                                 .font(.system(size: 11))
                                 .foregroundStyle(.secondary)
                         }
@@ -234,22 +234,22 @@ private struct InfoContent: View {
                 }
             }
 
-            InfoSection(title: "最後にこのパスを変えたコミット") {
+            InfoSection(title: tr("最後にこのパスを変えたコミット")) {
                 if let commit = info.lastCommit {
-                    InfoRow(label: "コミット") {
+                    InfoRow(label: tr("コミット")) {
                         Text(commit.hash)
                             .font(Theme.monospaced)
                             .textSelection(.enabled)
                             .accessibilityIdentifier("info-commit-hash")
                     }
-                    InfoRow(label: "作者") {
+                    InfoRow(label: tr("作者")) {
                         Text("\(commit.authorName) <\(commit.authorEmail)>")
                             .textSelection(.enabled)
                     }
-                    InfoRow(label: "日時") {
+                    InfoRow(label: tr("日時")) {
                         Text(DailyFormat.dateText(commit.date))
                     }
-                    InfoRow(label: "件名") {
+                    InfoRow(label: tr("件名")) {
                         Text(commit.subject)
                             .textSelection(.enabled)
                             .accessibilityIdentifier("info-commit-subject")
@@ -263,14 +263,14 @@ private struct InfoContent: View {
             }
 
             if let flags = info.flags {
-                InfoSection(title: "索引") {
+                InfoSection(title: tr("索引")) {
                     if let mode = info.mode {
-                        InfoRow(label: "モード") {
+                        InfoRow(label: tr("モード")) {
                             Text(InfoLabels.mode(mode))
                                 .font(Theme.monospaced)
                                 .accessibilityIdentifier("info-mode")
                         }
-                        InfoRow(label: "実行権") {
+                        InfoRow(label: tr("実行権")) {
                             Toggle("実行できるファイルとして記録する（--chmod=+x）", isOn: Binding(
                                 get: { mode == .executable },
                                 set: { value in Task { await model.setExecutable(value) } }
@@ -280,7 +280,7 @@ private struct InfoContent: View {
                             .accessibilityIdentifier("info-executable")
                         }
                     }
-                    InfoRow(label: "印") {
+                    InfoRow(label: tr("印")) {
                         VStack(alignment: .leading, spacing: 4) {
                             Toggle("変更されていないものとして扱う（assume-unchanged）", isOn: Binding(
                                 get: { flags.assumeUnchanged },
@@ -305,7 +305,7 @@ private struct InfoContent: View {
                 }
             }
 
-            InfoSection(title: ".gitattributes の属性") {
+            InfoSection(title: tr(".gitattributes の属性")) {
                 if info.attributes.isEmpty {
                     Text("指定されている属性はありません。")
                         .font(.system(size: 12))
@@ -327,19 +327,19 @@ private struct InfoContent: View {
 
     private var trackingText: String {
         if info.isDirectory {
-            return info.isTracked ? "追跡中のファイルを含みます" : "追跡中のファイルはありません"
+            return info.isTracked ? tr("追跡中のファイルを含みます") : tr("追跡中のファイルはありません")
         }
-        return info.isTracked ? "追跡中" : "追跡していません"
+        return info.isTracked ? tr("追跡中") : tr("追跡していません")
     }
 
     private var lfsText: String {
         if let pointer = info.lfsPointer {
-            return "LFS のファイル（\(pointer.oidType):\(String(pointer.oid.prefix(12)))…、実体 \(StructureText.size(pointer.size))）"
+            return tr("LFS のファイル（\(pointer.oidType):\(String(pointer.oid.prefix(12)))…、実体 \(StructureText.size(pointer.size))）")
         }
         if info.isLFSByAttribute {
-            return "LFS の対象（.gitattributes の filter=lfs）"
+            return tr("LFS の対象（.gitattributes の filter=lfs）")
         }
-        return "LFS のファイルではありません"
+        return tr("LFS のファイルではありません")
     }
 }
 

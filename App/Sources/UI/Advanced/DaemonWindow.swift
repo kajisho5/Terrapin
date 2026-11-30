@@ -65,7 +65,7 @@ final class DaemonWindowModel {
     }
 
     var optionsProblem: String? {
-        guard let options else { return "ポートは数字で入れてください。" }
+        guard let options else { return tr("ポートは数字で入れてください。") }
         return options.problem
     }
 
@@ -169,7 +169,7 @@ final class DaemonWindowModel {
             // 止め終わるまでの待ちで画面を止めないよう、待つのは裏で行う。
             let stopped = await Task.detached { process.stop(timeout: 3) }.value
             if !stopped {
-                self?.noticeText = "git daemon の終了を確認できませんでした。アクティビティモニタで git-daemon が残っていないか確認してください。"
+                self?.noticeText = tr("git daemon の終了を確認できませんでした。アクティビティモニタで git-daemon が残っていないか確認してください。")
             }
         }
     }
@@ -184,7 +184,7 @@ final class DaemonWindowModel {
     func copyURL() {
         guard let connectionURL else { return }
         ToolsActions.copy(connectionURL)
-        noticeText = "URL をコピーしました。"
+        noticeText = tr("URL をコピーしました。")
     }
 }
 
@@ -200,7 +200,7 @@ struct DaemonWindowView: View {
             Divider()
             DaemonURLBar(model: model)
             Divider()
-            AdvancedOutputView(lines: model.output.lines, placeholder: "起動すると、ここに git daemon の記録（接続の受け付けなど）が表示されます。")
+            AdvancedOutputView(lines: model.output.lines, placeholder: tr("起動すると、ここに git daemon の記録（接続の受け付けなど）が表示されます。"))
                 .accessibilityIdentifier("daemon-output")
             Divider()
             footer
@@ -259,10 +259,10 @@ struct DaemonWindowView: View {
     private func startConfirmingNetwork() {
         if model.exposeToNetwork {
             guard ToolsActions.confirm(
-                title: "ネットワークに公開して起動しますか？",
-                message: "同じネットワークにいる誰でも、認証なしでこのリポジトリの中身（すべてのブランチとタグ）を取得できるようになります。"
-                    + (model.allowPush ? "書き込み（Push）も受け付けるため、誰でもこのリポジトリを書き換えられます。" : ""),
-                button: "公開して起動"
+                title: tr("ネットワークに公開して起動しますか？"),
+                message: tr("同じネットワークにいる誰でも、認証なしでこのリポジトリの中身（すべてのブランチとタグ）を取得できるようになります。")
+                    + (model.allowPush ? tr("書き込み（Push）も受け付けるため、誰でもこのリポジトリを書き換えられます。") : ""),
+                button: tr("公開して起動")
             ) else { return }
         }
         model.start()
@@ -282,7 +282,7 @@ private struct DaemonStatusLabel: View {
             case .stopped:
                 Label("停止しました", systemImage: "stop.circle.fill").foregroundStyle(.secondary)
             case .exited(let code):
-                Label("終了しました（終了コード \(code)）", systemImage: "xmark.octagon.fill").foregroundStyle(.red)
+                Label(tr("終了しました（終了コード \(code)）"), systemImage: "xmark.octagon.fill").foregroundStyle(.red)
             case .failed:
                 Label("起動できませんでした", systemImage: "xmark.octagon.fill").foregroundStyle(.red)
             }
@@ -298,7 +298,7 @@ private struct DaemonOptionsPane: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if case .missing(let execPath)? = model.availability {
-                AdvancedWarning(text: "この git には git daemon がありません（\(execPath) に git-daemon が見つかりません）。設定で別の git を選んでください。")
+                AdvancedWarning(text: tr("この git には git daemon がありません（\(execPath) に git-daemon が見つかりません）。設定で別の git を選んでください。"))
             }
             if let loadError = model.loadError {
                 ToolsErrorBox(text: loadError)
@@ -306,7 +306,7 @@ private struct DaemonOptionsPane: View {
             if case .failed(let text) = model.phase {
                 ToolsErrorBox(text: text)
             }
-            AdvancedFieldRow("ポート") {
+            AdvancedFieldRow(tr("ポート")) {
                 TextField(String(DaemonOptions.defaultPort), text: $model.portText)
                     .textFieldStyle(.roundedBorder)
                     .font(Theme.monospaced)
@@ -314,13 +314,13 @@ private struct DaemonOptionsPane: View {
                     .accessibilityIdentifier("daemon-port")
                 Spacer(minLength: 0)
             }
-            AdvancedFieldRow("公開範囲") {
+            AdvancedFieldRow(tr("公開範囲")) {
                 VStack(alignment: .leading, spacing: 4) {
                     Toggle("ネットワークに公開する（同じネットワークの誰でも読めるようにする）", isOn: networkBinding)
                         .accessibilityIdentifier("daemon-expose-network")
                     AdvancedHint(text: model.exposeToNetwork
-                        ? "すべてのネットワークインターフェースで待ち受けます。"
-                        : "このコンピュータの中（127.0.0.1）だけで待ち受けます。ほかのコンピュータからは繋がりません。")
+                        ? tr("すべてのネットワークインターフェースで待ち受けます。")
+                        : tr("このコンピュータの中（127.0.0.1）だけで待ち受けます。ほかのコンピュータからは繋がりません。"))
                     if model.exposeToNetwork {
                         HStack(spacing: 6) {
                             Text("URL に出す名前").font(.system(size: 11))
@@ -332,12 +332,12 @@ private struct DaemonOptionsPane: View {
                     }
                 }
             }
-            AdvancedFieldRow("書き込み") {
+            AdvancedFieldRow(tr("書き込み")) {
                 VStack(alignment: .leading, spacing: 4) {
                     Toggle("Push を受け付ける（receive-pack）", isOn: pushBinding)
                         .accessibilityIdentifier("daemon-allow-push")
                     if model.allowPush {
-                        AdvancedWarning(text: "繋がった人は誰でも、認証なしでこのリポジトリにブランチやタグを書き込めます。")
+                        AdvancedWarning(text: tr("繋がった人は誰でも、認証なしでこのリポジトリにブランチやタグを書き込めます。"))
                     }
                 }
             }
@@ -355,9 +355,9 @@ private struct DaemonOptionsPane: View {
             set: { newValue in
                 if newValue {
                     guard ToolsActions.confirm(
-                        title: "ネットワークに公開しますか？",
-                        message: "同じネットワークにいる誰でも、認証なしでこのリポジトリの中身を取得できるようになります。カフェや会社など、知らない人もいるネットワークでは使わないでください。",
-                        button: "公開する"
+                        title: tr("ネットワークに公開しますか？"),
+                        message: tr("同じネットワークにいる誰でも、認証なしでこのリポジトリの中身を取得できるようになります。カフェや会社など、知らない人もいるネットワークでは使わないでください。"),
+                        button: tr("公開する")
                     ) else { return }
                 }
                 model.exposeToNetwork = newValue
@@ -372,9 +372,9 @@ private struct DaemonOptionsPane: View {
             set: { newValue in
                 if newValue {
                     guard ToolsActions.confirm(
-                        title: "Push を受け付けますか？",
-                        message: "繋がった人は誰でも、認証なしでこのリポジトリにブランチやタグを書き込めるようになります（既存のブランチの書き換えも含みます）。信頼できる相手とだけ使ってください。",
-                        button: "受け付ける"
+                        title: tr("Push を受け付けますか？"),
+                        message: tr("繋がった人は誰でも、認証なしでこのリポジトリにブランチやタグを書き込めるようになります（既存のブランチの書き換えも含みます）。信頼できる相手とだけ使ってください。"),
+                        button: tr("受け付ける")
                     ) else { return }
                 }
                 model.allowPush = newValue

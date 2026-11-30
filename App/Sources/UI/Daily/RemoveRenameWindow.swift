@@ -70,8 +70,8 @@ struct RemoveWindowView: View {
     var body: some View {
         VStack(spacing: 0) {
             DailyHeader(
-                title: "Git から削除 — \(model.repositoryName)",
-                subtitle: "選んだファイルを Git の管理から外します。コミットすると履歴に反映されます。"
+                title: tr("Git から削除 — \(model.repositoryName)"),
+                subtitle: tr("選んだファイルを Git の管理から外します。コミットすると履歴に反映されます。")
             )
             Divider()
             List {
@@ -120,14 +120,14 @@ struct RemoveWindowView: View {
         let count = model.items.count
         let message: String
         if model.keepWorkingCopy {
-            message = "Git の管理から外します。手元のファイルは残ります。"
+            message = tr("Git の管理から外します。手元のファイルは残ります。")
         } else {
-            message = "Git の管理から外し、手元のファイルも削除します。この操作は取り消せません。"
+            message = tr("Git の管理から外し、手元のファイルも削除します。この操作は取り消せません。")
         }
         let ok = DailyAlert.confirm(
-            title: "\(count) 個を Git から削除しますか？",
+            title: tr("\(count) 個を Git から削除しますか？"),
             message: message,
-            actionTitle: "削除",
+            actionTitle: tr("削除"),
             isDestructive: !model.keepWorkingCopy
         )
         guard ok else { return }
@@ -178,9 +178,9 @@ final class RenameWindowModel {
 
     var inputProblem: String? {
         if trimmedName.isEmpty { return nil }
-        if trimmedName.contains("/") { return "名前に / は使えません。" }
-        if trimmedName == "." || trimmedName == ".." { return "この名前は使えません。" }
-        if trimmedName == oldName { return "いまと同じ名前です。" }
+        if trimmedName.contains("/") { return tr("名前に / は使えません。") }
+        if trimmedName == "." || trimmedName == ".." { return tr("この名前は使えません。") }
+        if trimmedName == oldName { return tr("いまと同じ名前です。") }
         return nil
     }
 
@@ -245,8 +245,8 @@ struct RenameWindowView: View {
     var body: some View {
         VStack(spacing: 0) {
             DailyHeader(
-                title: "名前を変更 — \((model.root as NSString).lastPathComponent)",
-                subtitle: "Git に記録されたまま、ファイルやフォルダの名前を変えます（git mv）。"
+                title: tr("名前を変更 — \((model.root as NSString).lastPathComponent)"),
+                subtitle: tr("Git に記録されたまま、ファイルやフォルダの名前を変えます（git mv）。")
             )
             Divider()
             VStack(alignment: .leading, spacing: 10) {

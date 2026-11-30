@@ -14,7 +14,7 @@ final class FSMonitorSettingsUITests: TerrapinUITestCase {
     /// 対話の答えに `folder` を渡して設定画面を開き、「フォルダ」タブで監視フォルダに追加してから「高速化」タブへ移る。
     private func openSpeedUpTab(watching folder: URL, extraEnvironment: [String: String] = [:]) -> (app: XCUIApplication, window: XCUIElement) {
         let app = XCUIApplication()
-        app.launchArguments = ["--ui-test", "--action", "settings", "--target", repo.path]
+        app.launchArguments = ["--ui-test", "--action", "settings", "--target", repo.path] + launchLanguage
         app.launchEnvironment = gitEnvironment
             .merging(["TERRAPIN_UITEST_PANEL_ANSWERS": folder.path]) { _, new in new }
             .merging(extraEnvironment) { _, new in new }

@@ -124,7 +124,7 @@ public struct LFSService: Sendable {
             DispatchQueue.global(qos: .userInitiated).async {
                 do {
                     guard FileManager.default.createFile(atPath: output.path, contents: nil) else {
-                        throw GitError(arguments: arguments, exitCode: -1, stderr: "一時ファイルを作れません: \(output.path)", kind: .launchFailed)
+                        throw GitError(arguments: arguments, exitCode: -1, stderr: tr("一時ファイルを作れません: \(output.path)"), kind: .launchFailed)
                     }
                     let outputHandle = try FileHandle(forWritingTo: output)
                     defer { try? outputHandle.close() }
@@ -168,7 +168,7 @@ public struct LFSService: Sendable {
             guard rename(output.path, fileURL.path) == 0 else {
                 let reason = String(cString: strerror(errno))
                 try? FileManager.default.removeItem(at: output)
-                throw GitError(arguments: arguments, exitCode: -1, stderr: "実体への置き換えに失敗しました: \(reason)", kind: .other)
+                throw GitError(arguments: arguments, exitCode: -1, stderr: tr("実体への置き換えに失敗しました: \(reason)"), kind: .other)
             }
             // ファイルの大きさと更新時刻が変わったので、そのままだと git は「変更あり」と表示する
             // （中身を比べれば同じでも、索引の記録が古いため）。同じ内容を追加し直すと記録だけが更新される。

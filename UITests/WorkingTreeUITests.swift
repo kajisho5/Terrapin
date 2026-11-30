@@ -8,7 +8,7 @@ extension TerrapinUITestCase {
         let app = XCUIApplication()
         var arguments = ["--ui-test", "--action", action, "--target", repo.path]
         for path in relativePaths { arguments += ["--selected", repo.appendingPathComponent(path).path] }
-        app.launchArguments = arguments
+        app.launchArguments = arguments + launchLanguage
         app.launchEnvironment = gitEnvironment
         app.launch()
         return app

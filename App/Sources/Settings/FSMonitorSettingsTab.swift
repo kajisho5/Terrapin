@@ -29,7 +29,7 @@ struct FSMonitorSettingsTab: View {
             }
             Section("監視中のリポジトリ") {
                 if model.rows.isEmpty {
-                    Text(model.isLoading ? "確認中…" : "まだありません。「フォルダ」タブで監視するフォルダを追加すると、その中のリポジトリが出ます。")
+                    Text(model.isLoading ? tr("確認中…") : tr("まだありません。「フォルダ」タブで監視するフォルダを追加すると、その中のリポジトリが出ます。"))
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("settings-fsmonitor-empty")
                 }
@@ -93,7 +93,7 @@ private struct FSMonitorRow: View {
                     .foregroundStyle(status.unavailableReason == nil ? Color.secondary : Color.orange)
                     .accessibilityIdentifier("settings-fsmonitor-state-\(row.root)")
                 if status.unavailableReason == nil, status.isTooSmallToBenefit {
-                    Text("このリポジトリでは効果は見込めません（追跡ファイルが \(FSMonitorService.benefitThreshold / 10_000) 万件未満）")
+                    Text(tr("このリポジトリでは効果は見込めません（追跡ファイルが \(FSMonitorService.benefitThreshold / 10_000) 万件未満）"))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("settings-fsmonitor-note-\(row.root)")
@@ -111,7 +111,7 @@ private struct FSMonitorRow: View {
     }
 
     private static func countText(_ count: Int?) -> String {
-        guard let count else { return "追跡ファイル数: 不明" }
-        return "追跡ファイル数: 約 \(count) 件"
+        guard let count else { return tr("追跡ファイル数: 不明") }
+        return tr("追跡ファイル数: 約 \(count) 件")
     }
 }

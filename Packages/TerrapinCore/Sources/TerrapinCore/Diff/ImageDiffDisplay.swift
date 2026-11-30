@@ -20,9 +20,9 @@ public enum ImageDiffDisplay {
         case .absent, .image:
             return nil
         case .lfsPointer(let pointer):
-            return "Git LFS のポインタファイルです。実体（\(byteText(pointer.size))）がこの Mac に取り出されていないため、画像を表示できません。"
+            return tr("Git LFS のポインタファイルです。実体（\(byteText(pointer.size))）がこの Mac に取り出されていないため、画像を表示できません。")
         case .tooLarge(let byteCount, let limit):
-            return "ファイルが大きすぎるため読み込みません（\(byteText(byteCount))、上限は \(byteText(limit))）。"
+            return tr("ファイルが大きすぎるため読み込みません（\(byteText(byteCount))、上限は \(byteText(limit))）。")
         }
     }
 
@@ -35,21 +35,21 @@ public enum ImageDiffDisplay {
     public static func message(for error: ImageDiffError) -> String {
         switch error {
         case .notAFile(let path):
-            return "「\(path)」はファイルではない（フォルダ、シンボリックリンク、サブモジュールなど）ため、画像として比べられません。"
+            return tr("「\(path)」はファイルではない（フォルダ、シンボリックリンク、サブモジュールなど）ため、画像として比べられません。")
         case .unmerged(let path):
-            return "「\(path)」はコンフリクトの解消中のため、比べる内容が 1 つに決まりません。"
+            return tr("「\(path)」はコンフリクトの解消中のため、比べる内容が 1 つに決まりません。")
         case .unknownRevision(let revision):
-            return "コミット「\(revision)」が見つかりません。"
+            return tr("コミット「\(revision)」が見つかりません。")
         case .notFound(let path):
-            return "「\(path)」は変更前にも変更後にもありません。"
+            return tr("「\(path)」は変更前にも変更後にもありません。")
         case .unreadable(let path, let reason):
-            return "「\(path)」を読み込めません: \(reason)"
+            return tr("「\(path)」を読み込めません: \(reason)")
         }
     }
 
     /// バイト数を「512 バイト」「12.3 KB」「4.5 MB」のように書く（1 KB = 1000 バイト）。
     public static func byteText(_ count: Int64) -> String {
-        if count < 1000 { return "\(count) バイト" }
+        if count < 1000 { return tr("\(count) バイト") }
         let units = ["KB", "MB", "GB", "TB"]
         var value = Double(count) / 1000
         var unit = 0

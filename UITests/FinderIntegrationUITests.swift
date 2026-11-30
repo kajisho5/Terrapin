@@ -250,7 +250,7 @@ final class FinderIntegrationUITests: XCTestCase {
 
     // MARK: - ツールバー
 
-    /// Finder のツールバーの Terrapin の項目を押すと、ブランチ名の行（`ブランチ: <名前>`）のあるメニューが出る。
+    /// Finder のツールバーの Terrapin の項目を押すと、ブランチ名の行（`ブランチ: <名前>`、英語の Mac では `Branch: <名前>`）のあるメニューが出る。
     /// 項目がツールバーに無ければ「ツールバーをカスタマイズ」の画面から足す。足せなければ未確認として飛ばす。
     func testToolbarItemShowsBranchMenu() throws {
         let repo = try requiredPath("TERRAPIN_FINDER_UITEST_REPO")
@@ -271,11 +271,13 @@ final class FinderIntegrationUITests: XCTestCase {
         }
         attachScreen("ツールバー（Terrapin の項目）")
         item.click()
-        let branchLine = finder.menuItems["ブランチ: \(branch)"].firstMatch
+        // 拡張は Mac の言語で出る（Issue #27。CI の実行機は英語）。テストの実行役も同じ Mac の言語の設定を見る。
+        let branchTitle = Locale.preferredLanguages.first?.hasPrefix("ja") == true ? "ブランチ: \(branch)" : "Branch: \(branch)"
+        let branchLine = finder.menuItems[branchTitle].firstMatch
         let shown = branchLine.waitForExistence(timeout: 10)
         attachScreen("ツールバーのメニュー")
         attachOpenMenuTitles(finder, name: "ツールバーのメニューの項目")
-        XCTAssertTrue(shown, "ツールバーのメニューに「ブランチ: \(branch)」が出ない")
+        XCTAssertTrue(shown, "ツールバーのメニューに「\(branchTitle)」が出ない")
         expectMenuItem("Git Commit -> \"\(branch)\"...", in: finder)
         closeFinderMenu(finder)
     }

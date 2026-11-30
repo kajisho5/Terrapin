@@ -33,7 +33,7 @@ enum ToolsActions {
         alert.messageText = title
         alert.informativeText = message
         alert.addButton(withTitle: button)
-        alert.addButton(withTitle: "キャンセル")
+        alert.addButton(withTitle: tr("キャンセル"))
         return alert.runModal() == .alertFirstButtonReturn
     }
 

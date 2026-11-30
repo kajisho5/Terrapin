@@ -42,8 +42,8 @@ public struct ExportService: Sendable {
     }
 
     static func arguments(for request: ExportRequest) throws -> [String] {
-        let revision = try ToolsSupport.requireRevision(request.revision, label: "書き出す参照")
-        guard !request.outputPath.isEmpty else { throw ToolsInputError("出力先が空です") }
+        let revision = try ToolsSupport.requireRevision(request.revision, label: tr("書き出す参照"))
+        guard !request.outputPath.isEmpty else { throw ToolsInputError(tr("出力先が空です")) }
         var arguments = ["archive", "--format=" + request.format.rawValue, "--output=" + request.outputPath]
         if let prefix = request.prefix, !prefix.isEmpty {
             arguments.append("--prefix=" + (prefix.hasSuffix("/") ? prefix : prefix + "/"))
@@ -51,7 +51,7 @@ public struct ExportService: Sendable {
         arguments.append(revision)
         if !request.paths.isEmpty {
             arguments.append("--")
-            arguments += try request.paths.map { try ToolsSupport.requirePath($0, label: "対象のパス") }
+            arguments += try request.paths.map { try ToolsSupport.requirePath($0, label: tr("対象のパス")) }
         }
         return arguments
     }

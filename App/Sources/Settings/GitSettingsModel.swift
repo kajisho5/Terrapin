@@ -100,12 +100,12 @@ final class GitSettingsModel {
                 lfsText = text
             case .unavailable:
                 lfsAvailable = false
-                lfsText = "使えません（Git LFS が入っていないか、動きません）"
+                lfsText = tr("使えません（Git LFS が入っていないか、動きません）")
             }
         } catch {
             guard generation == loadGeneration else { return }
             lfsAvailable = false
-            lfsText = "確認できませんでした: \(Self.describe(error))"
+            lfsText = tr("確認できませんでした: \(Self.describe(error))")
         }
 
         do {
@@ -117,7 +117,7 @@ final class GitSettingsModel {
             if !dirty { form = GitUserSettingsForm(from: settings) }
         } catch {
             guard generation == loadGeneration else { return }
-            settingsError = "設定を読めませんでした: \(Self.describe(error))"
+            settingsError = tr("設定を読めませんでした: \(Self.describe(error))")
         }
         isLoading = false
     }
@@ -151,7 +151,7 @@ final class GitSettingsModel {
 
     @MainActor
     func chooseGitFile() async {
-        guard let url = PanelChooser.chooseFile(prompt: "選ぶ") else { return }
+        guard let url = PanelChooser.chooseFile(prompt: tr("選ぶ")) else { return }
         pathInput = url.path
         await applyPath()
     }
@@ -189,9 +189,9 @@ final class GitSettingsModel {
             let reread = try await config.commonSettings(target: .global, in: home)
             loadedSettings = reread
             form = GitUserSettingsForm(from: reread)
-            saveMessage = "保存しました。"
+            saveMessage = tr("保存しました。")
         } catch {
-            saveMessage = "保存できませんでした: \(Self.describe(error))"
+            saveMessage = tr("保存できませんでした: \(Self.describe(error))")
         }
     }
 
@@ -217,7 +217,7 @@ final class GitSettingsModel {
 
     static func describe(_ error: Error) -> String {
         if let git = error as? GitError {
-            return git.stderr.isEmpty ? "git の実行に失敗しました（終了コード \(git.exitCode)）。" : git.stderr
+            return git.stderr.isEmpty ? tr("git の実行に失敗しました（終了コード \(git.exitCode)）。") : git.stderr
         }
         return String(describing: error)
     }

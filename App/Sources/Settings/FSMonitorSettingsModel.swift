@@ -59,12 +59,12 @@ final class FSMonitorSettingsModel {
         let candidates = FSMonitorCandidates.collect(watchedFolders: store.folders, known: known)
         guard generation == loadGeneration else { return }
         var notices: [String] = candidates.unreadableFolders.sorted { $0.key < $1.key }
-            .map { "監視フォルダ「\($0.key)」の中を読めませんでした: \($0.value)" }
+            .map { tr("監視フォルダ「\($0.key)」の中を読めませんでした: \($0.value)") }
 
         guard let service = await makeService() else {
             guard generation == loadGeneration else { return }
-            notice = (["git が見つからないため、使えるかどうかを確かめられません。"] + notices).joined(separator: "\n")
-            rows = candidates.repositories.map { Row(root: $0, status: nil, problem: "git が見つかりません") }
+            notice = ([tr("git が見つからないため、使えるかどうかを確かめられません。")] + notices).joined(separator: "\n")
+            rows = candidates.repositories.map { Row(root: $0, status: nil, problem: tr("git が見つかりません")) }
             return
         }
         let environmentReason: FSMonitorUnavailableReason?
@@ -72,12 +72,12 @@ final class FSMonitorSettingsModel {
             environmentReason = try await service.environmentReason(in: NSHomeDirectory())
         } catch {
             guard generation == loadGeneration else { return }
-            notice = (["git のバージョンを確かめられませんでした: \(GitSettingsModel.describe(error))"] + notices).joined(separator: "\n")
-            rows = candidates.repositories.map { Row(root: $0, status: nil, problem: "確かめられません") }
+            notice = ([tr("git のバージョンを確かめられませんでした: \(GitSettingsModel.describe(error))")] + notices).joined(separator: "\n")
+            rows = candidates.repositories.map { Row(root: $0, status: nil, problem: tr("確かめられません")) }
             return
         }
         if let environmentReason {
-            notices.insert("この git では使えません: \(environmentReason.message)", at: 0)
+            notices.insert(tr("この git では使えません: \(environmentReason.message)"), at: 0)
         }
 
         var loaded: [Row] = []
@@ -109,7 +109,7 @@ final class FSMonitorSettingsModel {
             return Row(root: root, status: status, problem: nil)
         } catch {
             Log.host.error("fsmonitor status failed: \(String(describing: error), privacy: .public)")
-            return Row(root: root, status: nil, problem: "状態を読めませんでした: \(GitSettingsModel.describe(error))")
+            return Row(root: root, status: nil, problem: tr("状態を読めませんでした: \(GitSettingsModel.describe(error))"))
         }
     }
 
@@ -139,7 +139,7 @@ final class FSMonitorSettingsModel {
         guard busyRoot == nil, let status = rows.first(where: { $0.root == root })?.status, status.showsToggle,
               status.isOnByApp != enabled else { return }
         guard let service = await makeService() else {
-            errorText = "git が見つかりません。"
+            errorText = tr("git が見つかりません。")
             return
         }
         busyRoot = root
@@ -154,7 +154,7 @@ final class FSMonitorSettingsModel {
             } catch {
                 Self.enabledRoots.remove(root)
                 Log.host.error("fsmonitor enable failed: \(String(describing: error), privacy: .public)")
-                errorText = "オンにできませんでした。\(Self.describe(error))"
+                errorText = tr("オンにできませんでした。\(Self.describe(error))")
             }
         } else {
             do {
@@ -163,14 +163,14 @@ final class FSMonitorSettingsModel {
                 Log.host.notice("fsmonitor disabled for a repository")
             } catch {
                 Log.host.error("fsmonitor disable failed: \(String(describing: error), privacy: .public)")
-                errorText = "オフにできませんでした。\(Self.describe(error))"
+                errorText = tr("オフにできませんでした。\(Self.describe(error))")
             }
         }
         let environmentReason: FSMonitorUnavailableReason?
         do {
             environmentReason = try await service.environmentReason(in: NSHomeDirectory())
         } catch {
-            errorText = [errorText, "git のバージョンを確かめられませんでした: \(GitSettingsModel.describe(error))"]
+            errorText = [errorText, tr("git のバージョンを確かめられませんでした: \(GitSettingsModel.describe(error))")]
                 .compactMap { $0 }.joined(separator: "\n")
             return
         }

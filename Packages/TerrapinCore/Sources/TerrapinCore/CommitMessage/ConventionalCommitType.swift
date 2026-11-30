@@ -12,12 +12,12 @@ public enum ConventionalCommitType: String, CaseIterable, Sendable {
     /// 画面のメニューに出す説明。
     public var summary: String {
         switch self {
-        case .feat: return "新しい機能"
-        case .fix: return "不具合の修正"
-        case .docs: return "文書だけの変更"
-        case .refactor: return "動きを変えない整理"
-        case .test: return "テストの追加・修正"
-        case .chore: return "ビルドや雑務"
+        case .feat: return tr("新しい機能")
+        case .fix: return tr("不具合の修正")
+        case .docs: return tr("文書だけの変更")
+        case .refactor: return tr("動きを変えない整理")
+        case .test: return tr("テストの追加・修正")
+        case .chore: return tr("ビルドや雑務")
         }
     }
 

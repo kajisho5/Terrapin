@@ -27,11 +27,11 @@ public enum DiffWhitespace: String, CaseIterable, Equatable, Hashable, Sendable 
     /// 画面に出す名前。
     public var title: String {
         switch self {
-        case .exact: return "空白も比べる"
-        case .ignoreAtEndOfLine: return "行末の空白を無視（--ignore-space-at-eol）"
-        case .ignoreCRAtEndOfLine: return "改行コードの違いを無視（--ignore-cr-at-eol）"
-        case .ignoreAmount: return "空白の量の違いを無視（-b）"
-        case .ignoreAll: return "空白の違いを無視（-w）"
+        case .exact: return tr("空白も比べる")
+        case .ignoreAtEndOfLine: return tr("行末の空白を無視（--ignore-space-at-eol）")
+        case .ignoreCRAtEndOfLine: return tr("改行コードの違いを無視（--ignore-cr-at-eol）")
+        case .ignoreAmount: return tr("空白の量の違いを無視（-b）")
+        case .ignoreAll: return tr("空白の違いを無視（-w）")
         }
     }
 }
@@ -42,7 +42,7 @@ public struct DiffOptions: Equatable, Hashable, Sendable {
     /// 変更の前後に出す文脈の行数。nil のときは git に任せる（`diff.context` の設定、なければ 3 行）。
     /// 0 以上にする（負の数を入れると停止する）。
     public var contextLines: Int? {
-        didSet { precondition((contextLines ?? 0) >= 0, "文脈の行数は 0 以上にする") }
+        didSet { precondition((contextLines ?? 0) >= 0, tr("文脈の行数は 0 以上にする")) }
     }
 
     /// 画面で選べる文脈の行数。
@@ -52,7 +52,7 @@ public struct DiffOptions: Equatable, Hashable, Sendable {
 
     /// - Parameter contextLines: 0 以上。負の数は渡さないこと（渡すと停止する）。
     public init(whitespace: DiffWhitespace = .exact, contextLines: Int? = nil) {
-        precondition((contextLines ?? 0) >= 0, "文脈の行数は 0 以上にする")
+        precondition((contextLines ?? 0) >= 0, tr("文脈の行数は 0 以上にする"))
         self.whitespace = whitespace
         self.contextLines = contextLines
     }

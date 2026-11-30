@@ -93,7 +93,7 @@ public struct RepoBrowserService: Sendable {
     /// 参照（ブランチ名・タグ名・ハッシュ）を、指しているコミットの完全なハッシュにする。
     /// 表示中に参照が動いても、同じコミットを見続けられるようにするため。
     public func resolveCommit(root: String, revision: String) async throws -> String {
-        let name = try ToolsSupport.requireRevision(revision, label: "参照")
+        let name = try ToolsSupport.requireRevision(revision, label: tr("参照"))
         let result = try await runner.run(
             ["rev-parse", "--verify", "--end-of-options", name + "^{commit}"], in: root, readOnly: true
         )
@@ -104,7 +104,7 @@ public struct RepoBrowserService: Sendable {
 
     /// `ls-tree` に渡す対象。最上位は `<コミット>^{tree}`、フォルダは `<コミット>:<パス>`。
     static func treeish(commit: String, folder: String?) throws -> String {
-        let commit = try ToolsSupport.requireRevision(commit, label: "コミット")
+        let commit = try ToolsSupport.requireRevision(commit, label: tr("コミット"))
         guard let folder, !folder.isEmpty else { return commit + "^{tree}" }
         return commit + ":" + folder
     }
@@ -198,7 +198,7 @@ public struct RepoBrowserService: Sendable {
     {
         switch entry.kind {
         case .folder:
-            throw ToolsInputError("フォルダの中身は下見できません: \(entry.path)")
+            throw ToolsInputError(tr("フォルダの中身は下見できません: \(entry.path)"))
         case .submodule:
             return .submodule(commit: entry.objectID)
         case .file, .executable, .symlink:
@@ -237,7 +237,7 @@ public struct RepoBrowserService: Sendable {
         let bytes = value.utf8
         guard bytes.count == 40 || bytes.count == 64,
               bytes.allSatisfy({ ($0 >= 0x30 && $0 <= 0x39) || ($0 >= 0x61 && $0 <= 0x66) })
-        else { throw ToolsInputError("オブジェクト ID の形が正しくありません: \(value)") }
+        else { throw ToolsInputError(tr("オブジェクト ID の形が正しくありません: \(value)")) }
         return value
     }
 
@@ -270,17 +270,17 @@ public struct RepoBrowserService: Sendable {
         root: String, commit: String, entry: RepoTreeEntry, destination: String, replaceExisting: Bool
     ) async throws {
         guard entry.kind != .submodule else {
-            throw ToolsInputError("サブモジュールは中身を持たないので書き出せません: \(entry.path)")
+            throw ToolsInputError(tr("サブモジュールは中身を持たないので書き出せません: \(entry.path)"))
         }
-        guard destination.hasPrefix("/") else { throw ToolsInputError("書き出し先は絶対パスで指定してください: \(destination)") }
+        guard destination.hasPrefix("/") else { throw ToolsInputError(tr("書き出し先は絶対パスで指定してください: \(destination)")) }
         let fileManager = FileManager.default
         let parent = (destination as NSString).deletingLastPathComponent
         var isDirectory: ObjCBool = false
         guard fileManager.fileExists(atPath: parent, isDirectory: &isDirectory), isDirectory.boolValue else {
-            throw ToolsInputError("書き出し先のフォルダがありません: \(parent)")
+            throw ToolsInputError(tr("書き出し先のフォルダがありません: \(parent)"))
         }
         if !replaceExisting, Self.itemExists(atPath: destination) {
-            throw ToolsInputError("書き出し先に同じ名前のものがあります: \(destination)")
+            throw ToolsInputError(tr("書き出し先に同じ名前のものがあります: \(destination)"))
         }
 
         let workspace = fileManager.temporaryDirectory
@@ -299,11 +299,11 @@ public struct RepoBrowserService: Sendable {
         let produced = (extracted as NSString).appendingPathComponent(entry.name)
         guard Self.itemExists(atPath: produced) else {
             // .gitattributes の export-ignore で除かれているときに起きる。
-            throw ToolsInputError("書き出す中身が見つかりませんでした（export-ignore の指定で除かれている可能性があります）: \(entry.path)")
+            throw ToolsInputError(tr("書き出す中身が見つかりませんでした（export-ignore の指定で除かれている可能性があります）: \(entry.path)"))
         }
 
         if Self.itemExists(atPath: destination) {
-            guard replaceExisting else { throw ToolsInputError("書き出し先に同じ名前のものがあります: \(destination)") }
+            guard replaceExisting else { throw ToolsInputError(tr("書き出し先に同じ名前のものがあります: \(destination)")) }
             try fileManager.removeItem(atPath: destination)
         }
         try fileManager.moveItem(atPath: produced, toPath: destination)
@@ -328,7 +328,7 @@ public struct RepoBrowserService: Sendable {
                 do {
                     try process.run()
                 } catch {
-                    continuation.resume(throwing: ToolsInputError("tar を起動できませんでした: \(error)"))
+                    continuation.resume(throwing: ToolsInputError(tr("tar を起動できませんでした: \(error)")))
                     return
                 }
                 let stderr = String(decoding: errPipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
@@ -338,7 +338,7 @@ public struct RepoBrowserService: Sendable {
                 } else {
                     let reason = stderr.trimmingCharacters(in: .whitespacesAndNewlines)
                     continuation.resume(throwing: ToolsInputError(
-                        "展開に失敗しました（終了コード \(process.terminationStatus)）: \(reason)"
+                        tr("展開に失敗しました（終了コード \(process.terminationStatus)）: \(reason)")
                     ))
                 }
             }
@@ -350,7 +350,7 @@ public struct RepoBrowserService: Sendable {
 public enum RepoBrowserDisplay {
     /// 大きさを「12 バイト」「3.4 KB」「1.2 MB」の形にする（1 KB = 1024 バイト）。
     public static func sizeText(_ bytes: Int) -> String {
-        if bytes < 1024 { return "\(bytes) バイト" }
+        if bytes < 1024 { return tr("\(bytes) バイト") }
         let units = ["KB", "MB", "GB", "TB"]
         var value = Double(bytes) / 1024
         var unit = 0
@@ -369,15 +369,15 @@ public enum RepoBrowserDisplay {
         case .text:
             return nil
         case .binary(let size):
-            return "バイナリのファイルなので表示しません（\(sizeText(size))）。"
+            return tr("バイナリのファイルなので表示しません（\(sizeText(size))）。")
         case .tooLarge(let size, let limit):
-            return "ファイルが大きすぎるので表示しません（\(sizeText(size))。表示できるのは \(sizeText(limit)) まで）。"
+            return tr("ファイルが大きすぎるので表示しません（\(sizeText(size))。表示できるのは \(sizeText(limit)) まで）。")
         case .notUTF8(let size):
-            return "UTF-8 のテキストとして読めないので表示しません（\(sizeText(size))）。"
+            return tr("UTF-8 のテキストとして読めないので表示しません（\(sizeText(size))）。")
         case .symlink(let target):
-            return "シンボリックリンクです。リンク先: \(target)"
+            return tr("シンボリックリンクです。リンク先: \(target)")
         case .submodule(let commit):
-            return "サブモジュールです。指しているコミット: \(commit)"
+            return tr("サブモジュールです。指しているコミット: \(commit)")
         }
     }
 }

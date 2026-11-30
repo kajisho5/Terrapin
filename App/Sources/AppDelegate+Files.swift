@@ -25,7 +25,7 @@ extension AppDelegate {
         }
         let model = MoveWindowModel(root: root, items: items, runner: context.runner, queue: writeQueue)
         dialogs.show(
-            key: "move:\(root):\(paths.joined(separator: "|"))", title: "移動 — \(name)",
+            key: "move:\(root):\(paths.joined(separator: "|"))", title: tr("移動 — \(name)"),
             size: NSSize(width: 760, height: 520), minSize: NSSize(width: 560, height: 380)
         ) { close in
             MoveWindowView(model: model, onClose: close)
@@ -47,7 +47,7 @@ extension AppDelegate {
         }
         let model = InfoWindowModel(root: root, path: path, runner: runner, queue: writeQueue)
         dialogs.show(
-            key: "info:\(root):\(path)", title: "情報 — \(name)/\(path)",
+            key: "info:\(root):\(path)", title: tr("情報 — \(name)/\(path)"),
             size: NSSize(width: 620, height: 640), minSize: NSSize(width: 480, height: 420)
         ) { close in
             InfoWindowView(

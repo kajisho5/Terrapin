@@ -31,7 +31,7 @@ final class ConflictsWindowModel {
     var stateTitle: String { HistoryDisplay.stateTitle(state) }
     /// ウィンドウのタイトル。進行中のあいだは開いたときのまま、終わったら画面内の見出しに合わせる。
     var windowTitle: String {
-        let heading = hasLoadedState && operation == nil ? stateTitle : "進行中の操作"
+        let heading = hasLoadedState && operation == nil ? stateTitle : tr("進行中の操作")
         return "\(heading) — \(repositoryName)"
     }
     var oursTheirsNote: String? { HistoryDisplay.oursTheirsNote(state) }
@@ -111,7 +111,7 @@ final class ConflictsWindowModel {
             case .revert: try await operations.revertAbort()
             }
         }
-        if ok { completedText = "\(operation.title) を中止して、始める前の状態に戻しました。" }
+        if ok { completedText = tr("\(operation.title) を中止して、始める前の状態に戻しました。") }
     }
 
     // MARK: - 内部
@@ -156,7 +156,7 @@ final class ConflictsWindowModel {
         // 競合した・途中で止まった場合も、一覧と状態を読み直せば画面に出る。
         await load()
         if finished && self.operation == nil {
-            completedText = "\(operation.title) が完了しました。"
+            completedText = tr("\(operation.title) が完了しました。")
         }
     }
 }
@@ -173,7 +173,7 @@ struct ConflictsWindowView: View {
         VStack(spacing: 0) {
             HistoryHeader(
                 title: "\(model.stateTitle) — \(model.repositoryName)",
-                subtitle: "競合したファイルを 1 つずつ解決してから「続行」を押してください。"
+                subtitle: tr("競合したファイルを 1 つずつ解決してから「続行」を押してください。")
             )
             Divider()
             ConflictFileList(model: model, onOpenMergeEditor: onOpenMergeEditor)
@@ -228,9 +228,9 @@ struct ConflictsWindowView: View {
 
     private func confirmAbort(_ operation: OngoingOperation) {
         let confirmed = HistoryAlerts.confirm(
-            message: "\(operation.title) を中止しますか？",
-            informative: "始める前の状態に戻します。競合の解決など、ここまでの作業は失われます。",
-            confirmTitle: "中止する"
+            message: tr("\(operation.title) を中止しますか？"),
+            informative: tr("始める前の状態に戻します。競合の解決など、ここまでの作業は失われます。"),
+            confirmTitle: tr("中止する")
         )
         guard confirmed else { return }
         Task { await model.abort() }
@@ -272,9 +272,9 @@ private struct ConflictFileList: View {
 
     private var emptyText: String {
         if model.operation == nil {
-            return "途中の操作も、競合しているファイルもありません。"
+            return tr("途中の操作も、競合しているファイルもありません。")
         }
-        return "競合しているファイルはありません。「続行」で先へ進めます。"
+        return tr("競合しているファイルはありません。「続行」で先へ進めます。")
     }
 }
 

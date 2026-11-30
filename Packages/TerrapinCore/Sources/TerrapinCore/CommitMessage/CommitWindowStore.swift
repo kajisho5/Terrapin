@@ -40,10 +40,10 @@ public enum CommitWindowStoreError: Error, Equatable, Sendable {
 
     public var message: String {
         switch self {
-        case .invalidFormat(let path, let reason): return "\(path) の形が読めません: \(reason)"
-        case .unsupportedVersion(let version): return "Commit 画面の保存ファイルのバージョン \(version) には対応していません。"
-        case .fileUnreadable(let path, let reason): return "\(path) を読めません: \(reason)"
-        case .fileUnwritable(let path, let reason): return "\(path) に書き込めません: \(reason)"
+        case .invalidFormat(let path, let reason): return tr("\(path) の形が読めません: \(reason)")
+        case .unsupportedVersion(let version): return tr("Commit 画面の保存ファイルのバージョン \(version) には対応していません。")
+        case .fileUnreadable(let path, let reason): return tr("\(path) を読めません: \(reason)")
+        case .fileUnwritable(let path, let reason): return tr("\(path) に書き込めません: \(reason)")
         }
     }
 }

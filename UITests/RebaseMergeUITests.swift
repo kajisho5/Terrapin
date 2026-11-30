@@ -7,7 +7,7 @@ extension TerrapinUITestCase {
     /// - Parameter selectedFiles: リポジトリの最上位からの相対パス。
     func launch(action: String, selectedFiles: [String]) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["--ui-test", "--action", action, "--target", repo.path]
+        app.launchArguments = ["--ui-test", "--action", action, "--target", repo.path] + launchLanguage
             + selectedFiles.flatMap { ["--selected", repo.appendingPathComponent($0).path] }
         app.launchEnvironment = gitEnvironment
         app.launch()

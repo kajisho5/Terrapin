@@ -20,9 +20,9 @@ public enum LogSearchMatching: String, CaseIterable, Hashable, Sendable {
     /// 画面に出す名前。
     public var title: String {
         switch self {
-        case .fixedStrings: return "文字どおり（-F）"
-        case .basicRegex: return "基本正規表現"
-        case .extendedRegex: return "拡張正規表現（-E）"
+        case .fixedStrings: return tr("文字どおり（-F）")
+        case .basicRegex: return tr("基本正規表現")
+        case .extendedRegex: return tr("拡張正規表現（-E）")
         }
     }
 }

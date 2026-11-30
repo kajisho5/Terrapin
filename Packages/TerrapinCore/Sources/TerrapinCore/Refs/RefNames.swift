@@ -31,23 +31,23 @@ public enum RefNameProblem: Equatable, Sendable {
 
     public var message: String {
         switch self {
-        case .empty: return "名前を入力してください。"
-        case .whitespace: return "空白は使えません。"
-        case .controlCharacter: return "制御文字は使えません。"
-        case .forbiddenCharacter(let character): return "「\(character)」は使えません（~ ^ : ? * [ \\ は使えません）。"
-        case .startsWithDash: return "「-」で始まる名前は使えません。"
-        case .onlyAt: return "「@」だけの名前は使えません。"
-        case .atBrace: return "「@{」は使えません。"
-        case .doubleDot: return "「..」は使えません。"
-        case .slashAtEdge: return "「/」で始まる名前、「/」で終わる名前は使えません。"
-        case .doubleSlash: return "「//」は使えません。"
-        case .componentStartsWithDot: return "「.」で始まる名前（「/」で区切った各部分も含む）は使えません。"
-        case .endsWithLock: return "「.lock」で終わる名前（「/」で区切った各部分も含む）は使えません。"
-        case .endsWithDot: return "「.」で終わる名前は使えません。"
-        case .reserved(let name): return "「\(name)」は git が使う名前なので使えません。"
-        case .alreadyExists(let name): return "「\(name)」は既にあります。"
-        case .differsOnlyInCase(let name): return "大文字・小文字だけが違う「\(name)」が既にあります。"
-        case .conflictsWith(let name): return "既にある「\(name)」とぶつかります（片方がもう片方の「/」の手前と同じ名前です）。"
+        case .empty: return tr("名前を入力してください。")
+        case .whitespace: return tr("空白は使えません。")
+        case .controlCharacter: return tr("制御文字は使えません。")
+        case .forbiddenCharacter(let character): return tr("「\(character)」は使えません（~ ^ : ? * [ \\ は使えません）。")
+        case .startsWithDash: return tr("「-」で始まる名前は使えません。")
+        case .onlyAt: return tr("「@」だけの名前は使えません。")
+        case .atBrace: return tr("「@{」は使えません。")
+        case .doubleDot: return tr("「..」は使えません。")
+        case .slashAtEdge: return tr("「/」で始まる名前、「/」で終わる名前は使えません。")
+        case .doubleSlash: return tr("「//」は使えません。")
+        case .componentStartsWithDot: return tr("「.」で始まる名前（「/」で区切った各部分も含む）は使えません。")
+        case .endsWithLock: return tr("「.lock」で終わる名前（「/」で区切った各部分も含む）は使えません。")
+        case .endsWithDot: return tr("「.」で終わる名前は使えません。")
+        case .reserved(let name): return tr("「\(name)」は git が使う名前なので使えません。")
+        case .alreadyExists(let name): return tr("「\(name)」は既にあります。")
+        case .differsOnlyInCase(let name): return tr("大文字・小文字だけが違う「\(name)」が既にあります。")
+        case .conflictsWith(let name): return tr("既にある「\(name)」とぶつかります（片方がもう片方の「/」の手前と同じ名前です）。")
         }
     }
 }
@@ -135,7 +135,7 @@ public enum RefNames {
 
     /// 上流との差の表示（`↑2 ↓1`）。どちらも 0 なら「最新」。
     public static func aheadBehindText(ahead: Int, behind: Int) -> String {
-        if ahead == 0 && behind == 0 { return "最新" }
+        if ahead == 0 && behind == 0 { return tr("最新") }
         var parts: [String] = []
         if ahead > 0 { parts.append("↑\(ahead)") }
         if behind > 0 { parts.append("↓\(behind)") }

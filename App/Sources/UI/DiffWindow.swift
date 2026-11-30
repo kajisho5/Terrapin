@@ -81,7 +81,7 @@ final class DiffWindowModel {
     /// 画像の比較の、変更前の見出し。
     var imageBeforeLabel: String {
         if let comparison { return comparison.base }
-        if commit != nil { return "1 番目の親" }
+        if commit != nil { return tr("1 番目の親") }
         return "HEAD"
     }
 
@@ -89,7 +89,7 @@ final class DiffWindowModel {
     var imageAfterLabel: String {
         if let comparison { return comparison.target }
         if let commit { return commit }
-        return "作業ツリー"
+        return tr("作業ツリー")
     }
 
     /// 差分のファイルが 1 つも無いときに出す文言。nil のときは一覧と差分の表示のまま。
@@ -97,11 +97,11 @@ final class DiffWindowModel {
         guard items.isEmpty else { return nil }
         if comparison != nil {
             return options.ignoresWhitespace
-                ? "空白の違いを除くと、2 つのコミットの間に差分はありません。"
-                : "2 つのコミットの間に差分はありません。"
+                ? tr("空白の違いを除くと、2 つのコミットの間に差分はありません。")
+                : tr("2 つのコミットの間に差分はありません。")
         }
         if commit != nil && options.ignoresWhitespace {
-            return "空白の違いを除くと、このコミットに変更はありません。"
+            return tr("空白の違いを除くと、このコミットに変更はありません。")
         }
         return nil
     }
@@ -109,8 +109,8 @@ final class DiffWindowModel {
     /// 選んだファイルにハンクが無いときの文言。空白を無視しているときは、そのことも示す。
     var emptyDiffText: String {
         options.ignoresWhitespace
-            ? "表示する変更はありません（空白の違いは無視しています）。"
-            : "内容の変更はありません。"
+            ? tr("表示する変更はありません（空白の違いは無視しています）。")
+            : tr("内容の変更はありません。")
     }
 
     // MARK: - 差分の文字（コピーと保存）
@@ -210,7 +210,7 @@ final class DiffWindowModel {
             }
         } catch let error as GitError {
             guard generation == loadCount else { return }
-            errorText = error.stderr.isEmpty ? "git の実行に失敗しました（終了コード \(error.exitCode)）。" : error.stderr
+            errorText = error.stderr.isEmpty ? tr("git の実行に失敗しました（終了コード \(error.exitCode)）。") : error.stderr
         } catch {
             guard generation == loadCount else { return }
             errorText = String(describing: error)
@@ -279,14 +279,14 @@ struct DiffWindowView: View {
     /// 保存先を選んで、差分の文字を書く。
     private func saveExportText() {
         guard let url = PanelChooser.chooseSaveLocation(
-            suggestedName: model.defaultExportFileName, title: "差分を保存",
-            message: "表示している差分を unified 形式で保存します。"
+            suggestedName: model.defaultExportFileName, title: tr("差分を保存"),
+            message: tr("表示している差分を unified 形式で保存します。")
         ) else { return }
         do {
             try model.saveExportText(to: url)
             Log.host.notice("diff saved to file")
         } catch {
-            HistoryAlerts.showError(title: "差分を保存できませんでした", text: String(describing: error))
+            HistoryAlerts.showError(title: tr("差分を保存できませんでした"), text: String(describing: error))
         }
     }
 }

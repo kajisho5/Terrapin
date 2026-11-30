@@ -1,0 +1,5939 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    " ほか" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " and more"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " ほか"
+          }
+        }
+      }
+    },
+    "%@ と %@ は一緒に指定できません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ and %@ can’t be specified together."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ と %@ は一緒に指定できません。"
+          }
+        }
+      }
+    },
+    "%@ に書き込めません: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can’t write to %@: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ に書き込めません: %@"
+          }
+        }
+      }
+    },
+    "%@ の Reword のメッセージが空です。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Reword message for %@ is empty."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ の Reword のメッセージが空です。"
+          }
+        }
+      }
+    },
+    "%@ のパスワード（またはアクセストークン）を入力してください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter the password (or access token) for %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ のパスワード（またはアクセストークン）を入力してください。"
+          }
+        }
+      }
+    },
+    "%@ のユーザー名を入力してください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter the user name for %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ のユーザー名を入力してください。"
+          }
+        }
+      }
+    },
+    "%@ の形が読めません: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can’t read the format of %@: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ の形が読めません: %@"
+          }
+        }
+      }
+    },
+    "%@ は UTF-8 のテキストとして読めないため、この画面では扱えません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ can’t be read as UTF-8 text, so it can’t be handled in this window."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ は UTF-8 のテキストとして読めないため、この画面では扱えません。"
+          }
+        }
+      }
+    },
+    "%@ は%@で削除されています。削除と変更の競合はこの画面では扱えません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ was deleted in %@. Delete/modify conflicts can’t be handled in this window. "
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ は%@で削除されています。削除と変更の競合はこの画面では扱えません。"
+          }
+        }
+      }
+    },
+    "%@ はバイナリのファイルのため、この画面では扱えません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is a binary file, so it can’t be handled in this window."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ はバイナリのファイルのため、この画面では扱えません。"
+          }
+        }
+      }
+    },
+    "%@ は大きすぎるため（%@、" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is too large (%@,"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ は大きすぎるため（%@、"
+          }
+        }
+      }
+    },
+    "%@ は普通のファイルではない（シンボリックリンクやサブモジュールなど）ため、この画面では扱えません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ isn’t a regular file (it’s a symbolic link, submodule, or similar), so it can’t be handled in this window."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ は普通のファイルではない（シンボリックリンクやサブモジュールなど）ため、この画面では扱えません。"
+          }
+        }
+      }
+    },
+    "%@ は競合していません。ほかの方法ですでに解決された可能性があります。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ isn’t conflicted. It may already have been resolved in another way."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ は競合していません。ほかの方法ですでに解決された可能性があります。"
+          }
+        }
+      }
+    },
+    "%@ を読めません: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can’t read %@: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ を読めません: %@"
+          }
+        }
+      }
+    },
+    "%@ バイト" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ bytes"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ バイト"
+          }
+        }
+      }
+    },
+    "%@ 件中 %@ 件目のパッチで止まりました。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopped at patch %2$@ of %1$@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 件中 %@ 件目のパッチで止まりました。"
+          }
+        }
+      }
+    },
+    "%@ 件目のパッチで止まりました。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopped at patch %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 件目のパッチで止まりました。"
+          }
+        }
+      }
+    },
+    "%@ 番目の親を持たないコミットがあります。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some commits don’t have parent %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 番目の親を持たないコミットがあります。"
+          }
+        }
+      }
+    },
+    "%@ 行目は空行にすると、件名と本文が分かれます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leave line %@ empty to separate the subject from the body."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 行目は空行にすると、件名と本文が分かれます。"
+          }
+        }
+      }
+    },
+    "%@ 行目（件名）が %@ 文字です。%@ 文字までが目安です。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Line %@ (the subject) is %@ characters long. Aim for %@ characters or fewer."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 行目（件名）が %@ 文字です。%@ 文字までが目安です。"
+          }
+        }
+      }
+    },
+    "%@が空です" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The %@ is empty"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@が空です"
+          }
+        }
+      }
+    },
+    "%@には初めて接続します。指紋が接続先の公開している値と一致するときだけ信頼してください。\n\n%@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is the first time you’re connecting to %@. Trust it only if the fingerprint matches the value the host publishes.\n\n%@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@には初めて接続します。指紋が接続先の公開している値と一致するときだけ信頼してください。\n\n%@"
+          }
+        }
+      }
+    },
+    "%@に失敗しました: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Failed %@: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@に失敗しました: %@"
+          }
+        }
+      }
+    },
+    "%@の先頭に - は使えません: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The %@ can’t start with -: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@の先頭に - は使えません: %@"
+          }
+        }
+      }
+    },
+    "%@は、ハンク単位では選べません。ファイル単位で選んでください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ can’t be selected by hunk. Select the whole file."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@は、ハンク単位では選べません。ファイル単位で選んでください。"
+          }
+        }
+      }
+    },
+    "%@（引数 %@ 件）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (%@ arguments)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@（引数 %@ 件）"
+          }
+        }
+      }
+    },
+    "1 つ前のコミットにまとめます（このコミットのメッセージは捨てます）。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Combines it into the previous commit (this commit’s message is discarded)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 つ前のコミットにまとめます（このコミットのメッセージは捨てます）。"
+          }
+        }
+      }
+    },
+    "1 つ前のコミットにまとめます（メッセージは両方をつなげます）。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Combines it into the previous commit (both messages are joined)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 つ前のコミットにまとめます（メッセージは両方をつなげます）。"
+          }
+        }
+      }
+    },
+    "Apple 付属の git（Xcode の Command Line Tools）には含まれていないことがあります。\n" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The git that comes with macOS (Xcode Command Line Tools) may not include it.\n"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple 付属の git（Xcode の Command Line Tools）には含まれていないことがあります。\n"
+          }
+        }
+      }
+    },
+    "Bisect 中" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bisecting"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bisect 中"
+          }
+        }
+      }
+    },
+    "Cherry-pick 中" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cherry-picking"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cherry-pick 中"
+          }
+        }
+      }
+    },
+    "Commit 画面の保存ファイルのバージョン %@ には対応していません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version %@ of the Commit window’s saved file isn’t supported."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commit 画面の保存ファイルのバージョン %@ には対応していません。"
+          }
+        }
+      }
+    },
+    "Git %@.%@ 以上が必要です。Homebrew などで新しい Git を入れるか、上で場所を指定してください" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Git %@.%@ or later is required. Install a newer Git with Homebrew or another tool, or specify its location above"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Git %@.%@ 以上が必要です。Homebrew などで新しい Git を入れるか、上で場所を指定してください"
+          }
+        }
+      }
+    },
+    "Git LFS のポインタファイルです。実体（%@）がこの Mac に取り出されていないため、画像を表示できません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is a Git LFS pointer file. The object (%@) isn’t checked out on this Mac, so the image can’t be shown."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Git LFS のポインタファイルです。実体（%@）がこの Mac に取り出されていないため、画像を表示できません。"
+          }
+        }
+      }
+    },
+    "GitHub から予期しない応答がありました（HTTP %@）。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unexpected response from GitHub (HTTP %@)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub から予期しない応答がありました（HTTP %@）。"
+          }
+        }
+      }
+    },
+    "GitHub の応答を読み取れませんでした（%@）。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t read the response from GitHub (%@)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub の応答を読み取れませんでした（%@）。"
+          }
+        }
+      }
+    },
+    "GitHub への問い合わせの回数の上限に達しました。しばらくしてからもう一度お試しください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The limit on requests to GitHub has been reached. Try again later."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub への問い合わせの回数の上限に達しました。しばらくしてからもう一度お試しください。"
+          }
+        }
+      }
+    },
+    "GitHub への問い合わせの回数の上限に達しました。約 %@ 分後にもう一度お試しください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The limit on requests to GitHub has been reached. Try again in about %@ minutes."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub への問い合わせの回数の上限に達しました。約 %@ 分後にもう一度お試しください。"
+          }
+        }
+      }
+    },
+    "HEAD を確認できない" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can’t check HEAD"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HEAD を確認できない"
+          }
+        }
+      }
+    },
+    "Homebrew で「brew install git-svn」を実行すると、git svn と、それが使う Subversion が入ります。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Running “brew install git-svn” with Homebrew installs git svn and the Subversion it uses. "
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Homebrew で「brew install git-svn」を実行すると、git svn と、それが使う Subversion が入ります。"
+          }
+        }
+      }
+    },
+    "Homebrew の git-svn は Homebrew の git に組み込まれるので、Terrapin の設定で使う git を " : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Homebrew’s git-svn is built into Homebrew’s git, so in Terrapin’s settings, set the git to use to"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Homebrew の git-svn は Homebrew の git に組み込まれるので、Terrapin の設定で使う git を "
+          }
+        }
+      }
+    },
+    "Homebrew の git（Apple シリコンは /opt/homebrew/bin/git、Intel は /usr/local/bin/git）にしてください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Homebrew’s git (/opt/homebrew/bin/git on Apple silicon, /usr/local/bin/git on Intel)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Homebrew の git（Apple シリコンは /opt/homebrew/bin/git、Intel は /usr/local/bin/git）にしてください。"
+          }
+        }
+      }
+    },
+    "Push の前（pre-push）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Before pushing (pre-push)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Push の前（pre-push）"
+          }
+        }
+      }
+    },
+    "Push の後（post-push）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After pushing (post-push)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Push の後（post-push）"
+          }
+        }
+      }
+    },
+    "Rebase の前（pre-rebase）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Before rebasing (pre-rebase)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebase の前（pre-rebase）"
+          }
+        }
+      }
+    },
+    "Rebase の指示を実行できません: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can’t carry out the rebase instructions: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebase の指示を実行できません: %@"
+          }
+        }
+      }
+    },
+    "Revert 中" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reverting"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revert 中"
+          }
+        }
+      }
+    },
+    "SSH の確認" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH Confirmation"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH の確認"
+          }
+        }
+      }
+    },
+    "SSH 鍵が受け付けられませんでした。公開鍵をリモートのサービス（アカウントの SSH 鍵の設定）に登録し、" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The SSH key wasn’t accepted. Register your public key with the remote service (in your account’s SSH key settings),"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 鍵が受け付けられませんでした。公開鍵をリモートのサービス（アカウントの SSH 鍵の設定）に登録し、"
+          }
+        }
+      }
+    },
+    "SSH 鍵のパスフレーズ" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH Key Passphrase"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 鍵のパスフレーズ"
+          }
+        }
+      }
+    },
+    "SVN の URL が空です" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The SVN URL is empty"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SVN の URL が空です"
+          }
+        }
+      }
+    },
+    "SVN の情報" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SVN Info"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SVN の情報"
+          }
+        }
+      }
+    },
+    "SVN の新しいリビジョンを取得し、手元のコミットをその上に付け直します。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gets new revisions from SVN and replays your local commits on top of them."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SVN の新しいリビジョンを取得し、手元のコミットをその上に付け直します。"
+          }
+        }
+      }
+    },
+    "SVN の新しいリビジョンを取得します。手元のブランチは変わりません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gets new revisions from SVN. Your local branches don’t change."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SVN の新しいリビジョンを取得します。手元のブランチは変わりません。"
+          }
+        }
+      }
+    },
+    "Squash と Fast-forward only は同時に使えません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Squash and Fast-forward only can’t be used together."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Squash と Fast-forward only は同時に使えません。"
+          }
+        }
+      }
+    },
+    "Squash と No fast-forward は同時に使えません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Squash and No fast-forward can’t be used together."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Squash と No fast-forward は同時に使えません。"
+          }
+        }
+      }
+    },
+    "URL の先頭に - は使えません: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A URL can’t start with -: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "URL の先頭に - は使えません: %@"
+          }
+        }
+      }
+    },
+    "URL は svn:// や https:// などの形で入力してください: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter the URL in a form such as svn:// or https://: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "URL は svn:// や https:// などの形で入力してください: %@"
+          }
+        }
+      }
+    },
+    "UTF-8 として読めない" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can’t be read as UTF-8"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UTF-8 として読めない"
+          }
+        }
+      }
+    },
+    "UTF-8 のテキストとして読めないので表示しません（%@）。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not shown because it can’t be read as UTF-8 text (%@)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UTF-8 のテキストとして読めないので表示しません（%@）。"
+          }
+        }
+      }
+    },
+    "askpass に使う実行ファイルのパスが空です" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The path of the executable used for askpass is empty"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "askpass に使う実行ファイルのパスが空です"
+          }
+        }
+      }
+    },
+    "askpass のスクリプトを書き出せません: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can’t write the askpass script: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "askpass のスクリプトを書き出せません: %@"
+          }
+        }
+      }
+    },
+    "askpass のスクリプトを置き換えられません: %@（errno %@）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can’t replace the askpass script: %@ (errno %@)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "askpass のスクリプトを置き換えられません: %@（errno %@）"
+          }
+        }
+      }
+    },
+    "bad のコミット" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bad commit"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bad のコミット"
+          }
+        }
+      }
+    },
+    "blob の大きさを読み取れません: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can’t read the blob size: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "blob の大きさを読み取れません: %@"
+          }
+        }
+      }
+    },
+    "branches の場所" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "branches Location"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "branches の場所"
+          }
+        }
+      }
+    },
+    "bugtraq.message が未設定、または %@ を含まない" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bugtraq.message isn’t set or doesn’t contain %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bugtraq.message が未設定、または %@ を含まない"
+          }
+        }
+      }
+    },
+    "core.commentChar が auto ですが、コメント行の印に使える文字がありません（すべての候補が行の先頭に使われています）。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "core.commentChar is auto, but no character is available for marking comment lines (all candidates are used at the start of lines)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "core.commentChar が auto ですが、コメント行の印に使える文字がありません（すべての候補が行の先頭に使われています）。"
+          }
+        }
+      }
+    },
+    "core.fsmonitor の設定（%@）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the core.fsmonitor setting (%@)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "core.fsmonitor の設定（%@）"
+          }
+        }
+      }
+    },
+    "credential.helper を調べられません（終了コード %@）: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can’t check credential.helper (exit code %@): %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "credential.helper を調べられません（終了コード %@）: %@"
+          }
+        }
+      }
+    },
+    "git %@ では使えません（git %@.%@ 以降が必要です）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not available with git %@ (git %@.%@ or later is required)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git %@ では使えません（git %@.%@ 以降が必要です）"
+          }
+        }
+      }
+    },
+    "git daemon はすでに起動しています" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git daemon is already running"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git daemon はすでに起動しています"
+          }
+        }
+      }
+    },
+    "git log の出力に区切りが無い" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The git log output has no separator"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git log の出力に区切りが無い"
+          }
+        }
+      }
+    },
+    "git merge-file の出力を読み取れませんでした: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t read the output of git merge-file: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git merge-file の出力を読み取れませんでした: %@"
+          }
+        }
+      }
+    },
+    "git merge-file の実行に失敗しました。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git merge-file failed."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git merge-file の実行に失敗しました。"
+          }
+        }
+      }
+    },
+    "git svn --version が失敗しました。下の出力を確認してください。\n" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git svn --version failed. Check the output below.\n"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git svn --version が失敗しました。下の出力を確認してください。\n"
+          }
+        }
+      }
+    },
+    "git svn はありますが、Subversion の Perl 用の部品（SVN::Core）を読み込めませんでした。\n" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git svn is present, but the Perl modules for Subversion (SVN::Core) couldn’t be loaded.\n"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git svn はありますが、Subversion の Perl 用の部品（SVN::Core）を読み込めませんでした。\n"
+          }
+        }
+      }
+    },
+    "git-daemon のプログラムの場所が空です" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The location of the git-daemon program is empty"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git-daemon のプログラムの場所が空です"
+          }
+        }
+      }
+    },
+    "good のコミット" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "good commit"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "good のコミット"
+          }
+        }
+      }
+    },
+    "good のコミットがまだ指定されていません" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No good commit has been specified yet"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "good のコミットがまだ指定されていません"
+          }
+        }
+      }
+    },
+    "good のコミットを 1 つ以上指定してください" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Specify at least one good commit"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "good のコミットを 1 つ以上指定してください"
+          }
+        }
+      }
+    },
+    "macOS の既定のファイルシステムでは「%@」と同じ名前として扱われるため、このままでは変更できません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On the default macOS file system, this is treated as the same name as “%@”, so it can’t be changed as is."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS の既定のファイルシステムでは「%@」と同じ名前として扱われるため、このままでは変更できません。"
+          }
+        }
+      }
+    },
+    "tag_name と html_url を読めません" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can’t read tag_name and html_url"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tag_name と html_url を読めません"
+          }
+        }
+      }
+    },
+    "tags の場所" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tags Location"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tags の場所"
+          }
+        }
+      }
+    },
+    "tar を起動できませんでした: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t start tar: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tar を起動できませんでした: %@"
+          }
+        }
+      }
+    },
+    "trunk の場所" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "trunk Location"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "trunk の場所"
+          }
+        }
+      }
+    },
+    "trunk・branches・tags の場所を 1 つ以上入れてください" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter at least one of the trunk, branches, and tags locations"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "trunk・branches・tags の場所を 1 つ以上入れてください"
+          }
+        }
+      }
+    },
+    "、" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ","
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "、"
+          }
+        }
+      }
+    },
+    "「%@」" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」"
+          }
+        }
+      }
+    },
+    "「%@」: 移動先のフォルダに" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” → destination folder:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」: 移動先のフォルダに"
+          }
+        }
+      }
+    },
+    "「%@」が、ファイル全体とハンク単位の両方で選ばれています。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” is selected both as a whole file and by hunk."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」が、ファイル全体とハンク単位の両方で選ばれています。"
+          }
+        }
+      }
+    },
+    "「%@」と「%@」は、移動先で同じ名前になります（macOS の既定では大文字小文字を区別しません）。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” and “%@” would have the same name in the destination (by default, macOS doesn’t distinguish letter case)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」と「%@」は、移動先で同じ名前になります（macOS の既定では大文字小文字を区別しません）。"
+          }
+        }
+      }
+    },
+    "「%@」には UTF-8 として読めない行があるため、ハンク単位では選べません。ファイル単位で選んでください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” has lines that can’t be read as UTF-8, so it can’t be selected by hunk. Select the whole file."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」には UTF-8 として読めない行があるため、ハンク単位では選べません。ファイル単位で選んでください。"
+          }
+        }
+      }
+    },
+    "「%@」のファイルの種類を確かめられませんでした。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t check the file type of “%@”."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」のファイルの種類を確かめられませんでした。"
+          }
+        }
+      }
+    },
+    "「%@」の内容がハンクを選んだあとで変わりました。差分を読み込み直して、ハンクを選び直してください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The contents of “%@” changed after you selected hunks. Reload the diff and select the hunks again."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」の内容がハンクを選んだあとで変わりました。差分を読み込み直して、ハンクを選び直してください。"
+          }
+        }
+      }
+    },
+    "「%@」は git が使う名前なので使えません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” is a name git uses, so it can’t be used."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」は git が使う名前なので使えません。"
+          }
+        }
+      }
+    },
+    "「%@」はすでに移動先のフォルダにあります。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” is already in the destination folder."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」はすでに移動先のフォルダにあります。"
+          }
+        }
+      }
+    },
+    "「%@」はコンフリクトの解消中のため、比べる内容が 1 つに決まりません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” is in the middle of conflict resolution, so there isn’t a single version to compare."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」はコンフリクトの解消中のため、比べる内容が 1 つに決まりません。"
+          }
+        }
+      }
+    },
+    "「%@」はファイルではない（フォルダ、シンボリックリンク、サブモジュールなど）ため、画像として比べられません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” isn’t a file (it’s a folder, symbolic link, submodule, or similar), so it can’t be compared as an image."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」はファイルではない（フォルダ、シンボリックリンク、サブモジュールなど）ため、画像として比べられません。"
+          }
+        }
+      }
+    },
+    "「%@」はフォルダです。git の実行ファイルを指定してください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” is a folder. Specify the git executable."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」はフォルダです。git の実行ファイルを指定してください。"
+          }
+        }
+      }
+    },
+    "「%@」は使えません（~ ^ : ? * [ \\ は使えません）。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” can’t be used (~ ^ : ? * [ \\ can’t be used)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」は使えません（~ ^ : ? * [ \\ は使えません）。"
+          }
+        }
+      }
+    },
+    "「%@」は変更前にも変更後にもありません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” exists neither before nor after the change."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」は変更前にも変更後にもありません。"
+          }
+        }
+      }
+    },
+    "「%@」は実行できません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” can’t be run."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」は実行できません。"
+          }
+        }
+      }
+    },
+    "「%@」は既にあります。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” already exists."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」は既にあります。"
+          }
+        }
+      }
+    },
+    "「%@」は見つかりません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” wasn’t found."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」は見つかりません。"
+          }
+        }
+      }
+    },
+    "「%@」を、そのフォルダ自身やその中へは移せません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” can’t be moved into itself or into a folder inside it."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」を、そのフォルダ自身やその中へは移せません。"
+          }
+        }
+      }
+    },
+    "「%@」を読み込めません: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can’t load “%@”: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」を読み込めません: %@"
+          }
+        }
+      }
+    },
+    "「-」で始まる名前は使えません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Names starting with “-” can’t be used."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「-」で始まる名前は使えません。"
+          }
+        }
+      }
+    },
+    "「..」は使えません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“..” can’t be used."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「..」は使えません。"
+          }
+        }
+      }
+    },
+    "「.lock」で終わる名前（「/」で区切った各部分も含む）は使えません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Names ending with “.lock” (including each part separated by “/”) can’t be used."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「.lock」で終わる名前（「/」で区切った各部分も含む）は使えません。"
+          }
+        }
+      }
+    },
+    "「.」で始まる名前（「/」で区切った各部分も含む）は使えません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Names starting with “.” (including each part separated by “/”) can’t be used."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「.」で始まる名前（「/」で区切った各部分も含む）は使えません。"
+          }
+        }
+      }
+    },
+    "「.」で終わる名前は使えません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Names ending with “.” can’t be used."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「.」で終わる名前は使えません。"
+          }
+        }
+      }
+    },
+    "「//」は使えません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“//” can’t be used."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「//」は使えません。"
+          }
+        }
+      }
+    },
+    "「/」で始まる名前、「/」で終わる名前は使えません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Names starting or ending with “/” can’t be used."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「/」で始まる名前、「/」で終わる名前は使えません。"
+          }
+        }
+      }
+    },
+    "「@{」は使えません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“@{” can’t be used."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「@{」は使えません。"
+          }
+        }
+      }
+    },
+    "「@」だけの名前は使えません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A name that is only “@” can’t be used."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「@」だけの名前は使えません。"
+          }
+        }
+      }
+    },
+    "「失敗したら操作を止める」は「終わるまで待つ」と一緒にだけ使えます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Stop the operation if it fails” can be used only together with “Wait until it finishes”."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「失敗したら操作を止める」は「終わるまで待つ」と一緒にだけ使えます。"
+          }
+        }
+      }
+    },
+    "「自分側を採用」「相手側を採用」で解決してください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resolve it with “Use Ours” or “Use Theirs”."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「自分側を採用」「相手側を採用」で解決してください。"
+          }
+        }
+      }
+    },
+    "「自分側（ours）」は現在のブランチ、「相手側（theirs）」は取り込もうとしているコミットです。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Ours” is the current branch, and “Theirs” is the commit being merged in."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「自分側（ours）」は現在のブランチ、「相手側（theirs）」は取り込もうとしているコミットです。"
+          }
+        }
+      }
+    },
+    "あと約 %@ 回で見つかります（候補はあと %@ 件）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About %@ more steps to find it (%@ candidates left)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あと約 %@ 回で見つかります（候補はあと %@ 件）"
+          }
+        }
+      }
+    },
+    "あなたの git の設定があります（%@ の core.fsmonitor=%@）。この画面からは変えません" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have your own git setting (core.fsmonitor=%2$@ in %1$@). It isn’t changed from this window"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あなたの git の設定があります（%@ の core.fsmonitor=%@）。この画面からは変えません"
+          }
+        }
+      }
+    },
+    "いま使っている git（%@）には git svn が含まれていません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The git you’re using now (%@) doesn’t include git svn."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "いま使っている git（%@）には git svn が含まれていません。"
+          }
+        }
+      }
+    },
+    "このアプリのバージョン（%@）を読み取れませんでした。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t read this app’s version (%@)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このアプリのバージョン（%@）を読み取れませんでした。"
+          }
+        }
+      }
+    },
+    "このファイル名だけ（%@）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only this file name (%@)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このファイル名だけ（%@）"
+          }
+        }
+      }
+    },
+    "このフォルダごと（%@/）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This whole folder (%@/)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このフォルダごと（%@/）"
+          }
+        }
+      }
+    },
+    "すでに有効です（あなたの git の設定: %@ の core.fsmonitor=%@）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Already on (your git setting: core.fsmonitor=%2$@ in %1$@)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すでに有効です（あなたの git の設定: %@ の core.fsmonitor=%@）"
+          }
+        }
+      }
+    },
+    "すべてのコミットが Drop になっています。少なくとも 1 件は残してください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All commits are set to Drop. Keep at least one."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべてのコミットが Drop になっています。少なくとも 1 件は残してください。"
+          }
+        }
+      }
+    },
+    "そのまま取り込みます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Applies it as is."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "そのまま取り込みます。"
+          }
+        }
+      }
+    },
+    "どこにあっても「%@」という名前のフォルダ" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folders named “%@”, wherever they are"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "どこにあっても「%@」という名前のフォルダ"
+          }
+        }
+      }
+    },
+    "まだコミットされていない変更です" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This change isn’t committed yet"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まだコミットされていない変更です"
+          }
+        }
+      }
+    },
+    "まだ公開されたリリースがありません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There are no published releases yet."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まだ公開されたリリースがありません。"
+          }
+        }
+      }
+    },
+    "まだ選んでいない競合が %@ 件あります。すべて選んでから保存してください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ conflicts haven’t been chosen yet. Choose all of them, then save."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まだ選んでいない競合が %@ 件あります。すべて選んでから保存してください。"
+          }
+        }
+      }
+    },
+    "やめる" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don’t Connect"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "やめる"
+          }
+        }
+      }
+    },
+    "オフ" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフ"
+          }
+        }
+      }
+    },
+    "オブジェクト ID の形が正しくありません: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The object ID isn’t in a valid form: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オブジェクト ID の形が正しくありません: %@"
+          }
+        }
+      }
+    },
+    "オン（監視の常駐は止まっています。次の git の実行で動き出します）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On (the monitor process is stopped; it starts with the next git command)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オン（監視の常駐は止まっています。次の git の実行で動き出します）"
+          }
+        }
+      }
+    },
+    "オン（監視中）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On (monitoring)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オン（監視中）"
+          }
+        }
+      }
+    },
+    "キャンセル" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キャンセル"
+          }
+        }
+      }
+    },
+    "キーチェーンに保存するには設定の Git タブで credential.helper を osxkeychain にしてください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To save it in the keychain, set credential.helper to osxkeychain in the Git tab of Settings."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キーチェーンに保存するには設定の Git タブで credential.helper を osxkeychain にしてください。"
+          }
+        }
+      }
+    },
+    "コミット" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "commit"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コミット"
+          }
+        }
+      }
+    },
+    "コミット「%@」が見つかりません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The commit “%@” wasn’t found."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コミット「%@」が見つかりません。"
+          }
+        }
+      }
+    },
+    "コミットする変更がありません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There are no changes to commit."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コミットする変更がありません。"
+          }
+        }
+      }
+    },
+    "コミットの前（pre-commit）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Before committing (pre-commit)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コミットの前（pre-commit）"
+          }
+        }
+      }
+    },
+    "コミットの後（post-commit）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After committing (post-commit)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コミットの後（post-commit）"
+          }
+        }
+      }
+    },
+    "コミットの情報が足りません" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The commit information is incomplete"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コミットの情報が足りません"
+          }
+        }
+      }
+    },
+    "コミットの開始（start-commit）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starting a commit (start-commit)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コミットの開始（start-commit）"
+          }
+        }
+      }
+    },
+    "サブモジュール %@: %@ → %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Submodule %@: %@ → %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サブモジュール %@: %@ → %@"
+          }
+        }
+      }
+    },
+    "サブモジュールです。指しているコミット: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is a submodule. Commit it points to: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サブモジュールです。指しているコミット: %@"
+          }
+        }
+      }
+    },
+    "サブモジュールの中身が取り出されていないため、間のコミットは数えられません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The submodule’s contents aren’t checked out, so the commits in between can’t be counted."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サブモジュールの中身が取り出されていないため、間のコミットは数えられません。"
+          }
+        }
+      }
+    },
+    "サブモジュールは中身を持たないので書き出せません: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A submodule has no contents, so it can’t be exported: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サブモジュールは中身を持たないので書き出せません: %@"
+          }
+        }
+      }
+    },
+    "シンボリックリンクです。リンク先: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is a symbolic link. Destination: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "シンボリックリンクです。リンク先: %@"
+          }
+        }
+      }
+    },
+    "タグ「%@」はバージョンの形ではありません" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The tag “%@” isn’t in a version format"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "タグ「%@」はバージョンの形ではありません"
+          }
+        }
+      }
+    },
+    "タグの指定" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "specifying tags"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "タグの指定"
+          }
+        }
+      }
+    },
+    "テキストではないファイル" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A file that isn’t text"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "テキストではないファイル"
+          }
+        }
+      }
+    },
+    "テストの追加・修正" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adding or fixing tests"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "テストの追加・修正"
+          }
+        }
+      }
+    },
+    "ネットワーク上のボリュームにあるため使えません" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not available because it’s on a network volume"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ネットワーク上のボリュームにあるため使えません"
+          }
+        }
+      }
+    },
+    "ハッシュ" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hash"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ハッシュ"
+          }
+        }
+      }
+    },
+    "ハッシュは 0〜9 と a〜f の文字で入力してください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter the hash using the characters 0–9 and a–f."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ハッシュは 0〜9 と a〜f の文字で入力してください。"
+          }
+        }
+      }
+    },
+    "ハッシュは 4 文字以上で入力してください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter at least 4 characters for the hash."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ハッシュは 4 文字以上で入力してください。"
+          }
+        }
+      }
+    },
+    "ハンクが 1 つも選ばれていません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hunks are selected."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ハンクが 1 つも選ばれていません。"
+          }
+        }
+      }
+    },
+    "バイナリのファイルなので表示しません（%@）。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not shown because it’s a binary file (%@)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "バイナリのファイルなので表示しません（%@）。"
+          }
+        }
+      }
+    },
+    "パスフレーズ付きの鍵なら ssh-add で読み込んでから、もう一度実行してください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "and if the key has a passphrase, load it with ssh-add, then try again."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パスフレーズ付きの鍵なら ssh-add で読み込んでから、もう一度実行してください。"
+          }
+        }
+      }
+    },
+    "パスワードの入力" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Password"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パスワードの入力"
+          }
+        }
+      }
+    },
+    "パッチのファイルが指定されていません" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No patch files are specified"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パッチのファイルが指定されていません"
+          }
+        }
+      }
+    },
+    "パッチの取り込みが途中で止まっています。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Applying the patches stopped partway through."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パッチの取り込みが途中で止まっています。"
+          }
+        }
+      }
+    },
+    "パッチの適用中（git am）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Applying patches (git am)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パッチの適用中（git am）"
+          }
+        }
+      }
+    },
+    "ビルドや雑務" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Build or chores"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ビルドや雑務"
+          }
+        }
+      }
+    },
+    "ファイルが大きすぎるため読み込みません（%@、上限は %@）。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file is too large to load (%@; the limit is %@)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイルが大きすぎるため読み込みません（%@、上限は %@）。"
+          }
+        }
+      }
+    },
+    "ファイルが大きすぎるので表示しません（%@。表示できるのは %@ まで）。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not shown because the file is too large (%@; files up to %@ can be shown)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイルが大きすぎるので表示しません（%@。表示できるのは %@ まで）。"
+          }
+        }
+      }
+    },
+    "ファイルのハッシュ" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "file hash"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイルのハッシュ"
+          }
+        }
+      }
+    },
+    "ファイルのパス" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "file path"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイルのパス"
+          }
+        }
+      }
+    },
+    "ファイルの大きさを取得できません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can’t get the file size."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイルの大きさを取得できません。"
+          }
+        }
+      }
+    },
+    "ファイルの形式が正しくありません（%@）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file format isn’t valid (%@)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイルの形式が正しくありません（%@）"
+          }
+        }
+      }
+    },
+    "フォルダである" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It’s a folder"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フォルダである"
+          }
+        }
+      }
+    },
+    "フォルダの中身は下見できません: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can’t preview the contents of a folder: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フォルダの中身は下見できません: %@"
+          }
+        }
+      }
+    },
+    "フック「%@」（%@）: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hook “%@” (%@): %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フック「%@」（%@）: %@"
+          }
+        }
+      }
+    },
+    "フックが失敗したため、操作を実行しませんでした。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A hook failed, so the operation wasn’t run."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フックが失敗したため、操作を実行しませんでした。"
+          }
+        }
+      }
+    },
+    "フックが失敗しました。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A hook failed."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フックが失敗しました。"
+          }
+        }
+      }
+    },
+    "フックの登録（%@）を読めないため、%@: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t read the hook registrations (%@), so %@: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フックの登録（%@）を読めないため、%@: %@"
+          }
+        }
+      }
+    },
+    "フック（%@）に渡す一時ファイルを作れないため、%@: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t create the temporary file to pass to the hook (%@), so %@: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フック（%@）に渡す一時ファイルを作れないため、%@: %@"
+          }
+        }
+      }
+    },
+    "ブランチ「%@」はまだマージされていません。\n" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The branch “%@” isn’t merged yet.\n"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ブランチ「%@」はまだマージされていません。\n"
+          }
+        }
+      }
+    },
+    "ブランチの先端だけを動かします。取り消したコミットの変更は、ステージ済みとして残ります。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moves only the tip of the branch. The changes in the undone commits remain as staged changes."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ブランチの先端だけを動かします。取り消したコミットの変更は、ステージ済みとして残ります。"
+          }
+        }
+      }
+    },
+    "ブランチの先端と索引を動かします。取り消したコミットの変更は、未ステージの変更として残ります。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moves the tip of the branch and the index. The changes in the undone commits remain as unstaged changes."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ブランチの先端と索引を動かします。取り消したコミットの変更は、未ステージの変更として残ります。"
+          }
+        }
+      }
+    },
+    "ブランチの先端・索引・作業ツリーをすべて合わせます。コミットされていない変更が失われ、取り消せません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Matches the tip of the branch, the index, and the working tree. Uncommitted changes are lost, and this can’t be undone."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ブランチの先端・索引・作業ツリーをすべて合わせます。コミットされていない変更が失われ、取り消せません。"
+          }
+        }
+      }
+    },
+    "ブランチの指定" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "specifying branches"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ブランチの指定"
+          }
+        }
+      }
+    },
+    "ブランチやタグを指定するときは、リモートも指定してください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When you specify branches or tags, also specify the remote."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ブランチやタグを指定するときは、リモートも指定してください。"
+          }
+        }
+      }
+    },
+    "ブランチ名に空白は使えません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A branch name can’t contain spaces."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ブランチ名に空白は使えません。"
+          }
+        }
+      }
+    },
+    "ポートは 1〜65535 の数にしてください: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The port must be a number from 1 to 65535: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ポートは 1〜65535 の数にしてください: %@"
+          }
+        }
+      }
+    },
+    "マージではないコミットと一緒に扱うときは、親は 1 番目しか選べません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When used together with commits that aren’t merges, only parent 1 can be chosen."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マージではないコミットと一緒に扱うときは、親は 1 番目しか選べません。"
+          }
+        }
+      }
+    },
+    "マージコミットが含まれています。どの親を基準にするかを選んでください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This includes merge commits. Choose which parent to use as the base."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マージコミットが含まれています。どの親を基準にするかを選んでください。"
+          }
+        }
+      }
+    },
+    "マージ・cherry-pick・revert の途中は、ハンク単位でコミットできません。ファイル単位で選んでください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can’t commit by hunk in the middle of a merge, cherry-pick, or revert. Select whole files."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マージ・cherry-pick・revert の途中は、ハンク単位でコミットできません。ファイル単位で選んでください。"
+          }
+        }
+      }
+    },
+    "マージ中" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merging"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マージ中"
+          }
+        }
+      }
+    },
+    "マージ元を選ぶか入力してください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose or enter what to merge from."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マージ元を選ぶか入力してください。"
+          }
+        }
+      }
+    },
+    "メッセージが空です。指定しないときはチェックを外してください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The message is empty. If you don’t want to specify one, deselect the checkbox."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メッセージが空です。指定しないときはチェックを外してください。"
+          }
+        }
+      }
+    },
+    "ユーザー名とパスワードが受け付けられませんでした。多くのサービスではパスワードの代わりにアクセストークンを使います。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The user name and password weren’t accepted. Many services use an access token instead of a password. "
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ユーザー名とパスワードが受け付けられませんでした。多くのサービスではパスワードの代わりにアクセストークンを使います。"
+          }
+        }
+      }
+    },
+    "ユーザー名の入力" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter User Name"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ユーザー名の入力"
+          }
+        }
+      }
+    },
+    "リベース中" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebasing"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リベース中"
+          }
+        }
+      }
+    },
+    "リベース中は意味が逆になります。「自分側（ours）」は載せ替え先（upstream 側）、「相手側（theirs）」はいま載せ替えている自分のコミットです。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "During a rebase the meanings are reversed: “Ours” is the base you’re rebasing onto (the upstream side), and “Theirs” is your own commit being replayed."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リベース中は意味が逆になります。「自分側（ours）」は載せ替え先（upstream 側）、「相手側（theirs）」はいま載せ替えている自分のコミットです。"
+          }
+        }
+      }
+    },
+    "リベース中（%@ 件中 %@ 件目）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebasing (%2$@ of %1$@)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リベース中（%@ 件中 %@ 件目）"
+          }
+        }
+      }
+    },
+    "リモートの指定" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "specifying a remote"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リモートの指定"
+          }
+        }
+      }
+    },
+    "リリースのページの場所が想定と違います" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The release page location isn’t what was expected"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リリースのページの場所が想定と違います"
+          }
+        }
+      }
+    },
+    "・" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ","
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "・"
+          }
+        }
+      }
+    },
+    "一時ファイルを作れません: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can’t create a temporary file: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一時ファイルを作れません: %@"
+          }
+        }
+      }
+    },
+    "上限 %@）、この画面では扱えません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "limit %@), so it can’t be handled in this window."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上限 %@）、この画面では扱えません。"
+          }
+        }
+      }
+    },
+    "不具合の修正" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bug fix"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不具合の修正"
+          }
+        }
+      }
+    },
+    "件数は 1 以上にしてください" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The count must be 1 or more"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "件数は 1 以上にしてください"
+          }
+        }
+      }
+    },
+    "作るフォルダが空です" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The folder to create is empty"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作るフォルダが空です"
+          }
+        }
+      }
+    },
+    "作るフォルダは絶対パスで指定してください" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Specify the folder to create as an absolute path"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作るフォルダは絶対パスで指定してください"
+          }
+        }
+      }
+    },
+    "作業ツリーの SVN 側の情報（URL・リビジョンなど）を表示します。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows the SVN information for the working tree (URL, revision, and so on)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作業ツリーの SVN 側の情報（URL・リビジョンなど）を表示します。"
+          }
+        }
+      }
+    },
+    "作業ツリーの無い（bare）リポジトリでは使えません" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not available in a repository without a working tree (bare)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作業ツリーの無い（bare）リポジトリでは使えません"
+          }
+        }
+      }
+    },
+    "作者" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Author"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作者"
+          }
+        }
+      }
+    },
+    "作者は「名前 <メール>」の形で指定してください（指定: %@）。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Specify the author in the form “Name <email>” (specified: %@)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作者は「名前 <メール>」の形で指定してください（指定: %@）。"
+          }
+        }
+      }
+    },
+    "使っている git にファイル監視の機能が組み込まれていません" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The git you’re using doesn’t include the file system monitor"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使っている git にファイル監視の機能が組み込まれていません"
+          }
+        }
+      }
+    },
+    "信頼する" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trust"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "信頼する"
+          }
+        }
+      }
+    },
+    "候補の数を読めませんでした: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t read the number of candidates: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "候補の数を読めませんでした: %@"
+          }
+        }
+      }
+    },
+    "値に NUL 文字は使えない" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A value can’t contain the NUL character"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "値に NUL 文字は使えない"
+          }
+        }
+      }
+    },
+    "元のパス" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "original path"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "元のパス"
+          }
+        }
+      }
+    },
+    "入っているフォルダごと（%@/）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The whole containing folder (%@/)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "入っているフォルダごと（%@/）"
+          }
+        }
+      }
+    },
+    "入力を保存するには、設定の Git タブで credential.helper を osxkeychain にしてください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To save what you enter, set credential.helper to osxkeychain in the Git tab of Settings."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "入力を保存するには、設定の Git タブで credential.helper を osxkeychain にしてください。"
+          }
+        }
+      }
+    },
+    "公開するフォルダが空です" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The folder to share is empty"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "公開するフォルダが空です"
+          }
+        }
+      }
+    },
+    "公開するフォルダは絶対パスで指定してください: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Specify the folder to share as an absolute path: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "公開するフォルダは絶対パスで指定してください: %@"
+          }
+        }
+      }
+    },
+    "出力先が空です" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The destination is empty"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出力先が空です"
+          }
+        }
+      }
+    },
+    "出力先のフォルダが空です" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The destination folder is empty"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出力先のフォルダが空です"
+          }
+        }
+      }
+    },
+    "制御文字は使えません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Control characters can’t be used."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "制御文字は使えません。"
+          }
+        }
+      }
+    },
+    "削除したファイル" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A deleted file"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "削除したファイル"
+          }
+        }
+      }
+    },
+    "動きを変えない整理" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refactoring without behavior changes"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "動きを変えない整理"
+          }
+        }
+      }
+    },
+    "参照" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "reference"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "参照"
+          }
+        }
+      }
+    },
+    "取り込みません（このコミットは消えます）。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Doesn’t apply it (this commit is removed)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取り込みません（このコミットは消えます）。"
+          }
+        }
+      }
+    },
+    "取り込んだところで止めます。修正してから続行します。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stops after applying it. Continue after making changes."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取り込んだところで止めます。修正してから続行します。"
+          }
+        }
+      }
+    },
+    "取り込んで、メッセージを書き換えます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Applies it and changes its message."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取り込んで、メッセージを書き換えます。"
+          }
+        }
+      }
+    },
+    "取得する深さには 1 以上を指定してください（指定: %@）。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Specify a depth of 1 or more (specified: %@)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取得する深さには 1 以上を指定してください（指定: %@）。"
+          }
+        }
+      }
+    },
+    "同じコミットが 2 回以上ある" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The same commit appears more than once"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同じコミットが 2 回以上ある"
+          }
+        }
+      }
+    },
+    "同じ名前の「%@」が既にあります。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” with the same name already exists."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同じ名前の「%@」が既にあります。"
+          }
+        }
+      }
+    },
+    "同じ拡張子すべて（*.%@）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All files with the same extension (*.%@)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同じ拡張子すべて（*.%@）"
+          }
+        }
+      }
+    },
+    "名前を入力してください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a name."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名前を入力してください。"
+          }
+        }
+      }
+    },
+    "名前を変えたファイル" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A renamed file"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名前を変えたファイル"
+          }
+        }
+      }
+    },
+    "基本正規表現" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Basic regular expression"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "基本正規表現"
+          }
+        }
+      }
+    },
+    "変更したファイル" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A modified file"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更したファイル"
+          }
+        }
+      }
+    },
+    "大文字・小文字だけが違う「%@」が既にあります。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”, which differs only in letter case, already exists."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大文字・小文字だけが違う「%@」が既にあります。"
+          }
+        }
+      }
+    },
+    "大文字小文字だけが違う「%@」が既にあります。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”, which differs only in letter case, already exists. "
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大文字小文字だけが違う「%@」が既にあります。"
+          }
+        }
+      }
+    },
+    "大文字小文字だけが違う名前を指定してください: %@ → %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Specify a name that differs only in letter case: %@ → %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大文字小文字だけが違う名前を指定してください: %@ → %@"
+          }
+        }
+      }
+    },
+    "存在しないハンクが指定されました（%@ 番目）。差分を読み込み直してください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A hunk that doesn’t exist was specified (number %@). Reload the diff."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "存在しないハンクが指定されました（%@ 番目）。差分を読み込み直してください。"
+          }
+        }
+      }
+    },
+    "実体への置き換えに失敗しました: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t replace it with the object: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "実体への置き換えに失敗しました: %@"
+          }
+        }
+      }
+    },
+    "実行できるファイルがない: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No executable file: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "実行できるファイルがない: %@"
+          }
+        }
+      }
+    },
+    "実行ファイルは絶対パスで指定してください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Specify the executable as an absolute path."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "実行ファイルは絶対パスで指定してください。"
+          }
+        }
+      }
+    },
+    "実行ファイルは絶対パスで指定する: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Specify the executable as an absolute path: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "実行ファイルは絶対パスで指定する: %@"
+          }
+        }
+      }
+    },
+    "実行ファイルを選んでください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose the executable."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "実行ファイルを選んでください。"
+          }
+        }
+      }
+    },
+    "対応していない形式のバージョンです（バージョン %@）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This format version isn’t supported (version %@)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "対応していない形式のバージョンです（バージョン %@）"
+          }
+        }
+      }
+    },
+    "対象のパス" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "target path"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "対象のパス"
+          }
+        }
+      }
+    },
+    "対象のパスが指定されていません" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No target path is specified"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "対象のパスが指定されていません"
+          }
+        }
+      }
+    },
+    "対象のフォルダは絶対パスで指定してください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Specify the folder as an absolute path."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "対象のフォルダは絶対パスで指定してください。"
+          }
+        }
+      }
+    },
+    "対象のフォルダを選んでください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose the folder."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "対象のフォルダを選んでください。"
+          }
+        }
+      }
+    },
+    "展開に失敗しました（終了コード %@）: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extraction failed (exit code %@): %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "展開に失敗しました（終了コード %@）: %@"
+          }
+        }
+      }
+    },
+    "待たない" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don’t wait"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "待たない"
+          }
+        }
+      }
+    },
+    "待つ" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wait"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "待つ"
+          }
+        }
+      }
+    },
+    "待つ・失敗したら止める" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wait, and stop if it fails"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "待つ・失敗したら止める"
+          }
+        }
+      }
+    },
+    "手元のコミットを 1 つずつ SVN へ送ります。送ったコミットは SVN のリビジョンに置き換わります。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sends your local commits to SVN one by one. The sent commits are replaced by SVN revisions."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手元のコミットを 1 つずつ SVN へ送ります。送ったコミットは SVN のリビジョンに置き換わります。"
+          }
+        }
+      }
+    },
+    "拡張正規表現（-E）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extended regular expression (-E)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拡張正規表現（-E）"
+          }
+        }
+      }
+    },
+    "指示のコミットが %@..HEAD のコミットと一致しない" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The commits in the instructions don’t match the commits in %@..HEAD"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "指示のコミットが %@..HEAD のコミットと一致しない"
+          }
+        }
+      }
+    },
+    "接続先" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Host"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接続先"
+          }
+        }
+      }
+    },
+    "接続先のホストを信頼しますか" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trust the host you’re connecting to?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接続先のホストを信頼しますか"
+          }
+        }
+      }
+    },
+    "接続先のホストを確認できませんでした。ホストの鍵の指紋を確かめて信頼するか、" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The host you’re connecting to couldn’t be verified. Check the host key fingerprint and trust it,"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接続先のホストを確認できませんでした。ホストの鍵の指紋を確かめて信頼するか、"
+          }
+        }
+      }
+    },
+    "操作は済んでいますが、そのあとのフックが失敗しました。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The operation is done, but a hook that runs after it failed."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "操作は済んでいますが、そのあとのフックが失敗しました。"
+          }
+        }
+      }
+    },
+    "操作は済んでいますが、そのあとのフック（%@）を実行できませんでした" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the operation is done, but the hook that runs after it (%@) couldn’t be run"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "操作は済んでいますが、そのあとのフック（%@）を実行できませんでした"
+          }
+        }
+      }
+    },
+    "操作を止めました" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the operation was stopped"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "操作を止めました"
+          }
+        }
+      }
+    },
+    "改行を含むパスは扱えません" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paths containing line breaks can’t be used"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "改行を含むパスは扱えません"
+          }
+        }
+      }
+    },
+    "改行を含む値は保存できません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Values containing line breaks can’t be saved."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "改行を含む値は保存できません。"
+          }
+        }
+      }
+    },
+    "改行コードの違いを無視（--ignore-cr-at-eol）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignore line ending differences (--ignore-cr-at-eol)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "改行コードの違いを無視（--ignore-cr-at-eol）"
+          }
+        }
+      }
+    },
+    "文字どおり（-F）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Literal text (-F)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字どおり（-F）"
+          }
+        }
+      }
+    },
+    "文書だけの変更" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Documentation only"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文書だけの変更"
+          }
+        }
+      }
+    },
+    "文脈の行数は 0 以上にする" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The number of context lines must be 0 or more"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文脈の行数は 0 以上にする"
+          }
+        }
+      }
+    },
+    "新しいパス" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "new path"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しいパス"
+          }
+        }
+      }
+    },
+    "新しいファイル" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A new file"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しいファイル"
+          }
+        }
+      }
+    },
+    "新しいファイル・削除したファイルは、一部のハンクだけを選ぶことはできません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For new and deleted files, you can’t select only some of the hunks."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しいファイル・削除したファイルは、一部のハンクだけを選ぶことはできません。"
+          }
+        }
+      }
+    },
+    "新しい機能" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New feature"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しい機能"
+          }
+        }
+      }
+    },
+    "既にある「%@」とぶつかります（片方がもう片方の「/」の手前と同じ名前です）。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It conflicts with the existing “%@” (one name is the same as the part of the other before a “/”)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "既にある「%@」とぶつかります（片方がもう片方の「/」の手前と同じ名前です）。"
+          }
+        }
+      }
+    },
+    "日時" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Date"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日時"
+          }
+        }
+      }
+    },
+    "書き出し先に同じ名前のものがあります: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Something with the same name already exists at the destination: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "書き出し先に同じ名前のものがあります: %@"
+          }
+        }
+      }
+    },
+    "書き出し先のフォルダがありません: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The export destination folder doesn’t exist: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "書き出し先のフォルダがありません: %@"
+          }
+        }
+      }
+    },
+    "書き出し先は絶対パスで指定してください: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Specify the export destination as an absolute path: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "書き出し先は絶対パスで指定してください: %@"
+          }
+        }
+      }
+    },
+    "書き出す中身が見つかりませんでした（export-ignore の指定で除かれている可能性があります）: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No contents to export were found (they may be excluded by export-ignore): %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "書き出す中身が見つかりませんでした（export-ignore の指定で除かれている可能性があります）: %@"
+          }
+        }
+      }
+    },
+    "書き出す参照" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "reference to export"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "書き出す参照"
+          }
+        }
+      }
+    },
+    "最上位のフォルダ（/）は公開できません" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The top-level folder (/) can’t be shared"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最上位のフォルダ（/）は公開できません"
+          }
+        }
+      }
+    },
+    "最初に残すコミットを squash / fixup にはできない" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The first commit kept can’t be squash or fixup"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最初に残すコミットを squash / fixup にはできない"
+          }
+        }
+      }
+    },
+    "最初に残すコミット（%@）は %@ にできません。まとめる相手になる 1 つ前のコミットがないためです。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The first commit kept (%@) can’t be %@, because there’s no previous commit to combine it into."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最初に残すコミット（%@）は %@ にできません。まとめる相手になる 1 つ前のコミットがないためです。"
+          }
+        }
+      }
+    },
+    "最新" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Up to date"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最新"
+          }
+        }
+      }
+    },
+    "未コミット" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uncommitted"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未コミット"
+          }
+        }
+      }
+    },
+    "未知の設定の出所: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unknown configuration origin: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未知の設定の出所: %@"
+          }
+        }
+      }
+    },
+    "未知の設定範囲: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unknown configuration scope: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未知の設定範囲: %@"
+          }
+        }
+      }
+    },
+    "本文の行がありません" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There are no content lines"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本文の行がありません"
+          }
+        }
+      }
+    },
+    "正規表現の範囲を文字の範囲に直せない" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can’t convert the regular expression range to a character range"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正規表現の範囲を文字の範囲に直せない"
+          }
+        }
+      }
+    },
+    "残すコミットが 1 件もない" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No commits are kept"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "残すコミットが 1 件もない"
+          }
+        }
+      }
+    },
+    "残りの回数を読めませんでした" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t read the remaining number of steps"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "残りの回数を読めませんでした"
+          }
+        }
+      }
+    },
+    "比べるコミット" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commit to compare"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比べるコミット"
+          }
+        }
+      }
+    },
+    "監視の常駐プロセスの停止" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "stopping the monitor process"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "監視の常駐プロセスの停止"
+          }
+        }
+      }
+    },
+    "監視の常駐プロセスの起動" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "starting the monitor process"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "監視の常駐プロセスの起動"
+          }
+        }
+      }
+    },
+    "監視の常駐プロセス（%@）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the monitor process (%@)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "監視の常駐プロセス（%@）"
+          }
+        }
+      }
+    },
+    "相手側" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "theirs"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "相手側"
+          }
+        }
+      }
+    },
+    "真偽値として読めない: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can’t be read as a Boolean value: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "真偽値として読めない: %@"
+          }
+        }
+      }
+    },
+    "真偽値の出力が想定外: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unexpected output for a Boolean value: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "真偽値の出力が想定外: %@"
+          }
+        }
+      }
+    },
+    "移すものが指定されていません" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing to move is specified"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移すものが指定されていません"
+          }
+        }
+      }
+    },
+    "移動先「%@」はフォルダではありません" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The destination “%@” isn’t a folder"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移動先「%@」はフォルダではありません"
+          }
+        }
+      }
+    },
+    "移動先に . や .. は使えません: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The destination can’t use . or ..: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移動先に . や .. は使えません: %@"
+          }
+        }
+      }
+    },
+    "移動先に .git は使えません: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The destination can’t use .git: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移動先に .git は使えません: %@"
+          }
+        }
+      }
+    },
+    "移動先のパス" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "destination path"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移動先のパス"
+          }
+        }
+      }
+    },
+    "移動先のフォルダの書き方が正しくありません: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The destination folder isn’t written correctly: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移動先のフォルダの書き方が正しくありません: %@"
+          }
+        }
+      }
+    },
+    "移動先はリポジトリの最上位からの相対パスで入力してください: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter the destination as a path relative to the top level of the repository: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移動先はリポジトリの最上位からの相対パスで入力してください: %@"
+          }
+        }
+      }
+    },
+    "空白の違いを無視（-w）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignore all whitespace (-w)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空白の違いを無視（-w）"
+          }
+        }
+      }
+    },
+    "空白の量の違いを無視（-b）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignore changes in amount of whitespace (-b)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空白の量の違いを無視（-b）"
+          }
+        }
+      }
+    },
+    "空白は使えません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spaces can’t be used."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空白は使えません。"
+          }
+        }
+      }
+    },
+    "空白も比べる" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compare whitespace too"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空白も比べる"
+          }
+        }
+      }
+    },
+    "競合の数（%@）と選択の数（%@）が合いません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The number of conflicts (%@) and the number of choices (%@) don’t match."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "競合の数（%@）と選択の数（%@）が合いません。"
+          }
+        }
+      }
+    },
+    "索引からの監視の情報の削除" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "removing monitor information from the index"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "索引からの監視の情報の削除"
+          }
+        }
+      }
+    },
+    "索引の場所が空だった" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The index location was empty"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "索引の場所が空だった"
+          }
+        }
+      }
+    },
+    "索引の監視の情報（%@）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the monitor information in the index (%@)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "索引の監視の情報（%@）"
+          }
+        }
+      }
+    },
+    "索引への監視の情報の追加" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "adding monitor information to the index"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "索引への監視の情報の追加"
+          }
+        }
+      }
+    },
+    "終了のコミット" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "end commit"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "終了のコミット"
+          }
+        }
+      }
+    },
+    "終了コード %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exit code %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "終了コード %@"
+          }
+        }
+      }
+    },
+    "終点" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "end point"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "終点"
+          }
+        }
+      }
+    },
+    "結果に競合の印に見える行が残っています（%@%@ 行目）。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lines that look like conflict markers remain in the result (lines %@%@)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "結果に競合の印に見える行が残っています（%@%@ 行目）。"
+          }
+        }
+      }
+    },
+    "絶対パス（/ で始まるパス）で指定してください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Specify an absolute path (a path starting with /)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "絶対パス（/ で始まるパス）で指定してください。"
+          }
+        }
+      }
+    },
+    "署名の鍵の指定が使えない形です（指定: %@）。空欄にすると git の設定の鍵を使います。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The signing key isn’t in a usable form (specified: %@). Leave it empty to use the key in the git settings."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "署名の鍵の指定が使えない形です（指定: %@）。空欄にすると git の設定の鍵を使います。"
+          }
+        }
+      }
+    },
+    "自分側" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ours"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自分側"
+          }
+        }
+      }
+    },
+    "行末の空白を無視（--ignore-space-at-eol）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignore whitespace at end of line (--ignore-space-at-eol)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行末の空白を無視（--ignore-space-at-eol）"
+          }
+        }
+      }
+    },
+    "見出しの行を読めません" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can’t read the header line"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "見出しの行を読めません"
+          }
+        }
+      }
+    },
+    "親の番号は 1 以上です。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The parent number must be 1 or more."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "親の番号は 1 以上です。"
+          }
+        }
+      }
+    },
+    "設定の取り消し" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "removing the setting"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定の取り消し"
+          }
+        }
+      }
+    },
+    "設定の書き込み" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "writing the setting"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定の書き込み"
+          }
+        }
+      }
+    },
+    "設定一覧の項目数が 3 の倍数でない（%@）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The number of items in the configuration list isn’t a multiple of 3 (%@)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定一覧の項目数が 3 の倍数でない（%@）"
+          }
+        }
+      }
+    },
+    "許可しない" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don’t Allow"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "許可しない"
+          }
+        }
+      }
+    },
+    "許可する" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "許可する"
+          }
+        }
+      }
+    },
+    "認証の入力" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Authentication"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "認証の入力"
+          }
+        }
+      }
+    },
+    "課題番号" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue Number"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "課題番号"
+          }
+        }
+      }
+    },
+    "起動しました（終わるのを待ちません）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Started (not waiting for it to finish)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "起動しました（終わるのを待ちません）"
+          }
+        }
+      }
+    },
+    "起動できませんでした（%@）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t start (%@)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "起動できませんでした（%@）"
+          }
+        }
+      }
+    },
+    "起点" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "start point"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "起点"
+          }
+        }
+      }
+    },
+    "載せ替えるコミットがありません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There are no commits to rebase."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "載せ替えるコミットがありません。"
+          }
+        }
+      }
+    },
+    "途中の操作はありません" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No operation in progress"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "途中の操作はありません"
+          }
+        }
+      }
+    },
+    "通信できませんでした（%@）。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t connect (%@)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通信できませんでした（%@）。"
+          }
+        }
+      }
+    },
+    "鍵 %@ のパスフレーズを入力してください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter the passphrase for the key %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "鍵 %@ のパスフレーズを入力してください。"
+          }
+        }
+      }
+    },
+    "鍵が変わった理由が分かっているときだけ ~/.ssh/known_hosts の古い行を消してください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "or remove the old line from ~/.ssh/known_hosts only if you know why the key changed."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "鍵が変わった理由が分かっているときだけ ~/.ssh/known_hosts の古い行を消してください。"
+          }
+        }
+      }
+    },
+    "長すぎる（%@ 文字まで）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Too long (up to %@ characters)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "長すぎる（%@ 文字まで）"
+          }
+        }
+      }
+    },
+    "閉じる" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "閉じる"
+          }
+        }
+      }
+    },
+    "開始のコミット" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "start commit"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開始のコミット"
+          }
+        }
+      }
+    },
+    "間のコミット %@ 件" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ commits in between"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "間のコミット %@ 件"
+          }
+        }
+      }
+    },
+    "（なし）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "(none)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "（なし）"
+          }
+        }
+      }
+    },
+    "（元に戻せなかったもの: %@）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " (couldn’t restore: %@)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "（元に戻せなかったもの: %@）"
+          }
+        }
+      }
+    },
+    "（古い側にだけあるコミット %@ 件）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "(%@ commits only on the old side)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "（古い側にだけあるコミット %@ 件）"
+          }
+        }
+      }
+    },
+    "（説明なし）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "(no description)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "（説明なし）"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

@@ -263,7 +263,7 @@ public enum MenuModel {
     // MARK: - ツールバーのメニュー
 
     public static let toolbarItemName = "Terrapin"
-    public static let toolbarToolTip = "Terrapin: ブランチと同期状況"
+    public static let toolbarToolTip = tr("Terrapin: ブランチと同期状況")
 
     /// Finder のツールバー項目を押したときのメニュー。
     /// - Parameter context: いま開いているフォルダの状況。まだ分かっていない・監視フォルダの外（対象が無い）ときは nil。
@@ -279,12 +279,12 @@ public enum MenuModel {
             ]
         }
         var entries: [MenuEntry] = ongoingEntries(context.ongoingOperation)
-        entries += [.info(title: context.branch.map { "ブランチ: \($0)" } ?? "ブランチ: （ブランチ上にいません）")]
+        entries += [.info(title: context.branch.map { tr("ブランチ: \($0)") } ?? tr("ブランチ: （ブランチ上にいません）"))]
         if let text = upstreamText(ahead: context.ahead, behind: context.behind) {
-            entries.append(.info(title: "上流との差: \(text)"))
+            entries.append(.info(title: tr("上流との差: \(text)")))
         }
         entries += [
-            .info(title: context.hasChanges ? "変更あり" : "変更なし"),
+            .info(title: context.hasChanges ? tr("変更あり") : tr("変更なし")),
             .separator,
             .action(.commit, title: context.branch.map { "Git Commit -> \"\($0)\"..." } ?? "Git Commit..."),
             .action(.sync, title: "Git Sync (Pull / Push)..."),
@@ -304,7 +304,7 @@ public enum MenuModel {
 
     /// 途中の操作の情報の行（例: 「Merge の途中です」）。
     public static func ongoingTitle(_ operation: MenuOngoingOperation) -> String {
-        "\(operation.title) の途中です"
+        tr("\(operation.title) の途中です")
     }
 
     /// ショートカットメニューとツールバーのメニューの先頭に出す、途中の操作の欄（最後に区切り線）。途中の操作が無ければ空。
@@ -330,7 +330,7 @@ public enum MenuModel {
     /// 上流との差を `↑2 ↓1` の形にする。差が無ければ「最新」。上流が無い（どちらかが nil）なら nil。
     public static func upstreamText(ahead: Int?, behind: Int?) -> String? {
         guard let ahead, let behind else { return nil }
-        if ahead == 0 && behind == 0 { return "最新" }
+        if ahead == 0 && behind == 0 { return tr("最新") }
         var parts: [String] = []
         if ahead > 0 { parts.append("↑\(ahead)") }
         if behind > 0 { parts.append("↓\(behind)") }

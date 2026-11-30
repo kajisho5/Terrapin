@@ -94,7 +94,7 @@ public enum BlameParser {
                 }
             }
             guard let body = content else {
-                throw BlameParseError(line: headerText, reason: "本文の行がありません")
+                throw BlameParseError(line: headerText, reason: tr("本文の行がありません"))
             }
 
             var merged = known[header.hash] ?? Meta()
@@ -108,7 +108,7 @@ public enum BlameParser {
                   let summary = merged.values["summary"],
                   let filename = merged.values["filename"]
             else {
-                throw BlameParseError(line: headerText, reason: "コミットの情報が足りません")
+                throw BlameParseError(line: headerText, reason: tr("コミットの情報が足りません"))
             }
             result.append(BlameLine(
                 lineNumber: header.finalLine, text: body, commit: header.hash,
@@ -128,7 +128,7 @@ public enum BlameParser {
               parts[0].allSatisfy({ $0.isHexDigit }),
               let original = Int(parts[1]), let final = Int(parts[2])
         else {
-            throw BlameParseError(line: text, reason: "見出しの行を読めません")
+            throw BlameParseError(line: text, reason: tr("見出しの行を読めません"))
         }
         return (String(parts[0]), original, final)
     }
@@ -178,13 +178,13 @@ public struct BlameService: Sendable {
     /// ファイルの各行について、最後に変えたコミットと作者を返す。
     /// - Parameter path: リポジトリの最上位からの相対パス。
     public func blame(root: String, path: String, options: BlameOptions = BlameOptions()) async throws -> [BlameLine] {
-        _ = try ToolsSupport.requirePath(path, label: "ファイルのパス")
+        _ = try ToolsSupport.requirePath(path, label: tr("ファイルのパス"))
         var arguments = ["blame", "--line-porcelain"]
         if options.ignoreWhitespace { arguments.append("-w") }
         if options.detectMovedLines { arguments.append("-M") }
         if options.detectCopiedLines { arguments.append("-C") }
         if let revision = options.revision {
-            arguments.append(try ToolsSupport.requireRevision(revision, label: "コミット"))
+            arguments.append(try ToolsSupport.requireRevision(revision, label: tr("コミット")))
         }
         arguments += ["--", path]
         let result = try await runner.run(arguments, in: root, readOnly: true)

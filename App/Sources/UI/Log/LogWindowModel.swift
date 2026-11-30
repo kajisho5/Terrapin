@@ -22,16 +22,16 @@ enum LogAction: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .checkout: return "このコミットへ Switch..."
+        case .checkout: return tr("このコミットへ Switch...")
         case .revert: return "Revert Commit"
-        case .reset: return "このコミットに Reset..."
+        case .reset: return tr("このコミットに Reset...")
         case .cherryPick: return "Cherry-pick"
-        case .createBranch: return "このコミットからブランチを作成..."
-        case .createTag: return "このコミットにタグを作成..."
-        case .compareWithWorkingTree: return "作業ツリーと比較"
-        case .compareWithParent: return "ひとつ前と比較"
-        case .browse: return "Repo-browser で開く"
-        case .exportPatch: return "パッチとして書き出す..."
+        case .createBranch: return tr("このコミットからブランチを作成...")
+        case .createTag: return tr("このコミットにタグを作成...")
+        case .compareWithWorkingTree: return tr("作業ツリーと比較")
+        case .compareWithParent: return tr("ひとつ前と比較")
+        case .browse: return tr("Repo-browser で開く")
+        case .exportPatch: return tr("パッチとして書き出す...")
         }
     }
 
@@ -317,11 +317,11 @@ final class LogWindowModel {
     /// 課題を既定のブラウザで開く。http / https 以外は開かない（URL は TerrapinCore でも確かめている）。
     func openIssue(_ reference: BugtraqIssueReference) {
         guard let url = reference.url, let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" else {
-            HistoryAlerts.showError(title: "課題を開けません", text: "課題の URL が http / https ではないため開きません。")
+            HistoryAlerts.showError(title: tr("課題を開けません"), text: tr("課題の URL が http / https ではないため開きません。"))
             return
         }
         if !NSWorkspace.shared.open(url) {
-            HistoryAlerts.showError(title: "課題を開けません", text: "課題の URL を開けませんでした: \(url.absoluteString)")
+            HistoryAlerts.showError(title: tr("課題を開けません"), text: tr("課題の URL を開けませんでした: \(url.absoluteString)"))
         }
     }
 
@@ -467,15 +467,15 @@ final class LogWindowModel {
     private var conditionText: String {
         var parts: [String]
         switch scope {
-        case .current: parts = ["現在のブランチ"]
-        case .all: parts = ["すべてのブランチ"]
+        case .current: parts = [tr("現在のブランチ")]
+        case .all: parts = [tr("すべてのブランチ")]
         case .branch(let name): parts = [LogDisplay.shortRevision(name)]
         }
         if let pathFilter { parts.append(pathFilter.path) }
         if isShowingFilteredResults && (LogDisplay.isFiltering(searchText: searchText) || filter.isActive) {
-            parts.append("絞り込みあり")
+            parts.append(tr("絞り込みあり"))
         }
-        return parts.joined(separator: "、")
+        return parts.joined(separator: tr("、"))
     }
 
     // MARK: - 2 つ選んで比べる
@@ -514,7 +514,7 @@ final class LogWindowModel {
             return
         }
         guard hasMore else {
-            jumpNotice = "このコミットは今の表示範囲と条件の一覧にはありません。"
+            jumpNotice = tr("このコミットは今の表示範囲と条件の一覧にはありません。")
             return
         }
         jumpTask?.cancel()
@@ -539,7 +539,7 @@ final class LogWindowModel {
                 self.select(hash: hash)
                 self.scrollTarget = hash
             } else if self.errorText == nil {
-                self.jumpNotice = "このコミットは読み込んだ範囲（\(self.commits.count) 件）には見つかりませんでした。"
+                self.jumpNotice = tr("このコミットは読み込んだ範囲（\(self.commits.count) 件）には見つかりませんでした。")
             }
         }
     }
@@ -581,7 +581,7 @@ final class LogWindowModel {
             let loaded = try await GitConfigService(runner: runner).bugtraqConfig(repositoryRoot: root)
             bugtraq = loaded.isEnabled ? loaded : nil
         } catch {
-            bugtraqErrorText = "課題管理システムとの連携設定（bugtraq）を読めません。\n" + CommitWindowModel.describe(error)
+            bugtraqErrorText = tr("課題管理システムとの連携設定（bugtraq）を読めません。\n") + CommitWindowModel.describe(error)
         }
     }
 
@@ -653,7 +653,7 @@ final class LogWindowModel {
                 do {
                     row.issues = try LogDisplay.issues(in: commit, bugtraq: config)
                 } catch {
-                    bugtraqErrorText = "課題番号を探せません（bugtraq の設定を確かめてください）。\n" + CommitWindowModel.describe(error)
+                    bugtraqErrorText = tr("課題番号を探せません（bugtraq の設定を確かめてください）。\n") + CommitWindowModel.describe(error)
                     issueConfig = nil
                 }
             }
@@ -716,7 +716,7 @@ final class LogWindowModel {
 
     static func message(for error: Error) -> String {
         if let error = error as? GitError {
-            return error.stderr.isEmpty ? "git の実行に失敗しました（終了コード \(error.exitCode)）。" : error.stderr
+            return error.stderr.isEmpty ? tr("git の実行に失敗しました（終了コード \(error.exitCode)）。") : error.stderr
         }
         return String(describing: error)
     }

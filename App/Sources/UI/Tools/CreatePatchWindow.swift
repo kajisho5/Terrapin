@@ -5,10 +5,18 @@ import TerrapinCore
 
 /// パッチにするコミットの範囲の選び方。
 enum PatchRangeKind: String, CaseIterable, Identifiable {
-    case latest = "直近の N 件"
-    case fromCommit = "このコミットから HEAD まで"
+    case latest = "直近の N 件" // l10n-ignore（識別用。画面には title を出す）
+    case fromCommit = "このコミットから HEAD まで" // l10n-ignore（識別用。画面には title を出す）
 
     var id: String { rawValue }
+
+    /// 画面に出す名前。
+    var title: String {
+        switch self {
+        case .latest: return tr("直近の N 件")
+        case .fromCommit: return tr("このコミットから HEAD まで")
+        }
+    }
 }
 
 /// パッチの作成画面の状態。画面に関わる変更はメインスレッドで行う。
@@ -69,7 +77,7 @@ final class CreatePatchWindowModel {
         do {
             createdFiles = try await service.createPatches(root: root, range: range, outputDirectory: directory)
             phase = .idle
-            if createdFiles.isEmpty { noticeText = "対象のコミットがないため、パッチは作られませんでした。" }
+            if createdFiles.isEmpty { noticeText = tr("対象のコミットがないため、パッチは作られませんでした。") }
         } catch {
             createdFiles = []
             phase = .failed(ToolsText.describe(error))
@@ -84,8 +92,8 @@ struct CreatePatchWindowView: View {
     var body: some View {
         VStack(spacing: 0) {
             ToolsHeader(
-                title: "パッチの作成 — \(model.repositoryName)",
-                subtitle: "コミットを、メールなどで渡せるパッチファイルにします。"
+                title: tr("パッチの作成 — \(model.repositoryName)"),
+                subtitle: tr("コミットを、メールなどで渡せるパッチファイルにします。")
             )
             Divider()
             CreatePatchForm(model: model)
@@ -106,7 +114,7 @@ private struct CreatePatchForm: View {
                 Text("範囲").font(.system(size: 12, weight: .semibold))
                 Picker("", selection: $model.kind) {
                     ForEach(PatchRangeKind.allCases) { kind in
-                        Text(kind.rawValue).tag(kind)
+                        Text(kind.title).tag(kind)
                     }
                 }
                 .pickerStyle(.segmented)
@@ -114,7 +122,7 @@ private struct CreatePatchForm: View {
                 .frame(width: 400)
                 switch model.kind {
                 case .latest:
-                    Stepper("直近 \(model.count) 件", value: $model.count, in: 1...999)
+                    Stepper(tr("直近 \(model.count) 件"), value: $model.count, in: 1...999)
                         .fixedSize()
                 case .fromCommit:
                     TextField("開始のコミットのハッシュ（このコミットも含む）", text: $model.commitText)
@@ -137,7 +145,7 @@ private struct CreatePatchDirectorySection: View {
         VStack(alignment: .leading, spacing: 4) {
             Text("出力先のフォルダ").font(.system(size: 12, weight: .semibold))
             HStack(spacing: 8) {
-                Text(model.outputDirectory ?? "まだ選んでいません")
+                Text(model.outputDirectory ?? tr("まだ選んでいません"))
                     .font(Theme.monospaced)
                     .foregroundStyle(model.outputDirectory == nil ? Color.secondary : Color.primary)
                     .lineLimit(1)
@@ -152,7 +160,7 @@ private struct CreatePatchDirectorySection: View {
     }
 
     private func chooseDirectory() {
-        guard let url = PanelChooser.chooseFolder(prompt: "選ぶ", canCreateDirectories: true) else { return }
+        guard let url = PanelChooser.chooseFolder(prompt: tr("選ぶ"), canCreateDirectories: true) else { return }
         model.setOutputDirectory(url.path)
     }
 }
@@ -181,7 +189,7 @@ private struct CreatePatchResult: View {
                         .foregroundStyle(.tertiary)
                 }
             } else {
-                Text("\(model.createdFiles.count) 件のパッチを作りました")
+                Text(tr("\(model.createdFiles.count) 件のパッチを作りました"))
                     .font(.system(size: 12, weight: .semibold))
                     .accessibilityIdentifier("create-patch-result-count")
                 ScrollView {
@@ -229,7 +237,7 @@ private struct CreatePatchFooter: View {
 
     private func attachToMail() {
         if !ToolsActions.composeMail(attaching: model.createdFiles) {
-            model.report("メールの下書きを開けませんでした。メールアプリの設定を確認してください。")
+            model.report(tr("メールの下書きを開けませんでした。メールアプリの設定を確認してください。"))
         }
     }
 }

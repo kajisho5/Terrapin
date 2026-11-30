@@ -122,21 +122,21 @@ public enum UpdateCheckFailure: Error, Equatable, Sendable {
     public func message(now: Date) -> String {
         switch self {
         case .network(let detail):
-            return "通信できませんでした（\(detail)）。"
+            return tr("通信できませんでした（\(detail)）。")
         case .rateLimited(let resetAt):
             guard let resetAt, resetAt > now else {
-                return "GitHub への問い合わせの回数の上限に達しました。しばらくしてからもう一度お試しください。"
+                return tr("GitHub への問い合わせの回数の上限に達しました。しばらくしてからもう一度お試しください。")
             }
             let minutes = max(1, Int((resetAt.timeIntervalSince(now) / 60).rounded(.up)))
-            return "GitHub への問い合わせの回数の上限に達しました。約 \(minutes) 分後にもう一度お試しください。"
+            return tr("GitHub への問い合わせの回数の上限に達しました。約 \(minutes) 分後にもう一度お試しください。")
         case .noPublishedRelease:
-            return "まだ公開されたリリースがありません。"
+            return tr("まだ公開されたリリースがありません。")
         case .unexpectedStatus(let status):
-            return "GitHub から予期しない応答がありました（HTTP \(status)）。"
+            return tr("GitHub から予期しない応答がありました（HTTP \(status)）。")
         case .invalidResponse(let detail):
-            return "GitHub の応答を読み取れませんでした（\(detail)）。"
+            return tr("GitHub の応答を読み取れませんでした（\(detail)）。")
         case .currentVersionUnknown(let text):
-            return "このアプリのバージョン（\(text)）を読み取れませんでした。"
+            return tr("このアプリのバージョン（\(text)）を読み取れませんでした。")
         }
     }
 
@@ -250,13 +250,13 @@ public enum UpdateCheck {
         do {
             payload = try JSONDecoder().decode(Payload.self, from: body)
         } catch {
-            return .failure(.invalidResponse("tag_name と html_url を読めません"))
+            return .failure(.invalidResponse(tr("tag_name と html_url を読めません")))
         }
         // ブラウザで開く先なので、このリポジトリのリリースのページ（https の github.com）だけを受け付ける。
         guard let url = URL(string: payload.html_url), url.scheme == "https", url.host == "github.com",
               url.path.hasPrefix("/\(repository)/releases/")
         else {
-            return .failure(.invalidResponse("リリースのページの場所が想定と違います"))
+            return .failure(.invalidResponse(tr("リリースのページの場所が想定と違います")))
         }
         return .success(LatestRelease(
             tagName: payload.tag_name, pageURL: url,
@@ -270,7 +270,7 @@ public enum UpdateCheck {
             return .failure(.currentVersionUnknown(currentVersion))
         }
         guard let version = ReleaseVersion(latest.tagName) else {
-            return .failure(.invalidResponse("タグ「\(latest.tagName)」はバージョンの形ではありません"))
+            return .failure(.invalidResponse(tr("タグ「\(latest.tagName)」はバージョンの形ではありません")))
         }
         if latest.isDraft || latest.isPrerelease || version.isPrerelease { return .success(.upToDate) }
         return .success(version > current ? .available(AvailableUpdate(version: version, pageURL: latest.pageURL)) : .upToDate)

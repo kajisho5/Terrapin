@@ -48,7 +48,7 @@ struct HooksSettingsTab: View {
                 Text("登録したフックは Commit（画面を開いたとき・コミットの前後）と Push・Sync（送る前後）で実行されます。Fetch と Pull では実行しません。登録の変更は次の操作から反映されます。")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-                Text("保存先: \(HooksModel.storePath)")
+                Text(tr("保存先: \(HooksModel.storePath)"))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .textSelection(.enabled)
@@ -72,10 +72,10 @@ struct HooksSettingsTab: View {
     private func confirmDelete(_ hook: ClientHook) {
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = "このフックを削除しますか？"
-        alert.informativeText = "\((hook.executable as NSString).lastPathComponent)（\(hook.kind.rawValue)）の登録を消します。実行ファイルは消えません。"
-        alert.addButton(withTitle: "削除")
-        alert.addButton(withTitle: "キャンセル")
+        alert.messageText = tr("このフックを削除しますか？")
+        alert.informativeText = tr("\((hook.executable as NSString).lastPathComponent)（\(hook.kind.rawValue)）の登録を消します。実行ファイルは消えません。")
+        alert.addButton(withTitle: tr("削除"))
+        alert.addButton(withTitle: tr("キャンセル"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         model.remove(hook.id)
     }
@@ -98,11 +98,11 @@ private struct HookRow: View {
                 .controlSize(.small)
                 .accessibilityIdentifier("settings-hook-enabled-\(name)")
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(hook.kind.rawValue)　\(SettingsSupport.executableSummary(hook))")
+                Text(tr("\(hook.kind.rawValue)　\(SettingsSupport.executableSummary(hook))"))
                     .lineLimit(1)
                     .truncationMode(.middle)
                     .accessibilityIdentifier("settings-hook-row-\(name)")
-                Text("\(hook.repositoryPath)　\(SettingsSupport.behaviorSummary(hook))")
+                Text(tr("\(hook.repositoryPath)　\(SettingsSupport.behaviorSummary(hook))"))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -164,7 +164,7 @@ private struct HookEditSheet: View {
     var body: some View {
         VStack(spacing: 0) {
             Form {
-                Section(isNew ? "フックを追加" : "フックを編集") {
+                Section(isNew ? tr("フックを追加") : tr("フックを編集")) {
                     Picker("種類", selection: $kind) {
                         ForEach(ClientHookKind.allCases, id: \.self) { value in
                             Text(SettingsSupport.label(for: value)).tag(value)
@@ -173,12 +173,12 @@ private struct HookEditSheet: View {
                     .accessibilityIdentifier("settings-hook-kind")
                     LabeledContent("対象フォルダ") {
                         PathChooserRow(
-                            text: $repositoryPath, chooseDirectory: true, prompt: "選ぶ", identifier: "settings-hook-repository"
+                            text: $repositoryPath, chooseDirectory: true, prompt: tr("選ぶ"), identifier: "settings-hook-repository"
                         )
                     }
                     LabeledContent("実行ファイル") {
                         PathChooserRow(
-                            text: $executable, chooseDirectory: false, prompt: "選ぶ", identifier: "settings-hook-executable"
+                            text: $executable, chooseDirectory: false, prompt: tr("選ぶ"), identifier: "settings-hook-executable"
                         )
                     }
                 }

@@ -8,7 +8,7 @@ struct GeneralSettingsTab: View {
         Form {
             Section("Finder 拡張") {
                 LabeledContent("状態") {
-                    StatusLabel(ok: model.extensionEnabled, text: model.extensionEnabled ? "有効" : "無効")
+                    StatusLabel(ok: model.extensionEnabled, text: model.extensionEnabled ? tr("有効") : tr("無効"))
                 }
                 Button("拡張機能の設定を開く…") { model.openExtensionSettings() }
                 Text("会社などが管理している Mac では、「有効」と表示されていても動かないことがあります。")

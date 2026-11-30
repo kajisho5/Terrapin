@@ -142,7 +142,7 @@ public struct GitConfigService: Sendable {
         switch text {
         case "true": return true
         case "false": return false
-        default: throw GitConfigError.malformedOutput("真偽値の出力が想定外: \(text)")
+        default: throw GitConfigError.malformedOutput(tr("真偽値の出力が想定外: \(text)"))
         }
     }
 
@@ -279,7 +279,7 @@ public struct GitConfigService: Sendable {
             throw GitConfigError.invalidKey(key)
         }
         if let value, value.contains("\0") {
-            throw GitConfigError.invalidValue(key: key, reason: "値に NUL 文字は使えない")
+            throw GitConfigError.invalidValue(key: key, reason: tr("値に NUL 文字は使えない"))
         }
     }
 }

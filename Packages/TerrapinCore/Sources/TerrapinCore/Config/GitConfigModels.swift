@@ -99,7 +99,7 @@ extension GitConfigEntry {
         var tokens = data.split(separator: 0, omittingEmptySubsequences: false)
         if tokens.last?.isEmpty == true { tokens.removeLast() }
         guard tokens.count % 3 == 0 else {
-            throw GitConfigError.malformedOutput("設定一覧の項目数が 3 の倍数でない（\(tokens.count)）")
+            throw GitConfigError.malformedOutput(tr("設定一覧の項目数が 3 の倍数でない（\(tokens.count)）"))
         }
         var entries: [GitConfigEntry] = []
         var index = 0
@@ -110,7 +110,7 @@ extension GitConfigEntry {
             index += 3
 
             guard let scope = GitConfigScope(rawValue: scopeText) else {
-                throw GitConfigError.malformedOutput("未知の設定範囲: \(scopeText)")
+                throw GitConfigError.malformedOutput(tr("未知の設定範囲: \(scopeText)"))
             }
             let origin: GitConfigOrigin
             if originText.hasPrefix("file:") {
@@ -122,7 +122,7 @@ extension GitConfigEntry {
             } else if originText == "command line:" {
                 origin = .commandLine
             } else {
-                throw GitConfigError.malformedOutput("未知の設定の出所: \(originText)")
+                throw GitConfigError.malformedOutput(tr("未知の設定の出所: \(originText)"))
             }
 
             // 区切りは最初の改行（0x0A）。キーに改行は入らない。

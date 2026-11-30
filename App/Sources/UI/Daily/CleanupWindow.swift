@@ -13,9 +13,9 @@ enum CleanupChoice: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .untracked: return "未追跡のファイルだけ"
-        case .ignoredOnly: return "無視されたファイルだけ（ビルドの生成物など）"
-        case .both: return "未追跡と無視されたファイルの両方"
+        case .untracked: return tr("未追跡のファイルだけ")
+        case .ignoredOnly: return tr("無視されたファイルだけ（ビルドの生成物など）")
+        case .both: return tr("未追跡と無視されたファイルの両方")
         }
     }
 
@@ -97,9 +97,9 @@ final class CleanupWindowModel {
                 }
                 return failed
             }
-            noticeText = "\(urls.count - failures.count) 個をゴミ箱に入れました。"
+            noticeText = tr("\(urls.count - failures.count) 個をゴミ箱に入れました。")
             if !failures.isEmpty {
-                errorText = "ゴミ箱に入れられなかったもの:\n" + failures.joined(separator: "\n")
+                errorText = tr("ゴミ箱に入れられなかったもの:\n") + failures.joined(separator: "\n")
             }
         } catch {
             errorText = DailyErrorText.describe(error)
@@ -122,7 +122,7 @@ final class CleanupWindowModel {
             let removed: [CleanupEntry] = try await queue.write(root: root) {
                 try await service.execute(root: root, options: options)
             }
-            noticeText = "\(removed.count) 個を完全に削除しました。"
+            noticeText = tr("\(removed.count) 個を完全に削除しました。")
         } catch {
             errorText = DailyErrorText.describe(error)
         }
@@ -139,7 +139,7 @@ struct CleanupWindowView: View {
         VStack(spacing: 0) {
             DailyHeader(
                 title: "Cleanup — \(model.repositoryName)",
-                subtitle: "Git が管理していないファイルを片付けます。リポジトリ全体が対象です。"
+                subtitle: tr("Git が管理していないファイルを片付けます。リポジトリ全体が対象です。")
             )
             Divider()
             options
@@ -198,7 +198,7 @@ struct CleanupWindowView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             VStack(spacing: 0) {
-                Text("消える予定のもの（\(model.entries.count) 個）")
+                Text(tr("消える予定のもの（\(model.entries.count) 個）"))
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -243,9 +243,9 @@ struct CleanupWindowView: View {
     private func confirmTrash() {
         let count = model.entries.count
         let ok = DailyAlert.confirm(
-            title: "\(count) 個をゴミ箱に入れますか？",
-            message: "一覧のファイルとフォルダをゴミ箱に移します。ゴミ箱から元に戻せます。",
-            actionTitle: "ゴミ箱に入れる",
+            title: tr("\(count) 個をゴミ箱に入れますか？"),
+            message: tr("一覧のファイルとフォルダをゴミ箱に移します。ゴミ箱から元に戻せます。"),
+            actionTitle: tr("ゴミ箱に入れる"),
             isDestructive: false
         )
         guard ok else { return }
@@ -255,9 +255,9 @@ struct CleanupWindowView: View {
     private func confirmDelete() {
         let count = model.entries.count
         let ok = DailyAlert.confirm(
-            title: "\(count) 個を完全に削除しますか？",
-            message: "一覧のファイルとフォルダをゴミ箱を通さずに削除します。この操作は取り消せません。",
-            actionTitle: "完全に削除する"
+            title: tr("\(count) 個を完全に削除しますか？"),
+            message: tr("一覧のファイルとフォルダをゴミ箱を通さずに削除します。この操作は取り消せません。"),
+            actionTitle: tr("完全に削除する")
         )
         guard ok else { return }
         Task { await model.deletePermanently() }

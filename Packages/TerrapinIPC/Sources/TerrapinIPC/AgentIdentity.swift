@@ -37,7 +37,7 @@ public struct AgentIdentity: Codable, Equatable, Sendable {
         case let (short?, build?): return "\(short) (\(build))"
         case let (short?, nil): return short
         case let (nil, build?): return "(\(build))"
-        case (nil, nil): return "不明"
+        case (nil, nil): return tr("不明")
         }
     }
 }

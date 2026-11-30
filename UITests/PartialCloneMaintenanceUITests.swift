@@ -202,8 +202,11 @@ final class PartialCloneMaintenanceUITests: TerrapinUITestCase {
             .write(to: fake, atomically: true, encoding: .utf8)
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: fake.path)
         XCTAssertFalse(fake.path.contains(" "), "git は代わりのコマンドを空白で分けるので、パスに空白があってはならない")
+        // 実行役はサンドボックスの中にいるので、実行役が書いたスクリプトには隔離の印（com.apple.quarantine）が付き、
+        // アプリの動かす git はそのファイルを直接は実行できない（「cannot exec …: Operation not permitted」）。
+        // git は代わりのコマンドを空白で分けて実行するので、実行ファイルは `/bin/sh` にし、スクリプトは最初の引数として読ませる。
         return MaintenanceSandbox(home: home, globalConfig: globalConfig, launchctlLog: log, environment: [
-            "HOME": home.path, "GIT_CONFIG_GLOBAL": globalConfig.path, "GIT_TEST_MAINT_SCHEDULER": "launchctl:" + fake.path,
+            "HOME": home.path, "GIT_CONFIG_GLOBAL": globalConfig.path, "GIT_TEST_MAINT_SCHEDULER": "launchctl:/bin/sh " + fake.path,
         ])
     }
 

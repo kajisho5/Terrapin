@@ -63,7 +63,19 @@ final class LineHistoryUITests: TerrapinUITestCase {
 
         waitForText(identifier: "log-line-range-note", containing: "Cart.swift の行 2-3", in: log)
         waitForText(identifier: "log-path-filter", containing: "Cart.swift:2-3", in: log)
-        XCTAssertFalse(log.buttons["log-stats-button"].firstMatch.isEnabled, "行の範囲の履歴で統計を押せる")
+        // パスの表示が増えるぶん帯が広がり、統計のボタンは「ほかの項目」のメニューへ移っていることがある。出ているほうで確かめる。
+        let stats = log.buttons["log-stats-button"].firstMatch
+        if stats.exists {
+            XCTAssertFalse(stats.isEnabled, "行の範囲の履歴で統計を押せる")
+        } else {
+            let more = anyElement("log-toolbar-more", in: log)
+            XCTAssertTrue(more.waitForExistence(timeout: 10), "統計のボタンも「ほかの項目」のメニューも見つからない")
+            more.click()
+            let item = app.menuItems["統計"].firstMatch
+            XCTAssertTrue(item.waitForExistence(timeout: 10), "「ほかの項目」のメニューに「統計」が出ない")
+            XCTAssertFalse(item.isEnabled, "行の範囲の履歴で統計を押せる")
+            app.typeKey(.escape, modifierFlags: [])
+        }
         XCTAssertFalse(anyElement("log-scope", in: log).isEnabled, "行の範囲の履歴で表示範囲を切り替えられる")
 
         // 選んだコミットの変更ファイルは、そのファイル 1 つ。

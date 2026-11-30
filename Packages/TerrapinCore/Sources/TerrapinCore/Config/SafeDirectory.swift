@@ -179,7 +179,13 @@ public struct SafeDirectoryService: Sendable {
         guard SafeDirectory.isSingleDirectory(path) else { throw SafeDirectoryError.notASingleDirectory(path) }
         if try await globalValues().contains(path) { return .alreadyListed }
         // 持ち主の違うフォルダの中では動かさない（global の設定の読み書きにリポジトリは要らない）。
-        try await runner.run(["config", "--global", "--add", "safe.directory", path], in: Self.neutralDirectory)
+        // macOS の git は、`core.precomposeunicode` が真だと引数の文字を合成済みの形（NFC）に直してから受け取る。
+        // 濁点つきのかなやアクセントつきの文字を含むフォルダは、ディスクの上では分解した形（NFD）のことがあり、
+        // 直された値は git が比べるパスとバイトが合わず、足しても断られたままになる。ここだけは直させずに、そのまま書く。
+        try await runner.run(
+            ["-c", "core.precomposeunicode=false", "config", "--global", "--add", "safe.directory", path],
+            in: Self.neutralDirectory
+        )
         return .added
     }
 

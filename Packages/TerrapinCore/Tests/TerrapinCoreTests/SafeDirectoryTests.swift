@@ -251,6 +251,8 @@ final class SafeDirectoryIntegrationTests: XCTestCase {
         XCTAssertEqual(first, .added)
         let values = try await service.globalValues()
         XCTAssertEqual(values, [path])
+        // String の == は合成・分解の違いを同じとみなす。git はバイトで比べるので、ここでもバイトで比べる。
+        XCTAssertEqual(values.map { Array($0.utf8) }, [Array(path.utf8)], "書いた値のバイトが、git の案内したパスと違う")
         XCTAssertFalse(try globalConfigText().contains("*"), "すべてを許す値は書かない")
 
         let after = try await service.check(directory: root)

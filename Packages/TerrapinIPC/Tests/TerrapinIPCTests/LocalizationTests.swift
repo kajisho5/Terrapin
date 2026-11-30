@@ -36,6 +36,14 @@ final class LocalizationTests: XCTestCase {
         XCTAssertEqual(Localization.format("Move %lld items? (%1$lld)", ["3"]), "Move 3 items? (3)")
     }
 
+    /// 数に区切り（1,023）を付けない（今までの文と同じ）。Mac では Foundation の書式で差し込み、区切りを外す。
+    /// Linux では自前の差し込みで、はじめから区切りが付かない。どちらでも同じ文になる。
+    func testCountIsShownWithoutGroupingSeparator() {
+        let text: LocalizedText = "\(count: 1023456) バイト"
+        XCTAssertEqual(Localization.string(text, table: "TerrapinIPC"), "1023456 バイト")
+        XCTAssertEqual(Localization.string("\(count: 7) バイト" as LocalizedText, table: "TerrapinIPC"), "7 バイト")
+    }
+
     func testFormatPlaceholdersInOrderAndByNumber() {
         XCTAssertEqual(Localization.format("%@ of %@", ["2", "5"]), "2 of 5")
         XCTAssertEqual(Localization.format("%2$@ of %1$@", ["5", "2"]), "2 of 5")

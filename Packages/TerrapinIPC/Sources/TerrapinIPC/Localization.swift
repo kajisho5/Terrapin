@@ -72,16 +72,27 @@ public enum Localization {
     ///
     /// 数（`\(count:)`）のある文は、Foundation の正規の道（表から引いた書式を `String.localizedStringWithFormat` に渡す）で
     /// 差し込む。表に複数形がある鍵では、Xcode が作る `.stringsdict` から数に合う形が選ばれる。
+    /// ただし `localizedStringWithFormat` は数に地域の区切り（1,023）を付けるので、区切りの無い数（1023）に戻す
+    /// （今までの文と同じ表示にするため。Linux の自前の差し込みとも同じになる）。
     public static func string(_ text: LocalizedText, table: String, bundle: Bundle = .main) -> String {
         #if canImport(Darwin)
         if let count = text.count {
             let format = bundle.localizedString(forKey: text.key, value: nil, table: table)
-            return String.localizedStringWithFormat(format, count)
+            return ungrouped(String.localizedStringWithFormat(format, count), count: count)
         }
         return string(text) { key in bundle.localizedString(forKey: key, value: nil, table: table) }
         #else
         return string(text) { $0 }
         #endif
+    }
+
+    /// `localizedStringWithFormat` が付けた数の区切りを外す。数の文は差し込む値が数 1 つだけ（検査で確かめている）なので、
+    /// 同じ書き方で区切った数（"%lld" を同じ地域で書いたもの）を、区切りの無い数に置き換える。区切りが付かない数ならそのまま。
+    static func ungrouped(_ formatted: String, count: Int) -> String {
+        let grouped = String.localizedStringWithFormat("%lld", count)
+        let plain = String(count)
+        guard grouped != plain else { return formatted }
+        return formatted.replacingOccurrences(of: grouped, with: plain)
     }
 
     /// 表の引き方を渡せる形（テスト用）。

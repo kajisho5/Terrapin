@@ -1,4 +1,51 @@
+# Contributing
+
+[日本語](#開発への参加)
+
+Issues and pull requests are welcome. Terrapin has not been released yet, so replies and merges may take some time.
+
+## Building and testing
+These steps are for a Mac. You need macOS 14 or later, Xcode and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+
+```sh
+brew install xcodegen
+./Scripts/generate.sh                                   # creates Terrapin.xcodeproj (don't edit it by hand; the source is project.yml)
+./Scripts/build.sh                                      # builds the app
+swift test --package-path Packages/TerrapinCore         # tests for the Git layer
+swift test --package-path Packages/TerrapinIPC          # tests for the definitions of communication between the app and the extension
+./Scripts/smoke-test.sh build/Build/Products/Debug/Terrapin.app smoke-output   # smoke test
+./Scripts/ui-test.sh                                    # UI tests (XCUITest)
+```
+
+The two packages (TerrapinCore and TerrapinIPC) can also be tested on Linux. Building the app and the Finder extension requires a Mac. CI (`.github/workflows/ci.yml`) runs the same checks on a GitHub Actions Mac.
+
+The design and the rules are in [docs/DESIGN.md](docs/DESIGN.md) (in Japanese).
+
+## Issues
+In [Issues](https://github.com/kajisho5/Terrapin/issues), please include:
+- Your macOS version and Terrapin version.
+- What you did, what happened, and what you expected to happen.
+- If you attach screenshots or logs, make sure they don't show personal names, email addresses, passwords or keys.
+
+Don't write vulnerabilities in Issues; report them as described in [SECURITY.md](SECURITY.md).
+
+## Pull requests
+- Keep each change small and focused on one purpose. For large changes, discuss them in an issue first.
+- Make sure the tests above pass. If you change the interface, add or update UI tests.
+- Follow the existing style (Swift 5 mode, `@Observable` models, Git operations that write go through the `writeQueue`, and interface elements get an `.accessibilityIdentifier`).
+- Contributions are provided under the [Apache License 2.0](LICENSE), the same license as this repository.
+
+## Wording rules
+- The interface text and the documents are in Japanese. The names of operations stay in English to match the shortcut menu (Commit, Pull and so on).
+- Words that refer to a version are written as 「バージョン」 (this applies to comments too).
+- Write only facts. Don't write that something works if it hasn't been checked.
+- In test examples and document examples, use only fictitious names (sample-shop, Test User, example.com and so on). Don't write real people's names, company names or email addresses.
+
+---
+
 # 開発への参加
+
+[English](#contributing)
 
 Issue と Pull Request を歓迎します。まだ公開前なので、返事や取り込みには時間がかかることがあります。
 
@@ -15,7 +62,7 @@ swift test --package-path Packages/TerrapinIPC          # 本体と拡張の通�
 ./Scripts/ui-test.sh                                    # 画面操作のテスト（XCUITest）
 ```
 
-2 つのパッケージ（TerrapinCore、TerrapinIPC）は Linux でもテストできます。アプリと Finder 拡張のビルドは Mac が要ります。CI（`.github/workflows/ci.yml`）が同じ確認を GitHub Actions の Mac で行います。
+2 つのパッケージ（TerrapinCore、TerrapinIPC）は Linux でもテストできます。アプリと Finder 拡張のビルドには Mac が要ります。CI（`.github/workflows/ci.yml`）が同じ確認を GitHub Actions の Mac で行います。
 
 設計と決まりごとは [docs/DESIGN.md](docs/DESIGN.md) にあります。
 
@@ -28,13 +75,13 @@ swift test --package-path Packages/TerrapinIPC          # 本体と拡張の通�
 脆弱性は Issue に書かず、[SECURITY.md](SECURITY.md) の方法で報告してください。
 
 ## Pull Request
-- 変更は小さく、1 つの目的にしてください。大きな変更は、先に Issue で相談してください。
+- 変更は小さくし、目的を 1 つにしてください。大きな変更は先に Issue で相談してください。
 - 上のテストを通してください。画面を変えるときは、画面操作のテストを足すか、直してください。
 - 既存の書き方に合わせてください（Swift 5 モード、モデルは `@Observable`、書き込みの Git 操作は順番待ちの `writeQueue` を通す、画面には `.accessibilityIdentifier` を付ける）。
-- 貢献された内容は、このリポジトリと同じ [Apache License 2.0](LICENSE) で提供されるものとします。
+- 貢献された内容はこのリポジトリと同じ [Apache License 2.0](LICENSE) で提供されるものとします。
 
 ## 文言の決まり
-- 画面の文言とドキュメントは日本語です。操作の名前は、右クリックのメニューに合わせて英語のままにします（Commit、Pull など）。
+- 画面の文言とドキュメントは日本語です。操作の名前はショートカットメニューに合わせて英語のままにします（Commit、Pull など）。
 - バージョンを指す語は「バージョン」に統一します（コメントでも同じです）。
 - 事実だけを書きます。確かめていないことを、できたように書きません。
 - テストの例やドキュメントの例には、架空の名前（sample-shop、Test User、example.com など）だけを使います。実在の人名・社名・メールアドレスは書きません。

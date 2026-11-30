@@ -1,0 +1,117 @@
+# Terrapin
+
+[English](README.md)
+
+<p align="center"><img src="docs/design/icons/final/app-128.png" width="96" height="96" alt="Terrapin のアイコン（上から見た甲羅。いちばん前の甲板が黄）"></p>
+
+[![CI](https://github.com/kajisho5/Terrapin/actions/workflows/ci.yml/badge.svg)](https://github.com/kajisho5/Terrapin/actions/workflows/ci.yml)
+[![ライセンス: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+
+Finder のファイルに Git の状態バッジを出し、ショートカットメニューから Commit や Log を開ける、macOS 用の Git クライアントです（開発中・未公開）。
+
+## どんなソフトか
+Finder のファイルとフォルダに、変更・追加・競合・未追跡などの状態のバッジを出します。Control キーを押しながらクリック（2 本指でクリック、またはマウスの副ボタンでも同じ）して開くショートカットメニューや、ツールバーのボタンから、Commit・Diff・Pull・Push・Log などの専用の画面を開けます。Mac で TortoiseGit のように Finder から Git を使うための道具です。
+
+メニューバーに常駐する本体アプリと、Finder 拡張の 2 つでできています。Git の操作は Mac に入っている `git` をそのまま呼びます。
+TortoiseGit の使い勝手を手本にしていますが、TortoiseGit とは無関係の別のソフトです。TortoiseGit のコードや画像、名前やロゴは使っていません。
+
+Finder から離れずに Git を使いたい人や、ターミナルの `git` は使えても、差分の確認や履歴の調査、競合の解決は画面でやりたい人に向けたソフトです。
+
+## 画面
+GitHub Actions の Mac の実行機で撮った画面です（開発の途中のもので、いまの見た目とは細部が違います）。持ち主は Mac を持っていないため、実機の画面は載せていません。
+
+![Finder のバッジ](docs/design/phase2-ci-badges.png)
+
+![Commit の画面](docs/design/phase3-ci-commit.png)
+
+![設定の画面](docs/design/phase2-ci-settings.png)
+
+## できること
+実装してあり、`docs/VERIFICATION.md` にあるとおり自動の確認を通っているものです。Finder のショートカットメニューを実際に押す操作などは未確認です（下の「いまの状態」）。
+
+| 分類 | 主な機能 |
+|---|---|
+| Finder | 状態のバッジ（変更・追加・競合・未追跡・無視など）、ショートカットメニュー、ツールバーのメニュー（ブランチと上流との差） |
+| 日常の操作 | Commit（ハンク単位の選択を含む）、Pull / Push / Fetch / Sync、Revert、Add、Stash、Clean up、Clone、Init |
+| 履歴と差分 | Diff、Show Log、Reflog、Blame、Revision Graph、Repo-browser、Bisect |
+| ブランチと統合 | Switch / Checkout、ブランチ・タグの作成、Merge、対話式の Rebase、Cherry-pick、途中の操作の続行・中止、競合の解決 |
+| リモート | Remotes の追加・変更・削除、認証の入力（askpass） |
+| そのほか | Submodule、Worktree、Git LFS、パッチの作成と適用、Export、クライアント側フック |
+
+## 動く環境
+- 対象は macOS 14 以降です。
+- Mac に `git` が必要です（Xcode のコマンドラインツール、または Homebrew の git）。
+- 確認できたのは macOS 15.8.2 と macOS 26.7.2 です（GitHub Actions、2026-11-29）。macOS 14 は、GitHub の実行機の提供が終わったため未確認です。
+
+| 環境 | 確認できたこと |
+|---|---|
+| macOS 26.7.2 / Xcode 26.6 | テスト・ビルド・疎通確認・画面操作（TerrapinCore 837 件、TerrapinIPC 34 件、画面操作 68 本が成功） |
+| macOS 15.8.2 / Xcode 16.4 | テスト・ビルド・疎通確認 |
+| macOS 14 | 未確認 |
+
+## 入れ方
+公開の準備中です。まだ配布しておらず、ダウンロードできるリリースはありません。
+
+ビルドは GitHub Actions で行っています。
+- `.github/workflows/ci.yml`: パッケージのテスト、アプリのビルド、疎通確認、安定性の確認、画面操作のテスト。
+- `.github/workflows/release.yml`: Developer ID で署名し、Apple の公証を受けて dmg を作り、その dmg のアプリで疎通確認をします（[kajisho5/runway](https://github.com/kajisho5/runway) の共通ワークフロー）。
+
+手元の Mac でビルドするときは、macOS 14 以降、Xcode、[XcodeGen](https://github.com/yonaskolb/XcodeGen) が要ります。
+
+```sh
+brew install xcodegen
+./Scripts/generate.sh        # Terrapin.xcodeproj を作る（手で編集しない）
+./Scripts/build.sh           # build/Build/Products/Debug/Terrapin.app ができる
+```
+
+## 使い始め
+1. `Terrapin.app` を開きます。メニューバーに亀のアイコンが出ます。
+2. アイコンから「設定…」を開き、「一般」の「拡張機能の設定を開く…」で Terrapin の Finder 拡張をオンにします。
+3. 設定の「フォルダ」タブで「フォルダを追加…」を押し、リポジトリを置いているフォルダを足します。バッジとメニューは、このフォルダの中だけに出ます。
+
+![Finder のバッジ](docs/design/phase2-ci-badges.png)
+
+アプリを移動したり、新しいバージョンに置き換えたりしたあとは、新しい Terrapin を一度開いてください。常駐サービスの場所とバージョンが違えば、自動で登録し直します（設定の「一般」→「常駐サービス」→「登録し直す」でも同じです）。
+
+
+## いまの状態
+0.1.0 を準備中で、タグ付けも公開もしていません。Mac の実機での手動確認が済むまで待っています。次のことは未確認です。
+
+- Finder のショートカットメニューとツールバーのボタンを実際に押す操作
+- ブランチの切り替えやコミットのあと、Finder のバッジが変わる様子の目視
+- 認証つきの通信（HTTPS のパスワード、ssh の鍵のパスフレーズ、ホスト鍵の確認）
+- アプリを移動・置き換えたときの、常駐サービスの登録し直し
+- macOS 14 での動作、長時間の安定性
+
+全部の一覧は [docs/VERIFICATION.md](docs/VERIFICATION.md)、人が Mac で確かめる手順は [docs/MANUAL_CHECK.md](docs/MANUAL_CHECK.md) にあります。
+
+## アンインストール
+1. 常駐サービスの登録を解除する（動いている常駐サービスも終了します）。
+
+   ```sh
+   /Applications/Terrapin.app/Contents/MacOS/Terrapin --unregister-agent
+   ```
+2. 設定画面の「一般」で「拡張機能の設定を開く…」を押し、開いた画面で Terrapin の Finder 拡張をオフにする。
+3. `Terrapin.app` をゴミ箱に入れる。
+4. 設定も消す場合: `defaults delete com.seventh-well.terrapin`
+
+確認用のコマンド: `--agent-identity`（動いている常駐サービスの場所とバージョンを表示し、このアプリと同じなら終了コード 0）、`--reregister-agent`（登録を解除してから登録し直す）。
+
+## 通信について
+Terrapin が自分から通信するのは、新しいバージョンの確認だけです。1 日に 1 回まで、GitHub の公開リリースの情報（`https://api.github.com/repos/kajisho5/Terrapin/releases/latest`）を普通の GET で問い合わせます。User-Agent は `Terrapin/<バージョン>` で、利用者やリポジトリの情報は送りません。設定の「一般」→「新しいバージョン」で止められます（Git の Pull・Push などの通信は、Mac の `git` が行います）。
+
+## ライセンス
+[Apache License 2.0](LICENSE) です。著作権は SEVENTHWELL にあります（[NOTICE](NOTICE)）。同梱している第三者の部品は無く、詳しくは [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md) にあります。
+「Terrapin」の名前の使用は、このライセンスでは許諾していません。
+
+## 文書
+- [docs/DESIGN.md](docs/DESIGN.md): 詳細設計書。作りと決まりごと。
+- [docs/VERIFICATION.md](docs/VERIFICATION.md): 何をどこまで確かめたか。確かめられていないこと。
+- [docs/MANUAL_CHECK.md](docs/MANUAL_CHECK.md): Mac の実機で人が確かめる手順（20 分ほど）。
+- [docs/RELEASE_PLAN.md](docs/RELEASE_PLAN.md): 公開までの計画。
+- [CHANGELOG.md](CHANGELOG.md): 変更履歴。
+- [CONTRIBUTING.md](CONTRIBUTING.md): 開発への参加のしかた。
+- [SECURITY.md](SECURITY.md): 脆弱性の報告のしかた。
+
+## 不具合の報告
+[Issues](https://github.com/kajisho5/Terrapin/issues) に書いてください。Mac の OS のバージョン、Terrapin のバージョン、再現の手順があると助かります。脆弱性は Issues に書かず、[SECURITY.md](SECURITY.md) の方法で報告してください。

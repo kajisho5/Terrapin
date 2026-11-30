@@ -3,7 +3,7 @@ import FinderSync
 import os
 import TerrapinIPC
 
-/// Finder 拡張の本体。バッジ表示・右クリックメニュー・ツールバー項目だけを受け持ち、重い処理はすべて Host に任せる。
+/// Finder 拡張の本体。バッジ表示・ショートカットメニュー・ツールバー項目だけを受け持ち、重い処理はすべて Host に任せる。
 final class FinderSync: FIFinderSync {
     private static let maxKnownItems = 20_000
     /// ツールバー項目の画像（`Assets.xcassets` のテンプレート画像。メニューバーと同じ甲羅の絵。`docs/design/icons/final-s2.mjs` で作る）。
@@ -238,7 +238,7 @@ final class FinderSync: FIFinderSync {
 
     override var toolbarItemImage: NSImage { toolbarImage }
 
-    // MARK: - 右クリックメニュー
+    // MARK: - ショートカットメニュー
 
     private func refreshMenuContext(for directory: String) {
         let proxy = client?.proxy { [log] error in

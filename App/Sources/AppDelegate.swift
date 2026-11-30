@@ -174,7 +174,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // ログインシェルの PATH と SSH の設定を引き継いだ環境で git を動かす（取得は起動後の 1 回だけ）。
             Task {
                 let environment = await loginEnvironment.value
-                let runner = gitPath.map { GitRunner(gitPath: $0, environment: environment, askPassScriptPath: askPassScript) }
+                // git と同じフォルダにある拡張コマンド（Homebrew の git-lfs など）も見つかるようにする。
+                let runner = gitPath.map {
+                    GitRunner(
+                        gitPath: $0, environment: LoginEnvironment.addingDirectory(ofGit: $0, to: environment),
+                        askPassScriptPath: askPassScript
+                    )
+                }
                 await MainActor.run { self.gitBecameReady(runner) }
             }
         }
@@ -356,7 +362,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Log.host.notice("diff window opened: \(paths.count, privacy: .public) file(s)")
     }
 
-    /// 右クリックの「Log」。ファイルかフォルダを 1 つだけ選んでいればその履歴に絞り、
+    /// ショートカットメニューの「Log」。ファイルかフォルダを 1 つだけ選んでいればその履歴に絞り、
     /// 選択なし・複数選択・リポジトリの最上位を選んだときはリポジトリ全体の履歴を開く。
     private func showSelectionLog(for request: ActionRequest) {
         guard let context = repositoryContext(for: request) else { return }

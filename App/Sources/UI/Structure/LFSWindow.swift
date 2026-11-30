@@ -155,13 +155,28 @@ final class LFSWindowModel {
         guard !trimmed.isEmpty else { return }
         let service = self.service
         let ok = await performLockOperation(running: "Lock を取得中") { try await service.lock(path: trimmed) }
-        if ok { lockPath = "" }
+        if ok {
+            lockPath = ""
+        } else {
+            await adviseAfterFailure { LFSLockAdvice.afterFailedLock(path: trimmed, verified: $0) }
+        }
     }
 
     @MainActor
     func unlock(path: String, force: Bool) async {
         let service = self.service
-        _ = await performLockOperation(running: "Lock を解除中") { try await service.unlock(path: path, force: force) }
+        let ok = await performLockOperation(running: "Lock を解除中") { try await service.unlock(path: path, force: force) }
+        if !ok && !force {
+            await adviseAfterFailure { LFSLockAdvice.afterFailedUnlock(path: path, verified: $0) }
+        }
+    }
+
+    /// Lock・解除に失敗したあと、誰の Lock かをサーバーに問い合わせ直して案内を出す。
+    /// 問い合わせ自体が失敗したときは案内を出さない（失敗の理由は、元の操作の git の出力として表示済み）。
+    @MainActor
+    private func adviseAfterFailure(_ advice: (LFSVerifiedLocks) -> String?) async {
+        guard let verified = try? await service.verifiedLocks() else { return }
+        hint = advice(verified)
     }
 
     /// 書き込みを順番待ちに通して実行し、終わったら一覧を読み直す。
@@ -510,10 +525,13 @@ private struct LFSLocksPane: View {
                 TextField("Lock するファイル（リポジトリの中の相対パス）", text: $model.lockPath)
                     .textFieldStyle(.roundedBorder)
                     .font(Theme.monospaced)
+                    .accessibilityIdentifier("lfs-lock-path-field")
                 Button("Lock") { Task { await model.lock(path: model.lockPath) } }
                     .disabled(model.isWorking || model.lockPath.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .accessibilityIdentifier("lfs-lock-button")
                 Button("一覧を読み込む") { Task { await model.loadLocks() } }
                     .disabled(model.isWorking)
+                    .accessibilityIdentifier("lfs-locks-load")
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
@@ -528,6 +546,7 @@ private struct LFSLocksPane: View {
             } else if model.locks.isEmpty {
                 Text("Lock されているファイルはありません。")
                     .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("lfs-locks-empty")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 List(selection: $model.lockSelection) {
@@ -569,10 +588,12 @@ private struct LFSLockRowView: View {
                 .lineLimit(1)
                 .truncationMode(.middle)
                 .help("ID: \(lock.id)")
+                .accessibilityIdentifier("lfs-lock-row-\(lock.path)")
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text(lock.ownerName ?? "—")
                 .font(.system(size: 11))
                 .lineLimit(1)
+                .accessibilityIdentifier("lfs-lock-owner-\(lock.path)")
                 .frame(width: LFSColumns.owner, alignment: .leading)
             Text(lock.lockedAt ?? "—")
                 .font(.system(size: 11, design: .monospaced))

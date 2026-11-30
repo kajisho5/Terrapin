@@ -61,7 +61,7 @@ public struct RepositoryOperations: Sendable {
     }
 
     /// 無視設定に当たるもの（git が `-f` なしでは断るもの）を除いて追加し、除いたものを返す（返す順は指定の順）。
-    /// 右クリックの Add で、無視されたものを選んでいても、ほかのものは追加できるようにするため。
+    /// ショートカットメニューの Add で、無視されたものを選んでいても、ほかのものは追加できるようにするため。
     @discardableResult
     public func addExceptIgnored(paths: [String]) async throws -> [String] {
         let selected = try normalized(paths)

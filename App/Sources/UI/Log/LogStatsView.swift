@@ -187,14 +187,18 @@ struct LogStatsBarRow: View {
                 .truncationMode(.tail)
                 .frame(width: Self.labelWidth, alignment: .leading)
                 .help(help ?? label)
-            ZStack(alignment: .leading) {
-                Rectangle()
-                    .fill(Theme.separator.opacity(0.35))
-                    .frame(width: Self.barWidth, height: 10)
-                Rectangle()
-                    .fill(Color(nsColor: .systemBlue))
-                    .frame(width: Self.barWidth * CGFloat(LogStats.barFraction(count, maximum: maximum)), height: 10)
+            // 列が狭いとき（シートの既定の幅）も件数が列の外へ押し出されないよう、横棒のほうを縮める。
+            GeometryReader { geometry in
+                ZStack(alignment: .leading) {
+                    Rectangle()
+                        .fill(Theme.separator.opacity(0.35))
+                    Rectangle()
+                        .fill(Color(nsColor: .systemBlue))
+                        .frame(width: geometry.size.width * CGFloat(LogStats.barFraction(count, maximum: maximum)))
+                }
             }
+            .frame(minWidth: 40, maxWidth: Self.barWidth)
+            .frame(height: 10)
             Text("\(count)")
                 .font(Theme.monospaced)
                 .foregroundStyle(.secondary)

@@ -165,7 +165,7 @@ private struct RequestPullForm: View {
                         .textFieldStyle(.roundedBorder)
                         .font(Theme.monospaced)
                         .accessibilityIdentifier("request-pull-end")
-                    AdvancedHint(text: "終点は、上の URL にすでに Push してある必要があります。")
+                    AdvancedHint(text: "終点は上の URL にすでに Push してある必要があります。")
                 }
             }
             if let loadError = model.loadError {
@@ -190,7 +190,7 @@ private struct RequestPullResult: View {
                 if model.phase == .running {
                     ProgressView().controlSize(.small)
                 } else {
-                    Text("作った依頼文が、ここに表示されます。")
+                    Text("作った依頼文がここに表示されます。")
                         .font(.system(size: 12))
                         .foregroundStyle(.tertiary)
                 }

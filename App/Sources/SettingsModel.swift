@@ -139,7 +139,7 @@ final class SettingsModel {
             switch result {
             case .success:
                 Log.host.notice("agent re-registration launched from settings")
-                self.agentMessage = "登録し直しを始めました。常駐サービスが入れ替わると、設定画面が開き直します。"
+                self.agentMessage = "登録し直しを始めました。常駐サービスが入れ替わると、設定画面がもう一度開きます。"
             case .failure(.bundleMissing):
                 Log.host.error("agent re-registration not launched: this app is no longer at its location")
                 self.agentMessage = "動いている Terrapin が元の場所にありません。移動した先の Terrapin を開くと、自動で登録し直します。"
@@ -173,6 +173,42 @@ final class SettingsModel {
             message = "ディスクの最上位は追加できません。"
         }
         folders = store.folders
+    }
+
+    /// 画面操作の自動テストで、同期フォルダの判定に使うホームを一時フォルダに変えるための環境変数（`--ui-test` のときだけ見る）。
+    static let uiTestSyncHomeKey = "TERRAPIN_UITEST_SYNC_HOME"
+
+    /// 同期フォルダの判定に使うホーム（監視フォルダと同じ形に正規化したもの）。
+    private let syncHome: String = {
+        #if DEBUG
+        // 自動テストでは利用者の本物の同期フォルダに触らないよう、テストが指定した場所をホームとみなす（配布用ビルドには入らない）。
+        if CommandLine.arguments.contains("--ui-test"),
+           let path = ProcessInfo.processInfo.environment[SettingsModel.uiTestSyncHomeKey], !path.isEmpty {
+            return PathKey.normalize(path: path)
+        }
+        #endif
+        return PathKey.normalize(path: NSHomeDirectory())
+    }()
+
+    /// 監視フォルダが同期アプリのフォルダと重なるときの注意（重ならなければ nil）。根拠は `docs/SYNC_FOLDERS.md`。
+    func syncFolderNote(for path: String) -> String? {
+        switch SyncFolderRules.overlap(of: path, home: syncHome) {
+        case nil:
+            return nil
+        case .inside(let service):
+            let name: String
+            switch service {
+            case .iCloudDrive: name = "iCloud Drive"
+            case .cloudStorage(let folder): name = folder
+            case .dropbox: name = "Dropbox"
+            }
+            return "同期アプリ（\(name)）のフォルダの中です。同じ場所を同期アプリも Finder に表示していると、"
+                + "Terrapin のバッジやショートカットメニューが出ないことがあります。"
+                + "また Git は、リポジトリを同期サービスで同期すると壊れることがあると案内しています。"
+        case .containsSyncFolder:
+            return "中に同期アプリのフォルダ（iCloud Drive・CloudStorage・Dropbox）があります。"
+                + "その中では、Terrapin のバッジやショートカットメニューが出ないことがあります。"
+        }
     }
 
     func remove(_ path: String) {

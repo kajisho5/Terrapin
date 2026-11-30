@@ -173,9 +173,9 @@ else
   record FAIL "拡張が Host から状態を受け取りバッジを付ける"
 fi
 if wait_for_log 20 "menu context: inside=true branch=main changes=true"; then
-  record PASS "拡張が右クリックメニュー用の状況（リポジトリ内・ブランチ名・変更あり）を受け取る"
+  record PASS "拡張がショートカットメニュー用の状況（リポジトリ内・ブランチ名・変更あり）を受け取る"
 else
-  record FAIL "拡張が右クリックメニュー用の状況（リポジトリ内・ブランチ名・変更あり）を受け取る"
+  record FAIL "拡張がショートカットメニュー用の状況（リポジトリ内・ブランチ名・変更あり）を受け取る"
 fi
 if wait_for_log 20 "menu context upstream: "; then
   record PASS "拡張が上流との差（ツールバー用）を受け取る"
@@ -355,7 +355,7 @@ if screencapture -x "$OUT/screen.png" >> "$OUT/commands.log" 2>&1 && [ -s "$OUT/
 else
   record INFO "画面キャプチャは取れなかった"
 fi
-record INFO "右クリックメニューの表示と押下は自動では確認していない"
+record INFO "ショートカットメニューの表示と押下は自動では確認していない"
 
 echo "== 9. Finder の画面テスト用の状態（Scripts/finder-ui-test.sh が使う）"
 # 画面テストの実行役はサンドボックスの中で動き、監視フォルダに書けないため、ここで用意しておく。

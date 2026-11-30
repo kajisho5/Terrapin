@@ -37,7 +37,7 @@ public enum MenuOngoingOperation: String, Codable, CaseIterable, Sendable {
     }
 }
 
-/// 右クリックされた場所の状況。Host が答え、拡張が覚えておく（メニューは待たずに返す必要があるため）。
+/// ショートカットメニューを開いた場所の状況。Host が答え、拡張が覚えておく（メニューは待たずに返す必要があるため）。
 public struct MenuContext: Codable, Equatable, Sendable {
     public let isInsideRepository: Bool
     public let repositoryRoot: String?
@@ -91,7 +91,7 @@ public struct MenuContext: Codable, Equatable, Sendable {
     public static let outside = MenuContext(isInsideRepository: false, repositoryRoot: nil, branch: nil, hasChanges: false)
 }
 
-/// 右クリックメニューから実行できる操作。rawValue は Host へ送る名前。
+/// ショートカットメニューから実行できる操作。rawValue は Host へ送る名前。
 public enum MenuAction: String, CaseIterable, Sendable {
     case clone
     case initRepository = "init"
@@ -162,8 +162,8 @@ public enum MenuModel {
     public static let submenuTitle = "Terrapin"
 
     /// - Parameters:
-    ///   - context: 右クリックされた場所の状況。まだ分かっていないときは nil。
-    ///   - selection: 選択されている項目のバッジ状態（項目を選ばずに右クリックしたときは空）。
+    ///   - context: ショートカットメニューを開いた場所の状況。まだ分かっていないときは nil。
+    ///   - selection: 選択されている項目のバッジ状態（項目を選ばずにショートカットメニューを開いたときは空）。
     public static func entries(context: MenuContext?, selection: [BadgeState]) -> [MenuEntry] {
         guard let context else {
             // 状況がまだ届いていない。誤った操作を出さないよう、設定だけにする。
@@ -307,7 +307,7 @@ public enum MenuModel {
         "\(operation.title) の途中です"
     }
 
-    /// 右クリックとツールバーのメニューの先頭に出す、途中の操作の欄（最後に区切り線）。途中の操作が無ければ空。
+    /// ショートカットメニューとツールバーのメニューの先頭に出す、途中の操作の欄（最後に区切り線）。途中の操作が無ければ空。
     ///
     /// 続行・スキップ・中止は、画面なしで直接実行すると競合の残りや結果を確かめられないため、
     /// どれも「進行中の操作」の画面（`conflicts`）を開く。押した項目の名前で、その画面で何をするかを示す。

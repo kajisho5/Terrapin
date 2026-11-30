@@ -33,7 +33,7 @@ extension AppDelegate {
         showRebase(root: context.root, runner: context.runner)
     }
 
-    /// - Parameter preset: 履歴画面の右クリック（Squash・Reword）から開くときの、載せ替え先と行の扱いの初めの指示。
+    /// - Parameter preset: 履歴画面のショートカットメニュー（Squash・Reword）から開くときの、載せ替え先と行の扱いの初めの指示。
     ///   同じリポジトリの Rebase 画面がすでに開いていれば、その画面を前に出すだけで指示は使わない。
     func showRebase(root: String, runner: GitRunner, preset: LogRebasePreset? = nil) {
         let name = (root as NSString).lastPathComponent
@@ -156,7 +156,7 @@ extension AppDelegate {
         Log.host.notice("conflicts window opened")
     }
 
-    // MARK: - 履歴画面の右クリック
+    // MARK: - 履歴画面のショートカットメニュー
 
     /// 履歴画面（`LogWindowModel.onAction`）から呼ぶ。
     /// - Parameters:

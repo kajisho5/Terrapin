@@ -7,3 +7,14 @@ Terrapin is not affiliated with TortoiseGit. It contains no TortoiseGit code or 
 The names "Terrapin" and "SEVENTHWELL" are not licensed for use (Apache License 2.0, section 6).
 
 Third-party components: none are bundled. See docs/THIRD_PARTY.md.
+
+---
+
+（日本語）
+
+この製品は Apache License, Version 2.0 で提供します（LICENSE を見てください）。
+
+Terrapin は TortoiseGit とは無関係です。TortoiseGit のコードや画像は含みません。
+「Terrapin」と「SEVENTHWELL」の名前の使用は許諾していません（Apache License 2.0 の第 6 条）。
+
+第三者の部品: 同梱しているものはありません。docs/THIRD_PARTY.md を見てください。

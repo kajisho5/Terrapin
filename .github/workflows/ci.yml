@@ -68,13 +68,25 @@ jobs:
         # 結果が安定したら、この行を外して失敗を全体の失敗にする。
         continue-on-error: true
         run: ./Scripts/stability-test.sh smoke-output
+      - name: Git LFS のテスト用サーバーを立てる（画面テストの Lock の確認に使う）
+        # 画面テストの実行役はサンドボックスの中で動き、127.0.0.1 で待ち受けられないので、先にここで立てる。
+        # 127.0.0.1 だけで待ち受ける。フォルダは次の手順で TEST_RUNNER_ を付けた環境変数として実行役に渡す。
+        run: |
+          mkdir -p build/lfs-test-server
+          nohup python3 -I Scripts/test-git-lfs-server.py --data build/lfs-test-server/data \
+            --port-file build/lfs-test-server/port --log build/lfs-test-server/requests.log \
+            --lifetime 5400 > build/lfs-test-server/server.err 2>&1 &
+          for i in $(seq 50); do [ -f build/lfs-test-server/port ] && break; sleep 0.2; done
+          echo "port: $(cat build/lfs-test-server/port)"
       - name: 画面操作のテスト
         # 画面の見た目を撮るテスト（ScreenshotGallery*）は、下の「画面一覧」のジョブで別に動かす（時間がかかるため）。
+        env:
+          TEST_RUNNER_TERRAPIN_UITEST_LFS_SERVER: ${{ github.workspace }}/build/lfs-test-server
         run: >
           ./Scripts/ui-test.sh
           -skip-testing:TerrapinUITests/ScreenshotGalleryUITests
           -skip-testing:TerrapinUITests/ScreenshotGalleryMoreUITests
-      - name: Finder の上での表示と操作（右クリックメニュー・ツールバー・バッジ）
+      - name: Finder の上での表示と操作（ショートカットメニュー・ツールバー・バッジ）
         # 疎通確認が用意した状態と、上の画面テストのビルドを使う。画面テストに失敗があっても動かす。
         # 初めて実機で動かす確認なので、まずは結果を集める（結果は smoke-output/finder に残る）。
         # 結果が安定したら、continue-on-error を外して失敗を全体の失敗にする。

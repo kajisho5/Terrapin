@@ -1,6 +1,6 @@
 import Foundation
 
-/// 右クリックメニューの操作内容。Host へ通信で送れないときは URL（terrapin://action?...）に載せて渡す。
+/// ショートカットメニューの操作内容。Host へ通信で送れないときは URL（terrapin://action?...）に載せて渡す。
 public struct ActionRequest: Equatable, Sendable {
     public let name: String
     public let targetPath: String

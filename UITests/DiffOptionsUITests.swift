@@ -1,6 +1,6 @@
 import XCTest
 
-/// 単体の差分画面（右クリックの「Diff」）の、空白の扱いの切り替えを実際に操作して確かめるテスト。名前はすべて架空。
+/// 単体の差分画面（ショートカットメニューの「Diff」）の、空白の扱いの切り替えを実際に操作して確かめるテスト。名前はすべて架空。
 final class DiffOptionsUITests: TerrapinUITestCase {
     /// `--ui-test --action <名前> --target <リポジトリ> --selected <パス>...` で起動する。
     private func launch(action: String, selected: [String]) -> XCUIApplication {

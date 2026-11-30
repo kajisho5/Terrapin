@@ -1,6 +1,6 @@
 import XCTest
 
-/// Finder の上での実際の表示と操作（右クリックメニュー・Commit 画面が開くこと・ツールバー項目）を、
+/// Finder の上での実際の表示と操作（ショートカットメニュー・Commit 画面が開くこと・ツールバー項目）を、
 /// Finder（`com.apple.finder`）を XCUITest から操作して確かめるテスト。名前はすべて架空。
 ///
 /// `Scripts/finder-ui-test.sh` から 1 本ずつ動かす（前提と状態の用意はスクリプトが受け持つ）:
@@ -9,8 +9,12 @@ import XCTest
 /// - 確かめる場所は環境変数で受け取る。xcodebuild には `TEST_RUNNER_` を頭に付けて渡す（実行役には頭を外した名前で届く）。
 ///   - `TERRAPIN_FINDER_UITEST_REPO`: 監視フォルダの中のリポジトリ（変更・追加・未追跡のファイルがある）
 ///   - `TERRAPIN_FINDER_UITEST_OUTSIDE`: 監視フォルダの中の、リポジトリではないフォルダ
-///   - `TERRAPIN_FINDER_UITEST_BRANCH`: いまのブランチ名（右クリックの `Git Commit -> "<ブランチ名>"...` の期待値）
+///   - `TERRAPIN_FINDER_UITEST_BRANCH`: いまのブランチ名（ショートカットメニューの `Git Commit -> "<ブランチ名>"...` の期待値）
 /// - 開く Finder の窓（リスト表示・決まった位置）はスクリプトが用意する。
+/// - 常駐（Host）は `~/Applications/Terrapin.app` から動いている。テストの対象のアプリと同じ bundle ID の
+///   `XCUIApplication(bundleIdentifier:)` は「テストの対象のアプリ」（xctestrun の `UITargetAppPath`）を指し、
+///   既定のビルドの場所（build/Build/Products/Debug）のままでは、動いている常駐を見ない（未起動の扱いになる）。
+///   そのためスクリプトは、`UITargetAppPath` を導入先に書き換えた xctestrun で、このテストを動かす。
 ///
 /// 画面テストの実行役はサンドボックスの中で動き、監視フォルダには書けない。そのため、このテストはファイルを変えず、
 /// 読む・操作するだけにする（ブランチの切り替えやコミットはスクリプトが合間に行う）。
@@ -20,7 +24,7 @@ import XCTest
 final class FinderIntegrationUITests: XCTestCase {
     private let finderBundleIdentifier = "com.apple.finder"
     private let terrapinBundleIdentifier = "com.seventh-well.terrapin"
-    /// 右クリックの下位メニューの名前（`MenuModel.submenuTitle`）。
+    /// ショートカットメニューの下位メニューの名前（`MenuModel.submenuTitle`）。
     private let submenuTitle = "Terrapin"
     /// ツールバー項目の名前（`MenuModel.toolbarItemName`）。
     private let toolbarItemName = "Terrapin"
@@ -69,7 +73,7 @@ final class FinderIntegrationUITests: XCTestCase {
         return any
     }
 
-    /// 画面全体のキャプチャを結果に残す（右クリックメニューやバッジの見た目を後から確かめるため）。
+    /// 画面全体のキャプチャを結果に残す（ショートカットメニューやバッジの見た目を後から確かめるため）。
     private func attachScreen(_ name: String) {
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = name
@@ -77,7 +81,7 @@ final class FinderIntegrationUITests: XCTestCase {
         add(attachment)
     }
 
-    /// いま開いているメニュー（右クリック・ツールバー）の項目名を、結果に文字で残す。
+    /// いま開いているメニュー（ショートカットメニュー・ツールバー）の項目名を、結果に文字で残す。
     /// 1 回の問い合わせ（snapshot）で全体を取る。取れなくてもテストの合否には関わらない。
     private func attachOpenMenuTitles(_ app: XCUIApplication, name: String) {
         var lines: [String] = []
@@ -106,14 +110,14 @@ final class FinderIntegrationUITests: XCTestCase {
         }
     }
 
-    /// ファイルを右クリックしてメニューを開く（右クリックでそのファイルが選ばれる）。
+    /// ファイルのショートカットメニューを開く（副ボタンのクリックでそのファイルが選ばれる）。
     private func openFinderContextMenu(on item: XCUIElement, finder: XCUIApplication, expecting firstTitle: String) {
         item.rightClick()
         let expected = finder.menuItems[firstTitle].firstMatch
         if !expected.waitForExistence(timeout: 10) {
-            attachScreen("右クリックのメニュー（「\(firstTitle)」が出ない）")
-            attachOpenMenuTitles(finder, name: "右クリックのメニューの項目（「\(firstTitle)」が出ない）")
-            XCTFail("右クリックのメニューに「\(firstTitle)」が出ない")
+            attachScreen("ショートカットメニュー（「\(firstTitle)」が出ない）")
+            attachOpenMenuTitles(finder, name: "ショートカットメニューの項目（「\(firstTitle)」が出ない）")
+            XCTFail("ショートカットメニューに「\(firstTitle)」が出ない")
         }
     }
 
@@ -133,7 +137,7 @@ final class FinderIntegrationUITests: XCTestCase {
     /// 下位メニュー `Terrapin` にポインタを載せて開く。
     private func openTerrapinSubmenu(_ finder: XCUIApplication) {
         let submenu = finder.menuItems[submenuTitle].firstMatch
-        XCTAssertTrue(submenu.waitForExistence(timeout: 5), "右クリックのメニューに下位メニュー「\(submenuTitle)」が出ない")
+        XCTAssertTrue(submenu.waitForExistence(timeout: 5), "ショートカットメニューに下位メニュー「\(submenuTitle)」が出ない")
         submenu.hover()
         // 下位メニューの先頭の項目（MenuModel の並び）が出るまで待つ。
         if !finder.menuItems["Pull..."].firstMatch.waitForExistence(timeout: 5) {
@@ -142,7 +146,7 @@ final class FinderIntegrationUITests: XCTestCase {
         XCTAssertTrue(finder.menuItems["Pull..."].firstMatch.waitForExistence(timeout: 5), "下位メニュー「\(submenuTitle)」が開かない")
     }
 
-    // MARK: - 右クリックメニュー
+    // MARK: - ショートカットメニュー
 
     /// 変更のあるファイル: `Git Commit -> "<ブランチ名>"...`・`Git Sync (Pull / Push)...`・`Diff`・下位メニュー `Terrapin` が出る。
     func testContextMenuOnModifiedFileShowsCommitSyncDiffAndSubmenu() throws {
@@ -150,11 +154,11 @@ final class FinderIntegrationUITests: XCTestCase {
         let branch = environment["TERRAPIN_FINDER_UITEST_BRANCH"] ?? "main"
         let finder = XCUIApplication(bundleIdentifier: finderBundleIdentifier)
         let window = finderWindow(finder, folder: repo)
-        attachScreen("右クリックの前（変更のあるファイル）")
+        attachScreen("ショートカットメニューを開く前（変更のあるファイル）")
 
         openFinderContextMenu(on: finderItem("CartView.swift", in: window), finder: finder, expecting: "Git Commit -> \"\(branch)\"...")
-        attachScreen("右クリックのメニュー（変更のあるファイル）")
-        attachOpenMenuTitles(finder, name: "右クリックのメニューの項目（変更のあるファイル）")
+        attachScreen("ショートカットメニュー（変更のあるファイル）")
+        attachOpenMenuTitles(finder, name: "ショートカットメニューの項目（変更のあるファイル）")
         expectMenuItem("Git Sync (Pull / Push)...", in: finder)
         expectMenuItem("Diff", in: finder)
         expectMenuItem(submenuTitle, in: finder)
@@ -178,7 +182,7 @@ final class FinderIntegrationUITests: XCTestCase {
         expectNoMenuItem("Diff", in: finder)
         openTerrapinSubmenu(finder)
         attachScreen("下位メニュー Terrapin（未追跡のファイル）")
-        attachOpenMenuTitles(finder, name: "右クリックのメニューの項目（未追跡のファイル）")
+        attachOpenMenuTitles(finder, name: "ショートカットメニューの項目（未追跡のファイル）")
         expectMenuItem("Add", in: finder)
         expectMenuItem("Add to .gitignore...", in: finder)
         closeFinderMenu(finder)
@@ -192,8 +196,8 @@ final class FinderIntegrationUITests: XCTestCase {
         let window = finderWindow(finder, folder: outside)
 
         openFinderContextMenu(on: finderItem("readme.txt", in: window), finder: finder, expecting: "Git Clone...")
-        attachScreen("右クリックのメニュー（リポジトリの外）")
-        attachOpenMenuTitles(finder, name: "右クリックのメニューの項目（リポジトリの外）")
+        attachScreen("ショートカットメニュー（リポジトリの外）")
+        attachOpenMenuTitles(finder, name: "ショートカットメニューの項目（リポジトリの外）")
         expectMenuItem("Git Create repository here (init)", in: finder)
         expectNoMenuItem("Git Sync (Pull / Push)...", in: finder)
         closeFinderMenu(finder)
@@ -212,18 +216,23 @@ final class FinderIntegrationUITests: XCTestCase {
         finder.menuItems[commitTitle].firstMatch.click()
 
         // 窓のタイトルは AppDelegate.showCommit と同じ「Commit — <フォルダ名>」。
+        // 常駐を見るには、テストの対象のアプリが導入先（常駐の実体）になっている必要がある（クラスの説明を参照）。
         let terrapin = XCUIApplication(bundleIdentifier: terrapinBundleIdentifier)
         let commitWindow = terrapin.windows["Commit — \(repo.lastPathComponent)"].firstMatch
         let opened = commitWindow.waitForExistence(timeout: 30)
         attachScreen("Commit 画面（Finder のメニューから）")
-        XCTAssertTrue(opened, "Finder のメニューから Commit 画面が開かない（常駐の状態: \(terrapin.state.rawValue)）")
+        XCTAssertTrue(
+            opened,
+            "Finder のメニューから Commit 画面が開かない（常駐の状態: \(terrapin.state.rawValue)。"
+                + "1 は未起動の扱いで、テストの対象のアプリが常駐の実体と別の場所を指しているときにも出る）"
+        )
         // Esc はコミットせずに閉じる（CommitFlowUITests.testEscapeClosesWithoutCommitting と同じ）。
         commitWindow.typeKey(XCUIKeyboardKey.escape, modifierFlags: [])
         let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: commitWindow)
         wait(for: [gone], timeout: 15)
     }
 
-    /// ブランチを切り替えたあと（スクリプトが切り替える）、右クリックの Commit の項目が新しいブランチ名になる。
+    /// ブランチを切り替えたあと（スクリプトが切り替える）、ショートカットメニューの Commit の項目が新しいブランチ名になる。
     func testContextMenuFollowsSwitchedBranch() throws {
         let repo = try requiredPath("TERRAPIN_FINDER_UITEST_REPO")
         guard let branch = environment["TERRAPIN_FINDER_UITEST_BRANCH"], branch != "main" else {
@@ -234,7 +243,7 @@ final class FinderIntegrationUITests: XCTestCase {
         let window = finderWindow(finder, folder: repo)
 
         openFinderContextMenu(on: finderItem("CartView.swift", in: window), finder: finder, expecting: "Git Commit -> \"\(branch)\"...")
-        attachScreen("右クリックのメニュー（ブランチの切り替え後）")
+        attachScreen("ショートカットメニュー（ブランチの切り替え後）")
         expectNoMenuItem("Git Commit -> \"main\"...", in: finder)
         closeFinderMenu(finder)
     }
@@ -278,14 +287,14 @@ final class FinderIntegrationUITests: XCTestCase {
             .firstMatch
     }
 
-    /// ツールバーを右クリックして「ツールバーをカスタマイズ」を開き、Terrapin の項目をツールバーへ引いて足す。
+    /// ツールバーのショートカットメニューから「ツールバーをカスタマイズ」を開き、Terrapin の項目をツールバーへ引いて足す。
     private func addToolbarItemByCustomizing(finder: XCUIApplication, window: XCUIElement, toolbar: XCUIElement) throws {
         toolbar.rightClick()
         let customize = finder.menuItems.matching(NSPredicate(format: "title BEGINSWITH %@", "Customize Toolbar")).firstMatch
         guard customize.waitForExistence(timeout: 5) else {
-            attachOpenMenuTitles(finder, name: "ツールバーの右クリックのメニュー")
+            attachOpenMenuTitles(finder, name: "ツールバーのショートカットメニュー")
             closeFinderMenu(finder)
-            throw XCTSkip("ツールバーの右クリックに「Customize Toolbar…」が出ない（未確認）")
+            throw XCTSkip("ツールバーのショートカットメニューに「Customize Toolbar…」が出ない（未確認）")
         }
         customize.click()
         let sheet = window.sheets.firstMatch

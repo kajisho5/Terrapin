@@ -3,7 +3,7 @@ import Observation
 import SwiftUI
 import TerrapinCore
 
-/// 履歴画面の右クリックから開く、コミットを指定した小さな操作。
+/// 履歴画面のショートカットメニューから開く、コミットを指定した小さな操作。
 enum LogCommitActions {
     /// 名前を聞いて、そのコミットを起点にブランチを作る（作ったブランチには切り替えない）。
     /// 書き込みは `queue` を通す。

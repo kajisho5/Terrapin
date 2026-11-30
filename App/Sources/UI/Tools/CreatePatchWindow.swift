@@ -111,7 +111,8 @@ private struct CreatePatchForm: View {
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
-                .frame(width: 400)
+                // 区切りボタンは枠の中で中央に置かれ、見出しより右にずれるので、自分の幅にして左にそろえる。
+                .fixedSize()
                 switch model.kind {
                 case .latest:
                     Stepper("直近 \(model.count) 件", value: $model.count, in: 1...999)
@@ -176,7 +177,7 @@ private struct CreatePatchResult: View {
                 if model.phase == .running {
                     ProgressView().controlSize(.small)
                 } else {
-                    Text("作ったパッチのファイルが、ここに並びます。")
+                    Text("作ったパッチのファイルがここに並びます。")
                         .font(.system(size: 12))
                         .foregroundStyle(.tertiary)
                 }

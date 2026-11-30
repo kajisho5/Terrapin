@@ -284,7 +284,7 @@ private struct PickRevertAddBar: View {
                     ProgressView().controlSize(.small)
                 }
             }
-            Text("足したコミットは、古いもの（先に作られたもの）から順に取り込むよう並べます。")
+            Text("足したコミットは古いもの（先に作られたもの）から順に取り込むよう並べます。")
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
             if let problem = model.addProblem {

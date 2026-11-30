@@ -68,12 +68,12 @@ extension TerrapinUITestCase {
         button.click()
     }
 
-    /// 右クリックのメニューから項目を選ぶ。
+    /// ショートカットメニューから項目を選ぶ。
     func chooseContextMenu(_ app: XCUIApplication, on element: XCUIElement, item: String) {
-        XCTAssertTrue(element.waitForExistence(timeout: 15), "右クリックする行が見つからない")
+        XCTAssertTrue(element.waitForExistence(timeout: 15), "ショートカットメニューを開く行が見つからない")
         element.rightClick()
         let menuItem = app.menuItems[item].firstMatch
-        XCTAssertTrue(menuItem.waitForExistence(timeout: 10), "右クリックのメニューに「\(item)」が出ない")
+        XCTAssertTrue(menuItem.waitForExistence(timeout: 10), "ショートカットメニューに「\(item)」が出ない")
         menuItem.click()
     }
 
@@ -164,7 +164,7 @@ final class StructureUITests: TerrapinUITestCase {
         waitForText(window.staticTexts["status-file-count"], equals: "1 / 2 ファイル")
     }
 
-    /// 行の右クリックの「Revert...」→ 確認で「変更を捨てる」を押すと、そのファイルだけ元に戻る。
+    /// 行のショートカットメニューの「Revert...」→ 確認で「変更を捨てる」を押すと、そのファイルだけ元に戻る。
     func testStatusRevertFromContextMenu() throws {
         try write("v1\n", to: "CartView.swift")
         try git(["add", "-A"])
@@ -188,7 +188,7 @@ final class StructureUITests: TerrapinUITestCase {
 
     // MARK: Worktree
 
-    /// 「新しいブランチ」でワークツリーを作ると `git worktree list` に現れ、右クリックの「削除...」で消える。
+    /// 「新しいブランチ」でワークツリーを作ると `git worktree list` に現れ、ショートカットメニューの「削除...」で消える。
     func testWorktreeCreateWithNewBranchAndRemove() throws {
         let folderName = "sample-shop-feature-payment"
         func registered() -> Bool {
@@ -219,7 +219,7 @@ final class StructureUITests: TerrapinUITestCase {
         XCTAssertEqual(try gitLine(["-C", created.path, "rev-parse", "--abbrev-ref", "HEAD"]), "feature/payment")
         XCTAssertEqual(try currentBranch(), "main", "元のワークツリーのブランチは変わらないこと")
 
-        // 一覧に行が増える。右クリックで削除し、確認で「削除」を押す。
+        // 一覧に行が増える。ショートカットメニューから削除し、確認で「削除」を押す。
         let row = window.staticTexts["worktree-row-\(folderName)"]
         XCTAssertTrue(row.waitForExistence(timeout: 30), "作ったワークツリーが一覧に出ない")
         chooseContextMenu(app, on: row, item: "削除...")

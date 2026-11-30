@@ -4,7 +4,7 @@ import SwiftUI
 import TerrapinCore
 import TerrapinIPC
 
-/// Revert 画面の状態。右クリックで選んだものの下にある、変更されたファイルを一覧にする。
+/// Revert 画面の状態。ショートカットメニューを開いたときに選んでいたものの下にある、変更されたファイルを一覧にする。
 @Observable
 final class RevertWindowModel {
     struct Item: Identifiable, Equatable {

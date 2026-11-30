@@ -29,6 +29,13 @@ final class MaintenanceTests: XCTestCase {
 
     // MARK: - 道具
 
+    /// git が書くのは、シンボリックリンクをたどった実際のパス（Mac の一時フォルダは `/var` → `/private/var`）。比べる側も同じ形にする。
+    private func real(_ path: String) -> String {
+        guard let resolved = realpath(path, nil) else { return path }
+        defer { free(resolved) }
+        return String(cString: resolved)
+    }
+
     /// launchctl の代わりに呼ばせるスクリプトを書く。引数を 1 行ずつ書き留める。`failing` の命令（bootstrap など）だけ失敗する。
     private func writeFakeLaunchctl(failing: String? = nil) throws -> String {
         let path = sandbox.path("fake-launchctl")
@@ -124,13 +131,13 @@ final class MaintenanceTests: XCTestCase {
         let repo = try await makeShop()
         let before = try await service.status(root: repo.root, registered: try await service.registeredPaths(in: repo.root))
         XCTAssertFalse(before.isRegistered)
-        XCTAssertEqual(before.path, repo.root)
+        XCTAssertEqual(before.path, real(repo.root))
 
         let added = try await service.register(root: repo.root)
         XCTAssertEqual(added, [.auto, .strategy, .prefetchEnabled])
 
         let registered = try await service.registeredPaths(in: sandbox.base.path)
-        XCTAssertEqual(registered, [repo.root], "空白と日本語のパスがそのまま入る")
+        XCTAssertEqual(registered, [real(repo.root)], "空白と日本語のパスがそのまま入る")
         XCTAssertTrue(try String(contentsOfFile: globalConfig, encoding: .utf8).contains("[maintenance]"), "一時の global に書かれる")
         let status = try await service.status(root: repo.root, registered: registered)
         XCTAssertTrue(status.isRegistered)
@@ -185,7 +192,7 @@ final class MaintenanceTests: XCTestCase {
 
         try await service.unregister(root: repo.root, restoring: added)
         let value1 = try await service.registeredPaths(in: repo.root)
-        XCTAssertEqual(value1, [other.root], "ほかのリポジトリの登録は残る")
+        XCTAssertEqual(value1, [real(other.root)], "ほかのリポジトリの登録は残る")
         let local = try await localSettings(repo, service: service)
         XCTAssertEqual(local, [:], "登録のときに増えた設定が消えている")
         XCTAssertEqual(MaintenanceScheduler.installedPlists(home: home).count, 3, "unregister は裏の仕組みを止めない")
@@ -228,7 +235,7 @@ final class MaintenanceTests: XCTestCase {
         try await service.stopScheduler(in: repo.root)
         XCTAssertEqual(MaintenanceScheduler.installedPlists(home: home), [])
         let value2 = try await service.registeredPaths(in: repo.root)
-        XCTAssertEqual(value2, [repo.root])
+        XCTAssertEqual(value2, [real(repo.root)])
         let calls = launchctlCalls()
         XCTAssertEqual(calls.count, 3)
         XCTAssertTrue(calls.allSatisfy { $0.hasPrefix("bootout gui/") }, "\(calls)")
@@ -263,7 +270,7 @@ final class MaintenanceTests: XCTestCase {
         let bare = try await sandbox.makeBareRepository("共有 置き場.git")
         try await service.register(root: bare)
         let registered = try await service.registeredPaths(in: bare)
-        XCTAssertEqual(registered, [bare])
+        XCTAssertEqual(registered, [real(bare)])
         let value4 = try await service.status(root: bare, registered: registered).isRegistered
         XCTAssertTrue(value4)
     }

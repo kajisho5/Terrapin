@@ -451,7 +451,7 @@ Clone の画面の「取り方」（Issue #82）。新しい窓は作らず、�
 | 〃 | `Blame` | 追跡中のファイルを 1 つだけ選択 |
 | 〃 | `Properties...` | 項目を 1 つ選択 |
 | 〃 | `Revert...` | 変更あり |
-| 参照 | `Switch / Checkout...` `Create Branch...` `Create Tag...` `Merge...` `Rebase...` `Browse References...` `Revision Graph` `Repo-browser` `Remotes...` | 常に |
+| 参照 | `Switch / Checkout...` `Create Branch...` `Create Tag...` `Merge...` `Rebase...` `Browse References...` `Clean Up Branches...` `Revision Graph` `Repo-browser` `Remotes...` | 常に |
 | Stash | `Stash Save...` `Stash List / Pop...` | 常に |
 | 未追跡 | `Add` `Add to .gitignore...` | 未追跡の項目を選択 |
 | 追跡中 | `Rename...` `Move...` `Delete...` | 追跡中の項目を選択 |
@@ -556,6 +556,7 @@ Clone の画面の「取り方」（Issue #82）。新しい窓は作らず、�
 | Clone | `clone` | `UI/Daily/CloneWindow.swift` |
 | Init / Add | `init` `add` | `AppDelegate+Daily.swift`（確認の窓だけで、専用の画面は無い） |
 | 持ち主の違うフォルダを信頼する | `safe-directory` | `AppDelegate+Daily.swift`（確認の窓だけで、専用の画面は無い。6.7） |
+| Clean Up Branches | `branch-cleanup` | `UI/Refs/BranchCleanupWindow.swift`（20 章） |
 | Add to .gitignore | `ignore` | `UI/Daily/IgnoreWindow.swift` |
 | Revert（ファイルの変更を捨てる） | `revert` | `UI/Daily/RevertWindow.swift` |
 | Stash Save / Stash List・Pop | `stash-save` `stash-pop` | `UI/Daily/StashWindow.swift` |
@@ -927,6 +928,7 @@ TortoiseGit の Client Side Hook Scripts に相当する。git 標準の `.git/h
 - クライアント側フックの登録: 環境変数 `TERRAPIN_UITEST_HOOKS_PATH` が指す場所。
 - 新しいバージョンの確認: 本物の通信をしない。環境変数 `TERRAPIN_UITEST_UPDATE_RESPONSE` が指すファイルを応答（HTTP 200）の本文として読む。無ければ通信せずに失敗にする。自動の確認は始めない。
 - Commit 画面の保存（下書きなど）: 一時フォルダの `terrapin-ui-test-state/` の下に、対象のリポジトリごとに分ける。
+- 操作の控え（20 章）: Commit 画面の保存と同じフォルダの下の `undo/`。
 - 履歴の列の設定も、テスト時は専用の保存先を使う。
 - 終わった操作の通知（8.7）: 本物の通知も許可の要求も行わない（許可のダイアログが出ると、ほかの画面テストのクリックを覆う）。`CompletionNotifier` が、記録だけの `RecordingNotificationBackend` を使う。出したことにした通知は環境変数 `TERRAPIN_UITEST_NOTIFICATION_LOG` が指すファイルに「題、タブ、本文」の 1 行で足す。許可を求められたときの答えは `TERRAPIN_UITEST_NOTIFICATION_AUTHORIZATION`（`deny` で断る）、時間の決まりは `TERRAPIN_UITEST_NOTIFICATION_MIN_SECONDS`、画面が手前にないものとして扱うかは `TERRAPIN_UITEST_NOTIFICATION_ASSUME_BACKGROUND=1` で決める。配布用のビルドを `--ui-test` で起動したときも、本物の通知には触らない（`SystemNotificationBackend` が何もしない）。
 
@@ -969,3 +971,45 @@ TortoiseGit の Client Side Hook Scripts に相当する。git 標準の `.git/h
 - 現状: 設定の「高速化」タブ（8.4）に入っている。リポジトリごとの切り替えで、既定はオフ。`TerrapinCore/Config/FSMonitor.swift` と `FSMonitorTests`。
 - 効果はコードのコメントで 10 万ファイルが 1.1 秒から 0.39 秒、1 万では速くならなかった。Mac の実行機での再計測は**未確認**（`VERIFICATION.md` の 10 万ファイルの遅さの内訳が、裏付けのない推測のため）。
 - 注意: `--no-optional-locks` は索引への書き戻しを避ける（3 章）。fsmonitor や untracked cache は、git が索引に情報を書き戻して効くので、この指定との関係を確かめる必要がある（速度計測の `locked` / `nolock` の比較はそのため）。**推測**。
+
+## 20. 取り込み済みのブランチの掃除と操作の控え
+
+Issue #86。Clean Up Branches の窓（操作名 `branch-cleanup`）は、手元のブランチを取り込み先と比べて並べ、選んだものを消します。消すのは手元のブランチだけで、リモート側は変えません。窓を開いただけでは通信しません。この窓は、Finder のショートカットメニュー（Browse References... の下）、Browse All Refs の上の帯のボタン、メニューバーのリポジトリごとのメニュー、`terrapin branch-cleanup` から開けます。
+
+### 20.1 判定
+
+`TerrapinCore/Refs/BranchCleanup.swift` の `branchCleanupListing` が判定します。`git for-each-ref` で手元とリモートのブランチを 1 回読み、`for-each-ref --merged=<取り込み先>` で取り込み先から辿れるブランチを読みます。
+
+- 取り込み先は、指定がなければ現在のブランチの上流、`origin/HEAD` の指す先、現在のブランチの順に選びます。
+- 取り込み先から辿れるブランチは「取り込み済み」とし、初めからチェックを入れます。
+- 上流の設定があるのに、その参照が手元にないブランチは「上流が消えた」とみなします。git の出力の `[gone]` は表示の言語で変わるので使いません。
+- 上流が消えていて取り込み先から辿れないブランチは、候補に出しますがチェックは入れません。まとめて 1 個のコミットにして取り込まれた（squash）可能性があるだけで、取り込まれたとは確かめていないためです。選んで消すときは 2 段目の確認を出します。
+- 現在のブランチ、別の作業ツリーで使用中のブランチ、取り込み先に選んだブランチ、取り込み先を上流にしているブランチ、取り込まれていないコミットのあるブランチは候補から外し、理由を出します。
+
+### 20.2 削除と控え
+
+`deleteBranches` は順番待ち（`queue.write`）の中で 1 個ずつ消します。1 個ごとに、先端が一覧を作ったときと同じかを確かめ、取り込み済みのものはいまも取り込み先から辿れるかも確かめます。違っていれば消さずに知らせます。git が失敗したらそこで止め、消した分と失敗の理由を出します。`git branch -d` は使いません。git が `-d` で確かめるのは上流に取り込み済みかどうかで、この窓の基準（取り込み先から辿れるか）と違うためです。
+
+消す前に、先端のハッシュと上流の設定（`branch.<名前>.remote` と `.merge`）を控えます。控えは `OperationJournal`（`TerrapinCore/History/OperationJournal.swift`）が `~/Library/Application Support/Terrapin/undo/<リポジトリのパスのハッシュ>.json` に書きます。1 回の実行が 1 件で、リポジトリごとに新しい 20 件を残します。いま控える操作はブランチの削除だけです（ほかの操作は Issue #89）。
+
+控えたコミットは `refs/terrapin/undo/<控えの名前>/<番号>` に結びます。消したブランチのコミットがどのブランチからも辿れなくなっても、この参照があるあいだは `git gc` に消されません。この参照を消すのは、ブランチを元に戻したときと、件数の上限で控えを捨てるときです。
+
+「元に戻す」（`restoreDeletedBranch`）は、同じ名前のブランチを同じコミットに作り直し、上流の設定を戻します。同じ名前のブランチがすでにあれば、作らずに知らせます。
+
+### 20.3 控えの参照を一覧と Push に出さない
+
+`refs/terrapin/` の下はブランチでもタグでもないので、`git branch`、`git push --all`、`git push --tags`、clone には出ません。統合テスト（`BranchCleanupTests`）で確かめています。Terrapin の中で参照を広く読む箇所と送る箇所は次のとおりです。
+
+| 箇所 | 読み方・送り方 | 控えの参照の扱い |
+|---|---|---|
+| Log の「すべてのブランチ」、統計 | `git log --all`、`git shortlog --all` | `--all` の前に `--exclude=refs/terrapin/*` を付けて除く（`UndoRefs.revisionExcludeArguments`） |
+| Revision Graph | `--branches`、`--tags`、`--remotes` | 読む範囲に入らない |
+| Browse All Refs、Switch、Log のブランチの一覧 | `for-each-ref` に `refs/heads`、`refs/remotes`、`refs/tags` | 読む範囲に入らない |
+| コミットを含む参照の一覧 | `for-each-ref --contains` に `refs/heads`、`refs/remotes`、`refs/tags` | 読む範囲に入らない |
+| Push の「すべてのブランチを送る」「すべてのタグ」 | `--all`、`--tags` | 送らない |
+
+`--exclude` は次の `--all` にだけ効きます。`--all` に使うときは `refs/` で始め、末尾の `/*` は自分で書きます（https://git-scm.com/docs/git-rev-list ）。
+
+Log の行に出す参照の印（`--decorate=full`）には、git 2.43.0 では `refs/terrapin/` の参照は出ませんでした。Mac 付属の git では確かめていません。
+
+`git push --mirror` は `refs/` の下を全部送るので、控えの参照も送ります（git 2.43.0 で試しました）。Terrapin の Push の窓に `--mirror` はありません。ただし、リモートに `remote.<名前>.mirror = true` を設定してあるリポジトリでは、ふつうの Push でも控えの参照が送られます（同じく試しました）。この場合の手当てはしていません。

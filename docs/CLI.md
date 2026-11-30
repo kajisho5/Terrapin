@@ -34,6 +34,8 @@ Three actions do not open a window of their own:
 - `open-remote-page [<path>]` opens the page of a file or folder on the remote (origin) in your browser, and `copy-remote-link [<path>]` copies that link. Give at most one path. With no path, the current folder is used.
 - `safe-directory [<path>]` is for a folder that git refuses because a different user owns it. It shows a confirmation, and adds only that repository to `safe.directory` in your global Git settings if you agree.
 
+`branch-cleanup` opens the Clean Up Branches window, where you select merged local branches and delete them. Opening it deletes nothing.
+
 ### Paths
 
 - With no path, the current folder is used.
@@ -163,6 +165,8 @@ terrapin --version                  # Terrapin のバージョンを出す（ア
 
 - `open-remote-page [<パス>]` は、ファイルかフォルダのリモート（origin）のページをブラウザで開きます。`copy-remote-link [<パス>]` は、そのリンクをコピーします。パスは 1 つまでです。省くと今いるフォルダを使います。
 - `safe-directory [<パス>]` は、持ち主が今の利用者と違うために git が断るフォルダで使います。確認を出し、同意したときだけ、そのリポジトリ 1 つを利用者の Git の設定（global）の `safe.directory` に足します。
+
+`branch-cleanup` は、取り込み済みの手元のブランチを選んで消す窓（Clean Up Branches）を開きます。開いただけでは何も消しません。
 
 ### パス
 

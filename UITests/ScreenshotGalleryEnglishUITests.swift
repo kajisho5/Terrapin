@@ -91,4 +91,17 @@ final class ScreenshotGalleryEnglishUITests: GalleryUITestCase {
             }
         }
     }
+
+    func testBranchCleanupInEnglish() throws {
+        try prepareBranchCleanupRepository()
+        galleryRun(launch: { galleryLaunch(action: "branch-cleanup", environment: $0) }) { app in
+            let window = waitForWindow(app, title: "Clean Up Branches — sample-shop")
+            let row = anyElement("branch-cleanup-reason-feature/receipt", in: window)
+            if galleryWait(row, timeout: 20, "要確認のブランチの行") { row.click() }
+            galleryWait(anyElement("branch-cleanup-review-text", in: window), timeout: 10, "要確認の説明")
+            galleryCapture(
+                GalleryShot(id: "en-branch-cleanup", title: "英語: Clean Up Branches", order: 5040), of: window, app: app
+            )
+        }
+    }
 }

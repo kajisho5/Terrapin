@@ -755,4 +755,35 @@ final class ScreenshotGalleryMoreUITests: GalleryUITestCase {
             galleryCapture(GalleryShot(id: "svn", title: "git svn", order: 1030), of: window, app: app)
         }
     }
+
+    // MARK: ブランチの掃除
+
+    /// Clean Up Branches（Issue #86）。消す前と、消したあと。撮ったあとは「すべて元に戻す」で元の状態に戻す
+    /// （明るさを変えて撮り直すとき、同じ手順をもう一度通せるように）。
+    func testBranchCleanup() throws {
+        try prepareBranchCleanupRepository()
+        let tips = [try gitLine(["rev-parse", "feature/payment"]), try gitLine(["rev-parse", "fix/tax-rounding"])]
+        galleryRun(launch: { galleryLaunch(action: "branch-cleanup", environment: $0) }) { app in
+            let window = waitForWindow(app, title: "Clean Up Branches — sample-shop")
+            let row = anyElement("branch-cleanup-reason-feature/receipt", in: window)
+            if galleryWait(row, timeout: 20, "要確認のブランチの行") { row.click() }
+            galleryWait(anyElement("branch-cleanup-review-text", in: window), timeout: 10, "要確認の説明")
+            galleryCapture(
+                GalleryShot(id: "branch-cleanup", title: "Clean Up Branches（消す前）", order: 435), of: window, app: app
+            )
+            let deleteButton = window.buttons["branch-cleanup-delete"]
+            guard galleryWait(deleteButton, timeout: 10, "削除のボタン") else { return }
+            deleteButton.click()
+            pressAlertButton(app, title: "削除")
+            galleryWait(anyElement("branch-cleanup-done", in: window), timeout: 20, "削除の結果")
+            galleryCapture(
+                GalleryShot(id: "branch-cleanup-done", title: "Clean Up Branches（消したあと）", order: 436), of: window, app: app
+            )
+            let restoreAll = window.buttons["branch-cleanup-restore-all"]
+            if galleryWait(restoreAll, timeout: 10, "すべて元に戻すボタン") { restoreAll.click() }
+            waitUntil("消したブランチが元に戻る") {
+                self.branchTip("feature/payment") == tips[0] && self.branchTip("fix/tax-rounding") == tips[1]
+            }
+        }
+    }
 }

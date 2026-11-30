@@ -313,10 +313,12 @@ struct RefBrowserView: View {
     /// タグの「Push...」で、そのタグを送る Push 画面を開く（引数はタグの短い名前）。
     /// nil なら、リモートを選んですぐに送る（Push 画面は開かない）。
     var onPushTag: ((String) -> Void)? = nil
+    /// 上の帯の「Clean Up Branches...」で、取り込み済みのブランチの掃除の画面を開く。nil ならボタンを出さない。
+    var onCleanup: (() -> Void)? = nil
 
     var body: some View {
         VStack(spacing: 0) {
-            RefBrowserTopBar(model: model)
+            RefBrowserTopBar(model: model, onCleanup: onCleanup)
             Divider()
             HSplitView {
                 RefCategoryList(model: model)
@@ -335,6 +337,7 @@ struct RefBrowserView: View {
 
 private struct RefBrowserTopBar: View {
     @Bindable var model: RefBrowserModel
+    let onCleanup: (() -> Void)?
 
     var body: some View {
         HStack(spacing: 10) {
@@ -345,6 +348,11 @@ private struct RefBrowserTopBar: View {
             Spacer(minLength: 8)
             if model.isWorking || model.isLoading {
                 ProgressView().controlSize(.small)
+            }
+            if let onCleanup {
+                Button("Clean Up Branches...") { onCleanup() }
+                    .help("取り込み済みの手元のブランチを、選んでまとめて削除します。")
+                    .accessibilityIdentifier("ref-browser-cleanup")
             }
             Button {
                 Task { await model.load() }

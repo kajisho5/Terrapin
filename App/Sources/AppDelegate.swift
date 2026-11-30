@@ -345,6 +345,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             performRemotePage(for: request, copy: true)
         case .safeDirectory:
             performSafeDirectory(for: request)
+        case .branchCleanup:
+            showBranchCleanup(for: request)
         }
     }
 

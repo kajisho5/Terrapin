@@ -356,6 +356,77 @@
         }
       }
     },
+    "%@ には別のリポジトリ（%@）の控えが入っています。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ enthält die Aufzeichnungen eines anderen Repositorys (%@)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ holds the records of another repository (%@)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ contiene los registros de otro repositorio (%@)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ contient les enregistrements d’un autre dépôt (%@)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ contiene i registri di un altro repository (%@)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ には別のリポジトリ（%@）の控えが入っています。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@에는 다른 저장소(%@)의 기록이 들어 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ contém os registros de outro repositório (%@)."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В %@ хранятся записи другого репозитория (%@)."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 中保存的是另一个仓库（%@）的记录。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 中儲存的是另一個版本庫（%@）的記錄。"
+          }
+        }
+      }
+    },
     "%@ に失敗しました" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7341,6 +7412,77 @@
         }
       }
     },
+    "「%@」という名前のブランチが、もうあります。元に戻すには、先にそのブランチの名前を変えてください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Branch namens „%@“ existiert bereits. Benenne ihn zuerst um, um den gelöschten Branch wiederherzustellen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A branch named “%@” already exists. To restore, rename that branch first."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya existe una rama llamada «%@». Para restaurar, primero cambia el nombre de esa rama."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une branche nommée « %@ » existe déjà. Pour restaurer, renommez d’abord cette branche."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esiste già un branch chiamato “%@”. Per ripristinare, rinomina prima quel branch."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」という名前のブランチが、もうあります。元に戻すには、先にそのブランチの名前を変えてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘%@’(이)라는 이름의 브랜치가 이미 있습니다. 복원하려면 먼저 그 브랜치의 이름을 바꾸십시오."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Já existe um branch chamado “%@”. Para restaurar, renomeie esse branch primeiro."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ветка с именем «%@» уже существует. Чтобы восстановить, сначала переименуйте эту ветку."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名为“%@”的分支已存在。要恢复，请先重命名该分支。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名為「%@」的分支已存在。若要還原，請先重新命名該分支。"
+          }
+        }
+      }
+    },
     "「%@」には UTF-8 として読めない行があるため、ハンク単位では選べません。ファイル単位で選んでください。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7625,6 +7767,77 @@
         }
       }
     },
+    "「%@」の先端だったコミット %@ が、リポジトリに見つかりません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Commit %2$@, die frühere Spitze von „%1$@“, wurde im Repository nicht gefunden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commit %2$@, which was the tip of “%1$@”, was not found in the repository."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se encuentra en el repositorio el commit %2$@, que era la punta de «%1$@»."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le commit %2$@, ancien sommet de « %1$@ », est introuvable dans le dépôt."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il commit %2$@, che era la punta di “%1$@”, non è stato trovato nel repository."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」の先端だったコミット %@ が、リポジトリに見つかりません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘%@’의 끝이었던 커밋 %@을(를) 저장소에서 찾을 수 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O commit %2$@, que era a ponta de “%1$@”, não foi encontrado no repositório."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коммит %2$@, который был вершиной ветки «%1$@», не найден в репозитории."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在仓库中找不到“%@”原先末端的提交 %@。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在版本庫中找不到「%@」原先末端的提交 %@。"
+          }
+        }
+      }
+    },
     "「%@」の内容がハンクを選んだあとで変わりました。差分を読み込み直して、ハンクを選び直してください。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7692,6 +7905,77 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "選擇區塊之後，「%@」的內容發生了變化。請重新載入差異並重新選擇區塊。"
+          }
+        }
+      }
+    },
+    "「%@」の控えが見つかりません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für „%@“ wurde keine Aufzeichnung gefunden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No record was found for “%@”."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se encontró ningún registro de «%@»."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun enregistrement trouvé pour « %@ »."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun registro trovato per “%@”."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」の控えが見つかりません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘%@’의 기록을 찾을 수 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum registro encontrado para “%@”."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запись для «%@» не найдена."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到“%@”的记录。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到「%@」的記錄。"
           }
         }
       }
@@ -7905,6 +8189,77 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你已經鎖定了「%@」。"
+          }
+        }
+      }
+    },
+    "「%@」は、もう元に戻してあります。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ wurde bereits wiederhergestellt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” has already been restored."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» ya se ha restaurado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » a déjà été restaurée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” è già stato ripristinato."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」は、もう元に戻してあります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘%@’은(는) 이미 복원되었습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” já foi restaurado."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» уже восстановлена."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”已经恢复。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」已經還原。"
           }
         }
       }
@@ -18324,6 +18679,77 @@
         }
       }
     },
+    "取り込み先「%@」が見つかりません。読み直してから選び直してください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der unter „Zusammengeführt in“ gewählte Branch „%@“ wurde nicht gefunden. Lade neu und wähle erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The branch “%@” selected under Merged into was not found. Reload, then choose again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se encuentra la rama «%@» elegida en «Fusionada en». Recarga y vuelve a elegir."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La branche « %@ » choisie sous « Fusionnée dans » est introuvable. Rechargez, puis choisissez à nouveau."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il branch “%@” scelto in “Unito a” non è stato trovato. Ricarica e scegli di nuovo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取り込み先「%@」が見つかりません。読み直してから選び直してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "병합 대상 ‘%@’을(를) 찾을 수 없습니다. 다시 읽은 뒤 다시 선택하십시오."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O branch “%@” escolhido em “Mesclado em” não foi encontrado. Recarregue e escolha novamente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ветка «%@», выбранная в поле «Слита в», не найдена. Перезагрузите и выберите снова."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到合并目标“%@”。请重新载入后再选择。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到合併目標「%@」。請重新載入後再選擇。"
+          }
+        }
+      }
+    },
     "取り込んだところで止めます。修正してから続行します。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -21089,6 +21515,77 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法驗證連線目標主機。請確認主機金鑰的指紋後信任，"
+          }
+        }
+      }
+    },
+    "操作の控えのファイルのバージョン %@ には対応していません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version %@ der Datei mit den Vorgangsaufzeichnungen wird nicht unterstützt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version %@ of the operation records file is not supported."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La versión %@ del archivo de registros de operaciones no es compatible."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La version %@ du fichier des enregistrements d’opérations n’est pas prise en charge."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La versione %@ del file dei registri delle operazioni non è supportata."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "操作の控えのファイルのバージョン %@ には対応していません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "작업 기록 파일의 버전 %@은(는) 지원하지 않습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A versão %@ do arquivo de registros de operações não é compatível."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Версия %@ файла с записями операций не поддерживается."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不支持操作记录文件的版本 %@。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不支援操作記錄檔的版本 %@。"
           }
         }
       }

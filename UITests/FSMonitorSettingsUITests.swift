@@ -183,14 +183,14 @@ final class FSMonitorSettingsUITests: TerrapinUITestCase {
         waitForText(identifier: "settings-fsmonitor-programs-list-\(key)", containing: "core.fsmonitor", in: window)
         XCTAssertFalse(FileManager.default.fileExists(atPath: marker.path), "設定画面の読み取りでフックが動いた")
 
-        let trust = window.buttons["settings-fsmonitor-trust-\(key)"]
+        let trust = identified("settings-fsmonitor-trust-\(key)", in: window.buttons)
         XCTAssertTrue(trust.waitForExistence(timeout: 10), "「このリポジトリを信頼する…」が出ない")
         waitUntilEnabled(trust)
         trust.click()
         pressAlertButton(app, title: "信頼する", excluding: "settings-fsmonitor-trust-\(key)")
         waitForText(identifier: "settings-fsmonitor-programs-\(key)", containing: "このリポジトリを信頼しています", in: window)
 
-        let untrust = window.buttons["settings-fsmonitor-untrust-\(key)"]
+        let untrust = identified("settings-fsmonitor-untrust-\(key)", in: window.buttons)
         XCTAssertTrue(untrust.waitForExistence(timeout: 10), "「信頼をやめる」が出ない")
         untrust.click()
         waitForText(identifier: "settings-fsmonitor-programs-\(key)", containing: "自動の読み取りでは使っていません", in: window)

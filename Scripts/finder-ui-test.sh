@@ -14,13 +14,14 @@
 # 判定があいまいなものは合否にせず INFO として残す。失敗は FAIL として数える。
 #
 # 常駐（Host）は ~/Applications/Terrapin.app から launchd が起動している。テストの中の
-# XCUIApplication(bundleIdentifier: "com.seventh-well.terrapin") は、bundle ID がテストの対象のアプリ（xctestrun の
-# UITargetApp*）と同じなので「Target Application」として扱われ、動いている常駐を見ない（未起動 = 状態 1 の扱い）。
-# UITargetAppPath が既定のビルドの場所のとき（実行 46342270457）も、導入先に書き換えたとき（実行 46348467019）も
-# 同じで、Commit 画面は開いていた（常駐のログと添付の画面キャプチャ）のに見つけられなかった。一方、テストが起動して
-# いない Finder（「Application 'com.apple.finder'」）は見えている。そこで、画面テストのビルドが作った xctestrun を写して
-# TerrapinUITests からテストの対象のアプリの指定を取り除き、Terrapin を Finder と同じ扱いにして動かす（prepare_xctestrun）。
-# FinderIntegrationUITests はテストの対象のアプリを使わない（XCUIApplication() を作らない）。
+# XCUIApplication(bundleIdentifier: "com.seventh-well.terrapin") は、UITargetAppPath が既定のビルドの場所のとき
+# （実行 46342270457）も、導入先に書き換えたとき（実行 46348467019）も「Target Application」・状態 1（未起動）で、
+# Commit 画面は開いていた（常駐のログと添付の画面キャプチャ）のに見つけられなかった。Apple の資料
+# （XCUIApplication.init(bundleIdentifier:)）では、macOS の bundle ID のプロキシはテストの対象の依存にある「合うビルド」
+# （xctestrun の DependentProductPaths の build/Build/Products/Debug/Terrapin.app）を選ぶので、別の場所の常駐は
+# 見ない、と考えるのが記録と合う（推測）。UITargetApp* を取り除くと xcodebuild が拒む（実行 46361657167。
+# UITargetAppPath は UI テストに必須: xcodebuild.xctestrun(5)）。そこで xctestrun はビルドが作ったまま使い、
+# テストは場所を指定するプロキシ XCUIApplication(url:) で導入先（TERRAPIN_FINDER_UITEST_APP）を指して窓を探す。
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 
@@ -43,14 +44,11 @@ BADGE_MIN_PIXELS_1X=6
 # 46336023929 の badges-before.png では、青に近い画素（差 60 以内）は窓の中でバッジ 1 つの 6x6 画素の範囲にしか無く、
 # 見本とほぼ同じ色が 4・境目の色が 4（数えて 8）で、2 回とも画素の位置まで同じだった。コミット後の画像では 0。
 ADDED_MIN_PIXELS_1X=4
-# 画面テストのビルド（Scripts/ui-test.sh の build-for-testing）が作る xctestrun の場所と、テストの対象のアプリの指定を取り除いた写し。
+# 画面テストのビルド（Scripts/ui-test.sh の build-for-testing）が作る xctestrun の場所。
 # build-for-testing は xctestrun をビルドの置き場所（-derivedDataPath build の build/Build/Products）に書く。
 # 名前（スキーム名・SDK・アーキテクチャなどを含む）の決まりは公式の資料に書かれていないので、拡張子で探す。
-# __TESTROOT__ は xctestrun のあるフォルダを指すので、写しも同じフォルダに置く（XCTESTRUN は見つけたあとで決める）。
 PRODUCTS="build/Build/Products"
-XCTESTRUN_NAME="terrapin-finder-ui-test.xctestrun"
 XCTESTRUN=""
-PLISTBUDDY="/usr/libexec/PlistBuddy"
 
 mkdir -p "$OUT"
 SUMMARY="$OUT/summary.txt"
@@ -108,15 +106,14 @@ APPLESCRIPT
   return 1
 }
 
-# 画面テストのビルドが作った xctestrun を写し、TerrapinUITests から「テストの対象のアプリ」の指定（UITargetApp* の
-# キー）を取り除く（理由は先頭の説明）。xctestrun には形式が 2 つある（1: 最上位にテストの対象ごとの辞書、
-# 2: TestConfigurations の中の TestTargets の配列。形式 2 は __xctestrun_metadata__ の FormatVersion が 2）。
-# 元と写しの中身は $OUT/xctestrun に残す（失敗したときの手がかり）。
-prepare_xctestrun() {
-  local source changed=0 c t name
+# 画面テストのビルド（Scripts/ui-test.sh の build-for-testing）が作った xctestrun を探す。中身は書き換えない
+# （UITargetAppPath は UI テストには必須で、取り除くと xcodebuild が終了コード 70 で拒む。実行 46361657167）。
+# 常駐の実体はテストの中で場所を指定して探すので（先頭の説明）、テストの対象のアプリはビルドの場所のままでよい。
+# 中身（テストの対象のアプリ・DependentProductPaths）は $OUT/xctestrun に残す（失敗したときの手がかり）。
+find_xctestrun() {
+  local source
   mkdir -p "$OUT/xctestrun"
-  # 写しそのものは除き、いちばん新しいものを使う。
-  source="$(ls -t "$PRODUCTS"/*.xctestrun 2>/dev/null | grep -vF "$XCTESTRUN_NAME" | head -n 1)"
+  source="$(ls -t "$PRODUCTS"/*.xctestrun 2>/dev/null | head -n 1)"
   if [ -z "$source" ]; then
     {
       echo "xctestrun が $PRODUCTS に無い。探した場所の中身:"
@@ -129,54 +126,39 @@ prepare_xctestrun() {
     } >> "$CMDLOG"
     return 1
   fi
-  XCTESTRUN="$(dirname "$source")/$XCTESTRUN_NAME"
-  echo "xctestrun: $source -> $XCTESTRUN" >> "$CMDLOG"
-  cp "$source" "$OUT/xctestrun/original.xctestrun" >> "$CMDLOG" 2>&1
-  plutil -p "$source" > "$OUT/xctestrun/original.txt" 2>&1
-  cp "$source" "$XCTESTRUN" || return 1
-  echo "FormatVersion: $("$PLISTBUDDY" -c "Print :__xctestrun_metadata__:FormatVersion" "$XCTESTRUN" 2>&1)" >> "$CMDLOG"
-  if "$PLISTBUDDY" -c "Print :TestConfigurations" "$XCTESTRUN" > /dev/null 2>&1; then
-    c=0
-    while "$PLISTBUDDY" -c "Print :TestConfigurations:$c" "$XCTESTRUN" > /dev/null 2>&1; do
-      t=0
-      while name="$("$PLISTBUDDY" -c "Print :TestConfigurations:$c:TestTargets:$t:BlueprintName" "$XCTESTRUN" 2>/dev/null)"; do
-        echo "TestConfigurations:$c:TestTargets:$t:BlueprintName = $name" >> "$CMDLOG"
-        if [ "$name" = "TerrapinUITests" ]; then
-          remove_ui_target_app ":TestConfigurations:$c:TestTargets:$t" || return 1
-          changed=$((changed + 1))
-        fi
-        t=$((t + 1))
-      done
-      c=$((c + 1))
-    done
-  elif "$PLISTBUDDY" -c "Print :TerrapinUITests" "$XCTESTRUN" > /dev/null 2>&1; then
-    remove_ui_target_app ":TerrapinUITests" || return 1
-    changed=1
-  else
-    echo "TestConfigurations も最上位の TerrapinUITests も無い（original.txt を見る）" >> "$CMDLOG"
-  fi
-  echo "テストの対象のアプリの指定を取り除いたテストの対象の数: $changed" >> "$CMDLOG"
-  cp "$XCTESTRUN" "$OUT/xctestrun/finder.xctestrun" >> "$CMDLOG" 2>&1
-  plutil -p "$XCTESTRUN" > "$OUT/xctestrun/finder.txt" 2>&1
-  [ "$changed" -gt 0 ]
+  XCTESTRUN="$source"
+  echo "xctestrun（書き換えずに使う）: $XCTESTRUN" >> "$CMDLOG"
+  cp "$XCTESTRUN" "$OUT/xctestrun/original.xctestrun" >> "$CMDLOG" 2>&1
+  plutil -p "$XCTESTRUN" > "$OUT/xctestrun/original.txt" 2>&1
+  grep -E "UITargetApp(Path|BundleIdentifier)|DependentProductPaths|Terrapin\.app" "$OUT/xctestrun/original.txt" >> "$CMDLOG" 2>&1
+  return 0
 }
-# テストの対象の辞書（PlistBuddy のキー）から、UITargetApp で始まるキー（アプリの場所・アプリに渡す環境変数と引数など）を
-# 取り除く。UITargetAppPath が残っていたら失敗にする。
-UI_TARGET_APP_KEYS="UITargetAppPath UITargetAppBundleIdentifier UITargetAppEnvironmentVariables UITargetAppCommandLineArguments UITargetAppPerformanceAntipatternCheckerEnabled"
-remove_ui_target_app() { # remove_ui_target_app <テストの対象の辞書の PlistBuddy のキー>
-  local key
-  for key in $UI_TARGET_APP_KEYS; do
-    if "$PLISTBUDDY" -c "Print ${1}:${key}" "$XCTESTRUN" > /dev/null 2>&1; then
-      echo "${1}:${key} を取り除く（前: $("$PLISTBUDDY" -c "Print ${1}:${key}" "$XCTESTRUN" 2>&1 | head -n 1)）" >> "$CMDLOG"
-      "$PLISTBUDDY" -c "Delete ${1}:${key}" "$XCTESTRUN" >> "$CMDLOG" 2>&1 || return 1
-    fi
-  done
-  ! "$PLISTBUDDY" -c "Print ${1}:UITargetAppPath" "$XCTESTRUN" > /dev/null 2>&1
+
+# 常駐（Terrapin）の窓の題名の一覧を、System Events（テストの外のアクセシビリティ）で読む。結果は標準出力。
+terrapin_window_names() {
+  osascript -e "tell application \"System Events\" to get name of every window of (every application process whose bundle identifier is \"$ID\")" 2>&1
+}
+# テストが閉じられなかった Commit 画面を閉じる（常駐を前に出し、その窓を前に上げて Esc を送る。Esc はコミットせずに閉じる）。
+close_terrapin_window() { # close_terrapin_window <窓の題名>
+  local script="$OUT/close-terrapin-window.applescript"
+  cat > "$script" <<'APPLESCRIPT'
+on run argv
+  set bundleID to item 1 of argv
+  set windowName to item 2 of argv
+  tell application "System Events"
+    set p to first application process whose bundle identifier is bundleID
+    set frontmost of p to true
+    perform action "AXRaise" of window windowName of p
+    delay 1
+    key code 53
+  end tell
+end run
+APPLESCRIPT
+  osascript "$script" "$ID" "$1" >> "$CMDLOG" 2>&1
 }
 
 # FinderIntegrationUITests のテストを 1 本動かし、結果を記録する。
-# xctestrun を用意できなかったときは、これまでどおりスキームで動かす（Commit 画面の確認は常駐を見られずに失敗する。
-# その原因は「1. 前提」の FAIL に出ている）。
+# xctestrun が見つからなかったときは、スキームで動かす（どちらでもテストの対象のアプリはビルドの場所で、同じ動きになる）。
 run_ui_test() { # run_ui_test <テスト名> <説明> <ブランチ名>
   local method="$1" name="$2" branch="$3"
   local result="$OUT/$method.xcresult"
@@ -189,6 +171,7 @@ run_ui_test() { # run_ui_test <テスト名> <説明> <ブランチ名>
   TEST_RUNNER_TERRAPIN_FINDER_UITEST_REPO="$REPO" \
   TEST_RUNNER_TERRAPIN_FINDER_UITEST_OUTSIDE="$OUTSIDE" \
   TEST_RUNNER_TERRAPIN_FINDER_UITEST_BRANCH="$branch" \
+  TEST_RUNNER_TERRAPIN_FINDER_UITEST_APP="$APP" \
     xcodebuild test-without-building \
       "$@" \
       -destination 'platform=macOS' \
@@ -287,11 +270,11 @@ else
   record FAIL "Finder 拡張が有効になっている"
 fi
 xctestrun_ready=no
-if prepare_xctestrun; then
+if find_xctestrun; then
   xctestrun_ready=yes
-  record PASS "テストの対象のアプリの指定を取り除いた xctestrun を用意した（Terrapin を Finder と同じ扱いで見る）"
+  record INFO "画面テストのビルドが作った xctestrun を書き換えずに使う（$(basename "$XCTESTRUN")）"
 else
-  record FAIL "テストの対象のアプリの指定を取り除いた xctestrun を用意した（Terrapin を Finder と同じ扱いで見る。commands.log を見る）"
+  record INFO "画面テストのビルドの xctestrun が無いので、スキームで動かす（commands.log に探した場所）"
 fi
 
 echo "== 2. Finder の表示の固定（リスト表示）とツールバー"
@@ -367,6 +350,20 @@ if open_finder_window "$REPO"; then
   commit_before="$(count_log "commit window opened")"
   menu_action_before="$(count_log "menu action: commit")"
   run_ui_test testCommitItemOpensCommitWindow "ショートカットメニューの Git Commit を押すと Commit 画面が開く" main
+  # テストの外（System Events）から見た常駐の窓の一覧と、テストが残した窓の後片づけ。
+  # テストのプロキシごとの記録は testCommitItemOpensCommitWindow.log の「FinderIntegrationUITests probes:」にある。
+  commit_window="Commit — $(basename "$REPO")"
+  terrapin_window_names > "$OUT/terrapin-windows-after-commit.txt"
+  record INFO "テストの外（System Events）から見た常駐の窓: $(head -c 300 "$OUT/terrapin-windows-after-commit.txt")"
+  if grep -qF "$commit_window" "$OUT/terrapin-windows-after-commit.txt"; then
+    close_terrapin_window "$commit_window"
+    sleep 3
+    if terrapin_window_names | grep -qF "$commit_window"; then
+      record FAIL "テストのあとに残った「${commit_window}」の窓を閉じる（System Events から Esc）"
+    else
+      record INFO "テストのあとに残った「${commit_window}」の窓を、スクリプトが閉じた"
+    fi
+  fi
   if [ "$(count_log "menu action: commit")" -gt "$menu_action_before" ]; then
     record PASS "拡張がメニューの Commit の押下を受け取る（menu action: commit）"
   else
@@ -391,7 +388,7 @@ if git -C "$REPO" switch -c "$SWITCHED_BRANCH" >> "$CMDLOG" 2>&1; then
   run_ui_test testContextMenuFollowsSwitchedBranch \
     "ブランチの切り替え後、ショートカットメニューの Commit の項目が Git Commit -> \"$SWITCHED_BRANCH\"... になる" "$SWITCHED_BRANCH"
   run_ui_test testToolbarItemShowsBranchMenu \
-    "ツールバーの Terrapin の項目を押すと「ブランチ: ${SWITCHED_BRANCH}」のメニューが出る" "$SWITCHED_BRANCH"
+    "ツールバーの Terrapin の項目を押すと「ブランチ: ${SWITCHED_BRANCH}」（英語の Mac では「Branch: ${SWITCHED_BRANCH}」）のメニューが出る" "$SWITCHED_BRANCH"
   defaults read com.apple.finder "NSToolbar Configuration Browser" > "$OUT/finder-toolbar-after.txt" 2>&1
 else
   record FAIL "確認用のリポジトリでブランチを切り替える（${SWITCHED_BRANCH}）"

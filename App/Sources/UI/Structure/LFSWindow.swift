@@ -8,11 +8,20 @@ import TerrapinIPC
 @Observable
 final class LFSWindowModel {
     enum Tab: String, CaseIterable, Identifiable {
-        case files = "ファイル"
-        case patterns = "追跡パターン"
+        case files = "ファイル" // l10n-ignore（識別用。画面には title を出す）
+        case patterns = "追跡パターン" // l10n-ignore（識別用。画面には title を出す）
         case locks = "Lock"
 
         var id: String { rawValue }
+
+        /// 画面に出す名前。
+        var title: String {
+            switch self {
+            case .files: return tr("ファイル")
+            case .patterns: return tr("追跡パターン")
+            case .locks: return rawValue
+            }
+        }
     }
 
     struct FileRow: Identifiable, Equatable {
@@ -108,7 +117,7 @@ final class LFSWindowModel {
     @MainActor
     func loadLocks() async {
         isWorking = true
-        runningText = "Lock の一覧を問い合わせ中"
+        runningText = tr("Lock の一覧を問い合わせ中")
         errorText = nil
         hint = nil
         await readLocks()
@@ -134,10 +143,10 @@ final class LFSWindowModel {
         let pattern = newPattern.trimmingCharacters(in: .whitespaces)
         guard !pattern.isEmpty else { return }
         let service = self.service
-        let ok = await perform(running: "追跡パターンを追加中") { try await service.track(pattern: pattern) }
+        let ok = await perform(running: tr("追跡パターンを追加中")) { try await service.track(pattern: pattern) }
         if ok {
             newPattern = ""
-            hint = ".gitattributes に「\(pattern)」を追加しました。Commit 画面で .gitattributes をコミットしてください。"
+            hint = tr(".gitattributes に「\(pattern)」を追加しました。Commit 画面で .gitattributes をコミットしてください。")
         }
     }
 
@@ -145,7 +154,7 @@ final class LFSWindowModel {
     @MainActor
     func pull(paths: [String]) async {
         let service = self.service
-        let text = paths.isEmpty ? "すべての実体を取得中（時間がかかることがあります）" : "実体を取得中"
+        let text = paths.isEmpty ? tr("すべての実体を取得中（時間がかかることがあります）") : tr("実体を取得中")
         _ = await perform(running: text) { try await service.pull(paths: paths) }
     }
 
@@ -154,7 +163,7 @@ final class LFSWindowModel {
         let trimmed = path.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else { return }
         let service = self.service
-        let ok = await performLockOperation(running: "Lock を取得中") { try await service.lock(path: trimmed) }
+        let ok = await performLockOperation(running: tr("Lock を取得中")) { try await service.lock(path: trimmed) }
         if ok {
             lockPath = ""
         } else {
@@ -165,7 +174,7 @@ final class LFSWindowModel {
     @MainActor
     func unlock(path: String, force: Bool) async {
         let service = self.service
-        let ok = await performLockOperation(running: "Lock を解除中") { try await service.unlock(path: path, force: force) }
+        let ok = await performLockOperation(running: tr("Lock を解除中")) { try await service.unlock(path: path, force: force) }
         if !ok && !force {
             await adviseAfterFailure { LFSLockAdvice.afterFailedUnlock(path: path, verified: $0) }
         }
@@ -249,7 +258,7 @@ private struct LFSTopBar: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text("Git LFS — \(model.repositoryName)")
                     .font(.system(size: 14, weight: .semibold))
-                Text(model.versionText.isEmpty ? "大きなファイルを別の場所に置いて管理する仕組みです。" : model.versionText)
+                Text(model.versionText.isEmpty ? tr("大きなファイルを別の場所に置いて管理する仕組みです。") : model.versionText)
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -262,7 +271,7 @@ private struct LFSTopBar: View {
             }
             if model.isAvailable {
                 Picker("表示", selection: $model.tab) {
-                    ForEach(LFSWindowModel.Tab.allCases) { Text($0.rawValue).tag($0) }
+                    ForEach(LFSWindowModel.Tab.allCases) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
@@ -345,7 +354,7 @@ private struct LFSFilesPane: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
-                Text("\(model.files.count) ファイル（ポインタのまま \(model.pointerCount)）")
+                Text(tr("\(model.files.count) ファイル（ポインタのまま \(model.pointerCount)）"))
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("lfs-file-count")
@@ -367,7 +376,7 @@ private struct LFSFilesPane: View {
             LFSFileHeader()
             Divider()
             if model.files.isEmpty {
-                Text(model.isLoading ? "" : "LFS で管理されているファイルはありません。")
+                Text(model.isLoading ? "" : tr("LFS で管理されているファイルはありません。"))
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -388,9 +397,9 @@ private struct LFSFilesPane: View {
 private struct LFSFileHeader: View {
     var body: some View {
         HStack(spacing: 8) {
-            StructureColumnTitle(text: "パス")
-            StructureColumnTitle(text: "サイズ", width: LFSColumns.size)
-            StructureColumnTitle(text: "作業ツリー", width: LFSColumns.state)
+            StructureColumnTitle(text: tr("パス"))
+            StructureColumnTitle(text: tr("サイズ"), width: LFSColumns.size)
+            StructureColumnTitle(text: tr("作業ツリー"), width: LFSColumns.state)
         }
         .font(.system(size: 11, weight: .semibold))
         .foregroundStyle(.secondary)
@@ -425,15 +434,15 @@ private struct LFSFileRowView: View {
     @ViewBuilder
     private var stateMark: some View {
         if file.isCheckedOut {
-            StructureMark(text: "実体あり", color: Theme.badgeColor(.clean))
+            StructureMark(text: tr("実体あり"), color: Theme.badgeColor(.clean))
         } else {
-            StructureMark(text: "ポインタのまま", color: Theme.badgeColor(.modified))
+            StructureMark(text: tr("ポインタのまま"), color: Theme.badgeColor(.modified))
                 .help(pointerHelp)
         }
     }
 
     private var pointerHelp: String {
-        file.isDownloaded ? "実体は取得済みで、作業ツリーに反映されていません。" : "実体はまだ取得されていません。"
+        file.isDownloaded ? tr("実体は取得済みで、作業ツリーに反映されていません。") : tr("実体はまだ取得されていません。")
     }
 }
 
@@ -475,7 +484,7 @@ private struct LFSPatternsPane: View {
             .background(Theme.panel)
             Divider()
             if model.patterns.isEmpty {
-                Text(model.isLoading ? "" : "追跡パターンはありません。")
+                Text(model.isLoading ? "" : tr("追跡パターンはありません。"))
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -501,7 +510,7 @@ private struct LFSPatternRowView: View {
                 .textSelection(.enabled)
                 .accessibilityIdentifier("lfs-pattern-row-\(pattern.pattern)")
             if pattern.isExcluded {
-                StructureMark(text: "除外", color: Theme.badgeColor(.untracked))
+                StructureMark(text: tr("除外"), color: Theme.badgeColor(.untracked))
             }
             Spacer(minLength: 8)
             Text(pattern.source)
@@ -566,9 +575,9 @@ private struct LFSLocksPane: View {
 private struct LFSLockHeader: View {
     var body: some View {
         HStack(spacing: 8) {
-            StructureColumnTitle(text: "パス")
-            StructureColumnTitle(text: "持ち主", width: LFSColumns.owner)
-            StructureColumnTitle(text: "Lock した日時", width: LFSColumns.date)
+            StructureColumnTitle(text: tr("パス"))
+            StructureColumnTitle(text: tr("持ち主"), width: LFSColumns.owner)
+            StructureColumnTitle(text: tr("Lock した日時"), width: LFSColumns.date)
         }
         .font(.system(size: 11, weight: .semibold))
         .foregroundStyle(.secondary)
@@ -619,11 +628,11 @@ private struct LFSLockMenu: View {
     }
 
     private func forceUnlock() {
-        let owner = row.lock.ownerName ?? "不明"
+        let owner = row.lock.ownerName ?? tr("不明")
         guard RefPrompts.confirm(
-            title: "「\(row.lock.path)」の Lock を強制的に解除しますか？",
-            message: "持ち主（\(owner)）が編集中の場合、その人の作業とぶつかることがあります。",
-            actionTitle: "強制的に解除"
+            title: tr("「\(row.lock.path)」の Lock を強制的に解除しますか？"),
+            message: tr("持ち主（\(owner)）が編集中の場合、その人の作業とぶつかることがあります。"),
+            actionTitle: tr("強制的に解除")
         ) else { return }
         let model = self.model
         let path = row.lock.path

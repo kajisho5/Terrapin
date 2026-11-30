@@ -7,7 +7,7 @@ final class DiffOptionsUITests: TerrapinUITestCase {
         let app = XCUIApplication()
         var arguments = ["--ui-test", "--action", action, "--target", repo.path]
         for path in selected { arguments += ["--selected", repo.appendingPathComponent(path).path] }
-        app.launchArguments = arguments
+        app.launchArguments = arguments + launchLanguage
         app.launchEnvironment = gitEnvironment
         app.launch()
         return app

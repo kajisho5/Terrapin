@@ -31,7 +31,7 @@ public enum CommitTemplate {
         var isDirectory: ObjCBool = false
         guard FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory) else { return nil }
         if isDirectory.boolValue {
-            throw GitConfigError.templateUnreadable(path: path, reason: "フォルダである")
+            throw GitConfigError.templateUnreadable(path: path, reason: tr("フォルダである"))
         }
         let data: Data
         do {
@@ -40,7 +40,7 @@ public enum CommitTemplate {
             throw GitConfigError.templateUnreadable(path: path, reason: String(describing: error))
         }
         guard let text = String(data: data, encoding: .utf8) else {
-            throw GitConfigError.templateUnreadable(path: path, reason: "UTF-8 として読めない")
+            throw GitConfigError.templateUnreadable(path: path, reason: tr("UTF-8 として読めない"))
         }
         return text
     }

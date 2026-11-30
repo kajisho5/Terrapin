@@ -138,7 +138,7 @@ public struct RepositoryOperations: Sendable {
             try await git(arguments, paths: selected)
         }
         guard let hash = try await resolve("HEAD") else {
-            throw GitError(arguments: arguments, exitCode: 0, stderr: "HEAD を確認できない")
+            throw GitError(arguments: arguments, exitCode: 0, stderr: tr("HEAD を確認できない"))
         }
         return hash
     }

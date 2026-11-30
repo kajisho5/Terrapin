@@ -40,7 +40,7 @@ public struct CommitMessageHistory: Sendable {
             // 直前の記録の終わりの改行が、次の記録の頭に付くことがある。
             let trimmedHead = text.drop { $0 == "\n" }
             guard let separator = trimmedHead.firstIndex(of: "\u{1F}") else {
-                throw GitConfigError.malformedOutput("git log の出力に区切りが無い")
+                throw GitConfigError.malformedOutput(tr("git log の出力に区切りが無い"))
             }
             let email = trimmedHead[..<separator].lowercased()
             let body = trimmingTrailingNewlines(String(trimmedHead[trimmedHead.index(after: separator)...]))

@@ -15,9 +15,9 @@ public enum CommitMessageLint {
         public var message: String {
             switch self {
             case .subjectTooLong(let line, let length, let limit):
-                return "\(line) 行目（件名）が \(length) 文字です。\(limit) 文字までが目安です。"
+                return tr("\(line) 行目（件名）が \(length) 文字です。\(limit) 文字までが目安です。")
             case .missingBlankLine(let line):
-                return "\(line) 行目は空行にすると、件名と本文が分かれます。"
+                return tr("\(line) 行目は空行にすると、件名と本文が分かれます。")
             }
         }
     }

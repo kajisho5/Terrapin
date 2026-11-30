@@ -76,8 +76,8 @@ public struct RequestPullService: Sendable {
     /// 2 つのコミットのマージベース。共通の祖先が無いときは nil（`git merge-base` は終了コード 1 を返す）。
     /// それ以外の失敗（参照が無いなど）は `GitError` のまま投げる。
     public func mergeBase(_ first: String, _ second: String) async throws -> String? {
-        let left = try ToolsSupport.requireRevision(first, label: "比べるコミット")
-        let right = try ToolsSupport.requireRevision(second, label: "比べるコミット")
+        let left = try ToolsSupport.requireRevision(first, label: tr("比べるコミット"))
+        let right = try ToolsSupport.requireRevision(second, label: tr("比べるコミット"))
         do {
             let result = try await runner.run(["merge-base", left, right], in: root, readOnly: true)
             let hash = ToolsSupport.trimmed(result.stdout)

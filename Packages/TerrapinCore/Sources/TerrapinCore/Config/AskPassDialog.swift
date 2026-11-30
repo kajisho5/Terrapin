@@ -46,7 +46,7 @@ public struct AskPassDialog: Equatable, Sendable {
     /// `.confirmation` で OK を押したときに返す答え。
     public let confirmedAnswer: String?
 
-    public static let helperHintText = "キーチェーンに保存するには設定の Git タブで credential.helper を osxkeychain にしてください。"
+    public static let helperHintText = tr("キーチェーンに保存するには設定の Git タブで credential.helper を osxkeychain にしてください。")
 
     /// 質問文から入力欄を決める。
     /// - Parameters:
@@ -56,13 +56,13 @@ public struct AskPassDialog: Equatable, Sendable {
         switch mode {
         case .confirm:
             return AskPassDialog(
-                title: "SSH の確認", message: shown, style: .confirmation, fingerprint: nil,
-                okTitle: "許可する", cancelTitle: "許可しない", helperHint: nil, confirmedAnswer: "yes"
+                title: tr("SSH の確認"), message: shown, style: .confirmation, fingerprint: nil,
+                okTitle: tr("許可する"), cancelTitle: tr("許可しない"), helperHint: nil, confirmedAnswer: "yes"
             )
         case .notify:
             return AskPassDialog(
                 title: "SSH", message: shown, style: .notice, fingerprint: nil,
-                okTitle: "閉じる", cancelTitle: "閉じる", helperHint: nil, confirmedAnswer: nil
+                okTitle: tr("閉じる"), cancelTitle: tr("閉じる"), helperHint: nil, confirmedAnswer: nil
             )
         case .input:
             break
@@ -73,38 +73,38 @@ public struct AskPassDialog: Equatable, Sendable {
         switch prompt {
         case .username(let target):
             return AskPassDialog(
-                title: "ユーザー名の入力",
-                message: "\(AskPassPrompt.redactingURLPasswords(target)) のユーザー名を入力してください。",
-                style: .textField, fingerprint: nil, okTitle: "OK", cancelTitle: "キャンセル",
+                title: tr("ユーザー名の入力"),
+                message: tr("\(AskPassPrompt.redactingURLPasswords(target)) のユーザー名を入力してください。"),
+                style: .textField, fingerprint: nil, okTitle: "OK", cancelTitle: tr("キャンセル"),
                 helperHint: hint, confirmedAnswer: nil
             )
         case .password(let target):
             return AskPassDialog(
-                title: "パスワードの入力",
-                message: "\(AskPassPrompt.redactingURLPasswords(target)) のパスワード（またはアクセストークン）を入力してください。",
-                style: .secureField, fingerprint: nil, okTitle: "OK", cancelTitle: "キャンセル",
+                title: tr("パスワードの入力"),
+                message: tr("\(AskPassPrompt.redactingURLPasswords(target)) のパスワード（またはアクセストークン）を入力してください。"),
+                style: .secureField, fingerprint: nil, okTitle: "OK", cancelTitle: tr("キャンセル"),
                 helperHint: hint, confirmedAnswer: nil
             )
         case .sshPassphrase(let keyPath):
             return AskPassDialog(
-                title: "SSH 鍵のパスフレーズ",
-                message: "鍵 \(keyPath) のパスフレーズを入力してください。",
-                style: .secureField, fingerprint: nil, okTitle: "OK", cancelTitle: "キャンセル",
+                title: tr("SSH 鍵のパスフレーズ"),
+                message: tr("鍵 \(keyPath) のパスフレーズを入力してください。"),
+                style: .secureField, fingerprint: nil, okTitle: "OK", cancelTitle: tr("キャンセル"),
                 helperHint: nil, confirmedAnswer: nil
             )
         case .hostKeyConfirmation(let host, let fingerprint, _):
-            let name = host.map { "「\($0)」" } ?? "接続先"
+            let name = host.map { tr("「\($0)」") } ?? tr("接続先")
             return AskPassDialog(
-                title: "接続先のホストを信頼しますか",
-                message: "\(name)には初めて接続します。指紋が接続先の公開している値と一致するときだけ信頼してください。\n\n\(shown)",
-                style: .confirmation, fingerprint: fingerprint, okTitle: "信頼する", cancelTitle: "やめる",
+                title: tr("接続先のホストを信頼しますか"),
+                message: tr("\(name)には初めて接続します。指紋が接続先の公開している値と一致するときだけ信頼してください。\n\n\(shown)"),
+                style: .confirmation, fingerprint: fingerprint, okTitle: tr("信頼する"), cancelTitle: tr("やめる"),
                 helperHint: nil, confirmedAnswer: "yes"
             )
         case .other:
             // 何を聞かれているか分からないので、入力は隠しておく。
             return AskPassDialog(
-                title: "認証の入力", message: shown, style: .secureField, fingerprint: nil,
-                okTitle: "OK", cancelTitle: "キャンセル", helperHint: nil, confirmedAnswer: nil
+                title: tr("認証の入力"), message: shown, style: .secureField, fingerprint: nil,
+                okTitle: "OK", cancelTitle: tr("キャンセル"), helperHint: nil, confirmedAnswer: nil
             )
         }
     }

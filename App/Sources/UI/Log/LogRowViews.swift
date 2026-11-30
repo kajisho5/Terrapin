@@ -26,6 +26,7 @@ enum LogLayout {
 /// 枝分かれ図と参照ラベルの色。
 enum LogColors {
     /// レーンの色。macOS 標準の色なので、ライト・ダークのどちらでも見える明るさに切り替わる。
+    /// 黄は HEAD の印だけに使うので、線には使わない（7 番目は Theme の茶）。
     static let lanes: [Color] = [
         Color(nsColor: .systemBlue),
         Color(nsColor: .systemOrange),
@@ -33,7 +34,7 @@ enum LogColors {
         Color(nsColor: .systemPink),
         Color(nsColor: .systemPurple),
         Color(nsColor: .systemTeal),
-        Color(nsColor: .systemYellow),
+        Theme.graphLaneBrown,
         Color(nsColor: .systemRed),
     ]
 
@@ -43,7 +44,7 @@ enum LogColors {
 
     static func ref(_ style: RefLabelStyle) -> Color {
         switch style {
-        case .head: return Color(nsColor: .systemRed)
+        case .head: return Theme.head
         case .currentBranch: return Color(nsColor: .systemGreen)
         case .localBranch: return Color(nsColor: .systemGreen)
         case .remoteBranch: return Color(nsColor: .systemPurple)
@@ -63,7 +64,7 @@ struct LogColumnHeader: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            Text(graphWidth > 16 ? "図" : "")
+            Text(graphWidth > 16 ? tr("図") : "")
                 .frame(width: graphWidth, alignment: .center)
             Text("メッセージ")
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -241,30 +242,32 @@ struct RefLabel: View {
         let style = LogDisplay.style(ref)
         let color = LogColors.ref(style)
         let strong = style == .head || style == .currentBranch
+        // HEAD は黄の地に墨の文字（アイコン・ロゴと同じ約束）。明るい地でも形が分かるよう、縁も墨にする（ロゴの i の点と同じ）。
+        let isHead = style == .head
         Text(ref.name)
             .font(.system(size: 10, weight: .semibold))
             .lineLimit(1)
             .truncationMode(.middle)
-            .foregroundStyle(strong ? Color.white : color)
+            .foregroundStyle(isHead ? Theme.onHead : strong ? Color.white : color)
             .padding(.horizontal, 5)
             .frame(height: 16)
             .background(strong ? color : color.opacity(0.16), in: RoundedRectangle(cornerRadius: 3))
             .overlay {
                 RoundedRectangle(cornerRadius: 3)
-                    .stroke(color.opacity(0.6), lineWidth: 1)
+                    .stroke(isHead ? Theme.onHead.opacity(0.6) : color.opacity(0.6), lineWidth: 1)
             }
             .fixedSize(horizontal: !shrinks, vertical: true)
-            .help(shrinks ? "\(ref.name)（\(helpText(style))）" : helpText(style))
+            .help(shrinks ? tr("\(ref.name)（\(helpText(style))）") : helpText(style))
     }
 
     private func helpText(_ style: RefLabelStyle) -> String {
         switch style {
-        case .head: return "HEAD（今いる場所）"
-        case .currentBranch: return "現在のブランチ"
-        case .localBranch: return "ローカルブランチ"
-        case .remoteBranch: return "リモートブランチ"
-        case .tag: return "タグ"
-        case .other: return "参照"
+        case .head: return tr("HEAD（今いる場所）")
+        case .currentBranch: return tr("現在のブランチ")
+        case .localBranch: return tr("ローカルブランチ", context: "1 つ")
+        case .remoteBranch: return tr("リモートブランチ", context: "1 つ")
+        case .tag: return tr("タグ", context: "1 つ")
+        case .other: return tr("参照")
         }
     }
 }

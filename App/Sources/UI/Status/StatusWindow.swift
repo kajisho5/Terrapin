@@ -220,7 +220,7 @@ private struct UpstreamDifference: View {
                     .lineLimit(1)
             }
             .font(.system(size: 11, design: .monospaced))
-            .help("↑ は \(upstream) へまだ送っていないコミット、↓ は取り込んでいないコミットの数です（最後に Fetch した時点）。")
+            .help(tr("↑ は \(upstream) へまだ送っていないコミット、↓ は取り込んでいないコミットの数です（最後に Fetch した時点）。"))
         } else {
             Text("上流なし")
                 .font(.system(size: 11))
@@ -288,10 +288,10 @@ private struct StatusFileList: View {
     private func confirmRevert(_ item: StatusOverview.File) {
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = "「\(StatusPathText.name(of: item.id))」の変更を捨てますか？"
-        alert.informativeText = "コミットされていない変更が失われます。この操作は取り消せません。"
-        alert.addButton(withTitle: "変更を捨てる")
-        alert.addButton(withTitle: "キャンセル")
+        alert.messageText = tr("「\(StatusPathText.name(of: item.id))」の変更を捨てますか？")
+        alert.informativeText = tr("コミットされていない変更が失われます。この操作は取り消せません。")
+        alert.addButton(withTitle: tr("変更を捨てる"))
+        alert.addButton(withTitle: tr("キャンセル"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         Task { await model.revert(item.id) }
     }
@@ -389,7 +389,7 @@ private struct StatusBottomBar: View {
                 .frame(maxHeight: 72)
             }
             HStack(spacing: 10) {
-                Text("\(model.visibleFiles.count) / \(model.files.count) ファイル")
+                Text(tr("\(model.visibleFiles.count) / \(model.files.count) ファイル"))
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("status-file-count")

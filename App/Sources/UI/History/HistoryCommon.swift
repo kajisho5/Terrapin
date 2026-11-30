@@ -29,7 +29,7 @@ enum HistoryAlerts {
         alert.messageText = message
         alert.informativeText = informative
         alert.addButton(withTitle: confirmTitle)
-        alert.addButton(withTitle: "キャンセル")
+        alert.addButton(withTitle: tr("キャンセル"))
         return alert.runModal() == .alertFirstButtonReturn
     }
 
@@ -38,7 +38,7 @@ enum HistoryAlerts {
         let alert = NSAlert()
         alert.alertStyle = .warning
         alert.messageText = title
-        alert.informativeText = "git の出力:"
+        alert.informativeText = tr("git の出力:")
         let scroll = NSTextView.scrollableTextView()
         scroll.frame = NSRect(x: 0, y: 0, width: 420, height: 120)
         if let textView = scroll.documentView as? NSTextView {
@@ -48,7 +48,7 @@ enum HistoryAlerts {
             textView.font = NSFont.monospacedSystemFont(ofSize: 11, weight: .regular)
         }
         alert.accessoryView = scroll
-        alert.addButton(withTitle: "閉じる")
+        alert.addButton(withTitle: tr("閉じる"))
         alert.runModal()
     }
 }
@@ -171,6 +171,88 @@ struct HistoryTextEditor: View {
         .frame(height: height)
         .background(RoundedRectangle(cornerRadius: 6).fill(Color(nsColor: .textBackgroundColor)))
         .overlay(RoundedRectangle(cornerRadius: 6).stroke(Theme.separator, lineWidth: 1))
+    }
+}
+
+/// 合わせる前の「競合しそうか」の 1 行（Merge・Cherry-pick・Revert・Rebase の画面）。
+/// 競合しそうなときは押すと名前の一覧を開く。調べられなかったとき（nil や `.unavailable`）は何も出さない。
+/// 識別子: 1 行は `<prefix>-conflict-preview`、名前の一覧は `<prefix>-conflict-preview-files`。
+struct ConflictPreviewLine: View {
+    let preview: MergePreview?
+    /// 識別子の頭（例: "merge"）。
+    let identifierPrefix: String
+    /// 何コミットも順に当てる操作（Cherry-pick・Revert・Rebase）か。添える説明が変わる。
+    let sequential: Bool
+    @State private var showsFiles = false
+
+    var body: some View {
+        if let preview, let headline = preview.headline {
+            switch preview {
+            case .conflicts(let paths, _):
+                conflicts(headline: headline, paths: paths)
+            default:
+                Label(headline, systemImage: "checkmark.circle")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .help(MergePreview.limitationNote(sequential: sequential))
+                    .accessibilityIdentifier("\(identifierPrefix)-conflict-preview")
+            }
+        }
+    }
+
+    private func conflicts(headline: String, paths: [String]) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Button {
+                showsFiles.toggle()
+            } label: {
+                Label(headline, systemImage: showsFiles ? "chevron.down" : "chevron.right")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.orange)
+            }
+            .buttonStyle(.borderless)
+            .help("押すと、競合しそうなファイルの名前を出します")
+            .accessibilityIdentifier("\(identifierPrefix)-conflict-preview")
+            if showsFiles {
+                VStack(alignment: .leading, spacing: 2) {
+                    ForEach(paths, id: \.self) { path in
+                        Text(path)
+                            .font(.system(size: 11, design: .monospaced))
+                            .textSelection(.enabled)
+                    }
+                    Text(MergePreview.limitationNote(sequential: sequential))
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.leading, 18)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("\(identifierPrefix)-conflict-preview-files")
+            }
+        }
+        // 相手が変わって中身が変わったら、一覧は閉じた状態から出し直す。
+        .onChange(of: paths) { showsFiles = false }
+    }
+}
+
+extension MergePreviewUnavailable {
+    /// ログに残す短い説明（画面には出さない）。
+    var logText: String {
+        switch self {
+        case .gitTooOld(let version, let needed): return "git \(version) is older than \(needed)"
+        case .unknownGitVersion: return "unknown git version"
+        case .unsupported: return "unsupported commit shape"
+        case .failed(let exitCode): return "git exited with \(exitCode)"
+        case .timedOut: return "timed out"
+        case .cancelled: return "cancelled"
+        }
+    }
+}
+
+enum ConflictPreviewLog {
+    /// 調べられなかった理由をログに残す（取り消しは普通のことなので残さない）。
+    static func record(_ preview: MergePreview, screen: String) {
+        guard case .unavailable(let reason) = preview, reason != .cancelled else { return }
+        Log.host.notice("conflict preview unavailable (\(screen, privacy: .public)): \(reason.logText, privacy: .public)")
     }
 }
 

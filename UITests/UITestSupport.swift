@@ -1,5 +1,12 @@
 import XCTest
 
+/// アプリを起動するときの画面の言語（Issue #27）。起動引数で、その起動だけの言語を決める（macOS の NSArgumentDomain）。
+/// 既存のテストは日本語の文言や窓の題で部品を探すので、日本語で起動する（CI の実行機の Mac は英語なので、指定しないと英語になる）。
+enum UITestLanguage {
+    static let japanese = ["-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP"]
+    static let english = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+}
+
 /// 画面操作のテストで共通に使う準備（一時リポジトリの作成、git の実行、アプリの起動、待ち合わせ）。
 /// 書き方は `CommitFlowUITests` と同じ。名前はすべて架空。
 class TerrapinUITestCase: XCTestCase {
@@ -21,6 +28,9 @@ class TerrapinUITestCase: XCTestCase {
     override func tearDownWithError() throws {
         if let base { try? FileManager.default.removeItem(at: base) }
     }
+
+    /// 起動するときの言語の引数。英語の画面を確かめるテストは `UITestLanguage.english` に変える。
+    var launchLanguage: [String] { UITestLanguage.japanese }
 
     var gitEnvironment: [String: String] {
         [
@@ -100,7 +110,7 @@ class TerrapinUITestCase: XCTestCase {
     /// `--ui-test --action <名前> --target <リポジトリ>` で起動する（操作名は MenuAction の rawValue）。
     func launch(action: String) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["--ui-test", "--action", action, "--target", repo.path]
+        app.launchArguments = ["--ui-test", "--action", action, "--target", repo.path] + launchLanguage
         app.launchEnvironment = gitEnvironment
         app.launch()
         return app
@@ -120,7 +130,7 @@ class TerrapinUITestCase: XCTestCase {
         let app = XCUIApplication()
         var arguments = ["--ui-test", "--action", action, "--target", (target ?? repo).path]
         for path in relativePaths { arguments += ["--selected", repo.appendingPathComponent(path).path] }
-        app.launchArguments = arguments
+        app.launchArguments = arguments + launchLanguage
         app.launchEnvironment = gitEnvironment.merging(
             extraEnvironment.merging(["TERRAPIN_UITEST_PANEL_ANSWERS": panelAnswers.joined(separator: "|")]) { _, new in new }
         ) { _, new in new }

@@ -1,0 +1,315 @@
+"""Scripts/check-localization.py の試験。Mac も Xcode も要らない（一時フォルダに小さなリポジトリの形を作る）。
+
+実行: python3 -m unittest discover -s Scripts/tests -v
+"""
+import contextlib
+import importlib.util
+import io
+import json
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+
+sys.dont_write_bytecode = True
+HERE = os.path.dirname(os.path.abspath(__file__))
+SCRIPT = os.path.join(os.path.dirname(HERE), "check-localization.py")
+spec = importlib.util.spec_from_file_location("check_localization", SCRIPT)
+cl = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(cl)
+
+PLIST = """<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0">
+<dict>
+\t<key>CFBundleDevelopmentRegion</key>
+\t<string>en</string>
+\t<key>CFBundleLocalizations</key>
+\t<array>
+\t\t<string>en</string>
+\t\t<string>ja</string>
+\t</array>
+\t<key>NSLocalNetworkUsageDescription</key>
+\t<string>Used for Git servers on the same network.</string>
+</dict>
+</plist>
+"""
+
+
+def literals(source):
+    return cl.SwiftLexer("test.swift", source).run()
+
+
+def entry(values, state="translated"):
+    return {
+        "extractionState": "manual",
+        "localizations": {lang: {"stringUnit": {"state": state, "value": value}} for lang, value in values.items()},
+    }
+
+
+class LexerTests(unittest.TestCase):
+    def test_interpolation_becomes_placeholder_and_percent_is_escaped(self):
+        lit = literals('let a = tr("「\\(name)」に \\(count) 件（100%）")\n')[0]
+        self.assertEqual(lit.tr_key(), "「%@」に %@ 件（100%%）")
+        self.assertTrue(lit.has_interpolation)
+
+    def test_nested_literals_and_parentheses_inside_interpolation(self):
+        found = literals('tr("この\\(isFolder ? tr("フォルダ") : f("(x)"))の履歴")\n')
+        keys = sorted(lit.tr_key() for lit in found)
+        self.assertIn("この%@の履歴", keys)
+        self.assertIn("フォルダ", keys)
+        self.assertIn("(x)", keys)
+
+    def test_escapes_comments_and_raw_strings(self):
+        source = '// "コメント"\n/* "囲み /* 入れ子 */ コメント" */\nlet r = #"\\d+ "引用""#\nlet s = "改行\\n\\"引用\\"\\u{3042}"\n'
+        found = literals(source)
+        self.assertEqual([lit.text for lit in found], ['\\d+ "引用"', '改行\n"引用"あ'])
+
+    def test_multiline_literal_is_dedented(self):
+        source = 'let s = """\n    一行目\n      二行目\n    """\n'
+        self.assertEqual(literals(source)[0].text, "一行目\n  二行目")
+
+
+class ScanTests(unittest.TestCase):
+    def scan(self, source, allow_auto=True):
+        errors = []
+        found = cl.scan_source(os.path.join(cl.ROOT, "x.swift"), source, "T", errors, allow_auto)
+        return found, errors
+
+    def test_swiftui_literal_is_looked_up_by_swiftui(self):
+        found, errors = self.scan('Text("コミット")\nButton("閉じる") { close() }\n.help("説明")\n')
+        self.assertEqual(errors, [])
+        self.assertEqual([(f.key, f.how) for f in found], [("コミット", "auto"), ("閉じる", "auto"), ("説明", "auto")])
+
+    def test_untranslated_japanese_is_an_error(self):
+        _, errors = self.scan('let a = "日本語のまま"\nText("件数 \\(n)")\nText("連結" + x)\nNSAlert().messageText = "確認"\n')
+        self.assertEqual(len(errors), 4, errors)
+
+    def test_swiftui_position_is_not_trusted_outside_the_app(self):
+        _, errors = self.scan('Text("コミット")\n', allow_auto=False)
+        self.assertEqual(len(errors), 1)
+
+    def test_ignore_mark_and_english_literals(self):
+        found, errors = self.scan('case a = "識別用" // l10n-ignore\nlet b = "English only"\n')
+        self.assertEqual((found, errors), ([], []))
+
+    def test_context_becomes_part_of_the_key(self):
+        found, errors = self.scan('let a = tr("追加", context: "状態")\nlet b = tr("\\(n) 件", context: "数")\n')
+        self.assertEqual(errors, [])
+        self.assertEqual([f.key for f in found], ["追加||状態", "%@ 件||数"])
+        _, errors = self.scan('let a = tr("追加", context: name)\n')
+        self.assertTrue(any("文脈は補間の無い文字列 1 つ" in error for error in errors), errors)
+
+    def test_tr_must_wrap_a_single_literal(self):
+        _, errors = self.scan('tr("前" + "後")\n')
+        self.assertTrue(any("tr( の中は文字列 1 つだけ" in error for error in errors), errors)
+        self.assertTrue(any("訳を通っていない" in error for error in errors), errors)  # 「後」は訳を通らない
+
+
+class FormatTests(unittest.TestCase):
+    def test_placeholders(self):
+        self.assertIsNone(cl.check_format("%@ / %@ 件", "%@ of %@", "tr"))
+        self.assertIsNone(cl.check_format("%@ 件中 %@ 件目", "%2$@ of %1$@", "tr"))
+        self.assertIsNone(cl.check_format("100%% 完了", "100%% done", "tr"))
+        self.assertIsNotNone(cl.check_format("%@ 件", "items", "tr"))
+        self.assertIsNotNone(cl.check_format("%@ と %@", "%1$@ and %1$@", "tr"))
+        self.assertIsNotNone(cl.check_format("%@ と %@", "%1$@ and %@", "tr"))
+        self.assertIsNotNone(cl.check_format("%@ 件", "%d items", "tr"))
+        self.assertIsNotNone(cl.check_format("進捗", "50% done", "auto"))
+
+
+class CatalogTests(unittest.TestCase):
+    """一時フォルダを ROOT にして、表の確かめ方を試す。"""
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.saved = (cl.ROOT, cl.SOURCES, cl.SWIFTUI_SOURCES, cl.INFO_PLISTS)
+        cl.ROOT = self.dir
+        cl.SOURCES = [("App/Sources", "App/Localizable.xcstrings")]
+        cl.SWIFTUI_SOURCES = ("App/Sources",)
+        cl.INFO_PLISTS = [("App/Info.plist", "App/InfoPlist.xcstrings")]
+        os.makedirs(os.path.join(self.dir, "App/Sources"))
+        self.write("App/Info.plist", PLIST)
+        self.write("App/Sources/View.swift", 'Text("コミット")\nlet m = tr("\\(n) 件")\n')
+        self.save("App/InfoPlist.xcstrings", {"NSLocalNetworkUsageDescription": entry({
+            "en": "Used for Git servers on the same network.", "ja": "同じネットワークの Git のサーバーに使います。",
+        })})
+
+    def tearDown(self):
+        cl.ROOT, cl.SOURCES, cl.SWIFTUI_SOURCES, cl.INFO_PLISTS = self.saved
+        shutil.rmtree(self.dir)
+
+    def write(self, rel, text):
+        with open(os.path.join(self.dir, rel), "w", encoding="utf-8") as handle:
+            handle.write(text)
+
+    def save(self, rel, strings):
+        cl.save_catalog(rel, {"sourceLanguage": "en", "strings": strings, "version": "1.0"})
+
+    def load(self, rel):
+        with open(os.path.join(self.dir, rel), encoding="utf-8") as handle:
+            return json.load(handle)
+
+    def run_main(self, *argv):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = cl.main(list(argv))
+        return code, out.getvalue()
+
+    def good_strings(self):
+        return {
+            "コミット": entry({"en": "Commit", "ja": "コミット"}),
+            "%@ 件": entry({"en": "%@ items", "ja": "%@ 件"}),
+        }
+
+    def test_complete_catalog_passes(self):
+        self.save("App/Localizable.xcstrings", self.good_strings())
+        code, out = self.run_main()
+        self.assertEqual(code, 0, out)
+        self.assertIn("言語: en, ja", out)
+
+    def test_missing_unused_and_untranslated_keys_fail(self):
+        strings = self.good_strings()
+        del strings["%@ 件"]
+        strings["使っていない"] = entry({"en": "Unused", "ja": "使っていない"})
+        strings["コミット"] = entry({"en": "コミット", "ja": "コミット"})
+        self.save("App/Localizable.xcstrings", strings)
+        code, out = self.run_main()
+        self.assertEqual(code, 1)
+        self.assertIn("鍵が無い", out)
+        self.assertIn("使われていない鍵", out)
+        self.assertIn("鍵（日本語）のまま", out)
+
+    def test_japanese_value_must_equal_the_key(self):
+        strings = self.good_strings()
+        strings["コミット"] = entry({"en": "Commit", "ja": "コミットする"})
+        self.save("App/Localizable.xcstrings", strings)
+        code, out = self.run_main()
+        self.assertEqual(code, 1)
+        self.assertIn("日本語の値が鍵と違う", out)
+
+    def test_add_missing_writes_an_entry_that_still_fails_until_translated(self):
+        self.save("App/Localizable.xcstrings", {"コミット": entry({"en": "Commit", "ja": "コミット"})})
+        code, _ = self.run_main("--add-missing")
+        self.assertEqual(code, 1)
+        added = self.load("App/Localizable.xcstrings")["strings"]["%@ 件"]
+        self.assertEqual(added["localizations"]["ja"]["stringUnit"]["value"], "%@ 件")
+        self.assertEqual(added["localizations"]["en"]["stringUnit"]["state"], "new")
+        code, out = self.run_main()
+        self.assertEqual(code, 1)
+        self.assertIn("en の訳が無い", out)
+
+    def test_adding_a_language_requires_it_everywhere(self):
+        self.save("App/Localizable.xcstrings", self.good_strings())
+        code, _ = self.run_main("--add-language", "ko")
+        self.assertEqual(code, 0)
+        code, out = self.run_main()
+        self.assertEqual(code, 1)
+        self.assertIn("言語: en, ja, ko", out)
+        self.assertIn("ko の訳が無い", out)
+        self.assertIn("NSLocalNetworkUsageDescription の ko が無い", out)
+        self.assertIn("CFBundleLocalizations を対応する言語（en, ja, ko）にする", out)
+        self.write("App/Info.plist", PLIST.replace("\t\t<string>ja</string>\n", "\t\t<string>ja</string>\n\t\t<string>ko</string>\n"))
+
+        strings = self.load("App/Localizable.xcstrings")["strings"]
+        strings["コミット"]["localizations"]["ko"] = {"stringUnit": {"state": "translated", "value": "커밋"}}
+        strings["%@ 件"]["localizations"]["ko"] = {"stringUnit": {"state": "translated", "value": "%@개"}}
+        self.save("App/Localizable.xcstrings", strings)
+        info = self.load("App/InfoPlist.xcstrings")["strings"]
+        info["NSLocalNetworkUsageDescription"]["localizations"]["ko"] = {
+            "stringUnit": {"state": "translated", "value": "같은 네트워크의 Git 서버에 사용합니다."}
+        }
+        self.save("App/InfoPlist.xcstrings", info)
+        code, out = self.run_main()
+        self.assertEqual(code, 0, out)
+
+    def test_third_language_values_are_checked_like_english(self):
+        strings = self.good_strings()
+        strings["コミット"]["localizations"]["de"] = {"stringUnit": {"state": "translated", "value": "コミット"}}
+        strings["%@ 件"]["localizations"]["de"] = {"stringUnit": {"state": "translated", "value": "Elemente"}}
+        self.save("App/Localizable.xcstrings", strings)
+        info = self.load("App/InfoPlist.xcstrings")["strings"]
+        info["NSLocalNetworkUsageDescription"]["localizations"]["de"] = {
+            "stringUnit": {"state": "translated", "value": "Für Git-Server im selben Netzwerk."}
+        }
+        self.save("App/InfoPlist.xcstrings", info)
+        code, out = self.run_main()
+        self.assertEqual(code, 1)
+        self.assertIn("de の値にかながある", out)
+        self.assertIn("de: %@ の数が合わない", out)
+
+    def test_plural_variations(self):
+        self.write("App/Sources/View.swift", 'Text("コミット")\nlet m = tr("\\(count: n) 件")\n')
+        plural = {
+            "en": {"variations": {"plural": {
+                "one": {"stringUnit": {"state": "translated", "value": "%lld item"}},
+                "other": {"stringUnit": {"state": "translated", "value": "%lld items"}},
+            }}},
+            "ja": {"stringUnit": {"state": "translated", "value": "%lld 件"}},
+        }
+        strings = {"コミット": entry({"en": "Commit", "ja": "コミット"}),
+                   "%lld 件": {"extractionState": "manual", "localizations": plural}}
+        self.save("App/Localizable.xcstrings", strings)
+        code, out = self.run_main()
+        self.assertEqual(code, 0, out)
+
+        plural["en"]["variations"]["plural"]["one"]["stringUnit"]["value"] = "%@ item"
+        del plural["en"]["variations"]["plural"]["other"]
+        self.save("App/Localizable.xcstrings", strings)
+        code, out = self.run_main()
+        self.assertEqual(code, 1)
+        self.assertIn("other が要る", out)
+        self.assertIn("%@ と %lld の並びが鍵と違う", out)
+
+    def test_count_text_must_have_a_single_argument(self):
+        self.write("App/Sources/View.swift", 'Text("コミット")\nlet m = tr("\\(name) に \\(count: n) 件")\n')
+        self.save("App/Localizable.xcstrings", {"コミット": entry({"en": "Commit", "ja": "コミット"}),
+                                                "%@ に %lld 件": entry({"en": "%@: %lld", "ja": "%@ に %lld 件"})})
+        code, out = self.run_main()
+        self.assertEqual(code, 1)
+        self.assertIn("差し込む値をその数 1 つだけにする", out)
+
+    def test_context_keys_and_roles(self):
+        self.write("App/Sources/View.swift",
+                   'Text("コミット")\nButton("追加") { add() }\nswitch s { case .added: return tr("追加", context: "状態") }\n')
+        strings = {"コミット": entry({"en": "Commit", "ja": "コミット"}),
+                   "追加": entry({"en": "Add", "ja": "追加"}),
+                   "追加||状態": entry({"en": "Added", "ja": "追加"})}
+        self.save("App/Localizable.xcstrings", strings)
+        code, out = self.run_main()
+        self.assertEqual(code, 0, out)
+
+        # 同じ鍵を、ボタンと状態の名前の両方に使うと知らせる
+        self.write("App/Sources/View.swift",
+                   'Text("コミット")\nButton("追加") { add() }\nswitch s { case .added: return tr("追加") }\n')
+        self.save("App/Localizable.xcstrings", {k: v for k, v in strings.items() if k != "追加||状態"})
+        code, out = self.run_main()
+        self.assertEqual(code, 1)
+        self.assertIn("操作", out)
+        self.assertIn('tr("追加", context: "…")', out)
+
+    def test_invalid_language_id_is_refused(self):
+        code, out = self.run_main("--add-language", "korean")
+        self.assertEqual(code, 1)
+        self.assertIn("言語 ID の形ではない", out)
+
+    def test_info_plist_value_must_match_english_and_region_must_be_english(self):
+        self.save("App/Localizable.xcstrings", self.good_strings())
+        self.write("App/Info.plist", PLIST.replace("<string>en</string>", "<string>ja</string>")
+                   .replace("Used for Git servers", "Used for some servers"))
+        code, out = self.run_main()
+        self.assertEqual(code, 1)
+        self.assertIn("CFBundleDevelopmentRegion を en にする", out)
+        self.assertIn("英語の値と同じにする", out)
+
+
+class RepositoryTests(unittest.TestCase):
+    def test_this_repository_passes(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = cl.main([])
+        self.assertEqual(code, 0, out.getvalue()[-3000:])
+
+
+if __name__ == "__main__":
+    unittest.main()

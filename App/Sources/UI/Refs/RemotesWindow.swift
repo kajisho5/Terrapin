@@ -62,8 +62,8 @@ final class RemotesWindowModel {
     }
 
     static func urlProblem(_ url: String) -> String? {
-        if url.hasPrefix("-") { return "「-」で始まる URL は使えません。" }
-        if url.contains(where: { $0.isNewline || $0 == "\0" }) { return "改行は使えません。" }
+        if url.hasPrefix("-") { return tr("「-」で始まる URL は使えません。") }
+        if url.contains(where: { $0.isNewline || $0 == "\0" }) { return tr("改行は使えません。") }
         return nil
     }
 
@@ -197,7 +197,7 @@ struct RemotesWindowView: View {
         VStack(spacing: 0) {
             RefDialogHeader(
                 title: "Remote — \(model.repositoryName)",
-                explanation: "取得（Fetch）・送信（Push）の相手になるリモートを管理します。"
+                explanation: tr("取得（Fetch）・送信（Push）の相手になるリモートを管理します。")
             )
             Divider()
             RemoteList(model: model)
@@ -224,7 +224,7 @@ struct RemotesWindowView: View {
             }
             Button("閉じる") { onClose() }
                 .keyboardShortcut(.cancelAction)
-            Button(model.isAdding ? "追加" : "保存") { Task { await model.save() } }
+            Button(model.isAdding ? tr("追加") : tr("保存")) { Task { await model.save() } }
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.return, modifiers: .command)
                 .disabled(!model.canSave)
@@ -238,9 +238,9 @@ struct RemotesWindowView: View {
     private func confirmRemove() {
         guard let item = model.selectedItem else { return }
         guard RefPrompts.confirm(
-            title: "リモート「\(item.id)」を削除しますか？",
-            message: "このリモートの設定と、手元にあるリモートのブランチ（\(item.id)/…）の記録、追跡の設定が消えます。サーバー上のリポジトリは消えません。",
-            actionTitle: "削除"
+            title: tr("リモート「\(item.id)」を削除しますか？"),
+            message: tr("このリモートの設定と、手元にあるリモートのブランチ（\(item.id)/…）の記録、追跡の設定が消えます。サーバー上のリポジトリは消えません。"),
+            actionTitle: tr("削除")
         ) else { return }
         Task { await model.remove(item.id) }
     }
@@ -306,7 +306,7 @@ private struct RemoteEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(model.isAdding ? "新しいリモートを追加" : "「\(model.selection ?? "")」を編集")
+                Text(model.isAdding ? tr("新しいリモートを追加") : tr("「\(model.selection ?? "")」を編集"))
                     .font(.system(size: 12, weight: .semibold))
                 Spacer()
                 if !model.isAdding {
@@ -316,15 +316,15 @@ private struct RemoteEditor: View {
                 }
             }
             field(
-                title: "名前", placeholder: "例: origin", text: $model.editName, problem: model.nameProblem,
+                title: tr("名前"), placeholder: tr("例: origin"), text: $model.editName, problem: model.nameProblem,
                 identifier: "remote-name"
             )
             field(
-                title: "Fetch URL", placeholder: "例: https://git.example.invalid/sample-shop.git",
+                title: "Fetch URL", placeholder: tr("例: https://git.example.invalid/sample-shop.git"),
                 text: $model.editFetchURL, problem: model.fetchURLProblem, identifier: "remote-fetch-url"
             )
             field(
-                title: "Push URL", placeholder: "空なら Fetch URL と同じ",
+                title: "Push URL", placeholder: tr("空なら Fetch URL と同じ"),
                 text: $model.editPushURL, problem: model.pushURLProblem, identifier: "remote-push-url"
             )
         }

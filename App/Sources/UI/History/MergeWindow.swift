@@ -13,7 +13,7 @@ enum MergeFastForwardChoice: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .allowed: return "Fast-forward を許可"
+        case .allowed: return tr("Fast-forward を許可")
         case .never: return "No fast-forward"
         case .only: return "Fast-forward only"
         }
@@ -45,17 +45,21 @@ final class MergeWindowModel {
     var noCommit = false
     var useMessage = false
     var message = ""
+    /// 合わせる前の「競合しそうか」。nil は未調査か調べ中。
+    private(set) var conflictPreview: MergePreview?
 
     let root: String
     private let runner: GitRunner
     private let operations: HistoryOperations
     private let queue: RepositoryQueue
+    private let previewService: MergePreviewService
 
     init(root: String, runner: GitRunner, queue: RepositoryQueue) {
         self.root = root
         self.runner = runner
         self.operations = HistoryOperations(root: root, runner: runner)
         self.queue = queue
+        self.previewService = MergePreviewService(root: root, runner: runner)
     }
 
     var repositoryName: String { (root as NSString).lastPathComponent }
@@ -74,6 +78,30 @@ final class MergeWindowModel {
     private(set) var hasCompleted = false
 
     var canRun: Bool { !isLoading && !isRunning && !hasCompleted && problem == nil }
+
+    /// 変わったら「競合しそうか」を調べ直す（画面の `.task(id:)` から。前の調べは取り消される）。
+    var conflictPreviewKey: String {
+        hasCompleted ? "" : source.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// マージ元に選んだ相手と合わせたら競合しそうかを、作業ツリーと索引に触れずに調べる（`git merge-tree`）。
+    /// 読むだけなので書き込みの順番待ちは通さない（`MergePreviewService` の説明）。
+    @MainActor
+    func refreshConflictPreview() async {
+        conflictPreview = nil
+        let ref = conflictPreviewKey
+        guard !ref.isEmpty else { return }
+        // 入力欄に打っている途中で何度も git を起こさないよう、少し待ってから調べる。
+        do {
+            try await Task.sleep(nanoseconds: 300_000_000)
+        } catch {
+            return
+        }
+        let result = await previewService.merge(ref)
+        guard !Task.isCancelled else { return }
+        ConflictPreviewLog.record(result, screen: "merge")
+        conflictPreview = result
+    }
 
     @MainActor
     func load() async {
@@ -106,9 +134,9 @@ final class MergeWindowModel {
             // Fast-forward only で早送りできないときは、git に任せて失敗させる前に、理由を日本語で出して止める
             // （git の失敗の文面は英語で、利用者の設定やバージョンで変わるため）。
             if options.fastForward == .only, !(try await operations.isAncestor("HEAD", of: ref)) {
-                errorText = "Fast-forward only を選んでいますが、早送りできないためマージしませんでした。"
-                    + "現在のブランチに、\(ref) に含まれていないコミットがあります。"
-                    + "マージコミットを作ってよければ「Fast-forward を許可」を、相手の上に載せ直すなら Rebase を使ってください。"
+                errorText = tr("Fast-forward only を選んでいますが、早送りできないためマージしませんでした。")
+                    + tr("現在のブランチに、\(ref) に含まれていないコミットがあります。")
+                    + tr("マージコミットを作ってよければ「Fast-forward を許可」を、相手の上に載せ直すなら Rebase を使ってください。")
                 return false
             }
             let result = try await queue.write(root: root) {
@@ -118,8 +146,8 @@ final class MergeWindowModel {
             case .completed:
                 hasCompleted = true
                 completedText = options.squash
-                    ? "変更を 1 つにまとめて索引に載せました。Commit 画面でコミットしてください。"
-                    : "Merge が完了しました。"
+                    ? tr("変更を 1 つにまとめて索引に載せました。Commit 画面でコミットしてください。")
+                    : tr("Merge が完了しました。")
                 return false
             case .conflicted, .paused:
                 return true
@@ -142,7 +170,7 @@ struct MergeWindowView: View {
         VStack(spacing: 0) {
             HistoryHeader(
                 title: "Merge — \(model.repositoryName)",
-                subtitle: "選んだブランチやタグを、現在のブランチ（\(model.currentBranch ?? "detached HEAD")）に取り込みます。"
+                subtitle: tr("選んだブランチやタグを、現在のブランチ（\(model.currentBranch ?? "detached HEAD")）に取り込みます。")
             )
             Divider()
             ScrollView {
@@ -193,12 +221,12 @@ private struct MergeOptionsForm: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HistorySectionTitle(text: "マージ元")
+            HistorySectionTitle(text: tr("マージ元"))
             RefChoiceField(
-                text: $model.source, choices: model.sources, placeholder: "ブランチ・タグ・コミット", identifier: "merge-source"
+                text: $model.source, choices: model.sources, placeholder: tr("ブランチ・タグ・コミット"), identifier: "merge-source"
             )
 
-            HistorySectionTitle(text: "オプション")
+            HistorySectionTitle(text: tr("オプション"))
             Picker("早送り", selection: $model.fastForward) {
                 ForEach(MergeFastForwardChoice.allCases) { choice in
                     Text(choice.title).tag(choice)
@@ -215,9 +243,10 @@ private struct MergeOptionsForm: View {
             Toggle("メッセージを指定する", isOn: $model.useMessage)
                 .accessibilityIdentifier("merge-use-message")
             if model.useMessage {
-                HistoryTextEditor(text: $model.message, placeholder: "マージコミットのメッセージ")
+                HistoryTextEditor(text: $model.message, placeholder: tr("マージコミットのメッセージ"))
             }
 
+            ConflictPreviewLine(preview: model.conflictPreview, identifierPrefix: "merge", sequential: false)
             if let problem = model.problem {
                 HistoryProblemText(text: problem)
             }
@@ -230,5 +259,6 @@ private struct MergeOptionsForm: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .task(id: model.conflictPreviewKey) { await model.refreshConflictPreview() }
     }
 }

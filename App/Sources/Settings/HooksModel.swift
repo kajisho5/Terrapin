@@ -31,7 +31,7 @@ final class HooksModel {
             errorText = nil
         } catch {
             loadFailed = true
-            errorText = "フックの登録を読めませんでした: \(Self.describe(error))"
+            errorText = tr("フックの登録を読めませんでした: \(Self.describe(error))")
         }
     }
 
@@ -54,7 +54,7 @@ final class HooksModel {
     @discardableResult
     private func write(_ new: [ClientHook]) -> Bool {
         if loadFailed {
-            errorText = "登録ファイルを読めない状態のため、保存しません（ファイルを壊さないためです）。\(Self.storePath) を確かめてください。"
+            errorText = tr("登録ファイルを読めない状態のため、保存しません（ファイルを壊さないためです）。\(Self.storePath) を確かめてください。")
             return false
         }
         do {
@@ -63,7 +63,7 @@ final class HooksModel {
             errorText = nil
             return true
         } catch {
-            errorText = "フックの登録を保存できませんでした: \(Self.describe(error))"
+            errorText = tr("フックの登録を保存できませんでした: \(Self.describe(error))")
             return false
         }
     }
@@ -71,10 +71,10 @@ final class HooksModel {
     static func describe(_ error: Error) -> String {
         guard let hookError = error as? ClientHookError else { return String(describing: error) }
         switch hookError {
-        case .invalidFormat(let detail): return "ファイルの形式が正しくありません（\(detail)）"
-        case .unsupportedVersion(let version): return "未対応のバージョンのファイルです（バージョン \(version)）"
-        case .fileUnreadable(let path, let reason): return "\(path) を読めません（\(reason)）"
-        case .fileUnwritable(let path, let reason): return "\(path) に書けません（\(reason)）"
+        case .invalidFormat(let detail): return tr("ファイルの形式が正しくありません（\(detail)）")
+        case .unsupportedVersion(let version): return tr("未対応のバージョンのファイルです（バージョン \(version)）")
+        case .fileUnreadable(let path, let reason): return tr("\(path) を読めません（\(reason)）")
+        case .fileUnwritable(let path, let reason): return tr("\(path) に書けません（\(reason)）")
         case .temporaryFilesFailed(let reason): return reason
         }
     }

@@ -15,8 +15,8 @@ struct MergeEditorView: View {
     var body: some View {
         VStack(spacing: 0) {
             HistoryHeader(
-                title: "競合の解決 — \(model.path)",
-                subtitle: "競合ごとに使う側を選ぶか、「手で編集」で結果を直してから保存してください。"
+                title: tr("競合の解決 — \(model.path)"),
+                subtitle: tr("競合ごとに使う側を選ぶか、「手で編集」で結果を直してから保存してください。")
             )
             Divider()
             content
@@ -73,7 +73,7 @@ struct MergeEditorView: View {
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut("s", modifiers: .command)
                     .disabled(!model.canSave)
-                    .help(model.canSave ? "結果をファイルに書き、解決済みにします（git add）。" : "未解決の競合をすべて選ぶと保存できます。")
+                    .help(model.canSave ? tr("結果をファイルに書き、解決済みにします（git add）。") : tr("未解決の競合をすべて選ぶと保存できます。"))
                     .accessibilityIdentifier("merge-editor-save")
             }
         }
@@ -92,9 +92,9 @@ struct MergeEditorView: View {
             guard model.mode == .edit else { return }
             if model.isEditedDirty {
                 let confirmed = HistoryAlerts.confirm(
-                    message: "手で編集した内容を捨てますか？",
-                    informative: "塊ごとに選ぶモードに戻すと、結果の欄で手で直した内容は失われ、選んでいた内容に戻ります。",
-                    confirmTitle: "捨てて戻す"
+                    message: tr("手で編集した内容を捨てますか？"),
+                    informative: tr("塊ごとに選ぶモードに戻すと、結果の欄で手で直した内容は失われ、選んでいた内容に戻ります。"),
+                    confirmTitle: tr("捨てて戻す")
                 )
                 guard confirmed else { return }
             }
@@ -110,9 +110,9 @@ struct MergeEditorView: View {
             onClose()
         case .needsMarkerConfirmation(let message):
             let confirmed = HistoryAlerts.confirm(
-                message: "競合の印が残っています。このまま保存しますか？",
-                informative: message + "\n保存すると、印の行もファイルの中身として残り、解決済みになります。",
-                confirmTitle: "このまま保存する"
+                message: tr("競合の印が残っています。このまま保存しますか？"),
+                informative: message + tr("\n保存すると、印の行もファイルの中身として残り、解決済みになります。"),
+                confirmTitle: tr("このまま保存する")
             )
             if confirmed { await save(allowMarkers: true) }
         case .failed:
@@ -123,9 +123,9 @@ struct MergeEditorView: View {
     private func closeWithoutSaving() {
         if model.hasChanges {
             let confirmed = HistoryAlerts.confirm(
-                message: "保存せずに閉じますか？",
-                informative: "選んだ内容や手で直した内容は失われます。ファイルは競合したままです。",
-                confirmTitle: "保存せず閉じる"
+                message: tr("保存せずに閉じますか？"),
+                informative: tr("選んだ内容や手で直した内容は失われます。ファイルは競合したままです。"),
+                confirmTitle: tr("保存せず閉じる")
             )
             guard confirmed else { return }
         }
@@ -163,7 +163,7 @@ private struct MergeEditorToolbar: View {
                 .disabled(model.unresolvedCount == 0 || model.mode == .edit)
                 .accessibilityIdentifier("merge-editor-next-unresolved")
             if let current = model.currentConflict, model.conflictCount > 0 {
-                Text("競合 \(current + 1) / \(model.conflictCount)")
+                Text(tr("競合 \(current + 1) / \(model.conflictCount)"))
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
@@ -201,10 +201,16 @@ private enum MergeStyle {
     static func conflictBackground(_ choice: MergeChoice) -> Color {
         choice == .unresolved ? Theme.removedBackground : Theme.addedBackground
     }
+
+    /// いまの競合へ移るときの動き。「視差効果を減らす」がオンなら動かさずに移る（nil はアニメーションなし）。
+    static func scrollAnimation(reduceMotion: Bool) -> Animation? {
+        reduceMotion ? nil : .easeInOut(duration: 0.15)
+    }
 }
 
 private struct MergeSidesPane: View {
     @Bindable var model: MergeEditorModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 0) {
@@ -213,13 +219,13 @@ private struct MergeSidesPane: View {
                 let half = max((geometry.size.width - (columns - 1)) / columns, model.showsBase ? 220 : 280)
                 VStack(spacing: 0) {
                     HStack(spacing: 0) {
-                        paneTitle("相手側（theirs）").frame(width: half, alignment: .leading)
+                        paneTitle(tr("相手側（theirs）")).frame(width: half, alignment: .leading)
                         Theme.separator.frame(width: 1)
                         if model.showsBase {
-                            paneTitle("共通の元（base）").frame(width: half, alignment: .leading)
+                            paneTitle(tr("共通の元（base）")).frame(width: half, alignment: .leading)
                             Theme.separator.frame(width: 1)
                         }
-                        paneTitle("自分側（ours）").frame(width: half, alignment: .leading)
+                        paneTitle(tr("自分側（ours）")).frame(width: half, alignment: .leading)
                     }
                     // 区切りの線（Color）が縦に広がって見出しの帯が高くならないよう、見出しは文字の高さに留める。
                     .fixedSize(horizontal: false, vertical: true)
@@ -242,7 +248,7 @@ private struct MergeSidesPane: View {
                             .accessibilityIdentifier("merge-editor-sides")
                             .onChange(of: model.scrollRequest) {
                                 guard let current = model.currentConflict else { return }
-                                withAnimation(.easeInOut(duration: 0.15)) {
+                                withAnimation(MergeStyle.scrollAnimation(reduceMotion: reduceMotion)) {
                                     proxy.scrollTo(MergeScrollID.conflict(current), anchor: .top)
                                 }
                             }
@@ -356,13 +362,13 @@ private struct MergeConflictHeader: View {
             Button {
                 model.goTo(conflict)
             } label: {
-                Text("競合 \(conflict + 1)")
+                Text(tr("競合 \(conflict + 1)"))
                     .font(.system(size: 11, weight: .semibold))
             }
             .buttonStyle(.plain)
             .help("3 面をこの競合へ移動")
             .accessibilityIdentifier("merge-editor-conflict-\(conflict)")
-            Text(selected == .unresolved ? "未解決" : "選択: \(selected.resultLabel)")
+            Text(selected == .unresolved ? tr("未解決") : tr("選択: \(selected.resultLabel)"))
                 .font(.system(size: 11))
                 .foregroundStyle(selected == .unresolved ? Theme.removedText : Theme.addedText)
             Spacer(minLength: 8)
@@ -388,7 +394,7 @@ private struct MergeConflictHeader: View {
         .padding(.horizontal, 8)
         .frame(maxWidth: .infinity, minHeight: 26, alignment: .leading)
         .background(isCurrent ? Theme.inlineChange : Theme.hunkBackground)
-        .help(model.mode == .edit ? "手で編集しているあいだは使えません。「塊ごとに選ぶ」に戻すと使えます。" : "")
+        .help(model.mode == .edit ? tr("手で編集しているあいだは使えません。「塊ごとに選ぶ」に戻すと使えます。") : "")
     }
 }
 
@@ -400,7 +406,7 @@ private struct MergeResultPane: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Text(model.mode == .edit ? "結果（手で編集中）" : "結果")
+                Text(model.mode == .edit ? tr("結果（手で編集中）") : tr("結果"))
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(.secondary)
                 Spacer()
@@ -423,6 +429,7 @@ private struct MergeResultPane: View {
 
 private struct MergeResultRows: View {
     @Bindable var model: MergeEditorModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { geometry in
@@ -439,7 +446,7 @@ private struct MergeResultRows: View {
                 .accessibilityIdentifier("merge-editor-result")
                 .onChange(of: model.scrollRequest) {
                     guard let current = model.currentConflict else { return }
-                    withAnimation(.easeInOut(duration: 0.15)) {
+                    withAnimation(MergeStyle.scrollAnimation(reduceMotion: reduceMotion)) {
                         proxy.scrollTo(MergeScrollID.conflict(current), anchor: .top)
                     }
                 }
@@ -455,7 +462,7 @@ private struct MergeResultRows: View {
         case .header(let conflict):
             let choice = model.choice(for: conflict)
             HStack(spacing: 6) {
-                Text("競合 \(conflict + 1)")
+                Text(tr("競合 \(conflict + 1)"))
                     .font(.system(size: 11, weight: .semibold))
                 Text(choice.resultLabel)
                     .font(.system(size: 11))

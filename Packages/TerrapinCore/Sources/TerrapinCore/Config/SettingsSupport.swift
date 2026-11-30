@@ -100,10 +100,10 @@ public struct GitUserSettingsForm: Equatable, Sendable {
     /// 入力欄の値に問題があれば、その説明を返す（保存しない）。
     public func problem() -> String? {
         for text in [userName, userEmail, defaultBranch] where text.contains(where: { $0 == "\n" || $0 == "\r" || $0 == "\0" }) {
-            return "改行を含む値は保存できません。"
+            return tr("改行を含む値は保存できません。")
         }
         if let branch = Self.textValue(defaultBranch), branch.contains(where: { $0.isWhitespace }) {
-            return "ブランチ名に空白は使えません。"
+            return tr("ブランチ名に空白は使えません。")
         }
         return nil
     }
@@ -123,10 +123,10 @@ public enum GitPathCheck: Equatable, Sendable {
     public var problem: String? {
         switch self {
         case .automatic, .valid: return nil
-        case .notAbsolute: return "絶対パス（/ で始まるパス）で指定してください。"
-        case .notFound(let path): return "「\(path)」は見つかりません。"
-        case .isDirectory(let path): return "「\(path)」はフォルダです。git の実行ファイルを指定してください。"
-        case .notExecutable(let path): return "「\(path)」は実行できません。"
+        case .notAbsolute: return tr("絶対パス（/ で始まるパス）で指定してください。")
+        case .notFound(let path): return tr("「\(path)」は見つかりません。")
+        case .isDirectory(let path): return tr("「\(path)」はフォルダです。git の実行ファイルを指定してください。")
+        case .notExecutable(let path): return tr("「\(path)」は実行できません。")
         }
     }
 
@@ -174,19 +174,19 @@ public enum SettingsSupport {
     /// 最低バージョンを満たさないときの注意書き。
     public static var unsupportedVersionNotice: String {
         let minimum = GitVersion.minimumSupported
-        return "Git \(minimum.major).\(minimum.minor) 以上が必要です。Homebrew などで新しい Git を入れるか、上で場所を指定してください"
+        return tr("Git \(minimum.major).\(minimum.minor) 以上が必要です。Homebrew などで新しい Git を入れるか、上で場所を指定してください")
     }
 
     // MARK: フック
 
     public static func label(for kind: ClientHookKind) -> String {
         switch kind {
-        case .startCommit: return "コミットの開始（start-commit）"
-        case .preCommit: return "コミットの前（pre-commit）"
-        case .postCommit: return "コミットの後（post-commit）"
-        case .prePush: return "Push の前（pre-push）"
-        case .postPush: return "Push の後（post-push）"
-        case .preRebase: return "Rebase の前（pre-rebase）"
+        case .startCommit: return tr("コミットの開始（start-commit）")
+        case .preCommit: return tr("コミットの前（pre-commit）")
+        case .postCommit: return tr("コミットの後（post-commit）")
+        case .prePush: return tr("Push の前（pre-push）")
+        case .postPush: return tr("Push の後（post-push）")
+        case .preRebase: return tr("Rebase の前（pre-rebase）")
         }
     }
 
@@ -194,13 +194,13 @@ public enum SettingsSupport {
     public static func executableSummary(_ hook: ClientHook) -> String {
         let name = (hook.executable as NSString).lastPathComponent
         guard !hook.arguments.isEmpty else { return name }
-        return "\(name)（引数 \(hook.arguments.count) 件）"
+        return tr("\(name)（引数 \(hook.arguments.count) 件）")
     }
 
     /// 動作の説明（待つか、失敗で止めるか）。
     public static func behaviorSummary(_ hook: ClientHook) -> String {
-        if !hook.waitsForCompletion { return "待たない" }
-        return hook.abortsOnFailure ? "待つ・失敗したら止める" : "待つ"
+        if !hook.waitsForCompletion { return tr("待たない") }
+        return hook.abortsOnFailure ? tr("待つ・失敗したら止める") : tr("待つ")
     }
 
     /// 入力欄（1 行に 1 つ）から引数の配列を作る。空行は無視し、行の中の空白はそのまま残す。
@@ -218,12 +218,12 @@ public enum SettingsSupport {
 
     /// 登録するフックの入力の問題。なければ nil。
     public static func problem(for hook: ClientHook) -> String? {
-        if hook.repositoryPath.trimmingCharacters(in: .whitespaces).isEmpty { return "対象のフォルダを選んでください。" }
-        if !hook.repositoryPath.hasPrefix("/") { return "対象のフォルダは絶対パスで指定してください。" }
-        if hook.executable.trimmingCharacters(in: .whitespaces).isEmpty { return "実行ファイルを選んでください。" }
-        if !hook.executable.hasPrefix("/") { return "実行ファイルは絶対パスで指定してください。" }
+        if hook.repositoryPath.trimmingCharacters(in: .whitespaces).isEmpty { return tr("対象のフォルダを選んでください。") }
+        if !hook.repositoryPath.hasPrefix("/") { return tr("対象のフォルダは絶対パスで指定してください。") }
+        if hook.executable.trimmingCharacters(in: .whitespaces).isEmpty { return tr("実行ファイルを選んでください。") }
+        if !hook.executable.hasPrefix("/") { return tr("実行ファイルは絶対パスで指定してください。") }
         if hook.abortsOnFailure && !hook.waitsForCompletion {
-            return "「失敗したら操作を止める」は「終わるまで待つ」と一緒にだけ使えます。"
+            return tr("「失敗したら操作を止める」は「終わるまで待つ」と一緒にだけ使えます。")
         }
         return nil
     }

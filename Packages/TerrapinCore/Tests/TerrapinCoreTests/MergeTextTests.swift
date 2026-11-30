@@ -156,9 +156,34 @@ final class MergeTextTests: XCTestCase {
     }
 
     func testConflictMarkerLines() {
+        // 開始・区切り・終わり。長さの違う印（`<<<<<<<<<<`）や、印のあとに文字が続く区切り（`=======x`）は数えない。
         let text = "a\n<<<<<<< ours\nb\n=======\nc\n>>>>>>> theirs\n==== short\n<<<<<<<<<<\n=======x\n"
-        XCTAssertEqual(MergeText.conflictMarkerLines(in: text), [2, 4, 6, 8])
-        XCTAssertEqual(MergeText.conflictMarkerLines(in: "plain\r\n|||||||\r\n"), [2])
+        XCTAssertEqual(MergeText.conflictMarkerLines(in: text), [2, 4, 6])
+        // diff3 形式の祖先の印も数える。改行コードが CRLF でもよい。
+        let diff3 = "x\r\n<<<<<<< HEAD\r\no\r\n||||||| base\r\nb\r\n=======\r\nt\r\n>>>>>>> feature/payment\r\n"
+        XCTAssertEqual(MergeText.conflictMarkerLines(in: diff3), [2, 4, 6, 8])
         XCTAssertEqual(MergeText.conflictMarkerLines(in: "nothing here\n"), [])
+    }
+
+    func testConflictMarkerLinesIgnoresRulesOutsideConflicts() {
+        // 文書の見出しの下線や罫線（区切りの印と同じ形）は、開始の印のあとでなければ数えない。
+        XCTAssertEqual(MergeText.conflictMarkerLines(in: "Title\n=======\n\ntext\n"), [])
+        XCTAssertEqual(MergeText.conflictMarkerLines(in: "plain\r\n|||||||\r\n"), [])
+        // 解決したあとの罫線も同じ（終わりの印のあと）。
+        let after = "<<<<<<< ours\na\n=======\nb\n>>>>>>> theirs\n=======\n"
+        XCTAssertEqual(MergeText.conflictMarkerLines(in: after), [1, 3, 5])
+        // 開始か終わりの印だけが残っていても、消し忘れとして数える。
+        XCTAssertEqual(MergeText.conflictMarkerLines(in: "a\n<<<<<<< ours\nb\n"), [2])
+        XCTAssertEqual(MergeText.conflictMarkerLines(in: "a\n>>>>>>> theirs\n"), [2])
+        XCTAssertEqual(MergeText.conflictMarkerLines(in: "<<<<<<<\n=======\n"), [1, 2])
+        // 行の途中の印は数えない。
+        XCTAssertEqual(MergeText.conflictMarkerLines(in: "  <<<<<<< ours\nx <<<<<<<\n"), [])
+    }
+
+    func testConflictMarkerLinesFollowsMarkerSize() {
+        let text = "<<<<<<<<<< ours\na\n==========\nb\n>>>>>>>>>> theirs\n"
+        XCTAssertEqual(MergeText.conflictMarkerLines(in: text, markerSize: 10), [1, 3, 5])
+        XCTAssertEqual(MergeText.conflictMarkerLines(in: text), [], "既定の 7 では長さが合わない")
+        XCTAssertEqual(MergeText.conflictMarkerLines(in: "<<<<<<< ours\n", markerSize: 10), [])
     }
 }

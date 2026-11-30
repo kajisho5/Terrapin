@@ -233,9 +233,9 @@ public struct ClientHookRunner: Sendable {
             (ClientHookOutcome(hook: hook, result: .launchFailed(reason), stdout: "", stderr: ""), nil)
         }
         // 相対パスは作業フォルダ（リポジトリの中身）に依存して意図しないものを実行しかねないので受け付けない。
-        guard hook.executable.hasPrefix("/") else { return failure("実行ファイルは絶対パスで指定する: \(hook.executable)") }
+        guard hook.executable.hasPrefix("/") else { return failure(tr("実行ファイルは絶対パスで指定する: \(hook.executable)")) }
         guard FileManager.default.isExecutableFile(atPath: hook.executable) else {
-            return failure("実行できるファイルがない: \(hook.executable)")
+            return failure(tr("実行できるファイルがない: \(hook.executable)"))
         }
 
         let arguments = hook.arguments + extraArguments

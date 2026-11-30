@@ -47,14 +47,14 @@ final class CloneWindowModel {
         var isDirectory: ObjCBool = false
         let parentExists = FileManager.default.fileExists(atPath: parentPath, isDirectory: &isDirectory)
         guard parentExists, isDirectory.boolValue else {
-            return "保存先のフォルダが見つかりません。"
+            return tr("保存先のフォルダが見つかりません。")
         }
         guard !trimmedFolderName.isEmpty else { return nil }
         guard CloneURL.isUsableFolderName(trimmedFolderName) else {
-            return "フォルダ名に使えない文字が含まれています（/ や : など）。"
+            return tr("フォルダ名に使えない文字が含まれています（/ や : など）。")
         }
         if FileManager.default.fileExists(atPath: destinationPath) {
-            return "保存先に「\(trimmedFolderName)」がすでにあります。フォルダ名か保存先を変えてください。"
+            return tr("保存先に「\(trimmedFolderName)」がすでにあります。フォルダ名か保存先を変えてください。")
         }
         return nil
     }
@@ -144,12 +144,12 @@ struct CloneWindowView: View {
         VStack(spacing: 0) {
             DailyHeader(
                 title: "Clone",
-                subtitle: "リモートのリポジトリを、このコンピュータのフォルダに複製します。"
+                subtitle: tr("リモートのリポジトリを、このコンピュータのフォルダに複製します。")
             )
             Divider()
             form
             Divider()
-            DailyLogView(lines: model.lines, placeholder: "ここに git の出力が表示されます。")
+            DailyLogView(lines: model.lines, placeholder: tr("ここに git の出力が表示されます。"))
             if case .failed(let text) = model.phase {
                 Divider()
                 DailyErrorBox(text: text)
@@ -194,7 +194,7 @@ struct CloneWindowView: View {
                     .font(.system(size: 11))
                     .foregroundStyle(Color.orange)
             } else if !model.folderName.isEmpty {
-                Text("作成先: \(model.destinationPath)")
+                Text(tr("作成先: \(model.destinationPath)"))
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                     .textSelection(.enabled)
@@ -234,7 +234,7 @@ struct CloneWindowView: View {
 
     private func chooseParentFolder() {
         let chosen = PanelChooser.chooseFolder(
-            prompt: "選択",
+            prompt: tr("選択"),
             directoryURL: URL(fileURLWithPath: model.parentPath, isDirectory: true),
             canCreateDirectories: true
         )

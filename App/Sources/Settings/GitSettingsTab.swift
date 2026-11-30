@@ -27,11 +27,11 @@ private struct GitLocationSection: View {
                     Text(path).font(.system(.body, design: .monospaced)).textSelection(.enabled)
                         .accessibilityIdentifier("settings-git-effective-path")
                 } else {
-                    Text(model.pathChecked ? "見つかりません" : "確認中…").foregroundStyle(.secondary)
+                    Text(model.pathChecked ? tr("見つかりません") : tr("確認中…")).foregroundStyle(.secondary)
                 }
             }
             LabeledContent("自動検出") {
-                Text(model.detectedPath ?? "見つかりません")
+                Text(model.detectedPath ?? tr("見つかりません"))
                     .font(.system(.body, design: .monospaced))
                     .foregroundStyle(.secondary)
                     .textSelection(.enabled)
@@ -67,7 +67,7 @@ private struct GitVersionSection: View {
                 } else if let error = model.versionError {
                     Text(error).foregroundStyle(.orange).textSelection(.enabled)
                 } else {
-                    Text(model.isLoading ? "確認中…" : "不明").foregroundStyle(.secondary)
+                    Text(model.isLoading ? tr("確認中…") : tr("不明")).foregroundStyle(.secondary)
                 }
             }
             if let notice = model.versionNotice {
@@ -79,7 +79,7 @@ private struct GitVersionSection: View {
                 if let text = model.lfsText {
                     StatusLabel(ok: model.lfsAvailable, text: text)
                 } else {
-                    Text(model.isLoading ? "確認中…" : "不明").foregroundStyle(.secondary)
+                    Text(model.isLoading ? tr("確認中…") : tr("不明")).foregroundStyle(.secondary)
                 }
             }
         }

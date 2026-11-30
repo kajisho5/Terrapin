@@ -27,7 +27,7 @@ Token counts:
 <!-- BEGIN generated:counts -->
 | Group | Tokens |
 |---|---|
-| color | 47 |
+| color | 49 |
 | font | 9 |
 | font-size | 22 |
 | line-height / letter-spacing | 7 |
@@ -36,15 +36,15 @@ Token counts:
 | radius | 9 |
 | border | 4 |
 | shadow | 1 |
-| motion | 4 |
+| motion | 5 |
 | breakpoint | 3 |
-| total | 146 |
+| total | 149 |
 <!-- END generated:counts -->
 
 ## Principles
 
 - **A plate is a commit.** The icon is a shell seen from above. The plates along the back are commits; the front one is HEAD.
-- **Yellow is HEAD, and only HEAD.** `#F7CB46` is used for the front plate, the dot of the i in the logo, and the site's current menu item. It is never a text colour (on the light ground it would be 1.31:1).
+- **Yellow is HEAD, and only HEAD.** `#F7CB46` is used for the front plate, the dot of the i in the logo, the site's current menu item, and the HEAD label in the app's Log and Revision Graph. It is never a text colour (on the light ground it would be 1.31:1).
 - **Stay in Finder.** The entry points are the hexagonal badges and the real wording of the Finder shortcut menu. The app's windows use macOS system colours and standard controls; only the diff colours and the badges are Terrapin's own (`Theme.swift`: "基本は macOS 標準の色に任せ、差分とバッジだけ自前で決める").
 - **Motion has a meaning.** On the site, each chapter you read lights one plate, from the back to the front, and the last one makes the app icon. Only the fill colour changes. With reduced motion, nothing moves and the finished icon is shown.
 
@@ -62,7 +62,7 @@ Brand colours (from `docs/design/logo/README.md`, also in the icon SVG):
 
 Site colours by appearance (`site.css` `:root`, light block): bg, surface, ink, ink2, rule, plate-dim, plate-lit, head, on-head, chip-bg, chip-ink, shot-edge, focus. Values are in `tokens.json` and `tokens.css`.
 
-App colours: the six status colours (below), the diff colours (`Theme.addedBackground` … `Theme.inlineChange`, light and dark), and macOS system colours with no fixed value (`controlBackgroundColor` for panels, `separatorColor`, `selectedContentBackgroundColor` for selection, `accentColor`, `systemRed`/`systemGreen`/`systemPurple`/`systemOrange` for ref labels, `.red`/`.orange`/`.green` for error, warning and success text). See `theme-map.md`.
+App colours: the six status colours (below), the diff colours (`Theme.addedBackground` … `Theme.inlineChange`, light and dark), and macOS system colours with no fixed value (`controlBackgroundColor` for panels, `separatorColor`, `selectedContentBackgroundColor` for selection, `accentColor`, `systemGreen`/`systemPurple`/`systemOrange` for ref labels, `.red`/`.orange`/`.green` for error, warning and success text). The HEAD label in Log and Revision Graph uses the brand yellow with sumi text (`Theme.head`, `Theme.onHead`), and the graph lanes are seven system colours plus one fixed brown in place of yellow (`Theme.graphLaneBrown`). See `theme-map.md`.
 
 ## Typography
 
@@ -107,17 +107,18 @@ L2 "git log": JetBrains Mono Bold lowercase `terrapin`, with the dot of the i re
 
 Hexagon ("shell") badges, 16pt with @1x and @2x images in `FinderSyncExtension/Resources/Assets.xcassets`, drawn in the app by `BadgeIcon` with the same colours. A folder shows the highest-priority state inside it.
 
-| Priority | State | Colour | Symbol | English (app) | Japanese |
+| Priority | State | Colour | Symbol | English | Japanese |
 |---|---|---|---|---|---|
-| 1 | conflict | `#E5484D` | `!` (exclamationmark) | Conflict | 競合 |
+| 1 | conflict | `#E5484D` | `!` (exclamationmark) | Conflicted | 競合 |
 | 2 | modified | `#F08A24` | pencil | Modified | 変更 |
 | 3 | added | `#2F81F7` | `+` (plus) | Added | 追加 |
 | 4 | untracked | `#8B93A1` | `?` (questionmark) | Untracked | 未追跡 |
-| 5 | clean | `#2FA84F` | checkmark | Clean | 変更なし |
+| 5 | clean | `#2FA84F` | checkmark | Unchanged | 変更なし |
 | 6 | ignored | `#6F6F76` | `−` (minus) | Ignored | 無視 |
 
 - Not by colour alone: every state has its own white symbol, so the badges can be told apart without colour. Two greys (untracked, ignored) are separated by `?` and `−`.
 - White edge: 9% of the size (`lineWidth: size * 0.09`, 1.44pt at 16pt; `docs/DESIGN.md` 7.4 says 1.5px).
+- Shape of the Finder images (@2x, 32×32): a hexagon 28 wide and 32 high, white edge 3px. The site draws the same shape (`Home.astro`: outer hexagon 28×32, edge 2.88 = 9%, symbols as paths traced from the images) in priority order. `BadgeIcon` in the app draws its hexagon as wide as tall (see differences, 9).
 - `conflict`, `modified` and `added` always propagate to parent folders; `untracked` by setting (default on); `clean` only when nothing higher; `ignored` never.
 
 ## Components
@@ -130,7 +131,7 @@ Only parts that exist. App parts are standard SwiftUI/AppKit controls; the speci
 | List row | `CommitFileRow` | Height 22, spacing 8: checkbox, `BadgeIcon` 16, path in 12pt mono (folder part secondary), `+n` / `−n` in 11pt mono diff colours |
 | Selection | `LogRowView`, `Theme.rowText` | `selectedContentBackgroundColor` when the list has focus, `unemphasizedSelectedContentBackgroundColor` when not; text switches to `alternateSelectedControlTextColor` |
 | Diff row | `DiffViews.swift` | Row 20, line numbers 46 wide, marker column 16 (`+` / `−`), added/removed backgrounds and text from `Theme`, word changes highlighted with `inlineChange`, hunk header on `controlBackgroundColor` |
-| Status mark | `BadgeIcon`, `RefLabel` | Badge as above. Ref labels: 10pt semibold, height 16, radius 3; HEAD and the current branch filled, others tinted 16% with a 60% border |
+| Status mark | `BadgeIcon`, `RefLabel` | Badge as above. Ref labels: 10pt semibold, height 16, radius 3; HEAD filled yellow with sumi text and a sumi edge at 60%, the current branch filled green with white text, others tinted 16% with a 60% border |
 | Text field | `MessageEditor`, `TextField(.roundedBorder)` | Message field 104 high, radius 6, `textBackgroundColor`, 1px separator border, placeholder 13pt tertiary |
 | Branch pill | `BranchPill` | Height 24, radius 6, accent text, panel fill, 1px border |
 | Confirm dialog | `NSAlert` (`DailyAlert.confirm`) | Action button first, "キャンセル" second; `.warning` for destructive actions, `.informational` otherwise |
@@ -144,13 +145,13 @@ Only parts that exist. App parts are standard SwiftUI/AppKit controls; the speci
 | Where | What | Duration / easing | Reduced motion |
 |---|---|---|---|
 | Site shell and menu | Fill of the plates and the current item change when a chapter's top crosses 45% of the viewport (IntersectionObserver) | 0.35s ease (fill only) | `prefers-reduced-motion: reduce`, no JavaScript or no IntersectionObserver: no motion, finished icon and all items shown |
-| App merge editor | Scroll to the current conflict | 0.15s ease-in-out | Not handled (see differences) |
+| App merge editor | Scroll to the current conflict | 0.15s ease-in-out | Reduce Motion on (`accessibilityReduceMotion`): moves without animation |
 
 The site never moves position or size, and never hijacks scrolling.
 
 ## Wording
 
-There is no `docs/LOCALIZATION.md`; these rules are taken from `README.md`, `README.ja.md`, `CONTRIBUTING.md`, `docs/site/DESIGN.md` 1.4 and the site copy.
+These rules are taken from `README.md`, `README.ja.md`, `CONTRIBUTING.md`, `docs/site/DESIGN.md` 1.4 and the site copy. The glossary of the app's English and Japanese is in `docs/LOCALIZATION.md`.
 
 English:
 - The menu is the "shortcut menu"; the action is "Control-click" (README adds "or click with two fingers on a trackpad or with the secondary mouse button").
@@ -166,7 +167,7 @@ Japanese (details in the Japanese half below):
 - Japanese sentences are edited with the Yomiyasu procedure (https://github.com/nanaism/yomiyasu ).
 - Example names are fictitious (sample-shop, feature/payment, Test User, example.com).
 
-Badge words: Conflict / 競合, Modified / 変更, Added / 追加, Untracked / 未追跡, Clean (site: Unchanged) / 変更なし, Ignored / 無視.
+Badge words: Conflicted / 競合, Modified / 変更, Added / 追加, Untracked / 未追跡, Unchanged / 変更なし, Ignored / 無視. The same words are used in the app (`BadgeState.label`, the String Catalog), the site, the READMEs and `tokens.json`. Compared with Git's own words in `git status`: modified, added ("new file" in the long format), untracked and ignored are the same; Git says "unmerged" ("both modified") for conflicted and "unmodified" for unchanged.
 
 ## Accessibility
 
@@ -201,6 +202,9 @@ Contrast, computed with the WCAG 2.x formula by `build.py` (text 4.5:1, focus ri
 | both | badge symbol (white) / untracked (non-text) | `#FFFFFF` on `#8B93A1` | 3.09:1 | 3.0:1 pass |
 | both | badge symbol (white) / clean (non-text) | `#FFFFFF` on `#2FA84F` | 3.07:1 | 3.0:1 pass |
 | both | badge symbol (white) / ignored (non-text) | `#FFFFFF` on `#6F6F76` | 4.99:1 | 3.0:1 pass |
+| both | app HEAD label text (sumi) / HEAD label (yellow) | `#25262B` on `#F7CB46` | 9.77:1 | 4.5:1 pass |
+| light | app graph lane brown / Log ground (textBackgroundColor, about #FFFFFF) | `#8B6A3E` on `#FFFFFF` | 4.97:1 | 3.0:1 pass |
+| dark | app graph lane brown / Log ground (textBackgroundColor, about #1E1E1E) | `#C29A6B` on `#1E1E1E` | 6.45:1 | 3.0:1 pass |
 | both | HEAD yellow / kinari (logo i dot on light; it has a sumi ring) | `#F7CB46` on `#F2ECDF` | 1.31:1 | shape, not text |
 | both | HEAD yellow / sumi (icon) | `#F7CB46` on `#25262B` | 9.77:1 | shape, not text |
 <!-- END generated:contrast -->
@@ -208,7 +212,7 @@ Contrast, computed with the WCAG 2.x formula by `build.py` (text 4.5:1, focus ri
 - Badge symbols are white on the badge colour. On `modified` (`#F08A24`) the symbol is 2.51:1, under the 3:1 guide for non-text contrast; `clean` and `untracked` are just over 3:1. The badge is still told apart by its symbol and the white edge. Changing the colour would change the Finder images, so it is left for the owner.
 - Yellow on the light ground is 1.31:1 and on the light unread plate 1.01:1. That is why yellow is never text; plates are separated by seams, and the current chapter is also shown by the "HEAD → …" line and the yellow menu row.
 - Focus: site 2px outline, offset 2px, yellow on dark and sumi on light (10.89:1 and 12.83:1). The app uses the system focus ring.
-- Reduced motion: the site stops all motion (see Motion). The app's one animation does not check the setting.
+- Reduced motion: the site stops all motion (see Motion). The app's one animation (the merge editor's scroll to the current conflict) is skipped when Reduce Motion is on.
 - Labels: `BadgeIcon` has an accessibility label (`BadgeState.label`); the site marks decorative SVGs `aria-hidden` and gives the shell an `aria-label`.
 
 ## Don't
@@ -223,16 +227,24 @@ Contrast, computed with the WCAG 2.x formula by `build.py` (text 4.5:1, focus ri
 
 ## Differences between the app and the site
 
-Listed, not fixed. Heaviest first, with a suggestion for which side should move.
+The owner agreed to fix 1, 2, 3 and 5. They are fixed below (not yet seen on a Mac). The others are listed, not fixed, with a suggestion for which side should move.
 
-1. **HEAD colour.** Icon, logo and site: HEAD is yellow `#F7CB46`. App: the HEAD label in Log and Revision Graph is `systemRed` (`LogColors.ref(.head)`), the current branch `systemGreen`, and `systemYellow` is one of the eight graph lane colours. *Suggestion:* move the app to the brand — fill the HEAD label with `#F7CB46` and use `#25262B` text (9.77:1); replace the yellow lane so yellow means HEAD only. The app owns this change.
-2. **Badge names in English.** App: "Conflict", "Clean" (`BadgeState.label`, used as the Finder badge label and the `BadgeIcon` accessibility label). Site and README: "Conflicted", "Unchanged"/"unchanged". Japanese agrees everywhere (競合, 変更なし). *Suggestion:* move the app to the site's words ("Conflicted", "Unchanged") when the English interface is built.
-3. **Badge drawing.** Finder images and `BadgeIcon`: hexagon in a square (6% inset, as wide as tall), white edge 9%, SF Symbols heavy glyphs. Site (`Home.astro`): a narrower 20×22 hexagon, edge about 6%, `!` and `?` set as `sans-serif` text, hand-drawn pen, plus, minus and check; the list order puts ignored before unchanged (the app's priority is clean 5, ignored 6). *Suggestion:* move the site to the app (the Finder image is the real thing): draw the site badges from the `BadgeIcon` geometry with path glyphs, in priority order.
+### Fixed
+
+1. **HEAD colour.** It was `systemRed` in the app (`LogColors.ref(.head)`), and `systemYellow` was one of the eight graph lane colours. Now the HEAD label in Log and Revision Graph is filled with `#F7CB46` with `#25262B` text (9.77:1) and a sumi edge at 60%, like the sumi ring of the logo's i dot (`Theme.head`, `Theme.onHead`). The yellow lane is replaced by a brown, `Theme.graphLaneBrown`: `#8B6A3E` in light (4.97:1 on the white Log ground) and `#C29A6B` in dark (6.45:1 on about `#1E1E1E`). It was chosen by computing, against the other seven lanes (Apple's published system colour values), the smallest CIEDE2000 difference: 26.6 in light and 15.3 in dark (both to orange), more than the closest pair already in the palette (pink and red, 10.4 and 11.0). The system brown (3.50:1 in light) and indigo (3.29:1 in dark, 15.3 and 16.8 to blue) were the other candidates.
+2. **Badge names in English.** The app said "Conflict" and "Clean". Now all six are Conflicted, Modified, Added, Untracked, Unchanged, Ignored in `BadgeState.label` (the Finder badge label and the `BadgeIcon` accessibility label), the String Catalog (`変更なし` is "Unchanged"; `競合` was already "Conflicted"; the keys are unchanged), the site, the READMEs and `tokens.json`. See Wording for Git's words.
+3. **Badge drawing.** The site drew a narrower 20×22 hexagon with an edge of about 6%, `!` and `?` as `sans-serif` text, and put ignored before unchanged. Now it draws the shape of the Finder images (28×32 in a 32 square, edge 9%), with the symbols as paths traced from the images, in the app's priority order.
+5. **Reduced motion.** `MergeEditorView` now reads `accessibilityReduceMotion` and, when it is on, moves to the current conflict without the 0.15s animation.
+
+### Not fixed
+
 4. **Two kinds of 墨, and the app's own greys.** Logo and icon 墨 is `#25262B`; the site's dark ground and dark `on-head` are `#1C1D21`, while light `on-head` is `#25262B`. The app windows use macOS system backgrounds, not either 墨. *Suggestion:* keep both values under separate names (sumi = marks and text, sumi-ground = page ground), as `tokens.json` does; optionally use `#25262B` for `on-head` in both site appearances (9.77:1 / 10.89:1 either way). Leave the app on system colours (`docs/DESIGN.md` 8.1).
-5. **Reduced motion.** The site honours `prefers-reduced-motion`; the app's scroll animation in `MergeEditorView` (`withAnimation(.easeInOut(duration: 0.15))`) ignores Reduce Motion. *Suggestion:* the app checks `accessibilityReduceMotion` and scrolls without animation.
 6. **Monospace.** App SF Mono 12; site and logo JetBrains Mono. *Suggestion:* keep — the app follows the platform, the logo is outlined.
 7. **Selection colour.** App selection is the system accent (blue); the site's current menu item is yellow, presented as the macOS menu highlight. *Suggestion:* keep; the yellow is HEAD, not selection. Say so wherever the site is described.
 8. **Spacing and radius.** No shared spacing scale; the site uses about 30 values, the app 10 steps. Radius: app 3/4/6, site 3/4/6/8/10. *Suggestion:* if the site is ever tidied, snap its small spacing to the app's steps; keep the site's 10px panel (it imitates a macOS menu).
+9. **`BadgeIcon` and the Finder images.** Found while fixing 3: `BadgeIcon` (the badge drawn inside the app's windows) makes a hexagon as wide as tall (6% inset), while the Finder images are 28 wide and 32 high. *Suggestion:* draw `BadgeIcon` from the image's shape. Not part of the agreed fixes.
+10. **Info window, added state.** The Info window names the added state with the key `追加`, which is also the key of the "Add" buttons, so it reads "Add" in English, not "Added". A key cannot have two English values; fixing it needs a separate key for the state.
+11. **White symbol on modified.** 2.51:1 (Accessibility). Changing it changes the image shown in Finder, so it is left for the owner.
 
 ## Pointing the site at tokens.css (not done)
 
@@ -272,7 +284,7 @@ Listed, not fixed. Heaviest first, with a suggestion for which side should move.
 ## 考え方
 
 - **甲板＝コミット**: アイコンは上から見た甲羅です。背に並ぶ甲板がコミットで、いちばん前の 1 枚が HEAD です。
-- **黄は HEAD の 1 色**: 黄 `#F7CB46` は前の甲板、ロゴの i の点、サイトのいま読んでいる項目だけに使います。文字の色には使いません（明るい地の上では 1.31:1 しかありません）。
+- **黄は HEAD の 1 色**: 黄 `#F7CB46` は前の甲板、ロゴの i の点、サイトのいま読んでいる項目、アプリの Log と Revision Graph の HEAD の印だけに使います。文字の色には使いません（明るい地の上では 1.31:1 しかありません）。
 - **Finder から離れない**: 入口は六角形のバッジと、Finder のショートカットメニューの本物の文言です。アプリの画面は macOS の標準の色と部品に任せ、Terrapin が自分で決めているのは差分の色とバッジだけです（`Theme.swift` の注記）。
 - **動きに意味を持たせる**: サイトでは、1 節読むごとに甲板が後ろから 1 枚ずつ灯り、最後にアプリのアイコンと同じ姿になります。変えるのは塗りの色だけです。動きを減らす設定では動かさず、完成したアイコンを出します。
 
@@ -290,7 +302,7 @@ Listed, not fixed. Heaviest first, with a suggestion for which side should move.
 
 サイトの色は明と暗で値が変わります（bg、surface、ink、ink2、rule、plate-dim、plate-lit、head、on-head、chip-bg、chip-ink、shot-edge、focus）。値は `tokens.json` と `tokens.css` にあります。
 
-アプリの色は状態の 6 色（下のバッジの表）、差分の色（`Theme.addedBackground` から `Theme.inlineChange` まで。明と暗）、固定の値がない macOS の系統の色です。系統の色は、面が `controlBackgroundColor`、罫線が `separatorColor`、選択が `selectedContentBackgroundColor`、参照のラベルが `systemRed`・`systemGreen`・`systemPurple`・`systemOrange`、エラー・注意・成功の文字が `.red`・`.orange`・`.green` です。対応は `theme-map.md` にあります。
+アプリの色は状態の 6 色（下のバッジの表）、差分の色（`Theme.addedBackground` から `Theme.inlineChange` まで。明と暗）、固定の値がない macOS の系統の色です。系統の色は、面が `controlBackgroundColor`、罫線が `separatorColor`、選択が `selectedContentBackgroundColor`、参照のラベルが `systemGreen`・`systemPurple`・`systemOrange`、エラー・注意・成功の文字が `.red`・`.orange`・`.green` です。Log と Revision Graph の HEAD の印は、ブランドの黄の地に墨の文字です（`Theme.head`、`Theme.onHead`）。枝分かれ図の線は、系統の色 7 つと、黄の代わりの決まった茶 1 つです（`Theme.graphLaneBrown`）。対応は `theme-map.md` にあります。
 
 ## 書体
 
@@ -335,17 +347,18 @@ L2「git log」。JetBrains Mono Bold の小文字 `terrapin` で、i の点を 
 
 六角形（甲羅）のバッジです。16pt の @1x と @2x の画像が `FinderSyncExtension/Resources/Assets.xcassets` にあり、アプリの画面では `BadgeIcon` が同じ色で描きます。フォルダには中でいちばん優先度の高い状態が出ます。
 
-| 優先度 | 状態 | 色 | 記号 | 英語（アプリ） | 日本語 |
+| 優先度 | 状態 | 色 | 記号 | 英語 | 日本語 |
 |---|---|---|---|---|---|
-| 1 | conflict | `#E5484D` | `!` | Conflict | 競合 |
+| 1 | conflict | `#E5484D` | `!` | Conflicted | 競合 |
 | 2 | modified | `#F08A24` | 鉛筆 | Modified | 変更 |
 | 3 | added | `#2F81F7` | `+` | Added | 追加 |
 | 4 | untracked | `#8B93A1` | `?` | Untracked | 未追跡 |
-| 5 | clean | `#2FA84F` | チェック | Clean | 変更なし |
+| 5 | clean | `#2FA84F` | チェック | Unchanged | 変更なし |
 | 6 | ignored | `#6F6F76` | `−` | Ignored | 無視 |
 
 - 色だけに頼りません。状態ごとに白い記号が違うので、色が見分けにくくても区別できます。灰色の 2 つ（未追跡と無視）は `?` と `−` で分かれます。
 - 白い縁は大きさの 9% です（`lineWidth: size * 0.09`。16pt で 1.44pt。`docs/DESIGN.md` 7.4 は 1.5px と書いています）。
+- Finder の画像（@2x、32×32）の六角形は幅 28・高さ 32 で、白い縁は 3px です。サイト（`Home.astro`）も同じ形（外側 28×32、縁 2.88 = 9%、記号は画像からなぞったパス）で、優先度の順に並べます。アプリの画面の `BadgeIcon` は幅と高さが同じ六角形です（食い違いの 9）。
 - 競合・変更・追加は親フォルダに必ず伝わります。未追跡は設定で決めます（既定は伝える）。変更なしは上の状態が無いときだけで、無視は伝わりません。
 
 ## 部品
@@ -358,7 +371,7 @@ L2「git log」。JetBrains Mono Bold の小文字 `terrapin` で、i の点を 
 | 一覧の行 | `CommitFileRow` | 高さ 22、間隔 8。チェック、`BadgeIcon` 16、12pt の等幅のパス（フォルダの部分は補助の色）、11pt の等幅の `+n` と `−n`（差分の色） |
 | 選択 | `LogRowView`、`Theme.rowText` | 一覧が前面なら `selectedContentBackgroundColor`、前面でなければ `unemphasizedSelectedContentBackgroundColor`。文字は `alternateSelectedControlTextColor` に変わる |
 | 差分の行 | `DiffViews.swift` | 行の高さ 20、行番号の列 46、印の列 16（`+` と `−`）。追加と削除の地と文字は `Theme` の色、語の変更は `inlineChange` で強調、ハンクの見出しは `controlBackgroundColor` |
-| 状態の印 | `BadgeIcon`、`RefLabel` | バッジは上のとおり。参照のラベルは 10pt の semibold、高さ 16、角丸 3。HEAD と今のブランチは塗り、ほかは 16% の色の地に 60% の枠 |
+| 状態の印 | `BadgeIcon`、`RefLabel` | バッジは上のとおり。参照のラベルは 10pt の semibold、高さ 16、角丸 3。HEAD は黄の塗りに墨の文字と 60% の墨の枠、今のブランチは緑の塗りに白の文字、ほかは 16% の色の地に 60% の枠 |
 | 入力欄 | `MessageEditor`、`TextField(.roundedBorder)` | メッセージの欄は高さ 104、角丸 6、`textBackgroundColor`、1px の罫線、案内の文字は 13pt |
 | ブランチの札 | `BranchPill` | 高さ 24、角丸 6、強調色の文字、面の色、1px の枠 |
 | 確認ダイアログ | `NSAlert`（`DailyAlert.confirm`） | 実行するボタンが先、「キャンセル」が後。取り消せない操作は `.warning`、ほかは `.informational` |
@@ -372,13 +385,13 @@ L2「git log」。JetBrains Mono Bold の小文字 `terrapin` で、i の点を 
 | 場所 | 何が変わるか | 時間と緩急 | 動きを減らす設定 |
 |---|---|---|---|
 | サイトの甲羅とメニュー | 節の上端が画面の上から 45% の線を越えたとき、甲板といまの項目の塗りが変わる（IntersectionObserver） | 0.35 秒、ease（塗りだけ） | `prefers-reduced-motion: reduce`、JavaScript なし、IntersectionObserver なしのときは動かさず、完成したアイコンと全部の項目を出す |
-| アプリの競合の解決の画面 | いまの競合までスクロールする | 0.15 秒、ease-in-out | 見ていない（食い違いの 5） |
+| アプリの競合の解決の画面 | いまの競合までスクロールする | 0.15 秒、ease-in-out | 「視差効果を減らす」がオン（`accessibilityReduceMotion`）なら、動かさずに移る |
 
 サイトは位置や大きさを動かさず、スクロールも乗っ取りません。
 
 ## 言葉の決まり
 
-`docs/LOCALIZATION.md` はありません。次の決まりは `README.md`、`README.ja.md`、`CONTRIBUTING.md`、`docs/site/DESIGN.md` 1.4、サイトの文言から抜き出しました。
+次の決まりは `README.md`、`README.ja.md`、`CONTRIBUTING.md`、`docs/site/DESIGN.md` 1.4、サイトの文言から抜き出しました。アプリの英語と日本語の用語集は `docs/LOCALIZATION.md` にあります。
 
 英語の文の決まりは次のとおりです。
 - メニューは "shortcut menu"、操作は "Control-click" と書きます（README は "or click with two fingers on a trackpad or with the secondary mouse button" を添えています）。
@@ -394,7 +407,7 @@ L2「git log」。JetBrains Mono Bold の小文字 `terrapin` で、i の点を 
 - 日本語の文は Yomiyasu（https://github.com/nanaism/yomiyasu ）の手順で整えます。
 - 例に出す名前は架空のものにします（sample-shop、feature/payment、Test User、example.com）。
 
-バッジの言葉は Conflict／競合、Modified／変更、Added／追加、Untracked／未追跡、Clean（サイトは Unchanged）／変更なし、Ignored／無視です。
+バッジの言葉は Conflicted／競合、Modified／変更、Added／追加、Untracked／未追跡、Unchanged／変更なし、Ignored／無視です。アプリ（`BadgeState.label` と訳の表）、サイト、README、`tokens.json` で同じ言葉を使います。Git の `git status` の言い方と比べると、modified、added（長い形式では new file）、untracked、ignored は同じで、競合は unmerged（both modified）、変更なしは unmodified と言います。
 
 ## アクセシビリティ
 
@@ -402,7 +415,7 @@ L2「git log」。JetBrains Mono Bold の小文字 `terrapin` で、i の点を 
 - バッジの記号は、どれもバッジの色の上の白です。変更（`#F08A24`）の上では 2.51:1 で、文字でない印の目安の 3:1 に届きません。変更なしと未追跡は 3:1 をわずかに超えるだけです。記号の形と白い縁で区別はできます。色を変えると Finder の画像も変わるので、持ち主の判断に残しました。
 - 黄の対比は明るい地の上で 1.31:1、明るい表示のまだの甲板の上で 1.01:1 です。そのため黄を文字には使いません。甲板は継ぎ目で分かれ、いまの節は「HEAD → …」の行とメニューの黄の行でも示します。
 - フォーカス: サイトは 2px の枠で、2px 離します。暗い表示は黄（10.89:1）、明るい表示は墨（12.83:1）です。アプリは macOS の標準のフォーカスの枠を使います。
-- 動きを減らす設定: サイトは全部の動きを止めます。アプリの 1 つの動きはこの設定を見ていません。
+- 動きを減らす設定: サイトは全部の動きを止めます。アプリの 1 つの動き（競合の解決の画面で、いまの競合へ移るスクロール）も、この設定がオンなら動かしません。
 - 読み上げ: `BadgeIcon` には読み上げの名前（`BadgeState.label`）があります。サイトは飾りの SVG を `aria-hidden` にし、甲羅には `aria-label` を付けています。
 
 ## やってはいけないこと
@@ -417,15 +430,24 @@ L2「git log」。JetBrains Mono Bold の小文字 `terrapin` で、i の点を 
 
 ## アプリとサイトの食い違い
 
-そろえずに書き出しました。重い順で、どちらにそろえるのがよいかの提案を付けます。
+持ち主が直すことに同意した 1・2・3・5 は、次のように直しました（Mac ではまだ見ていません）。残りは直さずに書き出し、どちらにそろえるのがよいかの提案を付けます。
 
-1. **HEAD の色**: アイコン・ロゴ・サイトでは HEAD は黄 `#F7CB46` です。アプリの Log と Revision Graph では、HEAD のラベルが `systemRed`（`LogColors.ref(.head)`）、今のブランチが `systemGreen` で、`systemYellow` は枝分かれ図の 8 色の 1 つです。提案: アプリをブランドにそろえます。HEAD のラベルを `#F7CB46` の塗りに `#25262B` の文字（9.77:1）にし、図の黄の色を別の色に替えて、黄が HEAD だけを指すようにします。
-2. **バッジの英語の名前**: アプリは "Conflict" と "Clean" です（`BadgeState.label`。Finder のバッジの名前と、`BadgeIcon` の読み上げの名前に使う）。サイトと README は "Conflicted" と "Unchanged" です。日本語はどこも同じです（競合、変更なし）。提案: 英語の画面を作るときに、アプリをサイトの言葉（"Conflicted"、"Unchanged"）にそろえます。
-3. **バッジの描き方**: Finder の画像と `BadgeIcon` は、正方形の中の六角形（内側へ 6%、幅と高さが同じ）、白い縁が 9%、記号は SF Symbols の heavy です。サイト（`Home.astro`）は 20×22 の細い六角形で、縁は約 6%、`!` と `?` は `sans-serif` の文字、鉛筆・`+`・`−`・チェックは手で描いたパスです。並びも無視が変更なしより前で、アプリの優先度（変更なしが 5、無視が 6）と逆です。提案: サイトをアプリにそろえます（Finder の画像が実物のため）。`BadgeIcon` の形からサイトのバッジを描き、記号はパスにして、優先度の順に並べます。
+### 直したもの
+
+1. **HEAD の色**: アプリでは HEAD のラベルが `systemRed`（`LogColors.ref(.head)`）で、`systemYellow` が枝分かれ図の 8 色の 1 つでした。いまは Log と Revision Graph の HEAD のラベルを `#F7CB46` の塗りに `#25262B` の文字（9.77:1）にし、ロゴの i の点の墨の輪と同じく 60% の墨の縁を付けています（`Theme.head`、`Theme.onHead`）。図の黄の線は茶の `Theme.graphLaneBrown` に替えました。明るい表示は `#8B6A3E`（Log の白い地に 4.97:1）、暗い表示は `#C29A6B`（約 `#1E1E1E` の地に 6.45:1）です。ほかの 7 色（Apple が公開している系統の色の値）との差を CIEDE2000 で計算し、いちばん近い色（どちらも橙）との差が明るい表示で 26.6、暗い表示で 15.3 です。今の 7 色のうちいちばん近い組（ピンクと赤、10.4 と 11.0）より離れています。ほかの候補は系統の茶（明るい表示で 3.50:1）と藍（暗い表示で 3.29:1、青との差 15.3 と 16.8）でした。
+2. **バッジの英語の名前**: アプリは "Conflict" と "Clean" でした。いまは 6 種すべてを Conflicted、Modified、Added、Untracked、Unchanged、Ignored にそろえています。そろえた先は `BadgeState.label`（Finder のバッジの名前と `BadgeIcon` の読み上げの名前）、訳の表（`変更なし` は "Unchanged"。`競合` は前から "Conflicted"。鍵は変えていない）、サイト、README、`tokens.json` です。Git の言い方との比較は「言葉の決まり」にあります。
+3. **バッジの描き方**: サイトは 20×22 の細い六角形で、縁は約 6%、`!` と `?` は `sans-serif` の文字で、無視を変更なしより前に並べていました。いまは Finder の画像の形（32 の正方形の中に 28×32、縁 9%）で描き、記号は画像からなぞったパスにし、アプリの優先度の順に並べています。
+5. **動きを減らす設定**: `MergeEditorView` が `accessibilityReduceMotion` を見て、オンのときは 0.15 秒の動きを付けずにいまの競合へ移ります。
+
+### 直していないもの
+
 4. **2 つの墨と、アプリの灰色**: ロゴとアイコンの墨は `#25262B` です。サイトの暗い表示の地と暗い表示の `on-head` は `#1C1D21`、明るい表示の `on-head` は `#25262B` です。アプリの窓は macOS の標準の地で、どちらの墨でもありません。提案: 2 つの値を別の名前で残します（墨は印と文字、墨の地はページの地。`tokens.json` のとおり）。サイトの `on-head` は明暗どちらも `#25262B` にしてもかまいません（9.77:1 と 10.89:1 で、どちらでも足ります）。アプリは標準の色のままにします（`docs/DESIGN.md` 8.1）。
-5. **動きを減らす設定**: サイトは `prefers-reduced-motion` に従います。アプリの `MergeEditorView` のスクロールの動き（`withAnimation(.easeInOut(duration: 0.15))`）は、「視差効果を減らす」の設定を見ていません。提案: アプリが `accessibilityReduceMotion` を見て、オンなら動かさずにスクロールします。
-
-ほかに、軽い食い違いが 3 つあります（英語の節の 6〜8）。等幅の書体（アプリは SF Mono、サイトとロゴは JetBrains Mono）はそのままでよいと考えます。選択の色（アプリは強調色の青、サイトのいまの項目は黄）は、黄が選択ではなく HEAD を表すので、そのままにします。余白の段階と角丸（サイトは約 30 種類の余白、アプリは 10 段階）は、サイトを整えるときに小さな余白をアプリの段階に寄せることを勧めます。
+6. **等幅の書体**: アプリは SF Mono、サイトとロゴは JetBrains Mono です。提案: そのままにします。
+7. **選択の色**: アプリは強調色の青、サイトのいまの項目は黄です。提案: 黄は選択ではなく HEAD を表すので、そのままにします。
+8. **余白の段階と角丸**: サイトは約 30 種類の余白、アプリは 10 段階です。提案: サイトを整えるときに、小さな余白をアプリの段階に寄せます。
+9. **`BadgeIcon` と Finder の画像**: 3 を直すときに見つけました。アプリの窓の中に描く `BadgeIcon` の六角形は幅と高さが同じ（内側へ 6%）で、Finder の画像は幅 28・高さ 32 です。提案: `BadgeIcon` を画像の形で描きます。今回の直す範囲には入っていません。
+10. **「情報」の画面の追加の状態**: 「情報」の画面は追加の状態を鍵 `追加` で出します。この鍵は「追加」のボタンと同じなので、英語では "Added" ではなく "Add" と出ます。1 つの鍵に英語の値は 1 つなので、直すには状態用の別の鍵が要ります。
+11. **変更のバッジの白い記号**: 2.51:1 です（アクセシビリティの節）。直すと Finder に出る絵が変わるので、持ち主の判断を待ちます。
 
 ## サイトを tokens.css に付け替える手順（今回はしていない）
 

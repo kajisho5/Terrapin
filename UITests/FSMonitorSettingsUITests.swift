@@ -14,7 +14,7 @@ final class FSMonitorSettingsUITests: TerrapinUITestCase {
     /// 対話の答えに `folder` を渡して設定画面を開き、「フォルダ」タブで監視フォルダに追加してから「高速化」タブへ移る。
     private func openSpeedUpTab(watching folder: URL, extraEnvironment: [String: String] = [:]) -> (app: XCUIApplication, window: XCUIElement) {
         let app = XCUIApplication()
-        app.launchArguments = ["--ui-test", "--action", "settings", "--target", repo.path]
+        app.launchArguments = ["--ui-test", "--action", "settings", "--target", repo.path] + launchLanguage
         app.launchEnvironment = gitEnvironment
             .merging(["TERRAPIN_UITEST_PANEL_ANSWERS": folder.path]) { _, new in new }
             .merging(extraEnvironment) { _, new in new }
@@ -160,5 +160,40 @@ final class FSMonitorSettingsUITests: TerrapinUITestCase {
         XCTAssertFalse(hasLocalFSMonitor(), "local に設定が書かれた")
         let globalValue = try gitLine(["config", "--file", config.path, "--get", "core.fsmonitor"])
         XCTAssertEqual(globalValue, "true", "利用者の global の設定が変わった")
+    }
+
+    // MARK: - リポジトリの設定にあるプログラム
+
+    /// リポジトリの設定に fsmonitor のフック（プログラムのパス）が書かれていると、「自動の読み取りでは使っていません」と出る。
+    /// 信頼すると「信頼しています」に変わり、信頼をやめると元に戻る。リポジトリの設定そのものは変えない。
+    func testRepositoryProgramSettingIsShownAndCanBeTrusted() throws {
+        let marker = siblingURL("fsmonitor-ran")
+        let hook = siblingURL("sample-hook.sh")
+        try "#!/bin/sh\ntouch '\(marker.path)'\n".write(to: hook, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: hook.path)
+        try git(["config", "core.fsmonitor", hook.path])
+        let (app, window) = openSpeedUpTab(watching: repo)
+        defer { app.terminate() }
+        let key = watchedFolderKey(repo)
+
+        waitForText(
+            identifier: "settings-fsmonitor-programs-\(key)", containing: "このリポジトリの設定にあるプログラムは、自動の読み取りでは使っていません",
+            in: window
+        )
+        waitForText(identifier: "settings-fsmonitor-programs-list-\(key)", containing: "core.fsmonitor", in: window)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: marker.path), "設定画面の読み取りでフックが動いた")
+
+        let trust = identified("settings-fsmonitor-trust-\(key)", in: window.buttons)
+        XCTAssertTrue(trust.waitForExistence(timeout: 10), "「このリポジトリを信頼する…」が出ない")
+        waitUntilEnabled(trust)
+        trust.click()
+        pressAlertButton(app, title: "信頼する", excluding: "settings-fsmonitor-trust-\(key)")
+        waitForText(identifier: "settings-fsmonitor-programs-\(key)", containing: "このリポジトリを信頼しています", in: window)
+
+        let untrust = identified("settings-fsmonitor-untrust-\(key)", in: window.buttons)
+        XCTAssertTrue(untrust.waitForExistence(timeout: 10), "「信頼をやめる」が出ない")
+        untrust.click()
+        waitForText(identifier: "settings-fsmonitor-programs-\(key)", containing: "自動の読み取りでは使っていません", in: window)
+        XCTAssertEqual(try gitLine(["config", "--local", "--get", "core.fsmonitor"]), hook.path, "リポジトリの設定が変わった")
     }
 }

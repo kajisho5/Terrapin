@@ -16,6 +16,8 @@ public struct RepoSnapshot: Equatable, Sendable {
     public let behind: Int?
     /// 未追跡・無視のフォルダ。配下のパスはこの状態を引き継ぐ。
     public let inheritedDirectories: [String: BadgeState]
+    /// `git status` に出た項目を種類ごとに数えたもの（`StatusService.changeCounts(of:)`）。数えていない（辞書から作った）ときは nil。
+    public let changeCounts: MenuChangeCounts?
 
     /// 土台。共有して使い、変えない。
     let base: RollUp.CleanBase
@@ -24,18 +26,18 @@ public struct RepoSnapshot: Equatable, Sendable {
 
     public init(
         root: String, branch: String?, badges: [String: BadgeState], inheritedDirectories: [String: BadgeState],
-        ahead: Int? = nil, behind: Int? = nil
+        ahead: Int? = nil, behind: Int? = nil, changeCounts: MenuChangeCounts? = nil
     ) {
         // 外から辞書で渡されたときは、何も持たない土台に載せ、全部を差分として持つ。
         self.init(
             root: root, branch: branch, base: .vacant, overlay: badges, inheritedDirectories: inheritedDirectories,
-            ahead: ahead, behind: behind
+            ahead: ahead, behind: behind, changeCounts: changeCounts
         )
     }
 
     init(
         root: String, branch: String?, base: RollUp.CleanBase, overlay: [String: BadgeState], inheritedDirectories: [String: BadgeState],
-        ahead: Int? = nil, behind: Int? = nil
+        ahead: Int? = nil, behind: Int? = nil, changeCounts: MenuChangeCounts? = nil
     ) {
         self.root = root
         self.branch = branch
@@ -44,12 +46,16 @@ public struct RepoSnapshot: Equatable, Sendable {
         self.base = base
         self.overlay = Self.normalized(overlay, on: base)
         self.inheritedDirectories = inheritedDirectories
+        self.changeCounts = changeCounts
     }
 
-    init(root: String, branch: String?, layered: RollUp.Layered, ahead: Int? = nil, behind: Int? = nil) {
+    init(
+        root: String, branch: String?, layered: RollUp.Layered, ahead: Int? = nil, behind: Int? = nil,
+        changeCounts: MenuChangeCounts? = nil
+    ) {
         self.init(
             root: root, branch: branch, base: layered.base, overlay: layered.overlay, inheritedDirectories: layered.inheritedDirectories,
-            ahead: ahead, behind: behind
+            ahead: ahead, behind: behind, changeCounts: changeCounts
         )
     }
 
@@ -97,10 +103,10 @@ public struct RepoSnapshot: Equatable, Sendable {
         (storedBadge("") ?? .none) <= .added
     }
 
-    /// 中身（各パスのバッジ・ブランチ名・上流との差）が同じなら等しい。土台が同じものなら差分だけを比べる。
+    /// 中身（各パスのバッジ・ブランチ名・上流との差・変更の数）が同じなら等しい。土台が同じものなら差分だけを比べる。
     public static func == (lhs: RepoSnapshot, rhs: RepoSnapshot) -> Bool {
         guard lhs.root == rhs.root, lhs.branch == rhs.branch, lhs.ahead == rhs.ahead, lhs.behind == rhs.behind,
-              lhs.inheritedDirectories == rhs.inheritedDirectories else {
+              lhs.changeCounts == rhs.changeCounts, lhs.inheritedDirectories == rhs.inheritedDirectories else {
             return false
         }
         // 差分は「土台と違うものだけ」にそろえてあるので、土台が同じなら差分の一致が中身の一致と同じ。

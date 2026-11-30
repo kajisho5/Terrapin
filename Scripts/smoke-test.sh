@@ -66,6 +66,33 @@ if [ -f "$APP/Contents/Resources/AppIcon.icns" ]; then
 else
   record INFO "AppIcon.icns は無い（Assets.car だけ）"
 fi
+# 画面の言葉の表（Issue #27、docs/LOCALIZATION.md）。String Catalog（.xcstrings）から Xcode が作る <言語>.lproj/<表>.strings。
+localized_value_is() { # localized_value_is <バンドル> <言語> <表> <鍵> <期待する値>
+  local file="$1/Contents/Resources/${2}.lproj/${3}.strings"
+  test -f "$file" && [ "$(plutil -extract "$4" raw -o - "$file" 2>/dev/null)" = "$5" ]
+}
+for lang in en ja; do
+  for table in Localizable TerrapinCore TerrapinIPC InfoPlist; do
+    check "アプリに ${lang}.lproj/${table}.strings がある" test -f "$APP/Contents/Resources/${lang}.lproj/${table}.strings"
+  done
+  check "Finder 拡張に ${lang}.lproj/TerrapinIPC.strings がある" test -f "$APPEX/Contents/Resources/${lang}.lproj/TerrapinIPC.strings"
+done
+check "英語の表の値（コミットメッセージ → Commit Message）" localized_value_is "$APP" en Localizable "コミットメッセージ" "Commit Message"
+# 日本語の値は鍵と同じ文。Xcode がこの項目を省くと ja.lproj の表が欠け、日本語の Mac で英語の表が使われるおそれがある。
+check "日本語の表に鍵と同じ値の項目が入っている（無ければ Xcode が ja.lproj の項目を省いた。日本語の Mac で英語が出るおそれ）" \
+  localized_value_is "$APP" ja Localizable "コミットメッセージ" "コミットメッセージ"
+check "Info.plist に CFBundleLocalizations（en と ja）がある" \
+  test "$(/usr/libexec/PlistBuddy -c "Print :CFBundleLocalizations" "$APP/Contents/Info.plist" 2>/dev/null | tr -d ' ' | grep -cE '^(en|ja)$')" = 2
+check "英語の複数形の表（Localizable.stringsdict）がある（1 commit / 2 commits の選び分け）" \
+  test -f "$APP/Contents/Resources/en.lproj/Localizable.stringsdict"
+check "パッケージの文の英語の表の値（最新 → Up to date）" localized_value_is "$APP" en TerrapinCore "最新" "Up to date"
+check "Finder 拡張の英語の表の値（変更あり → Has changes）" localized_value_is "$APPEX" en TerrapinIPC "変更あり" "Has changes"
+check "Info.plist の説明の英語の値が Info.plist と同じ" localized_value_is "$APP" en InfoPlist NSLocalNetworkUsageDescription \
+  "$(/usr/libexec/PlistBuddy -c "Print :NSLocalNetworkUsageDescription" "$APP/Contents/Info.plist")"
+{
+  echo "--- CFBundleDevelopmentRegion"; /usr/libexec/PlistBuddy -c "Print :CFBundleDevelopmentRegion" "$APP/Contents/Info.plist"
+  echo "--- lproj"; ls -d "$APP"/Contents/Resources/*.lproj "$APPEX"/Contents/Resources/*.lproj
+} >> "$OUT/bundle.txt" 2>&1
 
 echo "== 2. 監視フォルダ（架空のサンプルリポジトリ）"
 REPO="$WATCHED/sample-shop"
@@ -347,6 +374,50 @@ for spec in "commit|commit" "log|log" "merge|merge"; do
 done
 defaults delete "$ID" appearance >> "$OUT/commands.log" 2>&1
 record INFO "Mac 付属の git: $(/usr/bin/git --version 2>&1 | head -n 1)"
+
+echo "== 7g. コマンドラインの terrapin（docs/CLI.md）"
+CLI="$APP/Contents/Helpers/terrapin"
+check "アプリの束の中に terrapin があり実行できる" test -x "$CLI"
+{ echo "--- cli"; codesign -dv "$CLI" 2>&1; } >> "$OUT/bundle.txt"
+app_short="$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Contents/Info.plist")"
+app_build="$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APP/Contents/Info.plist")"
+cli_version="$("$CLI" --version 2>> "$OUT/commands.log")"
+echo "terrapin --version: ${cli_version:-（出力なし）}" | tee -a "$OUT/commands.log"
+check "terrapin --version がアプリのバージョンと一致する" test "$cli_version" = "terrapin ${app_short} (${app_build})"
+# status --json: 常駐が持つ状態を JSON で返す。ブランチと変更の数を git の答えと比べる（JSON は macOS 付属の JavaScript で読む）。
+# 状態の読み直し（ファイル監視のあと）が終わっていないことがあるので、合うまで少し待つ。
+expected_branch="$(git -C "$REPO" rev-parse --abbrev-ref HEAD 2>> "$OUT/commands.log")"
+expected_total="$(git -C "$REPO" status --porcelain --untracked-files=normal 2>> "$OUT/commands.log" | wc -l | tr -d ' ')"
+expected="1|${expected_branch}|${expected_total}"
+cli_status=""; parsed=""
+for _ in 1 2 3 4 5; do
+  "$CLI" status --json "$REPO" > "$OUT/cli-status.json" 2>> "$OUT/commands.log"; cli_status=$?
+  parsed="$(osascript -l JavaScript -e 'function run(argv) { var o = JSON.parse(argv[0]); return [o.schemaVersion, o.branch, o.changes.total].join("|"); }' "$(cat "$OUT/cli-status.json")" 2>> "$OUT/commands.log")"
+  if [ "$cli_status" -eq 0 ] && [ "$parsed" = "$expected" ]; then break; fi
+  sleep 3
+done
+cat "$OUT/cli-status.json" >> "$OUT/commands.log"
+echo "status --json: ${parsed:-（読めない）} / git: ${expected}" | tee -a "$OUT/commands.log"
+check "terrapin status --json が成功で終わる" test "$cli_status" -eq 0
+check "terrapin status --json のブランチ名と変更の数が git と合う" test "$parsed" = "$expected"
+before="$(show_log | grep -c "commit window opened" || true)"
+"$CLI" commit "$REPO" >> "$OUT/commands.log" 2>&1; cli_commit=$?
+check "terrapin commit が成功で終わる" test "$cli_commit" -eq 0
+opened=""
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+  sleep 2
+  if [ "$(show_log | grep -c "commit window opened" || true)" -gt "$before" ]; then opened=1; break; fi
+done
+if [ -n "$opened" ]; then record PASS "terrapin commit で Commit 画面が開く"; else record FAIL "terrapin commit で Commit 画面が開く"; fi
+sleep 2
+screencapture -x "$OUT/cli-commit.png" >> "$OUT/commands.log" 2>&1
+NOT_REPO="$(mktemp -d)"
+"$CLI" status --json "$NOT_REPO" >> "$OUT/commands.log" 2>&1; outside_status=$?
+"$CLI" commit "$NOT_REPO" >> "$OUT/commands.log" 2>&1; outside_commit=$?
+echo "リポジトリの外の終了コード: status ${outside_status} / commit ${outside_commit}" | tee -a "$OUT/commands.log"
+check "リポジトリの外では terrapin status が 0 以外で終わる" test "$outside_status" -ne 0
+check "リポジトリの外では terrapin commit が 0 以外で終わる" test "$outside_commit" -ne 0
+rm -rf "$NOT_REPO"
 
 echo "== 8. 画面キャプチャ（取れた場合のみ）"
 sleep 2

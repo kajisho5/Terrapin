@@ -109,7 +109,7 @@ final class ApplyPatchWindowModel {
             try await queue.write(root: root) {
                 try await service.apply(root: root, patchFile: file, threeWay: useThreeWay)
             }
-            phase = .applied("作業ツリーに適用しました。コミットはまだ作られていません。")
+            phase = .applied(tr("作業ツリーに適用しました。コミットはまだ作られていません。"))
         } catch {
             phase = .failed(ToolsText.describe(error))
         }
@@ -180,7 +180,7 @@ final class ApplyPatchWindowModel {
     private func finish(_ result: MailboxResult, count: Int) {
         switch result {
         case .completed:
-            phase = .applied("パッチをコミットとして取り込みました。")
+            phase = .applied(tr("パッチをコミットとして取り込みました。"))
         case .stopped(let stop):
             phase = .stopped(stop)
         }
@@ -194,8 +194,8 @@ struct ApplyPatchWindowView: View {
     var body: some View {
         VStack(spacing: 0) {
             ToolsHeader(
-                title: "パッチの適用 — \(model.repositoryName)",
-                subtitle: "パッチファイルを作業ツリーに当てるか、コミットとして取り込みます。"
+                title: tr("パッチの適用 — \(model.repositoryName)"),
+                subtitle: tr("パッチファイルを作業ツリーに当てるか、コミットとして取り込みます。")
             )
             Divider()
             ApplyPatchFiles(model: model)
@@ -249,7 +249,7 @@ private struct ApplyPatchFiles: View {
     }
 
     private func choose() {
-        guard let urls = PanelChooser.chooseFiles(prompt: "選ぶ") else { return }
+        guard let urls = PanelChooser.chooseFiles(prompt: tr("選ぶ")) else { return }
         let paths = urls.map { $0.path }
         Task { await model.setFiles(paths) }
     }
@@ -339,16 +339,16 @@ private struct ApplyPatchStopped: View {
             HStack(spacing: 10) {
                 Button("続行") { Task { await model.continueImport() } }
                 Button("スキップ") { Task { await model.skipImport() } }
-                Button("中止") { confirmAbort() }
+                Button(tr("中止", context: "進行中の操作")) { confirmAbort() }
             }
         }
     }
 
     private func confirmAbort() {
         let agreed = ToolsActions.confirm(
-            title: "パッチの取り込みを中止しますか？",
-            message: "ここまでに取り込んだコミットも取り消され、始める前の状態に戻ります。",
-            button: "中止する"
+            title: tr("パッチの取り込みを中止しますか？"),
+            message: tr("ここまでに取り込んだコミットも取り消され、始める前の状態に戻ります。"),
+            button: tr("中止する")
         )
         guard agreed else { return }
         Task { await model.abortImport() }

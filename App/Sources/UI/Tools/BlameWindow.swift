@@ -49,7 +49,7 @@ final class BlameWindowModel {
     var canGoBack: Bool { !isLoading && !backStack.isEmpty }
 
     var revisionText: String {
-        guard let revision = target.revision else { return "作業ツリー" }
+        guard let revision = target.revision else { return tr("作業ツリー") }
         let short = String(revision.prefix(8))
         return revision.hasSuffix("^") ? short + "^" : short
     }
@@ -161,7 +161,7 @@ private struct BlameTopBar: View {
                     .font(.system(size: 12, weight: .semibold))
                     .lineLimit(1)
                     .truncationMode(.middle)
-                Text("調べているコミット: \(model.revisionText)")
+                Text(tr("調べているコミット: \(model.revisionText)"))
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("blame-revision")
@@ -196,7 +196,7 @@ private struct BlameContent: View {
             ProgressView()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if model.lines.isEmpty {
-            Text(model.errorText ?? "このファイルには行がありません。")
+            Text(model.errorText ?? tr("このファイルには行がありません。"))
                 .foregroundStyle(.secondary)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -338,7 +338,7 @@ private struct BlameSelectionInfo: View {
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(line.isUncommitted ? "未コミット" : line.summary)
+                Text(line.isUncommitted ? tr("未コミット") : line.summary)
                     .font(.system(size: 13, weight: .semibold))
                     .textSelection(.enabled)
                     .accessibilityIdentifier("blame-selection-summary")

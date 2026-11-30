@@ -31,7 +31,7 @@ final class ConflictsWindowModel {
     var stateTitle: String { HistoryDisplay.stateTitle(state) }
     /// ウィンドウのタイトル。進行中のあいだは開いたときのまま、終わったら画面内の見出しに合わせる。
     var windowTitle: String {
-        let heading = hasLoadedState && operation == nil ? stateTitle : "進行中の操作"
+        let heading = hasLoadedState && operation == nil ? stateTitle : tr("進行中の操作")
         return "\(heading) — \(repositoryName)"
     }
     var oursTheirsNote: String? { HistoryDisplay.oursTheirsNote(state) }
@@ -59,10 +59,21 @@ final class ConflictsWindowModel {
         await perform { try await operations.takeSide(side, path: path) }
     }
 
+    /// 手で直したファイルを解決済みにする。
+    /// - Parameter allowConflictMarkers: 競合の印が残っていても解決済みにする（利用者が確認したとき）。
+    /// - Returns: 印が残っていて解決済みにしなかったときは、その場所（確認を出すために使う）。それ以外は nil。
     @MainActor
-    func markResolved(_ path: String) async {
+    func markResolved(_ path: String, allowConflictMarkers: Bool = false) async -> ConflictMarkersRemainError? {
         let operations = self.operations
-        await perform { try await operations.markResolved(path: path) }
+        var remaining: ConflictMarkersRemainError?
+        await perform({
+            try await operations.markResolved(path: path, allowConflictMarkers: allowConflictMarkers)
+        }, handling: { error in
+            guard let markers = error as? ConflictMarkersRemainError else { return false }
+            remaining = markers
+            return true
+        })
+        return remaining
     }
 
     func fileURL(_ path: String) -> URL {
@@ -111,15 +122,18 @@ final class ConflictsWindowModel {
             case .revert: try await operations.revertAbort()
             }
         }
-        if ok { completedText = "\(operation.title) を中止して、始める前の状態に戻しました。" }
+        if ok { completedText = tr("\(operation.title) を中止して、始める前の状態に戻しました。") }
     }
 
     // MARK: - 内部
 
     /// 書き込みを 1 つ実行して、状態を読み直す。
+    /// - Parameter handling: 失敗を呼び出し側で扱うか。true を返した失敗は、画面の失敗の表示に出さない。
     @MainActor
     @discardableResult
-    private func perform(_ work: @escaping @Sendable () async throws -> Void) async -> Bool {
+    private func perform(
+        _ work: @escaping @Sendable () async throws -> Void, handling: (Error) -> Bool = { _ in false }
+    ) async -> Bool {
         guard !isWorking else { return false }
         isWorking = true
         errorText = nil
@@ -128,7 +142,7 @@ final class ConflictsWindowModel {
         do {
             try await queue.write(root: root) { try await work() }
         } catch {
-            errorText = HistoryText.describe(error)
+            if !handling(error) { errorText = HistoryText.describe(error) }
             succeeded = false
         }
         isWorking = false
@@ -156,7 +170,7 @@ final class ConflictsWindowModel {
         // 競合した・途中で止まった場合も、一覧と状態を読み直せば画面に出る。
         await load()
         if finished && self.operation == nil {
-            completedText = "\(operation.title) が完了しました。"
+            completedText = tr("\(operation.title) が完了しました。")
         }
     }
 }
@@ -173,7 +187,7 @@ struct ConflictsWindowView: View {
         VStack(spacing: 0) {
             HistoryHeader(
                 title: "\(model.stateTitle) — \(model.repositoryName)",
-                subtitle: "競合したファイルを 1 つずつ解決してから「続行」を押してください。"
+                subtitle: tr("競合したファイルを 1 つずつ解決してから「続行」を押してください。")
             )
             Divider()
             ConflictFileList(model: model, onOpenMergeEditor: onOpenMergeEditor)
@@ -196,7 +210,7 @@ struct ConflictsWindowView: View {
             .keyboardShortcut("r", modifiers: .command)
             .accessibilityIdentifier("conflicts-reload")
             if let operation = model.operation {
-                Button("中止") { confirmAbort(operation) }
+                Button(tr("中止", context: "進行中の操作")) { confirmAbort(operation) }
                     .disabled(model.isWorking)
                     .accessibilityIdentifier("conflicts-abort")
             }
@@ -228,9 +242,9 @@ struct ConflictsWindowView: View {
 
     private func confirmAbort(_ operation: OngoingOperation) {
         let confirmed = HistoryAlerts.confirm(
-            message: "\(operation.title) を中止しますか？",
-            informative: "始める前の状態に戻します。競合の解決など、ここまでの作業は失われます。",
-            confirmTitle: "中止する"
+            message: tr("\(operation.title) を中止しますか？"),
+            informative: tr("始める前の状態に戻します。競合の解決など、ここまでの作業は失われます。"),
+            confirmTitle: tr("中止する")
         )
         guard confirmed else { return }
         Task { await model.abort() }
@@ -258,7 +272,7 @@ private struct ConflictFileList: View {
                         isDisabled: model.isWorking,
                         onOurs: { Task { await model.takeSide(.ours, path: path) } },
                         onTheirs: { Task { await model.takeSide(.theirs, path: path) } },
-                        onResolved: { Task { await model.markResolved(path) } },
+                        onResolved: { Task { await markResolved(path) } },
                         onMergeEditor: onOpenMergeEditor.map { open -> () -> Void in { open(path) } },
                         onOpen: { _ = NSWorkspace.shared.open(model.fileURL(path)) }
                     )
@@ -270,11 +284,24 @@ private struct ConflictFileList: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
+    /// 解決済みにする。競合の印が残っていたら、どこに残っているかを出して確かめる。
+    @MainActor
+    private func markResolved(_ path: String) async {
+        guard let remaining = await model.markResolved(path) else { return }
+        let confirmed = HistoryAlerts.confirm(
+            message: tr("競合の印が残っています。それでも解決済みにしますか？"),
+            informative: remaining.message
+                + tr("\n解決済みにすると、印の行もファイルの中身として残り、そのままコミットされます。説明の文書など、印と同じ形の行を本当に書いているときだけ選んでください。"),
+            confirmTitle: tr("それでも解決済みにする")
+        )
+        if confirmed { _ = await model.markResolved(path, allowConflictMarkers: true) }
+    }
+
     private var emptyText: String {
         if model.operation == nil {
-            return "途中の操作も、競合しているファイルもありません。"
+            return tr("途中の操作も、競合しているファイルもありません。")
         }
-        return "競合しているファイルはありません。「続行」で先へ進めます。"
+        return tr("競合しているファイルはありません。「続行」で先へ進めます。")
     }
 }
 
@@ -303,7 +330,7 @@ private struct ConflictFileRow: View {
                 Button("相手側を採用", action: onTheirs)
                     .accessibilityIdentifier("conflicts-theirs")
                 Button("解決済みにする", action: onResolved)
-                    .help("手で直した内容のまま、解決済みにします（git add）。")
+                    .help("手で直した内容のまま、解決済みにします（git add）。競合の印が残っていれば、先に知らせます。")
                     .accessibilityIdentifier("conflicts-resolved")
             }
             .disabled(isDisabled)

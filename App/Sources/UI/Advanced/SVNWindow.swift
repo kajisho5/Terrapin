@@ -5,11 +5,20 @@ import TerrapinCore
 
 /// SVN からの Clone で選べる配置。
 enum SVNLayoutChoice: String, CaseIterable, Identifiable {
-    case standard = "標準（trunk・branches・tags）"
-    case custom = "場所を指定"
-    case none = "そのまま 1 本"
+    case standard = "標準（trunk・branches・tags）" // l10n-ignore（識別用。画面には title を出す）
+    case custom = "場所を指定" // l10n-ignore（識別用。画面には title を出す）
+    case none = "そのまま 1 本" // l10n-ignore（識別用。画面には title を出す）
 
     var id: String { rawValue }
+
+    /// 画面に出す名前。
+    var title: String {
+        switch self {
+        case .standard: return tr("標準（trunk・branches・tags）")
+        case .custom: return tr("場所を指定")
+        case .none: return tr("そのまま 1 本")
+        }
+    }
 }
 
 /// git svn の画面の状態。画面に関わる変更はメインスレッドで行う。
@@ -136,7 +145,7 @@ final class SVNWindowModel {
     @MainActor
     func loadDCommitPlan() async -> (plan: SVNDryRunPlan, commits: [SVNPendingCommit])? {
         guard canRunRepositoryCommands, let root else { return nil }
-        phase = .running("送るコミットの確認")
+        phase = .running(tr("送るコミットの確認"))
         noticeText = nil
         let service = self.service
         do {
@@ -146,7 +155,7 @@ final class SVNWindowModel {
             phase = .idle
             return (result.plan, result.commits)
         } catch {
-            phase = .failed(title: "送るコミットの確認", message: AdvancedText.describe(error))
+            phase = .failed(title: tr("送るコミットの確認"), message: AdvancedText.describe(error))
             return nil
         }
     }
@@ -185,10 +194,10 @@ final class SVNWindowModel {
     }
 
     var cloneProblem: String? {
-        if cloneParent.isEmpty { return "置き場所の親フォルダを選んでください。" }
+        if cloneParent.isEmpty { return tr("置き場所の親フォルダを選んでください。") }
         let name = effectiveFolderName
-        if name.contains("/") || name == "." || name == ".." { return "フォルダ名に「/」は使えません。" }
-        if FileManager.default.fileExists(atPath: cloneDestination) { return "「\(name)」は既にあります。別の名前にしてください。" }
+        if name.contains("/") || name == "." || name == ".." { return tr("フォルダ名に「/」は使えません。") }
+        if FileManager.default.fileExists(atPath: cloneDestination) { return tr("「\(name)」は既にあります。別の名前にしてください。") }
         return cloneOptions.problem
     }
 
@@ -284,7 +293,7 @@ struct SVNWindowView: View {
                 SVNCloneForm(model: model)
             }
             Divider()
-            AdvancedOutputView(lines: model.output.lines, placeholder: "実行すると、ここに git svn の出力が表示されます。")
+            AdvancedOutputView(lines: model.output.lines, placeholder: tr("実行すると、ここに git svn の出力が表示されます。"))
                 .accessibilityIdentifier("svn-output")
             Divider()
             footer
@@ -345,12 +354,12 @@ private struct SVNPhaseLabel: View {
             case .running(let title):
                 HStack(spacing: 6) {
                     ProgressView().controlSize(.small)
-                    Text("\(title) を実行中")
+                    Text(tr("\(title) を実行中"))
                 }
             case .succeeded(let title):
-                Label("\(title) が終わりました", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                Label(tr("\(title) が終わりました"), systemImage: "checkmark.circle.fill").foregroundStyle(.green)
             case .failed(let title, _):
-                Label("\(title) が失敗しました", systemImage: "xmark.octagon.fill").foregroundStyle(.red)
+                Label(tr("\(title) が失敗しました"), systemImage: "xmark.octagon.fill").foregroundStyle(.red)
             case .cancelled:
                 Label("中止しました", systemImage: "stop.circle.fill").foregroundStyle(.orange)
             }
@@ -376,8 +385,8 @@ private struct SVNStatusPane: View {
             case .notRepository:
                 AdvancedHint(text: model.version)
                 Text(model.root == nil
-                    ? "リポジトリの外から開いたため、SVN からの Clone だけが使えます。"
-                    : "このリポジトリは git-svn のリポジトリではありません（.git/svn も svn-remote の設定もありません）。SVN から Clone すると使えるようになります。")
+                    ? tr("リポジトリの外から開いたため、SVN からの Clone だけが使えます。")
+                    : tr("このリポジトリは git-svn のリポジトリではありません（.git/svn も svn-remote の設定もありません）。SVN から Clone すると使えるようになります。"))
                     .font(.system(size: 12))
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("svn-not-repository")
@@ -453,11 +462,11 @@ private struct SVNCommandBar: View {
         Task { @MainActor in
             guard let result = await model.loadDCommitPlan() else { return }
             guard !result.commits.isEmpty else {
-                model.report("SVN へ送るコミットはありません。")
+                model.report(tr("SVN へ送るコミットはありません。"))
                 return
             }
             guard ToolsActions.confirm(
-                title: "\(result.commits.count) 件のコミットを SVN へ送りますか？",
+                title: tr("\(count: result.commits.count) 件のコミットを SVN へ送りますか？"),
                 message: Self.summary(result.plan, commits: result.commits),
                 button: "DCommit"
             ) else { return }
@@ -468,11 +477,11 @@ private struct SVNCommandBar: View {
     /// 確認に出す一覧（多いときは先頭だけ）。
     private static func summary(_ plan: SVNDryRunPlan, commits: [SVNPendingCommit]) -> String {
         let limit = 15
-        var lines = plan.targets.map { "送り先: \($0)" }
+        var lines = plan.targets.map { tr("送り先: \($0)") }
         lines += commits.prefix(limit).map { "\(RefNames.shortHash($0.hash))  \($0.subject)" }
-        if commits.count > limit { lines.append("ほか \(commits.count - limit) 件") }
+        if commits.count > limit { lines.append(tr("ほか \(commits.count - limit) 件")) }
         lines.append("")
-        lines.append("送ったコミットは SVN のリビジョンに置き換わり、ハッシュが変わります。取り消せません。")
+        lines.append(tr("送ったコミットは SVN のリビジョンに置き換わり、ハッシュが変わります。取り消せません。"))
         return lines.joined(separator: "\n")
     }
 }
@@ -489,9 +498,9 @@ private struct SVNCloneForm: View {
                     .font(Theme.monospaced)
                     .accessibilityIdentifier("svn-clone-url")
             }
-            AdvancedFieldRow("配置") {
+            AdvancedFieldRow(tr("配置")) {
                 Picker("配置", selection: $model.cloneLayout) {
-                    ForEach(SVNLayoutChoice.allCases) { Text($0.rawValue).tag($0) }
+                    ForEach(SVNLayoutChoice.allCases) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
@@ -509,7 +518,7 @@ private struct SVNCloneForm: View {
                     .font(Theme.monospaced)
                 }
             }
-            AdvancedFieldRow("置き場所") {
+            AdvancedFieldRow(tr("置き場所")) {
                 HStack(spacing: 6) {
                     TextField("親フォルダ", text: $model.cloneParent)
                         .textFieldStyle(.roundedBorder)
@@ -545,7 +554,7 @@ private struct SVNCloneForm: View {
 
     private func chooseParent() {
         let chosen = PanelChooser.chooseFolder(
-            prompt: "選択",
+            prompt: tr("選択"),
             directoryURL: URL(fileURLWithPath: model.cloneParent, isDirectory: true),
             canCreateDirectories: true
         )

@@ -106,10 +106,10 @@ extension HistoryOperations {
     ///   squash / fixup である、などのときは `HistoryError.invalidRebasePlan`（何もせずに投げる）。
     public func rebase(plan: RebasePlan) async throws -> HistoryResult {
         guard let firstKept = plan.steps.first(where: { $0.action != .drop }) else {
-            throw HistoryError.invalidRebasePlan(reason: "残すコミットが 1 件もない")
+            throw HistoryError.invalidRebasePlan(reason: tr("残すコミットが 1 件もない"))
         }
         if firstKept.action == .squash || firstKept.action == .fixup {
-            throw HistoryError.invalidRebasePlan(reason: "最初に残すコミットを squash / fixup にはできない")
+            throw HistoryError.invalidRebasePlan(reason: tr("最初に残すコミットを squash / fixup にはできない"))
         }
 
         // 指示のコミットと、git が並べるコミットが一致することを確かめる（足りないコミットは
@@ -122,10 +122,10 @@ extension HistoryOperations {
         )
         let expected = String(decoding: listed.stdout, as: UTF8.self).split(separator: "\n").map(String.init)
         guard Set(hashes).count == hashes.count else {
-            throw HistoryError.invalidRebasePlan(reason: "同じコミットが 2 回以上ある")
+            throw HistoryError.invalidRebasePlan(reason: tr("同じコミットが 2 回以上ある"))
         }
         guard Set(hashes) == Set(expected) else {
-            throw HistoryError.invalidRebasePlan(reason: "指示のコミットが \(plan.upstream)..HEAD のコミットと一致しない")
+            throw HistoryError.invalidRebasePlan(reason: tr("指示のコミットが \(plan.upstream)..HEAD のコミットと一致しない"))
         }
 
         let directory = try await rebaseWorkDirectory()

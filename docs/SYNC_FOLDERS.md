@@ -76,4 +76,4 @@ Issue #35「Dropbox・iCloud Drive など他アプリのバッジと重なる場
 - File Provider に移る前の Dropbox が Finder Sync 拡張を使っていたか（Dropbox の資料に書いていない）。
 - 仕事用と個人用をつないだときの、従来の Dropbox のフォルダの名前（例「Dropbox (…)」）。今の判定では `~/Dropbox` だけを見る。
 - macOS 26 での変化。
-- 実際に並べたときの見え方は、`docs/MANUAL_CHECK.md` の「11. 同期アプリと重なるとき」で確かめる。
+- 実際に並べたときの見え方は、`docs/MANUAL_CHECK.md` の「14. 同期アプリと重なるとき」で確かめる。

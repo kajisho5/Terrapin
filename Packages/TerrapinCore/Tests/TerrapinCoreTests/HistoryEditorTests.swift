@@ -403,4 +403,90 @@ final class HistoryEditorIntegrationTests: XCTestCase {
         let remaining = try await history.conflictedPaths()
         XCTAssertEqual(remaining, [])
     }
+
+    // MARK: - 競合の印が残っていたら解決済みにしない
+
+    func testMarkResolvedRefusesWhenGitMarkersRemain() async throws {
+        try await makeConflict()
+        _ = try await history.merge(ref: "feature/cart")
+        // git が書いた印のまま（直していない）。
+        do {
+            try await history.markResolved(path: "cart.txt")
+            XCTFail("印が残ったまま解決済みにできてしまった")
+        } catch let error as ConflictMarkersRemainError {
+            XCTAssertEqual(error, ConflictMarkersRemainError(path: "cart.txt", lines: [1, 3, 5]))
+            XCTAssertTrue(error.message.contains("cart.txt の 1, 3, 5 行目"), error.message)
+        }
+        let stillConflicted = try await history.conflictedPaths()
+        XCTAssertEqual(stillConflicted, ["cart.txt"], "git add されてはいけない")
+
+        // 利用者が確かめたうえでなら、解決済みにできる（git add と同じ）。
+        try await history.markResolved(path: "cart.txt", allowConflictMarkers: true)
+        let remaining = try await history.conflictedPaths()
+        XCTAssertEqual(remaining, [])
+    }
+
+    func testMarkResolvedRefusesDiff3MarkersAndReportsLines() async throws {
+        try await makeConflict()
+        try await repo.output(["config", "merge.conflictStyle", "diff3"])
+        _ = try await history.merge(ref: "feature/cart")
+        let lines = try await history.remainingConflictMarkerLines(path: "cart.txt")
+        XCTAssertEqual(lines, [1, 3, 5, 7], "祖先の印（|||||||）も数える")
+    }
+
+    func testMarkResolvedAcceptsRulesThatLookLikeMarkers() async throws {
+        try await makeConflict()
+        _ = try await history.merge(ref: "feature/cart")
+        // 見出しの下線（区切りの印と同じ形）だけが残っている文書。
+        try repo.write("cart.txt", "Cart\n=======\n\nmain + feature\n")
+        try await history.markResolved(path: "cart.txt")
+        let remaining = try await history.conflictedPaths()
+        XCTAssertEqual(remaining, [])
+    }
+
+    func testMarkResolvedSkipsBinaryFiles() async throws {
+        try await makeConflict()
+        _ = try await history.merge(ref: "feature/cart")
+        // 先頭に NUL があるファイルは、印に見えるバイトがあってもバイナリとして扱う。
+        try Data([0, 1, 2] + Array("\n<<<<<<< ours\nx\n=======\ny\n>>>>>>> theirs\n".utf8))
+            .write(to: URL(fileURLWithPath: repo.root + "/cart.txt"))
+        try await history.markResolved(path: "cart.txt")
+        let remaining = try await history.conflictedPaths()
+        XCTAssertEqual(remaining, [])
+    }
+
+    func testMarkResolvedFollowsAttributes() async throws {
+        try await makeConflict()
+        _ = try await history.merge(ref: "feature/cart")
+        let attributes = repo.root + "/.git/info/attributes"
+        // `-diff`（binary の属性と同じ）なら確かめない。
+        try Data("cart.txt -diff\n".utf8).write(to: URL(fileURLWithPath: attributes))
+        let unchecked = try await history.remainingConflictMarkerLines(path: "cart.txt")
+        XCTAssertEqual(unchecked, [])
+        // conflict-marker-size に合わせる（git も同じ長さの印を書く）。
+        try Data("cart.txt conflict-marker-size=10\n".utf8).write(to: URL(fileURLWithPath: attributes))
+        try repo.write("cart.txt", "<<<<<<<<<< ours\nm\n==========\nf\n>>>>>>>>>> theirs\n<<<<<<< not a marker\n")
+        let sized = try await history.remainingConflictMarkerLines(path: "cart.txt")
+        XCTAssertEqual(sized, [1, 3, 5])
+    }
+
+    func testMarkResolvedAfterDeletingFile() async throws {
+        try await makeConflict()
+        _ = try await history.merge(ref: "feature/cart")
+        try repo.delete("cart.txt")
+        let lines = try await history.remainingConflictMarkerLines(path: "cart.txt")
+        XCTAssertEqual(lines, [], "消したファイルは確かめる中身が無い")
+    }
+
+    func testTakeSideIsNotAffectedByMarkerCheck() async throws {
+        try await makeConflict()
+        _ = try await history.merge(ref: "feature/cart")
+        // 作業ツリーには git の書いた印が残っているが、片方を採る解決はその中身で置き換えるので止めない。
+        let before = try await history.remainingConflictMarkerLines(path: "cart.txt")
+        XCTAssertFalse(before.isEmpty)
+        try await history.takeSide(.ours, path: "cart.txt")
+        XCTAssertEqual(try repo.read("cart.txt"), "main\n")
+        let remaining = try await history.conflictedPaths()
+        XCTAssertEqual(remaining, [])
+    }
 }

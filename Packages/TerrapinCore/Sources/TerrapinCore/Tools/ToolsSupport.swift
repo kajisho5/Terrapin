@@ -14,14 +14,14 @@ enum ToolsSupport {
     /// コミット名・ブランチ名として渡す文字列を確かめる。
     /// 先頭が `-` だと git にオプションとして読まれてしまうので、実行前に断る。
     static func requireRevision(_ value: String, label: String) throws -> String {
-        guard !value.isEmpty else { throw ToolsInputError("\(label)が空です") }
-        guard !value.hasPrefix("-") else { throw ToolsInputError("\(label)の先頭に - は使えません: \(value)") }
+        guard !value.isEmpty else { throw ToolsInputError(tr("\(label)が空です")) }
+        guard !value.hasPrefix("-") else { throw ToolsInputError(tr("\(label)の先頭に - は使えません: \(value)")) }
         return value
     }
 
     /// ファイルのパスの検査。`--` の後ろに置くので先頭の `-` は問題ないが、空は受け付けない。
     static func requirePath(_ value: String, label: String) throws -> String {
-        guard !value.isEmpty else { throw ToolsInputError("\(label)が空です") }
+        guard !value.isEmpty else { throw ToolsInputError(tr("\(label)が空です")) }
         return value
     }
 

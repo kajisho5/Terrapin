@@ -10,8 +10,8 @@ enum PickRevertKind: String {
 
     var explanation: String {
         switch self {
-        case .cherryPick: return "選んだコミットの変更を、現在のブランチに新しいコミットとして取り込みます。"
-        case .revert: return "選んだコミットの変更を打ち消すコミットを、現在のブランチに作ります。元のコミットは残ります。"
+        case .cherryPick: return tr("選んだコミットの変更を、現在のブランチに新しいコミットとして取り込みます。")
+        case .revert: return tr("選んだコミットの変更を打ち消すコミットを、現在のブランチに作ります。元のコミットは残ります。")
         }
     }
 }
@@ -44,11 +44,14 @@ final class PickRevertWindowModel {
     private(set) var isAdding = false
     /// コミットを足せなかった理由。
     private(set) var addProblem: String?
+    /// 実行する前の「競合しそうか」。nil は未調査か調べ中。
+    private(set) var conflictPreview: MergePreview?
 
     private let hashes: [String]
     private let logService: LogService
     private let operations: HistoryOperations
     private let queue: RepositoryQueue
+    private let previewService: MergePreviewService
 
     init(kind: PickRevertKind, root: String, runner: GitRunner, queue: RepositoryQueue, hashes: [String]) {
         self.kind = kind
@@ -57,6 +60,7 @@ final class PickRevertWindowModel {
         self.logService = LogService(runner: runner)
         self.operations = HistoryOperations(root: root, runner: runner)
         self.queue = queue
+        self.previewService = MergePreviewService(root: root, runner: runner)
     }
 
     var repositoryName: String { (root as NSString).lastPathComponent }
@@ -73,11 +77,36 @@ final class PickRevertWindowModel {
 
     var problem: String? {
         if isLoading { return nil }
-        if items.isEmpty { return "対象のコミットがありません。" }
+        if items.isEmpty { return tr("対象のコミットがありません。") }
         return HistoryDisplay.mainlineProblem(parentCounts: parentCounts, mainline: mainlineValue)
     }
 
     var canRun: Bool { !isRunning && !isLoading && !isAdding && problem == nil }
+
+    /// 変わったら「競合しそうか」を調べ直す（画面の `.task(id:)` から。前の調べは取り消される）。
+    /// 読み込み中・実行の後・実行できない間は空（調べない）。
+    var conflictPreviewKey: [String] {
+        guard !isLoading, !isRunning, completedText == nil, problem == nil else { return [] }
+        return items.map(\.id) + ["mainline=\(mainline)"]
+    }
+
+    /// 対象のコミットをこの順に当てたら競合しそうかを、作業ツリーと索引に触れずに調べる（`git merge-tree`）。
+    /// 最初に競合しそうなコミットまで。読むだけなので書き込みの順番待ちは通さない（`MergePreviewService` の説明）。
+    @MainActor
+    func refreshConflictPreview() async {
+        conflictPreview = nil
+        guard !conflictPreviewKey.isEmpty else { return }
+        let targets = items.map(\.id)
+        let mainline = mainlineValue
+        let result: MergePreview
+        switch kind {
+        case .cherryPick: result = await previewService.cherryPick(targets, mainline: mainline)
+        case .revert: result = await previewService.revert(targets, mainline: mainline)
+        }
+        guard !Task.isCancelled else { return }
+        ConflictPreviewLog.record(result, screen: kind.rawValue)
+        conflictPreview = result
+    }
 
     /// コミットを足せるのは Cherry-pick だけ（Revert Commit は履歴画面で選んだものを打ち消す）。
     var canAddCommits: Bool { kind == .cherryPick }
@@ -98,11 +127,11 @@ final class PickRevertWindowModel {
         do {
             let found = try await logService.commits(root: root, query: LogQuery(scope: .ref(name), maxCount: 1))
             guard let commit = found.first else {
-                addProblem = "「\(name)」に当たるコミットが見つかりません。"
+                addProblem = tr("「\(name)」に当たるコミットが見つかりません。")
                 return
             }
             if items.contains(where: { $0.id == commit.hash }) {
-                addProblem = "\(commit.shortHash) はすでに対象に入っています。"
+                addProblem = tr("\(commit.shortHash) はすでに対象に入っています。")
                 return
             }
             var isAncestorOfExisting: [Bool] = []
@@ -168,7 +197,7 @@ final class PickRevertWindowModel {
             }
             switch result {
             case .completed:
-                completedText = "\(kind.rawValue) が完了しました。"
+                completedText = tr("\(kind.rawValue) が完了しました。")
                 return false
             case .conflicted, .paused:
                 return true
@@ -190,7 +219,7 @@ struct PickRevertWindowView: View {
         VStack(spacing: 0) {
             HistoryHeader(
                 title: "\(model.kind.rawValue) — \(model.repositoryName)",
-                subtitle: model.kind.explanation + "（現在のブランチ: \(model.currentBranch ?? "detached HEAD")）"
+                subtitle: model.kind.explanation + tr("（現在のブランチ: \(model.currentBranch ?? "detached HEAD")）")
             )
             Divider()
             PickRevertItemList(model: model)
@@ -238,7 +267,7 @@ private struct PickRevertItemList: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                HistorySectionTitle(text: "対象のコミット（この順に処理します）")
+                HistorySectionTitle(text: tr("対象のコミット（この順に処理します）"))
                 Spacer()
             }
             .padding(.horizontal, 14)
@@ -312,7 +341,7 @@ private struct PickRevertItemRow: View {
                 .truncationMode(.tail)
             Spacer(minLength: 8)
             if item.parentCount > 1 {
-                Text("マージ（親 \(item.parentCount) 個）")
+                Text(tr("マージ（親 \(count: item.parentCount) 個）"))
                     .font(.system(size: 11))
                     .foregroundStyle(.orange)
             }
@@ -346,7 +375,7 @@ private struct PickRevertOptions: View {
                     Picker("基準にする親", selection: $model.mainline) {
                         Text("選んでください").tag(0)
                         ForEach(model.mainlineChoices, id: \.self) { number in
-                            Text("\(number) 番目の親").tag(number)
+                            Text(tr("\(number) 番目の親")).tag(number)
                         }
                     }
                     .pickerStyle(.menu)
@@ -357,6 +386,7 @@ private struct PickRevertOptions: View {
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
             }
+            ConflictPreviewLine(preview: model.conflictPreview, identifierPrefix: "pick-revert", sequential: true)
             if let problem = model.problem {
                 HistoryProblemText(text: problem)
             }
@@ -370,5 +400,6 @@ private struct PickRevertOptions: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
+        .task(id: model.conflictPreviewKey) { await model.refreshConflictPreview() }
     }
 }

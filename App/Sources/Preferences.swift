@@ -80,6 +80,21 @@ enum Preferences {
         recentRepositories = list.paths
     }
 
+    private static let trustedRepositoriesKey = "trustedRepositories"
+
+    /// 利用者が信頼したリポジトリの最上位。自動の読み取り（Finder のバッジ）でも、そのリポジトリの設定にある
+    /// プログラム（core.fsmonitor のフックやフィルター）を使う。Terrapin の設定に保存し、リポジトリの中には書かない。
+    static var trustedRepositoryRoots: Set<String> {
+        get { Set(defaults.stringArray(forKey: trustedRepositoriesKey) ?? []) }
+        set {
+            if newValue.isEmpty {
+                defaults.removeObject(forKey: trustedRepositoriesKey)
+            } else {
+                defaults.set(newValue.sorted(), forKey: trustedRepositoriesKey)
+            }
+        }
+    }
+
     static var propagateUntracked: Bool {
         get { defaults.object(forKey: propagateUntrackedKey) as? Bool ?? true }
         set { defaults.set(newValue, forKey: propagateUntrackedKey) }

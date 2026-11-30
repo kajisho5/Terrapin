@@ -46,7 +46,7 @@ final class RevisionGraphWindowModel {
     }
 
     var summaryText: String {
-        "全 \(graph.totalCommitCount) 件のコミットのうち \(graph.nodes.count) 件を表示"
+        tr("全 \(graph.totalCommitCount) 件のコミットのうち \(graph.nodes.count) 件を表示")
     }
 
     @MainActor
@@ -254,17 +254,17 @@ private struct RevisionGraphToolbar: View {
     /// 保存先を選んで、図を PNG で書く。
     private func saveImage() {
         guard let data = model.pngData() else {
-            HistoryAlerts.showError(title: "図を画像にできませんでした", text: "画像の作成に失敗しました。")
+            HistoryAlerts.showError(title: tr("図を画像にできませんでした"), text: tr("画像の作成に失敗しました。"))
             return
         }
         guard let url = PanelChooser.chooseSaveLocation(
-            suggestedName: "\(model.repositoryName)-revision-graph.png", title: "図を画像として保存"
+            suggestedName: "\(model.repositoryName)-revision-graph.png", title: tr("図を画像として保存")
         ) else { return }
         do {
             try data.write(to: url, options: .atomic)
             Log.host.notice("revision graph saved as image")
         } catch {
-            HistoryAlerts.showError(title: "画像を保存できませんでした", text: String(describing: error))
+            HistoryAlerts.showError(title: tr("画像を保存できませんでした"), text: String(describing: error))
         }
     }
 }
@@ -329,7 +329,7 @@ private struct RevisionGraphColumnHeader: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            Text(graphWidth > 16 ? "図" : "")
+            Text(graphWidth > 16 ? tr("図") : "")
                 .frame(width: graphWidth, alignment: .center)
             Text("参照とメッセージ")
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -394,7 +394,7 @@ private struct RevisionGraphRowView: View {
 
     private var hiddenText: String {
         guard let hidden = row.node.edges.first?.hiddenCommitCount, hidden > 0 else { return "" }
-        return "\(hidden) 件"
+        return tr("\(count: hidden) 件")
     }
 
     private var primaryColor: Color {
@@ -502,18 +502,18 @@ private struct RevisionGraphNodeDetail: View {
         let order: [RevisionGraphNode.Reason] = [.referenced, .branchPoint, .mergePoint, .root, .tip]
         let names = order.filter(node.reasons.contains).map { reason -> String in
             switch reason {
-            case .referenced: return "参照あり"
-            case .branchPoint: return "分岐点"
-            case .mergePoint: return "合流点"
-            case .root: return "最初のコミット"
-            case .tip: return "先端"
+            case .referenced: return tr("参照あり")
+            case .branchPoint: return tr("分岐点")
+            case .mergePoint: return tr("合流点")
+            case .root: return tr("最初のコミット")
+            case .tip: return tr("先端")
             }
         }
-        return "節点の理由: " + names.joined(separator: "・")
+        return tr("節点の理由: ") + names.joined(separator: tr("・"))
     }
 
     private func edgeText(_ edge: RevisionGraphEdge) -> String {
         let short = graph.node(edge.parent)?.commit.shortHash ?? String(edge.parent.prefix(8))
-        return edge.hiddenCommitCount == 0 ? "\(short)（直接の親）" : "\(short)（途中 \(edge.hiddenCommitCount) 件を省略）"
+        return edge.hiddenCommitCount == 0 ? tr("\(short)（直接の親）") : tr("\(short)（途中 \(edge.hiddenCommitCount) 件を省略）")
     }
 }

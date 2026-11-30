@@ -39,10 +39,10 @@ struct CommitLargeFileNotice: ViewModifier {
             Image(systemName: "exclamationmark.triangle.fill")
                 .foregroundStyle(.orange)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Git LFS で追跡していない大きなファイル（\(StructureText.size(LargeFileCheck.defaultThreshold)) 超）を選んでいます。リポジトリが重くなり、リモートに送れないことがあります。")
+                Text(tr("Git LFS で追跡していない大きなファイル（\(StructureText.size(LargeFileCheck.defaultThreshold)) 超）を選んでいます。リポジトリが重くなり、リモートに送れないことがあります。"))
                     .font(.system(size: 11))
                     .fixedSize(horizontal: false, vertical: true)
-                Text(found.map { "\($0.path)（\(StructureText.size($0.size))）" }.joined(separator: "、"))
+                Text(found.map { tr("\($0.path)（\(StructureText.size($0.size))）") }.joined(separator: tr("、")))
                     .font(.system(size: 11, design: .monospaced))
                     .foregroundStyle(.secondary)
                     .lineLimit(2)

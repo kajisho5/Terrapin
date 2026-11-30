@@ -105,6 +105,9 @@ def build(collection, output):
             screen["title"] = str(meta["title"])
         if isinstance(meta.get("order"), int):
             screen["order"] = meta["order"]
+        # 撮る明るさを絞った画面（英語の組はライトだけ）。書いていなければライトとダークの両方。
+        if isinstance(meta.get("appearances"), list):
+            screen["appearances"] = [str(value) for value in meta["appearances"]]
     ordered = sorted(screens.values(), key=lambda screen: (screen["order"], screen["id"]))
 
     images_folder = os.path.join(output, "images")
@@ -126,13 +129,19 @@ def build(collection, output):
                 })
     findings.sort(key=lambda item: (item["severity"] != "不具合", item["screen"]["order"], item["appearance"]))
     missing = [
-        (screen, label) for screen in ordered for appearance, label in APPEARANCES
+        (screen, label) for screen in ordered for appearance, label in screen_appearances(screen)
         if (screen["id"], appearance) not in collection.images
     ]
 
     with open(os.path.join(output, "index.html"), "w", encoding="utf-8") as handle:
         handle.write(render(ordered, collection, findings, missing))
     return ordered, findings, missing
+
+
+def screen_appearances(screen):
+    """その画面で撮る明るさ（APPEARANCES の並び）。"""
+    wanted = screen.get("appearances")
+    return [item for item in APPEARANCES if wanted is None or item[0] in wanted]
 
 
 def render(screens, collection, findings, missing):
@@ -201,7 +210,7 @@ def render(screens, collection, findings, missing):
     parts.append("</nav>")
     for screen in screens:
         parts.append(f'<section id="{escape(screen["id"])}"><h2>{escape(screen["title"])}</h2>')
-        for appearance, label in APPEARANCES:
+        for appearance, label in screen_appearances(screen):
             if (screen["id"], appearance) not in collection.images:
                 parts.append(f'<p class="note">{escape(label)}: 画像なし</p>')
                 continue

@@ -35,7 +35,7 @@ public enum AskPassScript {
         # Terrapin が起動のたびに書き出す askpass です。git / ssh の質問をアプリの入力欄へ渡します。
         exec \(AskPassEnvironment.shellQuotedIfNeeded(executablePath)) \(argument) "$@"
 
-        """
+        """ // l10n-ignore（画面に出ないスクリプトの中身）
     }
 
     public enum InstallError: Error, Equatable, CustomStringConvertible {
@@ -45,9 +45,9 @@ public enum AskPassScript {
 
         public var description: String {
             switch self {
-            case .emptyExecutablePath: return "askpass に使う実行ファイルのパスが空です"
-            case .writeFailed(let path): return "askpass のスクリプトを書き出せません: \(path)"
-            case .renameFailed(let path, let code): return "askpass のスクリプトを置き換えられません: \(path)（errno \(code)）"
+            case .emptyExecutablePath: return tr("askpass に使う実行ファイルのパスが空です")
+            case .writeFailed(let path): return tr("askpass のスクリプトを書き出せません: \(path)")
+            case .renameFailed(let path, let code): return tr("askpass のスクリプトを置き換えられません: \(path)（errno \(code)）")
             }
         }
     }
@@ -99,7 +99,7 @@ public enum CredentialHelperCheck {
     public struct CheckFailed: Error, Equatable, CustomStringConvertible {
         public let exitCode: Int32
         public let stderr: String
-        public var description: String { "credential.helper を調べられません（終了コード \(exitCode)）: \(stderr)" }
+        public var description: String { tr("credential.helper を調べられません（終了コード \(exitCode)）: \(stderr)") }
     }
 
     /// 呼び出したスレッドを止めて git を実行する（askpass のプロセスは画面を出す前に使う）。

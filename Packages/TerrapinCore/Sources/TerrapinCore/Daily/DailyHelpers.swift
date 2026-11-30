@@ -95,29 +95,29 @@ public enum IgnorePatterns {
 
         if isDirectory {
             result.append(IgnoreCandidate(
-                kind: .folder, pattern: "/" + escape(clean) + "/", summary: "このフォルダごと（\(clean)/）"
+                kind: .folder, pattern: "/" + escape(clean) + "/", summary: tr("このフォルダごと（\(clean)/）")
             ))
             if name != clean {
                 result.append(IgnoreCandidate(
                     kind: .folder, pattern: escape(name) + "/",
-                    summary: "どこにあっても「\(name)」という名前のフォルダ"
+                    summary: tr("どこにあっても「\(name)」という名前のフォルダ")
                 ))
             }
             return result
         }
 
         result.append(IgnoreCandidate(
-            kind: .fileName, pattern: escape(name), summary: "このファイル名だけ（\(name)）"
+            kind: .fileName, pattern: escape(name), summary: tr("このファイル名だけ（\(name)）")
         ))
         if let ext = fileExtension(of: name) {
             result.append(IgnoreCandidate(
-                kind: .fileExtension, pattern: "*." + escape(ext), summary: "同じ拡張子すべて（*.\(ext)）"
+                kind: .fileExtension, pattern: "*." + escape(ext), summary: tr("同じ拡張子すべて（*.\(ext)）")
             ))
         }
         if let slash = clean.lastIndex(of: "/") {
             let folder = String(clean[..<slash])
             result.append(IgnoreCandidate(
-                kind: .folder, pattern: "/" + escape(folder) + "/", summary: "入っているフォルダごと（\(folder)/）"
+                kind: .folder, pattern: "/" + escape(folder) + "/", summary: tr("入っているフォルダごと（\(folder)/）")
             ))
         }
         return result

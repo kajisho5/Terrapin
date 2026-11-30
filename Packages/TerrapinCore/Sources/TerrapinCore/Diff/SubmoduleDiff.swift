@@ -63,9 +63,9 @@ public struct SubmoduleChange: Equatable, Sendable {
 
     /// 画面に出す 1 行目（「サブモジュール libs/payment: 1a2b3c4d → 5e6f7a8b」）。
     public var summary: String {
-        let old = oldCommit.map { String($0.prefix(8)) } ?? "（なし）"
-        let new = newCommit.map { String($0.prefix(8)) } ?? "（なし）"
-        return "サブモジュール \(path): \(old) → \(new)"
+        let old = oldCommit.map { String($0.prefix(8)) } ?? tr("（なし）")
+        let new = newCommit.map { String($0.prefix(8)) } ?? tr("（なし）")
+        return tr("サブモジュール \(path): \(old) → \(new)")
     }
 }
 
@@ -83,11 +83,11 @@ public enum SubmoduleCommitCount: Equatable, Sendable {
     public var text: String {
         switch self {
         case .counted(let ahead, let behind):
-            var result = "間のコミット \(ahead) 件"
-            if behind > 0 { result += "（古い側にだけあるコミット \(behind) 件）" }
+            var result = tr("間のコミット \(count: ahead) 件")
+            if behind > 0 { result += tr("（古い側にだけあるコミット \(count: behind) 件）") }
             return result
         case .notCheckedOut:
-            return "サブモジュールの中身が取り出されていないため、間のコミットは数えられません。"
+            return tr("サブモジュールの中身が取り出されていないため、間のコミットは数えられません。")
         case .notApplicable:
             return ""
         }

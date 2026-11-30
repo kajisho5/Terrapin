@@ -44,8 +44,11 @@ actor RepositoryStore {
     private let trackedFileCache = TrackedFileCache()
     /// 無視されたファイルのバッジを拡張へ返すか（設定）。
     private var showsIgnoredBadge = true
+    /// 自動の読み取りで、リポジトリの設定にあるプログラムを動かさないための確かめ（信頼したリポジトリを除く）。
+    private let configGuard = RepositoryConfigGuard()
 
-    func configure(gitPath: String?, propagateUntracked: Bool, showIgnoredBadge: Bool) async {
+    func configure(gitPath: String?, propagateUntracked: Bool, showIgnoredBadge: Bool, trustedRoots: Set<String>) async {
+        await configGuard.setTrustedRoots(trustedRoots)
         let ignoredBadgeChanged = showsIgnoredBadge != showIgnoredBadge
         showsIgnoredBadge = showIgnoredBadge
         guard let gitPath else {
@@ -56,7 +59,7 @@ actor RepositoryStore {
         service = StatusService(
             runner: GitRunner(gitPath: gitPath), propagateUntracked: propagateUntracked, trackedFileCache: trackedFileCache,
             // 無視のバッジを出さないなら、無視されたファイルを集めない（大きなリポジトリで git status が速くなる）。
-            includeIgnored: showIgnoredBadge
+            includeIgnored: showIgnoredBadge, configGuard: configGuard
         )
         Log.host.notice("git: \(gitPath, privacy: .public)")
         for root in entries.keys { await refresh(root, since: Date()) }
@@ -96,8 +99,16 @@ actor RepositoryStore {
             ahead: snapshot?.ahead, behind: snapshot?.behind,
             ongoingOperation: entries[root]?.ongoingOperation,
             // 競合は優先度がいちばん高いので、最上位のバッジが競合なら、どこかに競合したファイルが残っている。
-            hasConflicts: snapshot?.badge(forRelativePath: "") == .conflict
+            hasConflicts: snapshot?.badge(forRelativePath: "") == .conflict,
+            // 状態を読めていないときは nil のまま返す（コマンドラインの status が「読めていない」と区別するため）。
+            changes: snapshot?.changeCounts
         )
+    }
+
+    /// 信頼したリポジトリが変わった（設定画面「高速化」）。変わったリポジトリを、新しい扱いで読み直す。
+    func setTrustedRoots(_ roots: Set<String>, changed root: String) async {
+        await configGuard.setTrustedRoots(roots)
+        if entries[root] != nil { await refresh(root, since: Date()) }
     }
 
     /// 状態を覚えているリポジトリの最上位（設定画面「高速化」の一覧に使う）。

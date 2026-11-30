@@ -12,10 +12,10 @@ enum OperationKind: String, Sendable {
 
     var explanation: String {
         switch self {
-        case .fetch: return "リモートの最新の状態を取得します。手元のファイルは変わりません。"
-        case .pull: return "リモートの変更を取得して、現在のブランチに取り込みます。"
-        case .push: return "現在のブランチのコミットをリモートへ送ります。"
-        case .sync: return "Pull で取り込んだあと、Push で送ります。"
+        case .fetch: return tr("リモートの最新の状態を取得します。手元のファイルは変わりません。")
+        case .pull: return tr("リモートの変更を取得して、現在のブランチに取り込みます。")
+        case .push: return tr("現在のブランチのコミットをリモートへ送ります。")
+        case .sync: return tr("Pull で取り込んだあと、Push で送ります。")
         }
     }
 
@@ -34,10 +34,10 @@ enum SubmoduleChoice: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .unspecified: return "指定しない"
-        case .check: return "check（未送信なら止める）"
-        case .onDemand: return "on-demand（先に送る）"
-        case .no: return "no（確かめない）"
+        case .unspecified: return tr("指定しない")
+        case .check: return tr("check（未送信なら止める）")
+        case .onDemand: return tr("on-demand（先に送る）")
+        case .no: return tr("no（確かめない）")
         }
     }
 
@@ -158,7 +158,7 @@ final class OperationWindowModel {
     /// 画面の上に出す説明。タグを送るときはそのタグの名前を出す。
     var explanation: String {
         guard let pushTag else { return kind.explanation }
-        return "タグ「\(pushTag)」をリモートへ送ります。ブランチは送りません。"
+        return tr("タグ「\(pushTag)」をリモートへ送ります。ブランチは送りません。")
     }
     /// 送受信の予定（コミットの一覧）を見せるか。タグだけを送るときは比べるブランチが無いので見せない。
     var showsPlan: Bool { kind.showsPlan && pushTag == nil }
@@ -261,8 +261,8 @@ final class OperationWindowModel {
         if let hook = error as? ClientHookGateError { return hook.message }
         if let operation = error as? RepositoryOperationError {
             switch operation {
-            case .invalidArgument(let name): return "使えない名前です: \(name)"
-            case .detachedHead: return "ブランチ上にいない（detached HEAD）ため、送るブランチを選んでください。"
+            case .invalidArgument(let name): return tr("使えない名前です: \(name)")
+            case .detachedHead: return tr("ブランチ上にいない（detached HEAD）ため、送るブランチを選んでください。")
             default: break
             }
         }
@@ -507,7 +507,7 @@ struct OperationWindowView: View {
             } else {
                 Button("閉じる") { onClose() }
                     .keyboardShortcut(.cancelAction)
-                Button(model.phase == .idle ? "実行" : "もう一度実行") { startConfirmingForce() }
+                Button(model.phase == .idle ? tr("実行") : tr("もう一度実行")) { startConfirmingForce() }
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.return, modifiers: .command)
                     .disabled(model.optionsProblem != nil)
@@ -524,10 +524,10 @@ struct OperationWindowView: View {
         if model.needsForceConfirmation {
             let alert = NSAlert()
             alert.alertStyle = .critical
-            alert.messageText = "Force で Push しますか？"
-            alert.informativeText = "リモート側の履歴を無条件に置き換えます。ほかの人が送ったコミットが失われることがあり、取り消せません。"
-            alert.addButton(withTitle: "Force で Push する")
-            alert.addButton(withTitle: "キャンセル")
+            alert.messageText = tr("Force で Push しますか？")
+            alert.informativeText = tr("リモート側の履歴を無条件に置き換えます。ほかの人が送ったコミットが失われることがあり、取り消せません。")
+            alert.addButton(withTitle: tr("Force で Push する"))
+            alert.addButton(withTitle: tr("キャンセル"))
             guard alert.runModal() == .alertFirstButtonReturn else { return }
         }
         model.start()
@@ -610,7 +610,7 @@ private struct IntegrationPicker: View {
     @Bindable var model: OperationWindowModel
 
     var body: some View {
-        OptionRow("取り込み方") {
+        OptionRow(tr("取り込み方")) {
             Picker("取り込み方", selection: $model.integration) {
                 Text("Merge").tag(PullIntegration.merge)
                 Text("Rebase").tag(PullIntegration.rebase)
@@ -656,7 +656,7 @@ private struct TagFetchPicker: View {
     @Bindable var model: OperationWindowModel
 
     var body: some View {
-        OptionRow("タグの取得") {
+        OptionRow(tr("タグの取得")) {
             Picker("タグの取得", selection: $model.fetchTags) {
                 Text("既定（取得したコミットのタグ）").tag(TagFetchMode.automatic)
                 Text("すべて（--tags）").tag(TagFetchMode.all)
@@ -673,7 +673,7 @@ private struct PushTagPicker: View {
     @Bindable var model: OperationWindowModel
 
     var body: some View {
-        OptionRow("タグ") {
+        OptionRow(tr("タグ")) {
             Picker("タグ", selection: $model.pushTags) {
                 Text("送らない").tag(PushTagMode.none)
                 Text("すべて（--tags）").tag(PushTagMode.all)
@@ -689,7 +689,7 @@ private struct SubmodulePicker: View {
     @Bindable var model: OperationWindowModel
 
     var body: some View {
-        OptionRow("サブモジュール") {
+        OptionRow(tr("サブモジュール")) {
             Picker("サブモジュール", selection: $model.submodules) {
                 ForEach(SubmoduleChoice.allCases) { choice in
                     Text(choice.title).tag(choice)
@@ -722,7 +722,7 @@ private struct FetchOptionsForm: View {
             DisclosureGroup("詳細", isExpanded: $model.showsDetails) {
                 VStack(alignment: .leading, spacing: 8) {
                     TagFetchPicker(model: model)
-                    OptionRow("取得する深さ") {
+                    OptionRow(tr("取得する深さ")) {
                         TextField("空欄なら全履歴", text: $model.depthText)
                             .textFieldStyle(.roundedBorder)
                             .frame(width: 140)
@@ -745,7 +745,7 @@ private struct PullOptionsForm: View {
             IntegrationPicker(model: model)
             DisclosureGroup("詳細", isExpanded: $model.showsDetails) {
                 VStack(alignment: .leading, spacing: 8) {
-                    OptionRow("リモート側のブランチ") {
+                    OptionRow(tr("リモート側のブランチ")) {
                         TextField("空欄なら上流", text: $model.pullRemoteBranch)
                             .textFieldStyle(.roundedBorder)
                             .frame(width: 220)
@@ -792,15 +792,15 @@ private struct PushTagOptionsForm: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            OptionRow("送るタグ") {
+            OptionRow(tr("送るタグ")) {
                 Text(tag)
                     .font(Theme.monospaced)
                     .textSelection(.enabled)
                     .accessibilityIdentifier("push-tag-name")
             }
             if !model.hasMultipleRemotes {
-                OptionRow("送り先") {
-                    Text(model.remote.isEmpty ? "リモートが登録されていません" : model.remote)
+                OptionRow(tr("送り先")) {
+                    Text(model.remote.isEmpty ? tr("リモートが登録されていません") : model.remote)
                         .font(Theme.monospaced)
                         .foregroundStyle(model.remote.isEmpty ? Color.red : Color.primary)
                 }
@@ -815,7 +815,7 @@ private struct PushBranchRows: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            OptionRow("送るブランチ") {
+            OptionRow(tr("送るブランチ")) {
                 Picker("送るブランチ", selection: $model.localBranch) {
                     ForEach(model.localBranches, id: \.self) { name in
                         Text(name).tag(name)
@@ -828,7 +828,7 @@ private struct PushBranchRows: View {
                     Task { await model.loadPlan() }
                 }
             }
-            OptionRow("リモート側のブランチ") {
+            OptionRow(tr("リモート側のブランチ")) {
                 TextField("空欄なら同じ名前", text: $model.remoteBranch)
                     .textFieldStyle(.roundedBorder)
                     .frame(width: 220)
@@ -873,17 +873,17 @@ private struct TransferPlanView: View {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 2) {
                         PlanSection(
-                            title: "出ていくコミット", symbol: "arrow.up", commits: plan.outgoing, total: plan.outgoingCount
+                            title: tr("出ていくコミット"), symbol: "arrow.up", commits: plan.outgoing, total: plan.outgoingCount
                         )
                         PlanSection(
-                            title: "入ってくるコミット", symbol: "arrow.down", commits: plan.incoming, total: plan.incomingCount
+                            title: tr("入ってくるコミット"), symbol: "arrow.down", commits: plan.incoming, total: plan.incomingCount
                         )
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(12)
                 }
             } else {
-                Text(model.planLoaded ? "比べる相手がありません（上流が未設定か、リモートにまだ同じブランチがありません）。" : "")
+                Text(model.planLoaded ? tr("比べる相手がありません（上流が未設定か、リモートにまだ同じブランチがありません）。") : "")
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -899,10 +899,10 @@ private struct TransferPlanSummary: View {
     var body: some View {
         HStack(spacing: 12) {
             if let plan = model.plan {
-                Label("出ていく \(plan.outgoingCount) 件", systemImage: "arrow.up")
+                Label(tr("出ていく \(plan.outgoingCount) 件"), systemImage: "arrow.up")
                     .accessibilityIdentifier("operation-plan-outgoing")
-                Label("入ってくる \(plan.incomingCount) 件", systemImage: "arrow.down")
-                Text("相手: \(plan.upstream)")
+                Label(tr("入ってくる \(plan.incomingCount) 件"), systemImage: "arrow.down")
+                Text(tr("相手: \(plan.upstream)"))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             } else {
@@ -932,7 +932,7 @@ private struct PlanSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Label("\(title)（\(total) 件）", systemImage: symbol)
+            Label(tr("\(title)（\(total) 件）"), systemImage: symbol)
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(.secondary)
                 .padding(.top, 4)
@@ -945,7 +945,7 @@ private struct PlanSection: View {
                 PlanCommitRow(commit: commit)
             }
             if total > commits.count {
-                Text("ほか \(total - commits.count) 件")
+                Text(tr("ほか \(total - commits.count) 件"))
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
             }

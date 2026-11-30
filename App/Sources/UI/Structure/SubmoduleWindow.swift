@@ -103,7 +103,7 @@ final class SubmoduleWindowModel {
         let branchText = addBranch.trimmingCharacters(in: .whitespaces)
         let branch: String? = branchText.isEmpty ? nil : branchText
         let service = self.service
-        let ok = await perform(running: "Submodule を追加中") {
+        let ok = await perform(running: tr("Submodule を追加中")) {
             try await service.add(url: url, path: path, branch: branch)
         }
         if ok {
@@ -111,7 +111,7 @@ final class SubmoduleWindowModel {
             addURL = ""
             addPath = ""
             addBranch = ""
-            hint = "「\(path)」を追加しました。.gitmodules と索引に反映されています。Commit 画面でコミットしてください。"
+            hint = tr("「\(path)」を追加しました。.gitmodules と索引に反映されています。Commit 画面でコミットしてください。")
         }
     }
 
@@ -122,11 +122,11 @@ final class SubmoduleWindowModel {
         let initialize = updateInitialize
         let recursive = updateRecursive
         let remote = updateRemote
-        let ok = await perform(running: "Update を実行中（時間がかかることがあります）") {
+        let ok = await perform(running: tr("Update を実行中（時間がかかることがあります）")) {
             try await service.update(paths: paths, initialize: initialize, recursive: recursive, remote: remote)
         }
         if ok && remote {
-            hint = "リモートの最新に切り替えました。親リポジトリで記録を進めるには、Commit 画面でコミットしてください。"
+            hint = tr("リモートの最新に切り替えました。親リポジトリで記録を進めるには、Commit 画面でコミットしてください。")
         }
     }
 
@@ -135,7 +135,7 @@ final class SubmoduleWindowModel {
     func sync(paths: [String]) async {
         let service = self.service
         let recursive = updateRecursive
-        _ = await perform(running: "Sync を実行中") {
+        _ = await perform(running: tr("Sync を実行中")) {
             try await service.sync(paths: paths, recursive: recursive)
         }
     }
@@ -143,7 +143,7 @@ final class SubmoduleWindowModel {
     @MainActor
     func remove(path: String, force: Bool, removeModulesDirectory: Bool) async -> RemoveResult {
         isWorking = true
-        runningText = "Submodule を削除中"
+        runningText = tr("Submodule を削除中")
         errorText = nil
         hint = nil
         let service = self.service
@@ -152,7 +152,7 @@ final class SubmoduleWindowModel {
             try await queue.write(root: root) {
                 try await service.remove(path: path, force: force, removeModulesDirectory: removeModulesDirectory)
             }
-            hint = "「\(path)」を取り除きました。Commit 画面でコミットしてください。"
+            hint = tr("「\(path)」を取り除きました。Commit 画面でコミットしてください。")
         } catch {
             result = .failed(StructureText.describe(error))
         }
@@ -299,14 +299,14 @@ private struct SubmoduleAddForm: View {
             }
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
-                    RefFieldLabel(text: "置き場所（リポジトリの中の相対パス）")
+                    RefFieldLabel(text: tr("置き場所（リポジトリの中の相対パス）"))
                     TextField("vendor/sample-lib", text: $model.addPath)
                         .textFieldStyle(.roundedBorder)
                         .font(Theme.monospaced)
                         .accessibilityIdentifier("submodule-path")
                 }
                 VStack(alignment: .leading, spacing: 4) {
-                    RefFieldLabel(text: "ブランチ（省略可）")
+                    RefFieldLabel(text: tr("ブランチ（省略可）"))
                     TextField("main", text: $model.addBranch)
                         .textFieldStyle(.roundedBorder)
                         .font(Theme.monospaced)
@@ -368,10 +368,10 @@ private struct SubmoduleList: View {
 private struct SubmoduleColumnHeader: View {
     var body: some View {
         HStack(spacing: 8) {
-            StructureColumnTitle(text: "パス / URL")
-            StructureColumnTitle(text: "状態", width: SubmoduleColumns.state)
-            StructureColumnTitle(text: "記録", width: SubmoduleColumns.hash)
-            StructureColumnTitle(text: "展開中", width: SubmoduleColumns.hash)
+            StructureColumnTitle(text: tr("パス / URL"))
+            StructureColumnTitle(text: tr("状態"), width: SubmoduleColumns.state)
+            StructureColumnTitle(text: tr("記録"), width: SubmoduleColumns.hash)
+            StructureColumnTitle(text: tr("展開中"), width: SubmoduleColumns.hash)
         }
         .font(.system(size: 11, weight: .semibold))
         .foregroundStyle(.secondary)
@@ -393,7 +393,7 @@ private struct SubmoduleRowView: View {
                     .truncationMode(.middle)
                     .help(submodule.path)
                     .accessibilityIdentifier("submodule-row-\(submodule.path)")
-                Text(submodule.url ?? "（URL が .gitmodules にありません）")
+                Text(submodule.url ?? tr("（URL が .gitmodules にありません）"))
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -426,11 +426,11 @@ private struct SubmoduleStateLabel: View {
 
     private var text: String {
         switch state {
-        case .uninitialized: return "未初期化"
-        case .upToDate: return "最新"
-        case .differentCommit: return "記録と違うコミット"
-        case .dirty: return "中に変更あり"
-        case .conflict: return "競合"
+        case .uninitialized: return tr("未初期化")
+        case .upToDate: return tr("最新")
+        case .differentCommit: return tr("記録と違うコミット")
+        case .dirty: return tr("中に変更あり")
+        case .conflict: return tr("競合")
         }
     }
 
@@ -470,10 +470,10 @@ private struct SubmoduleRowMenu: View {
 
     private func remove() {
         let answer = StructurePrompts.confirm(
-            title: "Submodule「\(row.id)」を取り除きますか？",
-            message: "展開されているフォルダと、.gitmodules・索引の登録を取り除きます（コミットはしません）。",
-            actionTitle: "削除",
-            checkboxTitle: ".git/modules に残る本体も削除する（取り消せません）",
+            title: tr("Submodule「\(row.id)」を取り除きますか？"),
+            message: tr("展開されているフォルダと、.gitmodules・索引の登録を取り除きます（コミットはしません）。"),
+            actionTitle: tr("削除"),
+            checkboxTitle: tr(".git/modules に残る本体も削除する（取り消せません）"),
             checkboxInitial: false
         )
         guard answer.confirmed else { return }
@@ -484,10 +484,10 @@ private struct SubmoduleRowMenu: View {
             let first = await model.remove(path: path, force: false, removeModulesDirectory: removeModules)
             guard case .failed(let output) = first else { return }
             let force = StructurePrompts.askForce(
-                title: "「\(path)」を取り除けませんでした。強制的に削除しますか？",
+                title: tr("「\(path)」を取り除けませんでした。強制的に削除しますか？"),
                 output: output,
-                explanation: "中に未コミットの変更などがあると失敗します。強制すると、その変更は失われます。この操作は取り消せません。",
-                actionTitle: "強制的に削除"
+                explanation: tr("中に未コミットの変更などがあると失敗します。強制すると、その変更は失われます。この操作は取り消せません。"),
+                actionTitle: tr("強制的に削除")
             )
             if force {
                 let second = await model.remove(path: path, force: true, removeModulesDirectory: removeModules)

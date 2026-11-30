@@ -7,7 +7,7 @@ extension TerrapinUITestCase {
     /// - Parameter selectedFiles: リポジトリの最上位からの相対パス。
     func launch(action: String, selectedFiles: [String]) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["--ui-test", "--action", action, "--target", repo.path]
+        app.launchArguments = ["--ui-test", "--action", action, "--target", repo.path] + launchLanguage
             + selectedFiles.flatMap { ["--selected", repo.appendingPathComponent($0).path] }
         app.launchEnvironment = gitEnvironment
         app.launch()
@@ -237,6 +237,50 @@ final class RebaseMergeUITests: TerrapinUITestCase {
         XCTAssertNotEqual(try gitLine(["rev-parse", "HEAD"]), paymentHead, "早送りになっている")
         XCTAssertEqual(try currentBranch(), "main")
         XCTAssertTrue(fileExists("PaymentView.swift"))
+        XCTAssertEqual(try git(["status", "--porcelain"]), "")
+    }
+
+    // MARK: 合わせる前の競合の見込み
+
+    /// 競合する相手を選ぶと「競合しそうです」の 1 行が出て、押すと競合しそうなファイルの名前が出る。
+    /// 調べるだけで、HEAD・索引・作業ツリーは変わらない（Merge は押さない）。
+    func testMergeShowsLikelyConflictFiles() throws {
+        try commitFile("struct PaymentView {}\n", to: "Payment View.swift", message: "Add payment view")
+        try git(["checkout", "-b", "feature/payment"])
+        try commitFile("v2 payment\n", to: "README.md", message: "Update readme on payment")
+        try commitFile("struct PaymentView { let amount: Int }\n", to: "Payment View.swift", message: "Add amount")
+        try git(["checkout", "main"])
+        try commitFile("v2 main\n", to: "README.md", message: "Update readme on main")
+        let mainHead = try commitFile("struct PaymentView { let total: Int }\n", to: "Payment View.swift", message: "Add total")
+
+        let (app, window) = openMerge(source: "feature/payment")
+        defer { app.terminate() }
+
+        waitForText(identifier: "merge-conflict-preview", containing: "競合しそうです: 2 個のファイル", in: window)
+        let line = window.buttons["merge-conflict-preview"]
+        XCTAssertTrue(line.waitForExistence(timeout: 10), "競合しそうの 1 行が押せる部品になっていない")
+        line.click()
+        waitForText(identifier: "merge-conflict-preview-files", containing: "Payment View.swift", in: window)
+        waitForText(identifier: "merge-conflict-preview-files", containing: "README.md", in: window)
+
+        XCTAssertEqual(try gitLine(["rev-parse", "HEAD"]), mainHead, "調べただけで HEAD が動いた")
+        XCTAssertFalse(gitSucceeds(["rev-parse", "-q", "--verify", "MERGE_HEAD"]), "調べただけでマージ中になった")
+        XCTAssertEqual(try git(["status", "--porcelain"]), "", "調べただけで作業ツリーか索引が変わった")
+    }
+
+    /// 競合しない相手では「競合はなさそうです」と出る（名前の一覧は出ない）。
+    func testMergeShowsNoLikelyConflict() throws {
+        try git(["checkout", "-b", "feature/payment"])
+        try commitFile("struct PaymentView {}\n", to: "PaymentView.swift", message: "Add payment")
+        try git(["checkout", "main"])
+        let mainHead = try commitFile("v2\n", to: "README.md", message: "Update readme on main")
+
+        let (app, window) = openMerge(source: "feature/payment")
+        defer { app.terminate() }
+
+        waitForText(identifier: "merge-conflict-preview", containing: "競合はなさそうです", in: window)
+        XCTAssertFalse(anyElement("merge-conflict-preview-files", in: window).exists, "競合しないのに名前の一覧が出ている")
+        XCTAssertEqual(try gitLine(["rev-parse", "HEAD"]), mainHead)
         XCTAssertEqual(try git(["status", "--porcelain"]), "")
     }
 }

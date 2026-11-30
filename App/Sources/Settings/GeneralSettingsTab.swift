@@ -1,6 +1,8 @@
+import AppKit
 import SwiftUI
+import TerrapinCore
 
-/// 「一般」タブ: Finder 拡張、常駐サービス、画面の明るさ、新しいバージョンの確認。
+/// 「一般」タブ: Finder 拡張、常駐サービス、画面の明るさ、新しいバージョンの確認、コマンドラインツール。
 struct GeneralSettingsTab: View {
     let model: SettingsModel
 
@@ -8,7 +10,7 @@ struct GeneralSettingsTab: View {
         Form {
             Section("Finder 拡張") {
                 LabeledContent("状態") {
-                    StatusLabel(ok: model.extensionEnabled, text: model.extensionEnabled ? "有効" : "無効")
+                    StatusLabel(ok: model.extensionEnabled, text: model.extensionEnabled ? tr("有効") : tr("無効"))
                 }
                 Button("拡張機能の設定を開く…") { model.openExtensionSettings() }
                 Text("会社などが管理している Mac では、「有効」と表示されていても動かないことがあります。")
@@ -84,7 +86,64 @@ struct GeneralSettingsTab: View {
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("settings-update-description")
             }
+
+            CommandLineToolSection()
         }
         .formStyle(.grouped)
+    }
+}
+
+/// コマンドラインの `terrapin` の場所と、PATH に通す 1 行（docs/CLI.md）。
+/// `/usr/local/bin` などへのリンクは作らない（利用者の環境を黙って変えない）。1 行を見せて、コピーしてもらう。
+struct CommandLineToolSection: View {
+    private let toolPath = Bundle.main.bundleURL.appendingPathComponent(CommandLineInterface.bundleRelativePath).path
+    @State private var copied = false
+
+    private var exportLine: String {
+        CommandLineInterface.pathExportLine(helpersDirectory: (toolPath as NSString).deletingLastPathComponent)
+    }
+
+    var body: some View {
+        Section("コマンドラインツール") {
+            LabeledContent("場所") {
+                Text(toolPath)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .textSelection(.enabled)
+                    .help(toolPath)
+                    .accessibilityIdentifier("settings-cli-path")
+            }
+            if !FileManager.default.isExecutableFile(atPath: toolPath) {
+                Text("このアプリの中にコマンドが見つかりません。")
+                    .font(.footnote)
+                    .accessibilityIdentifier("settings-cli-missing")
+            }
+            if AgentRegistrationPolicy.isTemporaryLocation(Bundle.main.bundleURL.path) {
+                Text("ディスクイメージの中などから開いています。アプリを「アプリケーション」フォルダに移してから設定してください。")
+                    .font(.footnote)
+                    .accessibilityIdentifier("settings-cli-temporary-location")
+            }
+            Text(exportLine)
+                .font(.system(.footnote, design: .monospaced))
+                .textSelection(.enabled)
+                .accessibilityIdentifier("settings-cli-path-line")
+            HStack {
+                Button("この 1 行をコピー") {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(exportLine, forType: .string)
+                    copied = true
+                }
+                .accessibilityIdentifier("settings-cli-copy")
+                if copied {
+                    Text("コピーしました")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("settings-cli-copied")
+                }
+            }
+            Text("ターミナルで terrapin commit や terrapin status --json が使えるようになります。上の 1 行を ~/.zshrc（bash なら ~/.bash_profile）の最後に足し、ターミナルを開き直してください。Homebrew で入れた場合は、すでに使えます。アプリを移動したときは、足した 1 行も書き直してください。")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
     }
 }

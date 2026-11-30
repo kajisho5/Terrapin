@@ -70,12 +70,12 @@ final class RefBrowserModel {
     var repositoryName: String { (root as NSString).lastPathComponent }
 
     var categories: [Category] {
-        var result = [Category(id: "local", title: "ローカルブランチ", symbol: "arrow.triangle.branch", count: localRows.count)]
+        var result = [Category(id: "local", title: tr("ローカルブランチ"), symbol: "arrow.triangle.branch", count: localRows.count)]
         for group in remoteGroups {
             let count = remoteRows.filter { $0.remoteGroup == group }.count
             result.append(Category(id: "remote:" + group, title: group, symbol: "network", count: count))
         }
-        result.append(Category(id: "tags", title: "タグ", symbol: "tag", count: tagRows.count))
+        result.append(Category(id: "tags", title: tr("タグ"), symbol: "tag", count: tagRows.count))
         return result
     }
 
@@ -194,7 +194,7 @@ final class RefBrowserModel {
             }
         }
         if !ok, await refsRepositoryHasLocalChanges(root: root, runner: runner) {
-            hint = "未コミットの変更があるため切り替えられなかった可能性があります。先に Stash か Commit をしてください。"
+            hint = tr("未コミットの変更があるため切り替えられなかった可能性があります。先に Stash か Commit をしてください。")
         }
     }
 
@@ -259,7 +259,7 @@ final class RefBrowserModel {
     @MainActor
     func deleteRemoteBranch(_ row: Row) async {
         guard let parts = remoteParts(row) else {
-            errorText = "「\(row.name)」のリモートが登録されていないため、リモート側を削除できません。"
+            errorText = tr("「\(row.name)」のリモートが登録されていないため、リモート側を削除できません。")
             return
         }
         let history = self.history
@@ -472,7 +472,7 @@ private struct RefRowView: View {
             case .remote:
                 EmptyView()
             case .tag:
-                Text(row.isAnnotatedTag ? "注釈つき" : "軽量")
+                Text(row.isAnnotatedTag ? tr("注釈つき") : tr("軽量"))
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                     .frame(width: RefColumns.upstream, alignment: .leading)
@@ -581,18 +581,18 @@ private struct RefRowMenu: View {
 
     private func rename() {
         guard let newName = RefPrompts.askText(
-            title: "ブランチ「\(row.name)」の名前を変更",
-            message: "新しい名前を入力してください。",
-            initial: row.name, actionTitle: "変更"
+            title: tr("ブランチ「\(row.name)」の名前を変更"),
+            message: tr("新しい名前を入力してください。"),
+            initial: row.name, actionTitle: tr("変更", context: "ボタン")
         ), newName != row.name else { return }
         Task { await model.rename(row, to: newName) }
     }
 
     private func deleteBranch() {
         guard RefPrompts.confirm(
-            title: "ブランチ「\(row.name)」を削除しますか？",
-            message: "手元のブランチを削除します。リモート側のブランチは残ります。",
-            actionTitle: "削除"
+            title: tr("ブランチ「\(row.name)」を削除しますか？"),
+            message: tr("手元のブランチを削除します。リモート側のブランチは残ります。"),
+            actionTitle: tr("削除")
         ) else { return }
         let model = self.model
         let row = self.row
@@ -600,9 +600,9 @@ private struct RefRowMenu: View {
             let result = await model.deleteBranch(row, force: false)
             guard result == .needsForce else { return }
             let force = RefPrompts.confirm(
-                title: "「\(row.name)」はマージされていません。強制的に削除しますか？",
-                message: "このブランチにしかないコミットがあります。削除すると、それらのコミットを辿りにくくなります。この操作は取り消せません。",
-                actionTitle: "強制的に削除"
+                title: tr("「\(row.name)」はマージされていません。強制的に削除しますか？"),
+                message: tr("このブランチにしかないコミットがあります。削除すると、それらのコミットを辿りにくくなります。この操作は取り消せません。"),
+                actionTitle: tr("強制的に削除")
             )
             if force { _ = await model.deleteBranch(row, force: true) }
         }
@@ -612,9 +612,9 @@ private struct RefRowMenu: View {
         let candidates = model.upstreamCandidates
         let guess = row.upstream ?? candidates.first { $0.hasSuffix("/" + row.name) }
         guard let upstream = RefPrompts.choose(
-            title: "「\(row.name)」の上流を設定",
-            message: "追跡するリモートのブランチを選んでください。",
-            options: candidates, initial: guess, actionTitle: "設定"
+            title: tr("「\(row.name)」の上流を設定"),
+            message: tr("追跡するリモートのブランチを選んでください。"),
+            options: candidates, initial: guess, actionTitle: tr("設定")
         ) else { return }
         Task { await model.setUpstream(row, upstream: upstream) }
     }
@@ -625,9 +625,9 @@ private struct RefRowMenu: View {
             return
         }
         guard RefPrompts.confirm(
-            title: "リモート「\(parts.remote)」のブランチ「\(parts.branch)」を削除しますか？",
-            message: "サーバー上のブランチを削除します。他の人もこのブランチを使っている場合、その人たちからも見えなくなります。この操作は取り消せません。",
-            actionTitle: "リモート側を削除"
+            title: tr("リモート「\(parts.remote)」のブランチ「\(parts.branch)」を削除しますか？"),
+            message: tr("サーバー上のブランチを削除します。他の人もこのブランチを使っている場合、その人たちからも見えなくなります。この操作は取り消せません。"),
+            actionTitle: tr("リモート側を削除")
         ) else { return }
         Task { await model.deleteRemoteBranch(row) }
     }
@@ -636,7 +636,7 @@ private struct RefRowMenu: View {
         let names = model.remoteNames
         if names.count == 1 { return names[0] }
         return RefPrompts.choose(
-            title: title, message: "リモートを選んでください。",
+            title: title, message: tr("リモートを選んでください。"),
             options: names, initial: names.contains("origin") ? "origin" : names.first, actionTitle: actionTitle
         )
     }
@@ -646,25 +646,25 @@ private struct RefRowMenu: View {
             onPushTag(row.name)
             return
         }
-        guard let remote = chooseRemote(title: "タグ「\(row.name)」を Push", actionTitle: "Push") else { return }
+        guard let remote = chooseRemote(title: tr("タグ「\(row.name)」を Push"), actionTitle: "Push") else { return }
         Task { await model.pushTag(row, remote: remote) }
     }
 
     private func deleteTag() {
         guard RefPrompts.confirm(
-            title: "タグ「\(row.name)」を削除しますか？",
-            message: "手元のタグを削除します。リモートに送ったタグは残ります。",
-            actionTitle: "削除"
+            title: tr("タグ「\(row.name)」を削除しますか？"),
+            message: tr("手元のタグを削除します。リモートに送ったタグは残ります。"),
+            actionTitle: tr("削除")
         ) else { return }
         Task { await model.deleteTag(row) }
     }
 
     private func deleteRemoteTag() {
-        guard let remote = chooseRemote(title: "リモートのタグ「\(row.name)」を削除", actionTitle: "次へ") else { return }
+        guard let remote = chooseRemote(title: tr("リモートのタグ「\(row.name)」を削除"), actionTitle: tr("次へ")) else { return }
         guard RefPrompts.confirm(
-            title: "リモート「\(remote)」のタグ「\(row.name)」を削除しますか？",
-            message: "サーバー上のタグを削除します。他の人の手元にあるタグは消えません。この操作は取り消せません。",
-            actionTitle: "リモート側を削除"
+            title: tr("リモート「\(remote)」のタグ「\(row.name)」を削除しますか？"),
+            message: tr("サーバー上のタグを削除します。他の人の手元にあるタグは消えません。この操作は取り消せません。"),
+            actionTitle: tr("リモート側を削除")
         ) else { return }
         Task { await model.deleteRemoteTag(row, remote: remote) }
     }

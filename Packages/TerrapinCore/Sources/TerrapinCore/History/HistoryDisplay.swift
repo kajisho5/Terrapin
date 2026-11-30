@@ -39,17 +39,17 @@ public enum HistoryDisplay {
     /// いまの状態の見出し（例: 「リベース中（5 件中 2 件目）」）。
     public static func stateTitle(_ state: RepositoryState) -> String {
         switch state {
-        case .normal: return "途中の操作はありません"
-        case .merging: return "マージ中"
+        case .normal: return tr("途中の操作はありません")
+        case .merging: return tr("マージ中")
         case .rebasing(let progress):
             if let current = progress.current, let total = progress.total {
-                return "リベース中（\(total) 件中 \(current) 件目）"
+                return tr("リベース中（\(total) 件中 \(current) 件目）")
             }
-            return "リベース中"
-        case .applyingPatches: return "パッチの適用中（git am）"
-        case .cherryPicking: return "Cherry-pick 中"
-        case .reverting: return "Revert 中"
-        case .bisecting: return "Bisect 中"
+            return tr("リベース中")
+        case .applyingPatches: return tr("パッチの適用中（git am）")
+        case .cherryPicking: return tr("Cherry-pick 中")
+        case .reverting: return tr("Revert 中")
+        case .bisecting: return tr("Bisect 中")
         }
     }
 
@@ -57,9 +57,9 @@ public enum HistoryDisplay {
     public static func oursTheirsNote(_ state: RepositoryState) -> String? {
         switch ongoingOperation(state) {
         case .rebase:
-            return "リベース中は意味が逆になります。「自分側（ours）」は載せ替え先（upstream 側）、「相手側（theirs）」はいま載せ替えている自分のコミットです。"
+            return tr("リベース中は意味が逆になります。「自分側（ours）」は載せ替え先（upstream 側）、「相手側（theirs）」はいま載せ替えている自分のコミットです。")
         case .merge, .cherryPick, .revert:
-            return "「自分側（ours）」は現在のブランチ、「相手側（theirs）」は取り込もうとしているコミットです。"
+            return tr("「自分側（ours）」は現在のブランチ、「相手側（theirs）」は取り込もうとしているコミットです。")
         case nil:
             return nil
         }
@@ -69,11 +69,11 @@ public enum HistoryDisplay {
     public static func resetExplanation(_ mode: HistoryOperations.ResetMode) -> String {
         switch mode {
         case .soft:
-            return "ブランチの先端だけを動かします。取り消したコミットの変更は、ステージ済みとして残ります。"
+            return tr("ブランチの先端だけを動かします。取り消したコミットの変更は、ステージ済みとして残ります。")
         case .mixed:
-            return "ブランチの先端と索引を動かします。取り消したコミットの変更は、未ステージの変更として残ります。"
+            return tr("ブランチの先端と索引を動かします。取り消したコミットの変更は、未ステージの変更として残ります。")
         case .hard:
-            return "ブランチの先端・索引・作業ツリーをすべて合わせます。コミットされていない変更が失われ、取り消せません。"
+            return tr("ブランチの先端・索引・作業ツリーをすべて合わせます。コミットされていない変更が失われ、取り消せません。")
         }
     }
 
@@ -94,22 +94,22 @@ public enum HistoryDisplay {
     /// reflog の操作の説明。空なら代わりの文字。
     public static func reflogDescription(_ message: String) -> String {
         let trimmed = message.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? "（説明なし）" : trimmed
+        return trimmed.isEmpty ? tr("（説明なし）") : trimmed
     }
 
     /// Merge の入力が実行できない理由。実行できるなら nil。
     public static func mergeProblem(source: String, options: HistoryOperations.MergeOptions) -> String? {
         if source.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return "マージ元を選ぶか入力してください。"
+            return tr("マージ元を選ぶか入力してください。")
         }
         if options.squash && options.fastForward == .never {
-            return "Squash と No fast-forward は同時に使えません。"
+            return tr("Squash と No fast-forward は同時に使えません。")
         }
         if options.squash && options.fastForward == .only {
-            return "Squash と Fast-forward only は同時に使えません。"
+            return tr("Squash と Fast-forward only は同時に使えません。")
         }
         if let message = options.message, message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return "メッセージが空です。指定しないときはチェックを外してください。"
+            return tr("メッセージが空です。指定しないときはチェックを外してください。")
         }
         return nil
     }
@@ -138,14 +138,14 @@ public enum HistoryDisplay {
     public static func mainlineProblem(parentCounts: [Int], mainline: Int?) -> String? {
         let hasMerge = parentCounts.contains { $0 > 1 }
         guard let mainline else {
-            return hasMerge ? "マージコミットが含まれています。どの親を基準にするかを選んでください。" : nil
+            return hasMerge ? tr("マージコミットが含まれています。どの親を基準にするかを選んでください。") : nil
         }
-        if mainline < 1 { return "親の番号は 1 以上です。" }
+        if mainline < 1 { return tr("親の番号は 1 以上です。") }
         if parentCounts.contains(where: { $0 < mainline }) {
             if parentCounts.contains(where: { $0 <= 1 }) && mainline > 1 {
-                return "マージではないコミットと一緒に扱うときは、親は 1 番目しか選べません。"
+                return tr("マージではないコミットと一緒に扱うときは、親は 1 番目しか選べません。")
             }
-            return "\(mainline) 番目の親を持たないコミットがあります。"
+            return tr("\(mainline) 番目の親を持たないコミットがあります。")
         }
         return nil
     }
@@ -164,9 +164,9 @@ public enum HistoryDisplay {
     public static func message(for error: HistoryError) -> String {
         switch error {
         case .branchNotFullyMerged(let branch, let underlying):
-            return "ブランチ「\(branch)」はまだマージされていません。\n" + underlying.stderr
+            return tr("ブランチ「\(branch)」はまだマージされていません。\n") + underlying.stderr
         case .invalidRebasePlan(let reason):
-            return "Rebase の指示を実行できません: \(reason)"
+            return tr("Rebase の指示を実行できません: \(reason)")
         }
     }
 }

@@ -95,9 +95,9 @@ final class IgnoreWindowModel {
             let addedCount = results.filter { $0 }.count
             let existed = results.count - addedCount
             didAdd = true
-            var text = "\(addedCount) 行を .gitignore に追加しました。"
-            if existed > 0 { text += "（\(existed) 行はすでに書かれていました）" }
-            text += "\nすでに追跡しているファイルは、.gitignore に書いても追跡されたままです。"
+            var text = tr("\(count: addedCount) 行を .gitignore に追加しました。")
+            if existed > 0 { text += tr("（\(count: existed) 行はすでに書かれていました）") }
+            text += tr("\nすでに追跡しているファイルは、.gitignore に書いても追跡されたままです。")
             resultText = text
         } catch {
             errorText = DailyErrorText.describe(error)
@@ -114,7 +114,7 @@ struct IgnoreWindowView: View {
         VStack(spacing: 0) {
             DailyHeader(
                 title: "Add to .gitignore — \(model.repositoryName)",
-                subtitle: "追加するパターンを選んでください。リポジトリの最上位の .gitignore に足します。"
+                subtitle: tr("追加するパターンを選んでください。リポジトリの最上位の .gitignore に足します。")
             )
             Divider()
             ScrollView {
@@ -146,7 +146,7 @@ struct IgnoreWindowView: View {
                 if model.isWorking { ProgressView().controlSize(.small) }
                 Button("閉じる") { onClose() }
                     .keyboardShortcut(.cancelAction)
-                Button("\(model.selectedPatterns.count) 個のパターンを追加") { Task { await model.add() } }
+                Button(tr("\(count: model.selectedPatterns.count) 個のパターンを追加")) { Task { await model.add() } }
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.return, modifiers: .command)
                     .disabled(!model.canAdd)

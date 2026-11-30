@@ -258,8 +258,8 @@ public enum LogDisplay {
     public static func searchProblem(_ searchText: String, field: LogSearchField) -> String? {
         let trimmed = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard field == .hash, !trimmed.isEmpty else { return nil }
-        if trimmed.count < 4 { return "ハッシュは 4 文字以上で入力してください。" }
-        if !trimmed.allSatisfy({ $0.isHexDigit }) { return "ハッシュは 0〜9 と a〜f の文字で入力してください。" }
+        if trimmed.count < 4 { return tr("ハッシュは 4 文字以上で入力してください。") }
+        if !trimmed.allSatisfy({ $0.isHexDigit }) { return tr("ハッシュは 0〜9 と a〜f の文字で入力してください。") }
         return nil
     }
 

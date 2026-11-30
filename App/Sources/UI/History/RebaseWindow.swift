@@ -29,6 +29,8 @@ final class RebaseWindowModel {
     private(set) var autosquash = false
     /// autosquash を入れる前の行（切ったときに戻す）。
     private var rowsBeforeAutosquash: [RebaseEditorRow]?
+    /// 実行する前の「競合しそうか」。nil は未調査か調べ中。
+    private(set) var conflictPreview: MergePreview?
 
     let root: String
     private let runner: GitRunner
@@ -37,6 +39,7 @@ final class RebaseWindowModel {
     private let queue: RepositoryQueue
     /// Rebase を始める前に実行するクライアント側フック（設定の「フック」タブで登録した pre-rebase）。
     private let hooks: ClientHookGate
+    private let previewService: MergePreviewService
     /// 現在のブランチの上流（例: origin/main）。
     private var trackingBranch: String?
     private var loadGeneration = 0
@@ -54,6 +57,7 @@ final class RebaseWindowModel {
         self.logService = LogService(runner: runner)
         self.operations = HistoryOperations(root: root, runner: runner)
         self.queue = queue
+        self.previewService = MergePreviewService(root: root, runner: runner)
         // フックは git と同じ環境（ログインシェルから引き継いだ PATH など）で動かす。
         self.hooks = ClientHookGate(storePath: hookStorePath, environment: runner.baseEnvironment)
         self.preset = preset
@@ -78,6 +82,29 @@ final class RebaseWindowModel {
 
     var canRun: Bool {
         !isRunning && !isLoading && loadedUpstream != nil && !isUpstreamChanged && RebaseEditor.problems(rows).isEmpty
+    }
+
+    /// 変わったら「競合しそうか」を調べ直す（画面の `.task(id:)` から。前の調べは取り消される）。
+    /// 載せ替え先と、Drop 以外の行の並び。一覧が読み込まれていない・載せ替え先を変えて読み直していない間は空。
+    var conflictPreviewKey: [String] {
+        guard let target = loadedUpstream, !isLoading, !isRunning, !isUpstreamChanged else { return [] }
+        let applied = rows.filter { $0.choice != .drop }.map(\.id)
+        guard !applied.isEmpty else { return [] }
+        return [target] + applied
+    }
+
+    /// 一覧の行を上から順に載せ替え先へ当てたら競合しそうかを、作業ツリーと索引に触れずに調べる（`git merge-tree`）。
+    /// 最初に競合しそうなコミットまで。Squash・Fixup・Reword・Edit も、当てる変更は Pick と同じなので同じに扱う。
+    /// 読むだけなので書き込みの順番待ちは通さない（`MergePreviewService` の説明）。
+    @MainActor
+    func refreshConflictPreview() async {
+        conflictPreview = nil
+        let key = conflictPreviewKey
+        guard let target = key.first else { return }
+        let result = await previewService.rebase(onto: target, commits: Array(key.dropFirst()))
+        guard !Task.isCancelled else { return }
+        ConflictPreviewLog.record(result, screen: "rebase")
+        conflictPreview = result
     }
 
     /// 並べ替えや Pick 以外の指定があり、対話式の指示で実行する。
@@ -153,7 +180,7 @@ final class RebaseWindowModel {
         rows = applied.rows
         if !applied.missing.isEmpty {
             let hashes = applied.missing.map { HistoryDisplay.shortHash($0) }.joined(separator: ", ")
-            errorText = "履歴画面で選んだコミット（\(hashes)）は、現在のブランチの載せ替えの対象にありません。現在のブランチを確かめてください。"
+            errorText = tr("履歴画面で選んだコミット（\(hashes)）は、現在のブランチの載せ替えの対象にありません。現在のブランチを確かめてください。")
         }
     }
 
@@ -228,18 +255,18 @@ final class RebaseWindowModel {
     var confirmationText: String {
         var lines: [String] = []
         let target = loadedUpstream ?? trimmedUpstream
-        lines.append("\(rows.count) 件のコミットを \(target) の上に載せ替えます。")
+        lines.append(tr("\(rows.count) 件のコミットを \(target) の上に載せ替えます。"))
         if usesPlan {
-            lines.append("指定: " + RebaseEditor.summary(rows) + "（並べ替えを含む場合があります）")
+            lines.append(tr("指定: ") + RebaseEditor.summary(rows) + tr("（並べ替えを含む場合があります）"))
         }
         if let pushedCount {
             if pushedCount > 0 {
                 lines.append("")
-                lines.append("このうち \(pushedCount) 件はすでに Push 済みです。書き換えた後に Push するには、強制 Push（Force with lease）が必要になります。他の人と共有しているブランチでは使わないでください。")
+                lines.append(tr("このうち \(count: pushedCount) 件はすでに Push 済みです。書き換えた後に Push するには、強制 Push（Force with lease）が必要になります。他の人と共有しているブランチでは使わないでください。"))
             }
         } else {
             lines.append("")
-            lines.append("上流ブランチが設定されていないため、Push 済みかどうかを確かめられません。Push 済みのコミットを書き換えた場合、Push するには強制 Push（Force with lease）が必要になります。")
+            lines.append(tr("上流ブランチが設定されていないため、Push 済みかどうかを確かめられません。Push 済みのコミットを書き換えた場合、Push するには強制 Push（Force with lease）が必要になります。"))
         }
         return lines.joined(separator: "\n")
     }
@@ -278,7 +305,7 @@ final class RebaseWindowModel {
             }
             switch result {
             case .completed:
-                completedText = "Rebase が完了しました。"
+                completedText = tr("Rebase が完了しました。")
             case .conflicted, .paused:
                 needsConflictWindow = true
             }
@@ -306,7 +333,7 @@ struct RebaseWindowView: View {
         VStack(spacing: 0) {
             HistoryHeader(
                 title: "Rebase — \(model.repositoryName)",
-                subtitle: "現在のブランチ（\(model.currentBranch ?? "detached HEAD")）のコミットを、載せ替え先の上に順に適用し直します。"
+                subtitle: tr("現在のブランチ（\(model.currentBranch ?? "detached HEAD")）のコミットを、載せ替え先の上に順に適用し直します。")
             )
             Divider()
             RebaseUpstreamBar(model: model)
@@ -347,7 +374,7 @@ struct RebaseWindowView: View {
 
     private func confirmAndRun() {
         let confirmed = HistoryAlerts.confirm(
-            message: "Rebase を実行しますか？", informative: model.confirmationText, confirmTitle: "Rebase"
+            message: tr("Rebase を実行しますか？"), informative: model.confirmationText, confirmTitle: "Rebase"
         )
         guard confirmed else { return }
         Task {
@@ -364,9 +391,9 @@ private struct RebaseUpstreamBar: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HistorySectionTitle(text: "載せ替え先（upstream）")
+            HistorySectionTitle(text: tr("載せ替え先（upstream）"))
             HStack(spacing: 8) {
-                RefChoiceField(text: $model.upstream, choices: model.choices, placeholder: "ブランチ・タグ・コミット", identifier: "rebase-upstream") {
+                RefChoiceField(text: $model.upstream, choices: model.choices, placeholder: tr("ブランチ・タグ・コミット"), identifier: "rebase-upstream") {
                     Task { await model.loadCommits() }
                 }
                 Button("対象を読み込む") {
@@ -376,7 +403,7 @@ private struct RebaseUpstreamBar: View {
                 .accessibilityIdentifier("rebase-load")
             }
             if model.isUpstreamChanged && model.loadedUpstream != nil {
-                HistoryProblemText(text: "載せ替え先を変えました。「対象を読み込む」で一覧を読み直してください。")
+                HistoryProblemText(text: tr("載せ替え先を変えました。「対象を読み込む」で一覧を読み直してください。"))
             }
         }
         .padding(.horizontal, 14)
@@ -398,7 +425,7 @@ private struct RebaseAutosquashBar: View {
             .accessibilityIdentifier("rebase-autosquash")
             Spacer(minLength: 8)
             if model.autosquash {
-                Text(model.autosquashedCount == 0 ? "まとめるコミットはありません" : "\(model.autosquashedCount) 件をまとめます")
+                Text(model.autosquashedCount == 0 ? tr("まとめるコミットはありません") : tr("\(count: model.autosquashedCount) 件をまとめます"))
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("rebase-autosquash-count")
@@ -418,9 +445,9 @@ private struct RebaseRowList: View {
             if model.isLoading {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if model.loadedUpstream == nil {
-                placeholder("載せ替え先を選ぶと、対象のコミットが適用される順（古い順）に表示されます。")
+                placeholder(tr("載せ替え先を選ぶと、対象のコミットが適用される順（古い順）に表示されます。"))
             } else if model.rows.isEmpty {
-                placeholder("載せ替えるコミットはありません（現在のブランチは載せ替え先に含まれています）。")
+                placeholder(tr("載せ替えるコミットはありません（現在のブランチは載せ替え先に含まれています）。"))
             } else {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
@@ -512,7 +539,7 @@ private struct RebaseRowView: View {
                 .accessibilityIdentifier("rebase-move-down-\(row.id)")
             }
             if row.choice == .reword {
-                HistoryTextEditor(text: message, placeholder: "新しいメッセージ", height: 72)
+                HistoryTextEditor(text: message, placeholder: tr("新しいメッセージ"), height: 72)
                     .padding(.leading, 34)
             }
         }
@@ -531,13 +558,14 @@ private struct RebaseMessages: View {
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
             if model.mergeCount > 0 {
-                Text("マージコミット \(model.mergeCount) 件は一覧に含めていません（Rebase すると、マージせずに直線の履歴になります）。")
+                Text(tr("マージコミット \(count: model.mergeCount) 件は一覧に含めていません（Rebase すると、マージせずに直線の履歴になります）。"))
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
             }
             if let pushed = model.pushedCount, pushed > 0, !model.rows.isEmpty {
-                HistoryProblemText(text: "\(pushed) 件はすでに Push 済みです。書き換えると、Push に強制 Push（Force with lease）が必要になります。")
+                HistoryProblemText(text: tr("\(count: pushed) 件はすでに Push 済みです。書き換えると、Push に強制 Push（Force with lease）が必要になります。"))
             }
+            ConflictPreviewLine(preview: model.conflictPreview, identifierPrefix: "rebase", sequential: true)
             ForEach(model.problems, id: \.self) { problem in
                 HistoryProblemText(text: problem)
             }
@@ -556,5 +584,6 @@ private struct RebaseMessages: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
+        .task(id: model.conflictPreviewKey) { await model.refreshConflictPreview() }
     }
 }

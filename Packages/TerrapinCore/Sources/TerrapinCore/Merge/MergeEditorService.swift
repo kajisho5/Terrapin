@@ -32,35 +32,35 @@ public enum MergeEditorError: Error, Equatable, Sendable {
     public var message: String {
         switch self {
         case .notConflicted(let path):
-            return "\(path) は競合していません。ほかの方法ですでに解決された可能性があります。"
+            return tr("\(path) は競合していません。ほかの方法ですでに解決された可能性があります。")
         case .missingSide(let path, let side):
-            let name = side == .ours ? "自分側" : "相手側"
-            return "\(path) は\(name)で削除されています。削除と変更の競合はこの画面では扱えません。"
-                + "「自分側を採用」「相手側を採用」で解決してください。"
+            let name = side == .ours ? tr("自分側") : tr("相手側")
+            return tr("\(path) は\(name)で削除されています。削除と変更の競合はこの画面では扱えません。")
+                + tr("「自分側を採用」「相手側を採用」で解決してください。")
         case .notRegularFile(let path):
-            return "\(path) は普通のファイルではない（シンボリックリンクやサブモジュールなど）ため、この画面では扱えません。"
+            return tr("\(path) は普通のファイルではない（シンボリックリンクやサブモジュールなど）ため、この画面では扱えません。")
         case .binary(let path):
-            return "\(path) はバイナリのファイルのため、この画面では扱えません。"
+            return tr("\(path) はバイナリのファイルのため、この画面では扱えません。")
         case .notUTF8(let path):
-            return "\(path) は UTF-8 のテキストとして読めないため、この画面では扱えません。"
+            return tr("\(path) は UTF-8 のテキストとして読めないため、この画面では扱えません。")
         case .tooLarge(let path, let byteCount, let limit):
             let formatter = ByteCountFormatter()
-            return "\(path) は大きすぎるため（\(formatter.string(fromByteCount: byteCount))、"
-                + "上限 \(formatter.string(fromByteCount: limit))）、この画面では扱えません。"
+            return tr("\(path) は大きすぎるため（\(formatter.string(fromByteCount: byteCount))、")
+                + tr("上限 \(formatter.string(fromByteCount: limit))）、この画面では扱えません。")
         case .unresolvedConflicts(let count):
-            return "まだ選んでいない競合が \(count) 件あります。すべて選んでから保存してください。"
+            return tr("まだ選んでいない競合が \(count: count) 件あります。すべて選んでから保存してください。")
         case .conflictMarkersRemain(let lines):
             let shown = lines.prefix(5).map(String.init).joined(separator: ", ")
-            let more = lines.count > 5 ? " ほか" : ""
-            return "結果に競合の印に見える行が残っています（\(shown)\(more) 行目）。"
+            let more = lines.count > 5 ? tr(" ほか") : ""
+            return tr("結果に競合の印に見える行が残っています（\(shown)\(more) 行目）。")
         case .mergeFailed(let stderr):
-            return stderr.isEmpty ? "git merge-file の実行に失敗しました。" : stderr
+            return stderr.isEmpty ? tr("git merge-file の実行に失敗しました。") : stderr
         case .document(let error):
             switch error {
             case .choiceCountMismatch(let expected, let actual):
-                return "競合の数（\(expected)）と選択の数（\(actual)）が合いません。"
+                return tr("競合の数（\(expected)）と選択の数（\(actual)）が合いません。")
             case .malformedMergeOutput(let reason):
-                return "git merge-file の出力を読み取れませんでした: \(reason)"
+                return tr("git merge-file の出力を読み取れませんでした: \(reason)")
             }
         }
     }
@@ -165,7 +165,7 @@ public struct MergeEditorService: Sendable {
         let sizeResult = try await runner.run(["cat-file", "-s", oid], in: root, readOnly: true)
         let sizeText = String(decoding: sizeResult.stdout, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
         guard let size = Int64(sizeText) else {
-            throw MergeEditorError.mergeFailed(stderr: "blob の大きさを読み取れません: \(sizeText)")
+            throw MergeEditorError.mergeFailed(stderr: tr("blob の大きさを読み取れません: \(sizeText)"))
         }
         if size > maximumBytes { throw MergeEditorError.tooLarge(path: path, byteCount: size, limit: maximumBytes) }
         let content = try await runner.run(["cat-file", "blob", oid], in: root, readOnly: true)
@@ -252,11 +252,15 @@ public struct MergeEditorService: Sendable {
     }
 
     /// 手で直した結果を作業ツリーに書き、解決済みにする（`git add`）。
-    /// - Parameter allowConflictMarkers: 競合の印に見える行が残っていても保存する（利用者が確認したとき）。
+    /// - Parameters:
+    ///   - markerSize: 結果の欄に入れた印の長さ（`MergeDocument.markerSize`）。
+    ///   - allowConflictMarkers: 競合の印に見える行が残っていても保存する（利用者が確認したとき）。
     /// - Throws: 印が残っていて `allowConflictMarkers` が false なら `MergeEditorError.conflictMarkersRemain`。
-    public func saveEdited(path: String, text: String, allowConflictMarkers: Bool) async throws {
+    public func saveEdited(
+        path: String, text: String, markerSize: Int = MergeText.defaultMarkerSize, allowConflictMarkers: Bool
+    ) async throws {
         if !allowConflictMarkers {
-            let lines = MergeText.conflictMarkerLines(in: text)
+            let lines = MergeText.conflictMarkerLines(in: text, markerSize: markerSize)
             if !lines.isEmpty { throw MergeEditorError.conflictMarkersRemain(lines: lines) }
         }
         try await writeResolved(path: path, text: text)
@@ -274,6 +278,7 @@ public struct MergeEditorService: Sendable {
         }
         // 置き換えではなく上書きで書く（実行の許可などファイルの属性を保つため）。
         try Data(text.utf8).write(to: url)
-        try await HistoryOperations(root: root, runner: runner).markResolved(path: path)
+        // 印の確かめは呼び出し側で済ませている（塊ごとに選んだ結果は、中身にある印に似た行をそのまま残すことがある）。
+        try await HistoryOperations(root: root, runner: runner).markResolved(path: path, allowConflictMarkers: true)
     }
 }

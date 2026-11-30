@@ -117,7 +117,7 @@ public enum CommitMessageCleanupError: Error, Equatable, Sendable {
     public var message: String {
         switch self {
         case .noCommentCharacter:
-            return "core.commentChar が auto ですが、コメント行の印に使える文字がありません（すべての候補が行の先頭に使われています）。"
+            return tr("core.commentChar が auto ですが、コメント行の印に使える文字がありません（すべての候補が行の先頭に使われています）。")
         }
     }
 }

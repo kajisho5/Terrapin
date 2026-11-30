@@ -33,7 +33,7 @@ struct DiffContentView: View {
     /// 渡したときだけ、ハンクの見出しにチェックを出す。
     var hunkChecks: DiffHunkChecks? = nil
     /// ハンクが 1 つも無いときの文言。
-    var emptyText: String = "内容の変更はありません。"
+    var emptyText: String = tr("内容の変更はありません。")
     /// 空白を `·`、タブを `→` で薄く見せる（表示だけ。コピーする文字は変えない）。
     var showsWhitespace = false
     /// サブモジュールの差分で、間のコミットを数える。nil なら数えずに、記録の変化だけを見せる。
@@ -45,7 +45,7 @@ struct DiffContentView: View {
             if hunkChecks == nil, let change = SubmoduleChange.detect(file) {
                 SubmoduleChangeView(change: change, count: countSubmoduleCommits)
             } else if file.kind == .binary {
-                placeholder("テキストではないファイルのため、差分を表示できません。")
+                placeholder(tr("テキストではないファイルのため、差分を表示できません。"))
             } else if file.hunks.isEmpty {
                 placeholder(emptyText)
             } else {
@@ -69,7 +69,7 @@ struct DiffContentView: View {
                 .accessibilityIdentifier("diff-content")
             }
         } else {
-            placeholder("ファイルを選ぶと、ここに差分が表示されます。")
+            placeholder(tr("ファイルを選ぶと、ここに差分が表示されます。"))
         }
     }
 
@@ -133,7 +133,7 @@ private struct SubmoduleChangeView: View {
         do {
             countText = try await count(change).text
         } catch {
-            countError = "間のコミットを数えられませんでした。\n" + LogWindowModel.message(for: error)
+            countError = tr("間のコミットを数えられませんでした。\n") + LogWindowModel.message(for: error)
         }
     }
 }
@@ -231,7 +231,7 @@ private struct HunkHeader: View {
                     .labelsHidden()
                     .controlSize(.small)
                     .help("このハンクをコミットに含める")
-                    .accessibilityLabel("ハンク \(index + 1) を含める")
+                    .accessibilityLabel(tr("ハンク \(index + 1) を含める"))
                     .accessibilityIdentifier("commit-hunk-\(index)")
                     .frame(width: DiffStyle.numberWidth)
                 titleText

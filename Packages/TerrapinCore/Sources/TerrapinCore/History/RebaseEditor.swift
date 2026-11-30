@@ -24,12 +24,12 @@ public enum RebaseChoice: String, CaseIterable, Hashable, Sendable {
     /// 何が起きるかの短い説明。
     public var explanation: String {
         switch self {
-        case .pick: return "そのまま取り込みます。"
-        case .reword: return "取り込んで、メッセージを書き換えます。"
-        case .squash: return "1 つ前のコミットにまとめます（メッセージは両方をつなげます）。"
-        case .fixup: return "1 つ前のコミットにまとめます（このコミットのメッセージは捨てます）。"
-        case .edit: return "取り込んだところで止めます。修正してから続行します。"
-        case .drop: return "取り込みません（このコミットは消えます）。"
+        case .pick: return tr("そのまま取り込みます。")
+        case .reword: return tr("取り込んで、メッセージを書き換えます。")
+        case .squash: return tr("1 つ前のコミットにまとめます（メッセージは両方をつなげます）。")
+        case .fixup: return tr("1 つ前のコミットにまとめます（このコミットのメッセージは捨てます）。")
+        case .edit: return tr("取り込んだところで止めます。修正してから続行します。")
+        case .drop: return tr("取り込みません（このコミットは消えます）。")
         }
     }
 }
@@ -71,13 +71,13 @@ public enum RebaseEditorProblem: Equatable, Sendable {
     public var message: String {
         switch self {
         case .noCommits:
-            return "載せ替えるコミットがありません。"
+            return tr("載せ替えるコミットがありません。")
         case .nothingKept:
-            return "すべてのコミットが Drop になっています。少なくとも 1 件は残してください。"
+            return tr("すべてのコミットが Drop になっています。少なくとも 1 件は残してください。")
         case .firstKeptCannotCombine(let shortHash, let choice):
-            return "最初に残すコミット（\(shortHash)）は \(choice.title) にできません。まとめる相手になる 1 つ前のコミットがないためです。"
+            return tr("最初に残すコミット（\(shortHash)）は \(choice.title) にできません。まとめる相手になる 1 つ前のコミットがないためです。")
         case .emptyRewordMessage(let shortHash):
-            return "\(shortHash) の Reword のメッセージが空です。"
+            return tr("\(shortHash) の Reword のメッセージが空です。")
         }
     }
 }
@@ -236,6 +236,6 @@ public enum RebaseEditor {
         RebaseChoice.allCases.compactMap { choice -> String? in
             let count = rows.filter { $0.choice == choice }.count
             return count == 0 ? nil : "\(choice.title) \(count)"
-        }.joined(separator: "・")
+        }.joined(separator: tr("・"))
     }
 }

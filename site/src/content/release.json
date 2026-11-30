@@ -3,6 +3,6 @@
   "status": "unreleased",
   "minimumOS": "14",
   "verifiedOS": ["26.7.2", "15.8.2"],
-  "uiLanguages": ["ja"],
+  "uiLanguages": ["ja", "en"],
   "repoUrl": "https://github.com/kajisho5/Terrapin"
 }

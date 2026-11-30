@@ -11,7 +11,7 @@ enum DailyAlert {
         alert.messageText = title
         alert.informativeText = message
         alert.addButton(withTitle: actionTitle)
-        alert.addButton(withTitle: "キャンセル")
+        alert.addButton(withTitle: tr("キャンセル"))
         return alert.runModal() == .alertFirstButtonReturn
     }
 
@@ -41,24 +41,24 @@ enum DailyErrorText {
     static func describe(_ error: Error) -> String {
         if let input = error as? ToolsInputError { return input.message }
         if let operation = error as? RepositoryOperationError { return describe(operation) }
-        if error is CancellationError { return "中止しました。" }
+        if error is CancellationError { return tr("中止しました。") }
         return CommitWindowModel.describe(error)
     }
 
     private static func describe(_ error: RepositoryOperationError) -> String {
         switch error {
         case .noPathsSelected:
-            return "対象のファイルが選ばれていません。"
+            return tr("対象のファイルが選ばれていません。")
         case .invalidArgument(let value):
-            return "使えない指定です: \(value)"
+            return tr("使えない指定です: \(value)")
         case .untrackedPathsCannotBeReverted(let paths):
-            return "未追跡のファイルは取り消せません: " + paths.joined(separator: ", ")
+            return tr("未追跡のファイルは取り消せません: ") + paths.joined(separator: ", ")
         case .alreadyInsideRepository(let path):
-            return "すでに Git リポジトリの中です: \(path)"
+            return tr("すでに Git リポジトリの中です: \(path)")
         case .detachedHead:
-            return "ブランチの上にいないため、この操作はできません。"
+            return tr("ブランチの上にいないため、この操作はできません。")
         case .remoteNotDetermined(let names):
-            return "送り先のリモートを決められません: " + names.joined(separator: ", ")
+            return tr("送り先のリモートを決められません: ") + names.joined(separator: ", ")
         }
     }
 }

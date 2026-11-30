@@ -251,6 +251,14 @@ def contrast_rows(tokens):
     for state in STATES:
         rows.append(("both", f"badge symbol (white) / {state} (non-text)", status["badge-edge"]["value"],
                      status[state]["value"], contrast(status["badge-edge"]["value"], status[state]["value"]), 3.0))
+    log = tokens["color"]["log"]
+    rows.append(("both", "app HEAD label text (sumi) / HEAD label (yellow)", log["on-head"]["value"], log["head"]["value"],
+                 contrast(log["on-head"]["value"], log["head"]["value"]), 4.5))
+    # The Log ground is NSColor.textBackgroundColor (no fixed value): white in light, about #1E1E1E in dark.
+    for mode, ground in (("light", "#FFFFFF"), ("dark", "#1E1E1E")):
+        lane = log["lane-brown"][mode]["value"]
+        rows.append((mode, f"app graph lane brown / Log ground (textBackgroundColor, about {ground})", lane, ground,
+                     contrast(lane, ground), 3.0))
     rows.append(("both", "HEAD yellow / kinari (logo i dot on light; it has a sumi ring)", brand["head"]["value"], brand["kinari"]["value"],
                  contrast(brand["head"]["value"], brand["kinari"]["value"]), None))
     rows.append(("both", "HEAD yellow / sumi (icon)", brand["head"]["value"], brand["sumi"]["value"],
@@ -384,6 +392,17 @@ def swatches_html(tokens):
         out.append(f'<figure class="sw"><span class="chip-c split"><i style="background:{node["light"]["value"]}"></i>'
                    f'<i style="background:{node["dark"]["value"]}"></i></span>'
                    f'<figcaption><b>{name}</b><code>明 {node["light"]["value"]}</code><code>暗 {node["dark"]["value"]}</code></figcaption></figure>')
+    out.append("</div><h3>App Log・Revision Graph（HEAD と線の茶）</h3><div class=\"sw-grid\">")
+    for name, node in c["log"].items():
+        if name.startswith("$"):
+            continue
+        if "light" in node:
+            out.append(f'<figure class="sw"><span class="chip-c split"><i style="background:{node["light"]["value"]}"></i>'
+                       f'<i style="background:{node["dark"]["value"]}"></i></span>'
+                       f'<figcaption><b>{name}</b><code>明 {node["light"]["value"]}</code><code>暗 {node["dark"]["value"]}</code></figcaption></figure>')
+        else:
+            out.append(f'<figure class="sw"><span class="chip-c" style="background:var({css_name(("color", "log", name))})"></span>'
+                       f'<figcaption><b>{name}</b><code>{node["value"]}</code></figcaption></figure>')
     out.append('</div><h3>App system colours（固定の値なし）</h3><ul class="sys">')
     for name, node in c["app-system"].items():
         if name.startswith("$"):
@@ -446,7 +465,7 @@ SCREENS = [
     ("docs/screenshots/commit-light.png", "docs/screenshots/commit-dark.png", 976,
      "Commit の画面（左に一覧・右に差分・下にメッセージ）。docs/screenshots/"),
     ("site/src/assets/screens/log-graph-dark.png", None, 352,
-     "Log の左側。HEAD のラベルはアプリでは赤（systemRed）。site/src/assets/screens/"),
+     "Log の左側。撮影は HEAD の印を黄にする前で、HEAD が赤（systemRed）のまま。いまは黄の地に墨の文字。site/src/assets/screens/"),
     ("site/src/assets/screens/finder-badges.png", None, 675,
      "Finder のバッジ（GitHub Actions の Mac、macOS 26）。site/src/assets/screens/"),
 ]

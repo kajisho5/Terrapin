@@ -37,6 +37,29 @@ public enum MenuOngoingOperation: String, Codable, CaseIterable, Sendable {
     }
 }
 
+/// 変更のあるファイルの数（`git status` に出た項目を、バッジの種類ごとに数えたもの）。無視されたものは数えない。
+/// 未追跡のフォルダは、git が中身を並べずにフォルダ 1 行で返すので 1 つと数える。
+/// JSON の名前はコマンドラインの `terrapin status --json` にもそのまま出るので変えない（docs/CLI.md）。
+public struct MenuChangeCounts: Codable, Equatable, Sendable {
+    public let conflicted: Int
+    public let modified: Int
+    /// 新規にステージしたもの。
+    public let added: Int
+    public let untracked: Int
+
+    public init(conflicted: Int, modified: Int, added: Int, untracked: Int) {
+        self.conflicted = conflicted
+        self.modified = modified
+        self.added = added
+        self.untracked = untracked
+    }
+
+    /// 全部の合計（`git status --porcelain` の行の数と同じ）。
+    public var total: Int { conflicted + modified + added + untracked }
+
+    public static let zero = MenuChangeCounts(conflicted: 0, modified: 0, added: 0, untracked: 0)
+}
+
 /// ショートカットメニューを開いた場所の状況。Host が答え、拡張が覚えておく（メニューは待たずに返す必要があるため）。
 public struct MenuContext: Codable, Equatable, Sendable {
     public let isInsideRepository: Bool
@@ -55,10 +78,15 @@ public struct MenuContext: Codable, Equatable, Sendable {
     /// 競合したファイル（`git status` の unmerged）が残っているか。途中の操作が無くても残ることがある（stash pop の競合など）。
     /// JSON に無い（この項目を知らない古い Host）ときは false として読む。
     public let hasConflicts: Bool
+    /// 変更のあるファイルの数。Host がこのリポジトリの状態をまだ読めていない（git の準備中・読み取りの失敗）ときは nil。
+    /// JSON に無い（この項目を知らない古い Host）ときも nil として読む。
+    /// nil のときは、ほかの項目（branch・hasChanges など）も読めた値ではないので、表示に使う側はそれも区別すること。
+    public let changes: MenuChangeCounts?
 
     public init(
         isInsideRepository: Bool, repositoryRoot: String?, branch: String?, hasChanges: Bool,
-        ahead: Int? = nil, behind: Int? = nil, ongoingOperation: MenuOngoingOperation? = nil, hasConflicts: Bool = false
+        ahead: Int? = nil, behind: Int? = nil, ongoingOperation: MenuOngoingOperation? = nil, hasConflicts: Bool = false,
+        changes: MenuChangeCounts? = nil
     ) {
         self.isInsideRepository = isInsideRepository
         self.repositoryRoot = repositoryRoot
@@ -68,10 +96,11 @@ public struct MenuContext: Codable, Equatable, Sendable {
         self.behind = behind
         self.ongoingOperation = ongoingOperation
         self.hasConflicts = hasConflicts
+        self.changes = changes
     }
 
     private enum CodingKeys: String, CodingKey {
-        case isInsideRepository, repositoryRoot, branch, hasChanges, ahead, behind, ongoingOperation, hasConflicts
+        case isInsideRepository, repositoryRoot, branch, hasChanges, ahead, behind, ongoingOperation, hasConflicts, changes
     }
 
     public init(from decoder: Decoder) throws {
@@ -86,6 +115,7 @@ public struct MenuContext: Codable, Equatable, Sendable {
         ongoingOperation = try container.decodeIfPresent(String.self, forKey: .ongoingOperation)
             .flatMap(MenuOngoingOperation.init(rawValue:))
         hasConflicts = try container.decodeIfPresent(Bool.self, forKey: .hasConflicts) ?? false
+        changes = try container.decodeIfPresent(MenuChangeCounts.self, forKey: .changes)
     }
 
     public static let outside = MenuContext(isInsideRepository: false, repositoryRoot: nil, branch: nil, hasChanges: false)
@@ -263,7 +293,7 @@ public enum MenuModel {
     // MARK: - ツールバーのメニュー
 
     public static let toolbarItemName = "Terrapin"
-    public static let toolbarToolTip = "Terrapin: ブランチと同期状況"
+    public static let toolbarToolTip = tr("Terrapin: ブランチと同期状況")
 
     /// Finder のツールバー項目を押したときのメニュー。
     /// - Parameter context: いま開いているフォルダの状況。まだ分かっていない・監視フォルダの外（対象が無い）ときは nil。
@@ -279,12 +309,12 @@ public enum MenuModel {
             ]
         }
         var entries: [MenuEntry] = ongoingEntries(context.ongoingOperation)
-        entries += [.info(title: context.branch.map { "ブランチ: \($0)" } ?? "ブランチ: （ブランチ上にいません）")]
+        entries += [.info(title: context.branch.map { tr("ブランチ: \($0)") } ?? tr("ブランチ: （ブランチ上にいません）"))]
         if let text = upstreamText(ahead: context.ahead, behind: context.behind) {
-            entries.append(.info(title: "上流との差: \(text)"))
+            entries.append(.info(title: tr("上流との差: \(text)")))
         }
         entries += [
-            .info(title: context.hasChanges ? "変更あり" : "変更なし"),
+            .info(title: context.hasChanges ? tr("変更あり") : tr("変更なし")),
             .separator,
             .action(.commit, title: context.branch.map { "Git Commit -> \"\($0)\"..." } ?? "Git Commit..."),
             .action(.sync, title: "Git Sync (Pull / Push)..."),
@@ -304,7 +334,7 @@ public enum MenuModel {
 
     /// 途中の操作の情報の行（例: 「Merge の途中です」）。
     public static func ongoingTitle(_ operation: MenuOngoingOperation) -> String {
-        "\(operation.title) の途中です"
+        tr("\(operation.title) の途中です")
     }
 
     /// ショートカットメニューとツールバーのメニューの先頭に出す、途中の操作の欄（最後に区切り線）。途中の操作が無ければ空。
@@ -330,7 +360,7 @@ public enum MenuModel {
     /// 上流との差を `↑2 ↓1` の形にする。差が無ければ「最新」。上流が無い（どちらかが nil）なら nil。
     public static func upstreamText(ahead: Int?, behind: Int?) -> String? {
         guard let ahead, let behind else { return nil }
-        if ahead == 0 && behind == 0 { return "最新" }
+        if ahead == 0 && behind == 0 { return tr("最新") }
         var parts: [String] = []
         if ahead > 0 { parts.append("↑\(ahead)") }
         if behind > 0 { parts.append("↓\(behind)") }

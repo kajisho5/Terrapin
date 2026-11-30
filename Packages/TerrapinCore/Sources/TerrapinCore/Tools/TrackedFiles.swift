@@ -17,20 +17,20 @@ public struct TrackedFileService: Sendable {
     public func remove(
         root: String, paths: [String], keepWorkingCopy: Bool = false, recursive: Bool = false, force: Bool = false
     ) async throws {
-        guard !paths.isEmpty else { throw ToolsInputError("対象のパスが指定されていません") }
+        guard !paths.isEmpty else { throw ToolsInputError(tr("対象のパスが指定されていません")) }
         var arguments = ["rm"]
         if keepWorkingCopy { arguments.append("--cached") }
         if recursive { arguments.append("-r") }
         if force { arguments.append("-f") }
         arguments.append("--")
-        arguments += try paths.map { try ToolsSupport.requirePath($0, label: "対象のパス") }
+        arguments += try paths.map { try ToolsSupport.requirePath($0, label: tr("対象のパス")) }
         try await runner.run(arguments, in: root)
     }
 
     /// 移動・名前変更する（`git mv`）。移動先が既にあれば失敗する。
     public func move(root: String, from: String, to: String) async throws {
-        _ = try ToolsSupport.requirePath(from, label: "元のパス")
-        _ = try ToolsSupport.requirePath(to, label: "移動先のパス")
+        _ = try ToolsSupport.requirePath(from, label: tr("元のパス"))
+        _ = try ToolsSupport.requirePath(to, label: tr("移動先のパス"))
         try await runner.run(["mv", "--", from, to], in: root)
     }
 
@@ -41,16 +41,16 @@ public struct TrackedFileService: Sendable {
     ///   - sources: 移すもの（リポジトリの最上位からの相対パス）。
     ///   - folder: 移動先のフォルダ（`TrackedFileNames.normalizeFolder` を通したもの。最上位は空文字列）。
     public func move(root: String, sources: [String], toFolder folder: String) async throws {
-        guard !sources.isEmpty else { throw ToolsInputError("移すものが指定されていません") }
-        let checked = try sources.map { try ToolsSupport.requirePath($0, label: "元のパス") }
+        guard !sources.isEmpty else { throw ToolsInputError(tr("移すものが指定されていません")) }
+        let checked = try sources.map { try ToolsSupport.requirePath($0, label: tr("元のパス")) }
         let normalized = try TrackedFileNames.normalizeFolder(folder)
-        guard normalized == folder else { throw ToolsInputError("移動先のフォルダの書き方が正しくありません: \(folder)") }
+        guard normalized == folder else { throw ToolsInputError(tr("移動先のフォルダの書き方が正しくありません: \(folder)")) }
 
         let destinationURL = URL(fileURLWithPath: root).appendingPathComponent(folder, isDirectory: true)
         var isDirectory: ObjCBool = false
         let exists = FileManager.default.fileExists(atPath: destinationURL.path, isDirectory: &isDirectory)
         if exists && !isDirectory.boolValue {
-            throw ToolsInputError("移動先「\(folder)」はフォルダではありません")
+            throw ToolsInputError(tr("移動先「\(folder)」はフォルダではありません"))
         }
         var created: [URL] = []
         if !exists {
@@ -108,10 +108,10 @@ public struct TrackedFileService: Sendable {
     /// 「移動先が既にある」として失敗するので、同じフォルダの一時的な名前を経由して 2 回に分けて移す。
     /// 2 回目が失敗したときは、元の名前に戻してからエラーを投げる。
     public func renameChangingCaseOnly(root: String, from: String, to: String) async throws {
-        _ = try ToolsSupport.requirePath(from, label: "元のパス")
-        _ = try ToolsSupport.requirePath(to, label: "新しいパス")
+        _ = try ToolsSupport.requirePath(from, label: tr("元のパス"))
+        _ = try ToolsSupport.requirePath(to, label: tr("新しいパス"))
         guard from != to, from.caseInsensitiveCompare(to) == .orderedSame else {
-            throw ToolsInputError("大文字小文字だけが違う名前を指定してください: \(from) → \(to)")
+            throw ToolsInputError(tr("大文字小文字だけが違う名前を指定してください: \(from) → \(to)"))
         }
         let temporary = from + ".terrapin-rename-" + UUID().uuidString
         try await runner.run(["mv", "--", from, temporary], in: root)

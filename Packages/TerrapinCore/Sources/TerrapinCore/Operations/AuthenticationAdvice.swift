@@ -33,14 +33,14 @@ public enum AuthenticationAdvice {
     public static func text(for kind: Kind) -> String {
         switch kind {
         case .sshKey:
-            return "SSH 鍵が受け付けられませんでした。公開鍵をリモートのサービス（アカウントの SSH 鍵の設定）に登録し、"
-                + "パスフレーズ付きの鍵なら ssh-add で読み込んでから、もう一度実行してください。"
+            return tr("SSH 鍵が受け付けられませんでした。公開鍵をリモートのサービス（アカウントの SSH 鍵の設定）に登録し、")
+                + tr("パスフレーズ付きの鍵なら ssh-add で読み込んでから、もう一度実行してください。")
         case .sshHostKey:
-            return "接続先のホストを確認できませんでした。ホストの鍵の指紋を確かめて信頼するか、"
-                + "鍵が変わった理由が分かっているときだけ ~/.ssh/known_hosts の古い行を消してください。"
+            return tr("接続先のホストを確認できませんでした。ホストの鍵の指紋を確かめて信頼するか、")
+                + tr("鍵が変わった理由が分かっているときだけ ~/.ssh/known_hosts の古い行を消してください。")
         case .https:
-            return "ユーザー名とパスワードが受け付けられませんでした。多くのサービスではパスワードの代わりにアクセストークンを使います。"
-                + "入力を保存するには、設定の Git タブで credential.helper を osxkeychain にしてください。"
+            return tr("ユーザー名とパスワードが受け付けられませんでした。多くのサービスではパスワードの代わりにアクセストークンを使います。")
+                + tr("入力を保存するには、設定の Git タブで credential.helper を osxkeychain にしてください。")
         }
     }
 

@@ -12,6 +12,8 @@ final class FSMonitorSettingsModel {
         var status: FSMonitorStatus?
         /// 状態を読めなかった理由。
         var problem: String?
+        /// このリポジトリの設定にある、自動の読み取りで動きうるプログラムの設定（読めなかったら nil）。
+        var programs: RepositoryProgramSettings? = nil
         var id: String { root }
     }
 
@@ -23,6 +25,8 @@ final class FSMonitorSettingsModel {
     private(set) var errorText: String?
     /// 切り替えの途中のリポジトリ。
     private(set) var busyRoot: String?
+    /// 利用者が信頼したリポジトリ（自動の読み取りでも、リポジトリの設定のプログラムを使う）。
+    private(set) var trustedRoots: Set<String> = Preferences.trustedRepositoryRoots
 
     private let store: WatchedFolderStore
     private let repositories: RepositoryStore
@@ -59,12 +63,12 @@ final class FSMonitorSettingsModel {
         let candidates = FSMonitorCandidates.collect(watchedFolders: store.folders, known: known)
         guard generation == loadGeneration else { return }
         var notices: [String] = candidates.unreadableFolders.sorted { $0.key < $1.key }
-            .map { "監視フォルダ「\($0.key)」の中を読めませんでした: \($0.value)" }
+            .map { tr("監視フォルダ「\($0.key)」の中を読めませんでした: \($0.value)") }
 
         guard let service = await makeService() else {
             guard generation == loadGeneration else { return }
-            notice = (["git が見つからないため、使えるかどうかを確かめられません。"] + notices).joined(separator: "\n")
-            rows = candidates.repositories.map { Row(root: $0, status: nil, problem: "git が見つかりません") }
+            notice = ([tr("git が見つからないため、使えるかどうかを確かめられません。")] + notices).joined(separator: "\n")
+            rows = candidates.repositories.map { Row(root: $0, status: nil, problem: tr("git が見つかりません")) }
             return
         }
         let environmentReason: FSMonitorUnavailableReason?
@@ -72,12 +76,12 @@ final class FSMonitorSettingsModel {
             environmentReason = try await service.environmentReason(in: NSHomeDirectory())
         } catch {
             guard generation == loadGeneration else { return }
-            notice = (["git のバージョンを確かめられませんでした: \(GitSettingsModel.describe(error))"] + notices).joined(separator: "\n")
-            rows = candidates.repositories.map { Row(root: $0, status: nil, problem: "確かめられません") }
+            notice = ([tr("git のバージョンを確かめられませんでした: \(GitSettingsModel.describe(error))")] + notices).joined(separator: "\n")
+            rows = candidates.repositories.map { Row(root: $0, status: nil, problem: tr("確かめられません")) }
             return
         }
         if let environmentReason {
-            notices.insert("この git では使えません: \(environmentReason.message)", at: 0)
+            notices.insert(tr("この git では使えません: \(environmentReason.message)"), at: 0)
         }
 
         var loaded: [Row] = []
@@ -106,10 +110,10 @@ final class FSMonitorSettingsModel {
                 Self.enabledRoots.remove(root)
                 Log.host.notice("fsmonitor: local setting was changed by the user; no longer managed")
             }
-            return Row(root: root, status: status, problem: nil)
+            return Row(root: root, status: status, problem: nil, programs: await programs(root: root, runner: service.runner))
         } catch {
             Log.host.error("fsmonitor status failed: \(String(describing: error), privacy: .public)")
-            return Row(root: root, status: nil, problem: "状態を読めませんでした: \(GitSettingsModel.describe(error))")
+            return Row(root: root, status: nil, problem: tr("状態を読めませんでした: \(GitSettingsModel.describe(error))"))
         }
     }
 
@@ -139,7 +143,7 @@ final class FSMonitorSettingsModel {
         guard busyRoot == nil, let status = rows.first(where: { $0.root == root })?.status, status.showsToggle,
               status.isOnByApp != enabled else { return }
         guard let service = await makeService() else {
-            errorText = "git が見つかりません。"
+            errorText = tr("git が見つかりません。")
             return
         }
         busyRoot = root
@@ -154,7 +158,7 @@ final class FSMonitorSettingsModel {
             } catch {
                 Self.enabledRoots.remove(root)
                 Log.host.error("fsmonitor enable failed: \(String(describing: error), privacy: .public)")
-                errorText = "オンにできませんでした。\(Self.describe(error))"
+                errorText = tr("オンにできませんでした。\(Self.describe(error))")
             }
         } else {
             do {
@@ -163,19 +167,44 @@ final class FSMonitorSettingsModel {
                 Log.host.notice("fsmonitor disabled for a repository")
             } catch {
                 Log.host.error("fsmonitor disable failed: \(String(describing: error), privacy: .public)")
-                errorText = "オフにできませんでした。\(Self.describe(error))"
+                errorText = tr("オフにできませんでした。\(Self.describe(error))")
             }
         }
         let environmentReason: FSMonitorUnavailableReason?
         do {
             environmentReason = try await service.environmentReason(in: NSHomeDirectory())
         } catch {
-            errorText = [errorText, "git のバージョンを確かめられませんでした: \(GitSettingsModel.describe(error))"]
+            errorText = [errorText, tr("git のバージョンを確かめられませんでした: \(GitSettingsModel.describe(error))")]
                 .compactMap { $0 }.joined(separator: "\n")
             return
         }
         let row = await readRow(root: root, service: service, environmentReason: environmentReason)
         if let index = rows.firstIndex(where: { $0.root == root }) { rows[index] = row }
+    }
+
+    /// リポジトリの設定にある、自動の読み取りで動きうるプログラムの設定を読む（`git config` は設定のプログラムを動かさない）。
+    @MainActor
+    private func programs(root: String, runner: GitRunner) async -> RepositoryProgramSettings? {
+        do {
+            return try await RepositoryConfigGuard().inspect(root: root, runner: runner)
+        } catch {
+            Log.host.error("repository program settings could not be read: \(String(describing: error), privacy: .public)")
+            return nil
+        }
+    }
+
+    // MARK: - 信頼
+
+    /// リポジトリを信頼する・やめる。信頼すると、自動の読み取りでもそのリポジトリの設定のプログラムを使う。
+    /// 保存先は Terrapin の設定（リポジトリの中には書かない）。呼ぶ前に確認を出すこと（信頼するとき）。
+    @MainActor
+    func setTrusted(_ trusted: Bool, root: String) async {
+        var roots = Preferences.trustedRepositoryRoots
+        if trusted { roots.insert(root) } else { roots.remove(root) }
+        Preferences.trustedRepositoryRoots = roots
+        trustedRoots = roots
+        Log.host.notice("repository trust changed (trusted: \(trusted, privacy: .public))")
+        await repositories.setTrustedRoots(roots, changed: root)
     }
 
     private static func describe(_ error: Error) -> String {

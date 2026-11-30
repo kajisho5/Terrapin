@@ -97,23 +97,23 @@ extension AppDelegate {
         let target = PathKey.normalize(path: request.targetPath)
         if let existing = RepositoryLocator.findRoot(for: target) {
             DailyAlert.notify(
-                title: "すでに Git リポジトリの中です",
-                message: "\(existing)\n\nここには新しいリポジトリを作れません。"
+                title: tr("すでに Git リポジトリの中です"),
+                message: tr("\(existing)\n\nここには新しいリポジトリを作れません。")
             )
             return
         }
         let confirmed = DailyAlert.confirm(
-            title: "このフォルダに Git リポジトリを作成しますか？",
-            message: target, actionTitle: "作成", isDestructive: false
+            title: tr("このフォルダに Git リポジトリを作成しますか？"),
+            message: target, actionTitle: tr("作成"), isDestructive: false
         )
         guard confirmed else { return }
         Task { @MainActor in
             do {
                 try await RepositoryOperations.initRepository(at: target, runner: runner)
-                DailyAlert.notify(title: "Git リポジトリを作成しました", message: target)
+                DailyAlert.notify(title: tr("Git リポジトリを作成しました"), message: target)
             } catch {
                 Log.host.error("init failed")
-                DailyAlert.showError(title: "リポジトリを作成できませんでした", error: error)
+                DailyAlert.showError(title: tr("リポジトリを作成できませんでした"), error: error)
             }
         }
     }
@@ -140,18 +140,18 @@ extension AppDelegate {
                 }
                 guard !ignored.isEmpty else { return }
                 let forced = DailyAlert.confirm(
-                    title: "無視されているため追加しませんでした",
-                    message: "次のものは .gitignore などの無視設定に当たります。\n\n"
+                    title: tr("無視されているため追加しませんでした"),
+                    message: tr("次のものは .gitignore などの無視設定に当たります。\n\n")
                         + ignored.map { "  " + $0 }.joined(separator: "\n")
-                        + "\n\n無視設定を無視して強制的に追加（git add -f）しますか？",
-                    actionTitle: "強制的に追加",
+                        + tr("\n\n無視設定を無視して強制的に追加（git add -f）しますか？"),
+                    actionTitle: tr("強制的に追加"),
                     isDestructive: false
                 )
                 guard forced else { return }
                 try await queue.write(root: root) { try await operations.add(paths: ignored, force: true) }
             } catch {
                 Log.host.error("add failed")
-                DailyAlert.showError(title: "Add に失敗しました", error: error)
+                DailyAlert.showError(title: tr("Add に失敗しました"), error: error)
             }
         }
     }
@@ -216,7 +216,7 @@ extension AppDelegate {
         }
         let model = RemoveWindowModel(root: root, items: items, runner: context.runner, queue: writeQueue)
         dialogs.show(
-            key: "remove:\(root):\(paths.joined(separator: "|"))", title: "Git から削除 — \(name)",
+            key: "remove:\(root):\(paths.joined(separator: "|"))", title: tr("Git から削除 — \(name)"),
             size: NSSize(width: 640, height: 480), minSize: NSSize(width: 480, height: 340)
         ) { close in
             RemoveWindowView(model: model, onClose: close)
@@ -234,7 +234,7 @@ extension AppDelegate {
         }
         let model = RenameWindowModel(root: root, path: path, runner: context.runner, queue: writeQueue)
         dialogs.show(
-            key: "rename:\(root):\(path)", title: "名前を変更 — \(name)",
+            key: "rename:\(root):\(path)", title: tr("名前を変更 — \(name)"),
             size: NSSize(width: 520, height: 320), minSize: NSSize(width: 420, height: 280)
         ) { close in
             RenameWindowView(model: model, onClose: close)

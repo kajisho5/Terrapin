@@ -227,7 +227,7 @@ final class CommitWindowModel {
         do {
             let report = try await hooks.run(.startCommit, repositoryRoot: root, files: checked, message: text)
             if let summary = report.failureSummary {
-                errorText = Self.joined(errorText, "フックが失敗しました（コミットはできます）。\n" + summary)
+                errorText = Self.joined(errorText, tr("フックが失敗しました（コミットはできます）。\n") + summary)
             }
         } catch {
             hookBlockText = Self.describe(error)
@@ -302,7 +302,7 @@ final class CommitWindowModel {
             // 意図より多くコミットしないよう、ファイルをコミットの対象から外して選び直してもらう。
             if let choice = hunkChoices[path], choice.diff != loaded {
                 setChecked(path, false)
-                errorText = "「\(path)」の内容が変わったため、ハンクの選択を解除し、コミットの対象から外しました。選び直してください。"
+                errorText = tr("「\(path)」の内容が変わったため、ハンクの選択を解除し、コミットの対象から外しました。選び直してください。")
             }
         } catch {
             if generation == diffGeneration {
@@ -456,7 +456,7 @@ final class CommitWindowModel {
         amendLoadedMessage = nil
         amend = false
         await load()
-        let notice = "コミットしました。ただし、次のフックが失敗したため、画面を閉じずにいます。\n" + notices.joined(separator: "\n\n")
+        let notice = tr("コミットしました。ただし、次のフックが失敗したため、画面を閉じずにいます。\n") + notices.joined(separator: "\n\n")
         errorText = errorText.map { notice + "\n\n" + $0 } ?? notice
         return false
     }
@@ -484,7 +484,7 @@ final class CommitWindowModel {
         if let extras = error as? CommitExtrasError { return extras.message }
         if let hunk = error as? HunkCommitError { return hunk.message }
         if let git = error as? GitError {
-            return git.stderr.isEmpty ? "git の実行に失敗しました（終了コード \(git.exitCode)）。" : git.stderr
+            return git.stderr.isEmpty ? tr("git の実行に失敗しました（終了コード \(git.exitCode)）。") : git.stderr
         }
         return String(describing: error)
     }
@@ -501,12 +501,12 @@ extension CommitWindowModel {
         do {
             cleanupSettings = CommitMessageCleanup.Settings(entries: try await config.listAll(in: root))
         } catch {
-            errorText = Self.joined(errorText, "git の設定を読めません。\n" + Self.describe(error))
+            errorText = Self.joined(errorText, tr("git の設定を読めません。\n") + Self.describe(error))
         }
         do {
             template = try await CommitTemplate.read(using: config, repositoryRoot: root)
         } catch {
-            errorText = Self.joined(errorText, "コミットメッセージのひな形（commit.template）を読めません。\n" + Self.describe(error))
+            errorText = Self.joined(errorText, tr("コミットメッセージのひな形（commit.template）を読めません。\n") + Self.describe(error))
         }
         if let template, !template.isEmpty, message.isEmpty, !amend {
             message = template
@@ -516,7 +516,7 @@ extension CommitWindowModel {
             let loaded = try await config.bugtraqConfig(repositoryRoot: root)
             bugtraq = loaded.isEnabled ? loaded : nil
         } catch {
-            errorText = Self.joined(errorText, "課題管理システムとの連携設定（bugtraq）を読めません。\n" + Self.describe(error))
+            errorText = Self.joined(errorText, tr("課題管理システムとの連携設定（bugtraq）を読めません。\n") + Self.describe(error))
         }
     }
 
@@ -542,12 +542,12 @@ extension CommitWindowModel {
                 message = draft.text
                 messageFromTemplate = draft.fromTemplate
                 savedDraft = draft
-                noticeText = "前に書きかけていたメッセージを戻しました。"
+                noticeText = tr("前に書きかけていたメッセージを戻しました。")
             }
             return nil
         } catch {
             storeUnreadable = true
-            return "Commit 画面の保存ファイルを読めません（書きかけ・対象外の印は使えません）。\n" + Self.describe(error)
+            return tr("Commit 画面の保存ファイルを読めません（書きかけ・対象外の印は使えません）。\n") + Self.describe(error)
         }
     }
 
@@ -590,7 +590,7 @@ extension CommitWindowModel {
             messageFromTemplate = false
         }
         await load()
-        noticeText = "コミットしました。続けて次のコミットを作れます。"
+        noticeText = tr("コミットしました。続けて次のコミットを作れます。")
     }
 
     /// 「最近のメッセージ」から選んだ文面を入れる。ひな形から書き始めたものではなくなる。
@@ -618,11 +618,11 @@ extension CommitWindowModel {
     /// ひな形を使っていないときは常に nil（今までどおり）。
     var messageBlockReason: String? {
         guard messageFromTemplate else { return nil }
-        if isUntouchedTemplate { return "ひな形から書き換えていません。" }
+        if isUntouchedTemplate { return tr("ひな形から書き換えていません。") }
         do {
             let prepared = try CommitMessageCleanup.prepareForFileCommit(message, fromTemplate: true, settings: cleanupSettings)
             if CommitMessageCleanup.whitespace(prepared).isEmpty {
-                return "コメント行はコミットに含まれません。本文を書いてください。"
+                return tr("コメント行はコミットに含まれません。本文を書いてください。")
             }
             return nil
         } catch {
@@ -647,7 +647,7 @@ extension CommitWindowModel {
     var showsIssueField: Bool { bugtraq?.acceptsIssueInput == true }
 
     /// 入力欄の名前（`bugtraq.label`、無ければ「課題番号」）。
-    var issueLabel: String { bugtraq?.label ?? "課題番号" }
+    var issueLabel: String { bugtraq?.label ?? tr("課題番号") }
 
     /// 入力欄の課題番号の形が合わないときの説明。空・入力欄なしなら nil。
     var issueInputProblem: String? {
@@ -656,7 +656,7 @@ extension CommitWindowModel {
             _ = try bugtraq.messageForCommit(issue: issueText, message: "")
             return nil
         } catch GitConfigError.invalidIssueNumber {
-            return bugtraq.number ? "課題番号は数字で入れてください（複数はカンマで区切る）。" : "課題番号に改行は入れられません。"
+            return bugtraq.number ? tr("課題番号は数字で入れてください（複数はカンマで区切る）。") : tr("課題番号に改行は入れられません。")
         } catch {
             return Self.describe(error)
         }
@@ -679,11 +679,11 @@ extension CommitWindowModel {
     /// 課題を既定のブラウザで開く。http / https 以外は開かない（URL は TerrapinCore でも確かめている）。
     func openIssue(_ reference: BugtraqIssueReference) {
         guard let url = reference.url, let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" else {
-            errorText = "課題の URL が http / https ではないため開きません。"
+            errorText = tr("課題の URL が http / https ではないため開きません。")
             return
         }
         if !NSWorkspace.shared.open(url) {
-            errorText = "課題の URL を開けませんでした: \(url.absoluteString)"
+            errorText = tr("課題の URL を開けませんでした: \(url.absoluteString)")
         }
     }
 
@@ -710,16 +710,16 @@ extension CommitWindowModel {
 
     static func describeConfig(_ error: GitConfigError) -> String {
         switch error {
-        case .invalidKey(let key): return "git の設定のキーが不正です: \(key)"
-        case .invalidValue(let key, let reason): return "git の設定 \(key) の値が不正です: \(reason)"
-        case .malformedOutput(let detail): return "git の出力を読めませんでした: \(detail)"
-        case .unparsableVersion(let text): return "git のバージョンを読めませんでした: \(text)"
-        case .invalidBugtraqRegex(let key, let pattern, let reason): return "\(key) の正規表現が不正です（\(pattern)）: \(reason)"
-        case .invalidBugtraqLogRegexLines(let count): return "bugtraq.logregex は 1 行か 2 行で書きます（\(count) 行あります）。"
-        case .bugtraqMessageUnusable(let detail): return "bugtraq.message を使えません: \(detail)"
-        case .invalidBugtraqURL(let template): return "bugtraq.url が http / https の URL になりません: \(template)"
-        case .invalidIssueNumber(let text): return "課題番号の形が合いません: \(text)"
-        case .templateUnreadable(let path, let reason): return "\(path) を読めません: \(reason)"
+        case .invalidKey(let key): return tr("git の設定のキーが不正です: \(key)")
+        case .invalidValue(let key, let reason): return tr("git の設定 \(key) の値が不正です: \(reason)")
+        case .malformedOutput(let detail): return tr("git の出力を読めませんでした: \(detail)")
+        case .unparsableVersion(let text): return tr("git のバージョンを読めませんでした: \(text)")
+        case .invalidBugtraqRegex(let key, let pattern, let reason): return tr("\(key) の正規表現が不正です（\(pattern)）: \(reason)")
+        case .invalidBugtraqLogRegexLines(let count): return tr("bugtraq.logregex は 1 行か 2 行で書きます（\(count: count) 行あります）。")
+        case .bugtraqMessageUnusable(let detail): return tr("bugtraq.message を使えません: \(detail)")
+        case .invalidBugtraqURL(let template): return tr("bugtraq.url が http / https の URL になりません: \(template)")
+        case .invalidIssueNumber(let text): return tr("課題番号の形が合いません: \(text)")
+        case .templateUnreadable(let path, let reason): return tr("\(path) を読めません: \(reason)")
         }
     }
 }
@@ -767,7 +767,7 @@ private struct CommitTopBar: View {
     var body: some View {
         HStack(spacing: 10) {
             BranchPill(name: model.branch)
-            Text("\(model.checkedCount) / \(model.files.count) ファイルを選択")
+            Text(tr("\(model.checkedCount) / \(model.files.count) ファイルを選択"))
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
             Spacer(minLength: 8)
@@ -889,10 +889,10 @@ private struct CommitFileList: View {
     private func confirmRevert(_ item: CommitWindowModel.FileItem) {
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = "「\(item.name)」の変更を捨てますか？"
-        alert.informativeText = "コミットされていない変更が失われます。この操作は取り消せません。"
-        alert.addButton(withTitle: "変更を捨てる")
-        alert.addButton(withTitle: "キャンセル")
+        alert.messageText = tr("「\(item.name)」の変更を捨てますか？")
+        alert.informativeText = tr("コミットされていない変更が失われます。この操作は取り消せません。")
+        alert.addButton(withTitle: tr("変更を捨てる"))
+        alert.addButton(withTitle: tr("キャンセル"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         Task { await model.revert(item.id) }
     }
@@ -929,7 +929,7 @@ private struct CommitFileRow: View {
                     .accessibilityIdentifier("commit-excluded-mark-\(item.id)")
             }
             if let hunkSummary {
-                Text("\(hunkSummary.selected)/\(hunkSummary.total) ハンク")
+                Text(tr("\(hunkSummary.selected)/\(hunkSummary.total) ハンク"))
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                     .help("一部のハンクだけをコミットします")
@@ -957,7 +957,7 @@ private struct CommitDiffPane: View {
             Divider()
             if model.showsImageDiff, let file = model.diff {
                 ImageDiffLoaderView(
-                    key: "\(file.path)\n\(model.diffGeneration)", beforeLabel: "HEAD", afterLabel: "作業ツリー",
+                    key: "\(file.path)\n\(model.diffGeneration)", beforeLabel: "HEAD", afterLabel: tr("作業ツリー"),
                     load: { try await model.loadImagePair(for: file) }
                 )
             } else {

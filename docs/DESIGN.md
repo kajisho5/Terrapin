@@ -1,11 +1,12 @@
 # Terrapin 詳細技術設計書
 
-更新日: 2026-11-29 ／ 旧仮称: TortoiseMac
+更新日: 2026-11-30 ／ 旧仮称: TortoiseMac
 
 この文書は、**実装を正として**書き直したものです。元の設計書と `DESIGN_REVIEW.md` の指摘は、理由として残しています。
 
 ## この文書の読み方
-- 断りのない記述は、2026-11-29 時点のコードを読んで確かめたことです（**事実**）。
+- 断りのない記述は 2026-11-30 時点のコード（英語化と新しい機能を含む）を読んで確かめたことです（**事実**）。
+- `main` に入っているのは PR #97 までです。英語化（8.6）は PR #99 として Mac で確認中で、合わせる前の競合の知らせ（6.6）、コマンドラインの `terrapin`（2.4）、競合の印の確認（6.5）、自動の読み取りの守り（6.4）はその次です。この 4 つは、Mac で確かめた記録がまだありません（`VERIFICATION.md`）。
 - 動かして確かめたかどうかは、12・13 章と `VERIFICATION.md` に分けて書いています。
 - 根拠はあるが断定できないものは **推測**、まだ確かめていないものは **未確認** と書きます。
 - 設計の理由は「理由:」で始めます。コードや資料から読み取れない理由は書きません。
@@ -32,9 +33,16 @@ Finder 上のアイコンバッジ（状態表示）とショートカットメ�
 - **SVN 連携**（`git svn`）。`App/Sources/UI/Advanced/SVNWindow.swift`、操作名 `svn`。
 - Submodule、Worktree、Git LFS、Bisect、Blame、Daemon、Request Pull。
 - クライアント側フック（16 章）。
+- 合わせる前の競合の知らせ（6.6）。
+- コマンドラインの `terrapin`（2.4。使い方は `docs/CLI.md`）。
+- 画面の言葉の英語化（8.6。進め方は `docs/LOCALIZATION.md`）。
 
 作らないもの:
-- App Store 配布（Developer ID 署名 + 公証 + DMG 配布を前提）。Homebrew Cask は決まっていない（19 章）。
+- App Store 配布（Developer ID 署名 + 公証 + DMG 配布を前提）。
+- 自動アップデートの入れ替え（新しいバージョンの知らせだけ。8.5）。
+
+アプリの外に置くもの（19 章）:
+- 紹介サイト（`site/`）、デザインシステム（`design-system/`）、Homebrew の tap（`packaging/homebrew-tap/`）。
 
 理由（元の設計書より）: 3-way マージエディタと SVN は、はじめは MVP の外としていた。のちに実装した。
 
@@ -55,11 +63,11 @@ Finder 上のアイコンバッジ（状態表示）とショートカットメ�
 | 下限に近い OS の確認 | `macos-15`（Xcode 16.4） | `.github/workflows/ci.yml` |
 | 対応 OS の下限 | macOS 14.0 | `project.yml`、`Config/Base.xcconfig`、各 Package.swift |
 
-動作を確認した環境（事実。2026-11-29。出典は `VERIFICATION.md`）:
+動作を確認した環境（事実。出典は `VERIFICATION.md`）:
 | 環境 | 確認できたこと | 備考 |
 |---|---|---|
-| macOS 26.7.2 / Xcode 26.6 / Swift 6.3.3 | テスト・ビルド・疎通確認・画面操作 | git 2.56.1、3 CPU |
-| macOS 15.8.2 / Xcode 16.4 / Swift 6.1.2 | テスト・ビルド・疎通確認 | 付属の git 2.39.5。画面操作は未実施 |
+| macOS 26.7.2 / Xcode 26.6 | テスト・ビルド・疎通確認・画面操作。最後に全部通ったのは PR #97 の実行 46361657167 | Swift 6.3.3、git 2.56.1（Homebrew）、3 CPU は 2026-11-29 の記録 |
+| macOS 15 / Xcode 16.4 | テスト・ビルド・疎通確認。最後に通ったのは `main` への push の実行 46367880618 | 付属の git 2.39.5 は 2026-11-29 の記録。画面操作は行わない。`main` への push のときだけ動く |
 | macOS 14 | **未確認** | 下記 |
 
 - 対応 OS の下限は macOS 14 のままです。macOS 14 で動くかは**未確認**です。GitHub の実行機が 2026-11-02 に提供終了したためです（https://github.blog/changelog/2026-10-01-github-actions-macos-14-runner-image-retirement ）。
@@ -103,6 +111,7 @@ Finder 拡張（サンドボックス。軽い。Git を実行しない）
 - `TerrapinIPC`（Swift Package）: XPC プロトコル、転送モデル、`BadgeState`、メニューの中身を決める `MenuModel`。
 - `Terrapin`（App ターゲット）: 常駐の制御、XPC サーバー、FSEvents 監視、SwiftUI の画面。
 - `TerrapinFinderSync`（拡張ターゲット）: `FIFinderSync` のサブクラス、XPC クライアント、バッジとメニュー状況の手元キャッシュ。
+- `TerrapinCLI`（コマンドラインのターゲット。製品名 `terrapin`）: ターミナルから画面を開き、状態を読む（2.4）。
 - `TerrapinUITests`（テストターゲット）: 画面操作のテスト（18 章）。
 
 フォルダごとの役割:
@@ -119,7 +128,7 @@ Finder 拡張（サンドボックス。軽い。Git を実行しない）
 `App/Sources/` の構成:
 | 場所 | 役割 | 主な中身 |
 |---|---|---|
-| 直下 | 常駐・通信・登録 | `main.swift`、`AppDelegate*.swift`、`RepositoryStore`、`XPCServer`、`FSEventsMonitor`、`AgentRegistrar`、`CommandLineTools`、`Preferences`、`WatchedFolderStore`、`StatusItemController` |
+| 直下 | 常駐・通信・登録 | `main.swift`、`AppDelegate*.swift`、`RepositoryStore`、`XPCServer`、`FSEventsMonitor`、`AgentRegistrar`、`CommandLineTools`（確認用の起動オプション）、`Preferences`、`WatchedFolderStore`、`StatusItemController`、`UpdateNotifier`（8.5）、`Localization`（8.6） |
 | `UI/` | 操作ごとの画面 | 8.2 に一覧。`DialogWindowManager`、`PanelChooser`、`Theme`、`AppAppearance` |
 | `Settings/` | 設定画面のタブ | 8.4 |
 | `AskPass/` | 認証の入力 | 15 章 |
@@ -136,6 +145,15 @@ Finder 拡張（サンドボックス。軽い。Git を実行しない）
 | 確認用 | `--ping`、`--register-agent` など | 結果を標準出力に出して終了（14 章） |
 
 画面操作のテスト用に、DEBUG ビルド限定の `--ui-test` がある（18 章）。
+
+### 2.4 コマンドラインの `terrapin`
+アプリの中の `Terrapin.app/Contents/Helpers/terrapin` に置く、画面を開いて状態を読むだけのコマンド。使い方と終了コードは `docs/CLI.md`。
+- 作り: `project.yml` の `TerrapinCLI` ターゲットを、アプリが `Contents/Helpers` にコピーし、コピーのときにアプリと同じ署名で署名し直す。サンドボックスの外で、Hardened Runtime は他のターゲットと同じ。引数の解釈・パス・文言・JSON は `TerrapinCore/CLI/`（`CommandLineInterface`、`CLIStatusReport`）に置き、`swift test` で確かめる。常駐への接続とアプリの起動だけが `CommandLineTool/Sources/main.swift` にある。
+- 画面を開く操作: 常駐の `triggerAction` に、Finder 拡張と同じ操作名を送る。常駐に届かないときは `terrapin://action` の URL でアプリを開く（5.4）。画面を開くだけで、コミットや Push は自分ではしない。
+- 状態の読み取り（`terrapin status --json`）: 常駐の `queryMenuContext` の答え（`MenuContext`）を使う。`MenuContext` には、変更の数を持つ省略可能な項目 `changes` を足した。古い Finder 拡張はこの項目を無視する。常駐に届かないときと、まだ状態を読んでいないときは終了コード 1 で失敗し、値を別の方法で作らない。XPC の関数は足していない。
+- PATH: Homebrew の Cask は `binary` で `$(brew --prefix)/bin` にリンクする（`packaging/homebrew-tap/Casks/terrapin.rb`）。dmg で入れた人には設定の「一般」の「コマンドラインツール」に、置き場所と PATH に足す 1 行をコピーするボタンつきで見せる。Terrapin が利用者のシェルの設定やリンクを黙って作ることはしない。
+- 文言（`--help` と誤りの文）は英語だけで、String Catalog を通さない（8.6）。
+- 疎通確認（`Scripts/smoke-test.sh` の 7g）が、コマンドがアプリの中にあること、`--version` がアプリと同じであること、`status --json` が git の報告と合うこと、`terrapin commit` で Commit の画面が開くこと、リポジトリの外では失敗することを確かめる。**未確認**: Mac での実行結果（`VERIFICATION.md`）。
 
 ## 3. macOS 特有の制約と必須回避策（Must-Follow Rules）
 
@@ -305,6 +323,36 @@ struct GitError: Error { let arguments: [String]; let exitCode: Int32; let stder
 - 監視の対象: 元の設計書は「現在 Finder で開かれているリポジトリのみ」としていた。実装は、**一度開かれたリポジトリの監視を、閉じても止めない**。止まるのは、リポジトリでなくなったときと、覚えている数（30）を超えて古いものから手放すときだけ（開かれているものは手放さない）。この食い違いが意図したものかは、コードから読み取れない（**未確認**）。
 - 画面から書き込み操作をしたあとは、この監視を待たずに読み直す（6.2）。
 
+### 6.4 自動の読み取りとリポジトリの設定（`RepositoryConfigGuard`）
+Finder でフォルダを開くだけで、Terrapin は利用者の操作なしに git を動かす。リポジトリの `.git/config` は、そのリポジトリを置いた人が自由に書ける（zip で受け取ったものなど）。git 自身も「信頼できない `.git` の中で git を実行するのは安全でない」と書いている（https://git-scm.com/docs/git#_security ）。そこで、**自動の読み取りでは、リポジトリの設定に書かれたプログラムを動かさない**。
+
+- 自動の読み取り（`RepositoryStore` → `StatusService`）が動かす git: `status --porcelain=v2 --branch -z -unormal [--ignored=matching]`、未追跡のフォルダに絞った `--literal-pathspecs status ...`、`ls-files -z`（`TrackedFileCache`）、`rev-parse --git-path index`。どれも `--no-optional-locks` つき。途中の操作は `.git` の中のファイルを見るだけで、git を動かさない。
+- git 2.43.0 で確かめた事実（印のファイルを作るプログラムで試した）: `status` は、リポジトリの設定の `core.fsmonitor` のフック（`include.path` 先・`config.worktree`・サブモジュールの設定のものも）と、属性と組み合わせた `filter.<名前>.clean` / `process`（サブモジュールのものも）を動かした。`ls-files` も fsmonitor のフックを動かした。フック（`core.hooksPath` を含む）・`core.pager`・`diff.external`・textconv・`core.sshCommand`・`core.editor`・`credential.helper`・`remote.*.uploadpack` などは動かなかった。`rev-parse`・`git config` は何も動かさなかった。
+- 直し方: 読む前に `git config --show-scope -z --get-regexp` でリポジトリの設定（local・worktree の範囲）を、`git config --file <共通の .git>/modules/**/config --includes` でサブモジュールの設定を読み、`status` と `ls-files` に `-c` を足す（`-c` はどの設定ファイルより優先され、サブモジュールの中の git にも引き継がれる）。
+  - `core.fsmonitor`: 最後に効く値がリポジトリの設定のフック（真偽値でない）か、サブモジュールにフックがあれば `-c core.fsmonitor=false`。組み込みの監視（`true`。「高速化」タブが書く）はそのまま。
+  - フィルター: リポジトリの設定やサブモジュールが書いた clean・smudge・process だけを、利用者自身の範囲（system・global・command）の値か空にし、`required` をその範囲の値か false にする。空の `process` は同じ名前の `clean` も止めるので、書かれていない項目には触らない。`git lfs install`（global に書く）の LFS はそのまま動く。
+  - 名前に `=` を含むフィルターは `-c` で上書きできないので、そのリポジトリの自動の読み取りを止める（バッジが出ない。ログに残る）。
+- 信頼: 設定の「高速化」タブに「このリポジトリの設定にあるプログラムは、自動の読み取りでは使っていません」と、見つかった設定を出す。「このリポジトリを信頼する…」（確認つき）で、自動の読み取りでもそのまま使う。保存先は Terrapin の設定（`Preferences.trustedRepositoryRoots`）で、リポジトリの中には書かない。
+- 利用者が押した操作（Commit・Diff・Pull など、画面を開いてからの読み取りも）は止めない（ターミナルの git と同じ。止めると LFS やフックを使う普通の使い方が壊れる）。
+- 限界: サブモジュールの本体が `<パス>/.git` のフォルダにある古い形（`.git/modules` に移されていないもの）は見つけない。`include.path` 先のファイルだけが変わったサブモジュールの設定は、元のファイルが変わるまで読み直さない。Mac 付属の git（2.39 系）での動きは未確認。
+
+### 6.5 競合の印の確かめ
+「解決済みにする」（`HistoryOperations.markResolved`）は、`git add` の前に作業ツリーのファイルを読み、競合の印が残っていれば `ConflictMarkersRemainError`（ファイルと行）で止める。画面は既存の確認（`HistoryAlerts.confirm`）で何行目かを出し、「それでも解決済みにする」を選べる（`git add` は印があっても通し、TortoiseGit の Resolved も `git add` をするだけで、印に似た行を本当に書いた文書もあるため）。
+- 印の形は `MergeText.conflictMarkerLines`（3 者比較のエディタの保存と同じ判定。印の 1 行の形は `parse` と同じ）。長さは属性 `conflict-marker-size`（既定 7）。開始と終わりの印は 1 行でも数え、祖先（`|||||||`）と区切り（`=======`）は開始の印のあとだけ数える（見出しの下線や罫線で止めないため。`git diff --check` はこれらも印として出す）。
+- 確かめないもの: 無いファイル（削除で解決）、普通のファイルでないもの、属性が `-diff`（`binary`）のもの、先頭 8000 バイトに NUL があるもの。
+- 「自分側を採用」「相手側を採用」（`takeSide`）と、3 者比較のエディタの「塊ごとに選ぶ」保存は確かめない（中身を片方の側や選んだ側で置き換えるため）。
+
+### 6.6 合わせる前の競合の知らせ
+Merge・Cherry-pick・Revert・Rebase の画面に、実行する前に「競合しそうか」を 1 行で出す（`MergePreview`、`MergePreviewService`。`TerrapinCore/History/MergePreview.swift`、画面は `App/Sources/UI/History/HistoryCommon.swift` の `ConflictPreviewLine`）。見込みであって、実行したときの結果を約束するものではない。
+- 仕組み: `git merge-tree --write-tree` で、マージを試して競合の有無と名前だけを読む。作業ツリーも索引も読み書きせず、ブランチや HEAD も動かさない。木やブロブはオブジェクトとして書き込むが、どこからも指されないので `git gc` で消える（git 2.43.0 で `.git/objects` が増えることを確かめた）。
+- 必要な git のバージョン: Merge は 2.38 以降、Cherry-pick・Revert・Rebase は `--merge-base` のために 2.40 以降。木をそのまま渡せるのは 2.45 以降なので、それより古い git では結果の木から `git commit-tree` で一時のコミットを作って続ける。macOS 14 付属の git は 2.39.3、macOS 15 付属は 2.39.5 なので、この 2 つの OS の付属の git では Merge だけに出て、ほかの 3 つでは何も出ない。macOS 26 の実行機の付属の git は 2.50.1（Apple Git-155。PR #97 の疎通確認の記録）で、4 つとも調べられるはず（**未確認**。Mac で動かした記録がない）。
+- 何コミットも順に当てる操作（Cherry-pick と Revert の複数、Rebase）は、1 つ当てた結果を次の「自分の側」にして、最初に競合しそうなコミットで止める。その先は、利用者がどう解決するかで変わる。
+- 出し方: 競合しそうなときはオレンジの 1 行で、押すとファイルの名前の一覧と、見込みの限界の説明（作業ツリーの未コミットの変更を含めていないこと。順に当てる操作では、最初に競合しそうなコミットまでを調べていること）が開く。競合がなさそうなときは「競合はなさそうです」だけ。古い git のとき、調べるのに失敗したとき、時間がかかりすぎたときは何も出さず（「なさそう」とも言わない）、理由をログに残す。取り消したときも何も出さず、ログには残さない。
+- 読むだけなので、書き込みの順番待ち（6.2 の `write`）を通さない。
+- 識別子: 1 行は `<prefix>-conflict-preview`、名前の一覧は `<prefix>-conflict-preview-files`。prefix は `merge`、`pick-revert`、`rebase`。
+- 限界（コードのコメントより）: 改行コードや `.gitattributes` のマージドライバが関わると、実際の操作と結果が違うことがある（**推測**）。サブモジュールは指しているコミットの食い違いだけを見る。Git LFS のファイルはポインタで比べる（**推測**）。Rebase は上流にすでにある同じパッチのコミットを飛ばさずに当てる。
+- テスト: `MergePreviewIntegrationTests`（実際に `git init` したリポジトリ。Linux の git で動かす）。Mac での結果は**未確認**。
+
 ## 7. Finder Sync Extension
 
 ### 7.1 ショートカットメニュー
@@ -377,6 +425,7 @@ struct GitError: Error { let arguments: [String]; let exitCode: Int32; let stder
 
 ### 8.1 デザイン方針
 - 色・書体・余白・角丸・動き・バッジ・アイコン・ロゴの値と使い方は、[`design-system/`](../design-system/README.md) にまとめた（値の元は `design-system/tokens.json`。見本は `design-system/index.html`）。アプリとサイトで値が違う所も、そこに書いてある。
+- 黄色（`#F7CB46`）は HEAD だけに使う。Log と Revision Graph の HEAD のラベルが黄色で、文字は濃い色（`Theme.head`、`Theme.onHead`）。文字の色には使わない。
 - **【確定】** A 案の配置（左に一覧・右に差分・下にメッセージ）＋ 六角形バッジ。見本: `docs/design/final.png`
 - ダーク基準。色は macOS のセマンティックカラーを使い、ライトも破綻させない。表示は設定で「Mac の設定に合わせる / ライト / ダーク」から選べる（`AppAppearance`）。
 - キーボード: `Esc` 閉じる ／ `⌘↩` 主要アクション ／ `⇧⌘↩` Commit & Push ／ `Space` チェック切替。**未確認**: 画面ごとに今のコードでどこまで効くか（キーの割り当ては画面の実装側にある）。
@@ -456,7 +505,7 @@ struct GitError: Error { let arguments: [String]; let exitCode: Int32; let stder
 **設定・認証・メニューバー**
 | 画面 | 開き方 | 主なファイル |
 |---|---|---|
-| 設定（5 つのタブ） | `settings`、メニューバー、直接起動 | `SettingsView.swift`、`Settings/` |
+| 設定（6 つのタブ） | `settings`、メニューバー、直接起動 | `SettingsView.swift`、`Settings/` |
 | 認証の入力 | git / ssh の質問 | `AskPass/AskPassPanel.swift` |
 | メニューバーのメニュー | アイコンを押す | `StatusItemController.swift` |
 
@@ -480,15 +529,17 @@ struct GitError: Error { let arguments: [String]; let exitCode: Int32; let stder
 - ファイル・フォルダを選ぶ対話は、必ず `PanelChooser` を通す（18 章）。
 
 ### 8.4 設定画面
-5 つのタブ（`SettingsView`）。
+6 つのタブ（`SettingsView`。一般・フォルダ・バッジ・Git・フック・高速化）。英語の画面では「General / Folders / Badges / Git / Hooks / Performance」。
 - **一般**: Finder 拡張の状態（`FIFinderSyncController.isExtensionEnabled`）と、`showExtensionManagementInterface()` で設定画面を開くボタン。**常駐サービス**の状態、ログイン項目の設定を開く、動いている常駐の場所とバージョン、「登録し直す」（14 章）。**表示**（ライト・ダーク）。
   - 理由: Finder 拡張の設定の場所は OS のバージョンで変わるため、文言を固定せず、API で開く（`DESIGN_REVIEW.md` 中-1）。
   - 「会社などが管理している Mac では、『有効』と表示されていても動かないことがあります」の注記を入れている（同 中-2）。
+  - **新しいバージョン**: 自動の確認の切り替え（既定はオフ）と「今すぐ確認」（8.5）。
+  - **コマンドラインツール**: `terrapin` の置き場所と、PATH に足す 1 行、コピーするボタン（2.4）。
 - **フォルダ**: 監視フォルダの追加・削除（入れ子の検査つき）。
 - **バッジ**: 未追跡を親フォルダに伝えるか、無視されたファイルのバッジを表示するか。
 - **Git**: git の場所（自動 / 手動指定）、git のバージョン、利用者の設定（global）の編集。`pull.rebase`、`core.autocrlf` などを選べる。空欄で保存すると、その項目は設定から削除される。
 - **フック**: クライアント側フックの登録（16 章）。
-- 「一般」には新しいバージョンの確認（8.5）の「新しいバージョンを自動で確認する」（既定はオフ）と「今すぐ確認」もある。
+- **高速化**（`FSMonitorSettingsTab`）: 監視中のリポジトリの一覧。リポジトリごとに、git 組み込みのファイル監視（`core.fsmonitor=true`）を入れる・外す（既定はどれもオフ。オンにすると、そのリポジトリの git の設定に書くので、ターミナルの git にも効く）。見込める効果はコードのコメントでは 10 万ファイルで 1.1 秒が 0.39 秒で、1 万では速くならなかった（Mac での再計測は**未確認**）。そのリポジトリの設定にプログラム（`core.fsmonitor` のフックやフィルター）があるときは、自動の読み取りでは使っていないことと見つかった設定を出し、「このリポジトリを信頼する…」（確認つき）と「信頼をやめる」で切り替える（6.4。保存先は `Preferences.trustedRepositoryRoots`）。
 
 ### 8.5 新しいバージョンの通知
 `UpdateCheck`（`TerrapinCore/Update/`）と `UpdateNotifier`（`App/Sources/`）。自前の通知だけで、ダウンロードや入れ替えはしない（`RELEASE_PLAN.md` 1 章の A）。
@@ -509,6 +560,15 @@ struct GitError: Error { let arguments: [String]; let exitCode: Int32; let stder
 - 確かめられていない範囲: Mac の実機で通信を観測していない。macOS 自体の通信と、起動後に 1 回だけ起動するログインシェル（利用者のシェルの設定ファイルが動く）、git が呼ぶ credential helper や ssh は、走査の外にある。
 - 画面操作のテストでは通信しない（18.5）。既定がオフなので、自動の確認は始まらない。確かめるテストは `UpdateCheckTests`（既定・保存された値）と `UpdateCheckUITests`（画面の既定、開き直しても残る）。
 
+### 8.6 画面の言語（英語と日本語）
+Issue #27。画面の言葉は英語と日本語で、Mac の言語が日本語のときだけ日本語、それ以外の言語では英語（英語が既定）。設定に言語の切り替えは置かず、変えたいときは macOS のシステム設定の「言語と地域」の「アプリケーション」で選ぶ。決めたことと理由、検査、言語の足し方、用語集は `docs/LOCALIZATION.md`。
+- 表は String Catalog（`.xcstrings`）。アプリ（`Localizable`、`TerrapinCore`、`InfoPlist`）と Finder 拡張（`TerrapinIPC`）の 4 つ。全部の文字列がここから引かれる。Info.plist の `CFBundleDevelopmentRegion` は `en`、`CFBundleLocalizations` は `en` と `ja`。
+- 鍵は今の日本語の文のままにした（約 1,500 の文字列を書き換えず、日本語の画面テストを壊さないため）。SwiftUI の `Text("…")` などは文字列リテラルをそのまま鍵として引き、それ以外（補間や連結のある文、AppKit の窓、エラーの文、パッケージの中の文）は `tr("…")`（`LocalizedText`）を通す。パッケージは表を持たず、動いているアプリか拡張の束の表を引く。Linux では表を引かず、いつも鍵を返す。
+- `Scripts/check-localization.py` が、日本語の文字列が上の 2 つのどちらかの書き方であること、使う鍵が全部表にあること、全部の言語の値がそろい書式の指定子が合うことを確かめる。CI の「パッケージのテスト」で動く。
+- 画面テストは日本語の文言で探す既存のものを `-AppleLanguages (ja)` で動かし、英語は `EnglishUITests` と `ScreenshotGalleryEnglishUITests` が受け持つ。
+- コマンドラインの `terrapin` の文言は、いまは英語だけ（2.4）。
+- **未確認**: 英語の画面の実機での見え方（`VERIFICATION.md`、手順は `MANUAL_CHECK.md`）。
+
 ## 9. リポジトリ構成
 ```
 Terrapin/
@@ -516,24 +576,36 @@ Terrapin/
 +- Config/            Base.xcconfig / Local.xcconfig.example
 +- App/
 |  +- Sources/        AppDelegate*, RepositoryStore, XPCServer, FSEventsMonitor, AgentRegistrar,
-|  |                  CommandLineTools, Preferences, UI/, Settings/, AskPass/
-|  +- Resources/      Info.plist, Terrapin.entitlements, LaunchAgent.plist.template, Assets.xcassets
+|  |                  CommandLineTools, Preferences, UpdateNotifier, UI/, Settings/, AskPass/
+|  +- Resources/      Info.plist, Terrapin.entitlements, LaunchAgent.plist.template, Assets.xcassets,
+|                     Localization/
 +- FinderSyncExtension/
 |  +- Sources/        FinderSync.swift, BadgeCache.swift, MenuContextCache.swift
-|  +- Resources/      Info.plist, TerrapinFinderSync.entitlements, Assets.xcassets
+|  +- Resources/      Info.plist, TerrapinFinderSync.entitlements, Assets.xcassets, Localization/
++- CommandLineTool/   Sources/main.swift（`terrapin`。2.4）
 +- Packages/
 |  +- TerrapinCore/   Sources/ Tests/
 |  +- TerrapinIPC/    Sources/ Tests/
 +- UITests/           画面操作のテスト（XCUITest）
 +- Scripts/           generate.sh, build.sh, smoke-test.sh, stability-test.sh, ui-test.sh,
-|                     perf-test.sh, release-build.sh, write-launch-agent.sh,
-|                     check-network-use.py（tests/ に試験）
-+- .github/workflows/ ci.yml, release.yml
+|                     finder-ui-test.sh, perf-test.sh, release-build.sh, write-launch-agent.sh,
+|                     check-network-use.py, check-localization.py（tests/ に試験）、
+|                     test-git-lfs-server.py, test-git-http-server.py, badge-pixels.py, build-gallery.py
++- design-system/     デザインの値と使い方（8.1）
++- site/              紹介サイト（9.1）
++- packaging/         homebrew-tap/（9.1）
++- .github/workflows/ ci.yml, release.yml, pages.yml
 +- docs/
 ```
 - `.xcodeproj` はコミットしない（`xcodegen generate` で毎回作る）。
 - 本体のアプリはサンドボックスなし（権限は App Group だけ）。拡張はサンドボックスあり + App Group。`UITests` の実行役は、テストの中で `git` を動かすのでサンドボックスに入れない。
 - 本体の依存は `TerrapinCore`、`TerrapinIPC`、拡張（埋め込み・署名あり）。拡張の依存は `TerrapinIPC` と `FinderSync.framework` だけ。
+
+### 9.1 アプリの外にあるもの
+アプリのビルド（`project.yml`）には入らない。
+- **デザインシステム**（`design-system/`）: 色・書体・余白・バッジ・アイコン・ロゴ・動き・言葉の決まりを、実際のファイルから写してまとめたもの。値の元は `tokens.json`、`build.py` が `tokens.css`、`theme-map.md`、見本のページ `index.html` を作る。アプリとサイトで値が違う所は、そこに書いてある。新しく決めたものではない。
+- **紹介サイト**（`site/`。Astro。英語と日本語）: 公開先は https://kajisho5.github.io/Terrapin/ 。`main` に `site/**` か `pages.yml` の変更が入ると、`.github/workflows/pages.yml` が Linux の実行機でビルドして公開する。2026-11-30 に、公開先が 200 を返すことと、`main` への push の Pages の実行（46348432995）が成功していることを確かめた。**未確認**: iPhone での動き。ダウンロードのボタンは、リリースがまだ無いので押せない表示（`site/src/content/release.json` の `status` が `unreleased`）。
+- **Homebrew の tap**: `packaging/homebrew-tap/` は、tap のリポジトリに置く中身の元（Cask の `Casks/terrapin.rb`、1 日 1 回リリースを見て Cask を書き換えるワークフロー、書き換えのスクリプトと試験）。配布用のリポジトリは `kajisho5/homebrew-tap`。2026-11-30 に公開の内容を見ると、Cask の `version` と `sha256` は仮の値のままで、Terrapin にはまだリリースが無い。`brew install` は**未確認**。決めたことは `docs/RELEASE_PLAN.md`。
 
 ## 10. 実装フェーズと完了条件
 - **Phase 0**: 骨格と Finder Sync の疎通確認。詳細は `PHASE0_SPEC.md`（Phase 0 の時点の記録）。完了。
@@ -564,20 +636,24 @@ Phase 2 で確認したもの（`macos-26`、仮署名ビルド）:
 - 何も変えない 15 秒間、読み直しは 0 回（空回りなし）
 
 残っているもの（詳しくは `VERIFICATION.md` (c)）:
-1. Developer ID 署名・公証をした状態での動作。仕組みは用意済み（`.github/workflows/release.yml`。共通基盤リポジトリ runway の `mac-notarize.yml` を使う）。Secrets が配られたあとに実行して確かめる。
-2. Finder のショートカットメニューとツールバーのボタンを、実際に押す操作。実行機に画面操作の許可が無いため。
-3. 認証つきの通信（HTTPS のパスワード、ssh の鍵のパスフレーズ、ホスト鍵の確認）。
+1. 署名・公証をした dmg での動作。配布用の手順（`.github/workflows/release.yml`。共通基盤リポジトリ runway の `mac-notarize.yml` を使う）を手動で 1 回実行して成功した（実行 46270259811、2026-11-29。Phase 2 の時点のアプリ）。今の機能がそろったアプリでの再確認と、タグを打ってリリースの下書きができるまでの流れは**未確認**。
+2. Finder のショートカットメニューとツールバーのボタンを、実際に押す自動の確認（`Scripts/finder-ui-test.sh`）。まだ通っていない（直近の実行は FAIL 8。直しは PR #99 で確認中。18.9）。人の目での確認も未実施。
+3. 認証つきの通信（HTTPS のパスワード、ssh の鍵の合言葉、ホスト鍵の確認）。画面テストの 2 本は Issue #98 のため飛ばされている。
 4. アプリを移動・置き換えたときの、常駐サービスの登録し直し。
 5. macOS 14 での動作。
-6. 長時間の安定性（`Scripts/stability-test.sh` は入っている。結果は読み取り中）。
-7. Git LFS のロック、実際の SVN サーバー相手の動作、Daemon の画面操作、画像の差分の見た目。
+6. 本物の LFS サーバーと本物の SVN サーバー相手の動作、Daemon の画面操作、画像の差分の見た目。
+7. 英語の画面の実機での見え方、Homebrew からのインストール、iPhone での紹介サイトの動き、同期アプリのフォルダと並べたときの見え方。
+8. 新しい機能（合わせる前の競合の知らせ、`terrapin`、競合の印の確認、自動の読み取りの守り）の、Mac での動き。
+
+長時間の安定性（`Scripts/stability-test.sh`、約 300 回の操作）は、PR #97 の実行で PASS 41・FAIL 0 だった（常駐のメモリ約 69MB、拡張約 35MB で増えない）。
 
 ## 13. 実測と確認の状況
-確認は GitHub Actions の `macos-26` で行った（2026-11-29、3 CPU）。何をどこまで確かめたかは `VERIFICATION.md` にある。
+確認は GitHub Actions の `macos-26` で行った（速度の実測は 2026-11-29、3 CPU）。何をどこまで確かめたかは `VERIFICATION.md` にある。
 - 実測（状態の読み取り 1 回、3 回の中央値）: 1 万ファイルは初回 0.32 秒・2 回目以降 0.09 秒・100 変更＋50 未追跡の後 0.15 秒、最大メモリ 33.6MB。10 万ファイルは初回 1.72 秒・2 回目以降 1.33 秒・変更後 0.91 秒、最大メモリ 142.0MB。参考として Linux（4 CPU）の 10 万ファイル・2 回目以降は 0.13 秒。
 - 10 万ファイルでの macOS の遅さは改善の作業中。内訳（`git status` そのものが大半）は**推測**で、裏付けていない（19 章の fsmonitor の切り替えも参照）。
 - 保存からバッジ更新までは 529 ms（疎通確認での 1 回の実測）。
-- 中核のテストと画面操作のテストの件数も `VERIFICATION.md`（TerrapinCore 837 件、TerrapinIPC 34 件、画面操作 68 本。すべて成功）。**注意**: これは確認した時点の件数。現在のコードの `func test` の数は、TerrapinCore 910、TerrapinIPC 57、画面操作 139 で、確認のあとに増えている（関数の数を数えただけで、実行結果ではない）。
+- Mac で最後に全部通った実行（PR #97、実行 46361657167、macOS 26.7.2 / Xcode 26.6）: TerrapinCore 1004 本（飛ばし 2）、TerrapinIPC 63 本、画面操作 157 本実行（飛ばし 8）、失敗 0。出どころは `VERIFICATION.md`。
+- 今のコードの `func test` の数は TerrapinCore 1092、TerrapinIPC 71、画面操作 193（2026-11-30 に数えた。実行した本数ではない）。Mac の実行の本数より多いのは英語化と新しい機能のテストを含むため。
 - 自動で確かめられていないこと（ショートカットメニューの押下、認証つきの通信など）は `VERIFICATION.md` の (c)、人が Mac で確かめる手順は `MANUAL_CHECK.md`。
 
 ## 14. 常駐の登録と登録し直し
@@ -743,7 +819,7 @@ TortoiseGit の Client Side Hook Scripts に相当する。git 標準の `.git/h
 2. 拡張を落としても、起動し直した拡張と常駐の通信が再開する。
 3. 書き換え・コミット・ブランチの切り替えを 300 回ほど続けても、メモリが増え続けず、止めれば CPU も落ち着く。メモリは「最後が最初の 2 倍かつ +150MB」を両方超えたら失敗。CPU は止めたあとの 15 秒で 1.5 秒を超えたら失敗。
 4. 画面を 10 個続けて開いても、常駐が落ちない。
-- CI では `continue-on-error`。初めて実機で動かす確認なので、まず結果を集める扱い。**未確認**: 結果は読み取り中。
+- CI では `continue-on-error`（初めて実機で動かす確認なので、まず結果を集める扱い）。PR #97 の実行（46361657167）は PASS 41・FAIL 0 で、常駐のメモリは約 69MB、拡張は約 35MB のまま増えなかった。長い時間（数時間）の安定性は**未確認**。
 
 ### 18.4 画面操作のテスト
 - XCUITest（`UITests/`）。実際にボタンを押して、結果の Git の状態まで確かめる。つなぐ先は、同じ実行機に作る手元のリポジトリだけ。
@@ -771,8 +847,15 @@ TortoiseGit の Client Side Hook Scripts に相当する。git 標準の `.git/h
 - アプリと同じ `--no-optional-locks` 付きの読みと、外した読み、git の設定ごとの読み（untracked cache、fsmonitor）を比べる項目がある。使えない環境では `seconds=NA`。
 
 ### 18.8 CI と配布
-- `ci.yml`: プルリクエストで、パッケージのテスト・速度計測・アプリのビルド・疎通確認・安定性の確認・画面操作のテストを `macos-26` で行う。`main` への push では、下限に近い OS（`macos-15`、Xcode 16.4）でのテストと疎通確認を行う（失敗しても全体は赤にしない）。
-- `release.yml`: 署名・公証・dmg 化（共通基盤の `mac-notarize.yml`）のあと、できた dmg のアプリで疎通確認を行い、タグのときはリリースに添付する。**未確認**: 署名・公証をした状態での動作（Secrets が揃ってから）。
+- `ci.yml`: プルリクエストで、パッケージのテスト（`swift test`、`Scripts/check-localization.py`、`Scripts/check-network-use.py`、`Scripts/tests`、速度計測）、アプリのビルド・疎通確認・安定性の確認・画面操作のテスト・Finder の確認（18.9）、画面一覧のジョブを `macos-26` で行う。`main` への push では下限に近い OS（`macos-15`、Xcode 16.4）でのテスト・ビルド・疎通確認だけを行う（失敗しても全体は赤にしない）。macOS 14 の実行機は提供が終わったので使えない（1.4）。
+- `pages.yml`: 紹介サイトのビルドと公開（9.1）。Linux の実行機。プルリクエストでは公開せず、ビルドが通るかだけを確かめる。
+- `release.yml`: 署名・公証・dmg 化（共通基盤の `mac-notarize.yml`）のあと、できた dmg のアプリで疎通確認を行い、タグのときはリリースの下書きを作る（ハイフン入りのタグには試験用の印も付ける）。手動で 1 回実行して、署名・公証・疎通確認が成功した（実行 46270259811、2026-11-29。Phase 2 の時点のアプリ）。**未確認**: 今のアプリでの再確認、タグでの実行。
+
+### 18.9 Finder の上での確認（`Scripts/finder-ui-test.sh`）
+疎通確認が用意した状態（確認用のリポジトリ、Finder 拡張の有効化、監視フォルダ）と、画面操作のテストのビルドを使い、Finder の上の表示と操作を確かめる。ショートカットメニューの項目、メニューから Commit の画面が開くこと、ブランチを切り替えたあとのメニュー、ツールバーの項目を、`FinderIntegrationUITests` の 6 本が操作する。バッジは画面キャプチャの橙・青・緑の画素の数（`Scripts/badge-pixels.py`）で見て、コミット後に変わることも確かめる。
+- テストの実行役はサンドボックスの中で動き、監視フォルダに書けない。ブランチの切り替えとコミットは、このスクリプトが合間に行う。
+- 常駐と同じ bundle ID を持つアプリが、テストの対象のアプリの指定に入っていると、動いている常駐を見ない。そこで、画面テストのビルドの xctestrun から対象の指定を取り除いたものを使う（`prepare_xctestrun`）。
+- CI では失敗しても全体を止めない（`continue-on-error`。Issue #24）。**まだ通っていない**: PR #97 の実行（46361657167）は FAIL 8（6 本が始まらなかった。直前の変更が xctestrun の必須の項目まで取り除いたため）、それ以前は FAIL 1（Commit の窓は開いているが、テストが窓を見つけられなかった）。直しは PR #99 で確認中。
 
 ## 19. 決まっていないこと・持ち主の判断待ち
 | 項目 | 状態 | 備考 |
@@ -781,11 +864,13 @@ TortoiseGit の Client Side Hook Scripts に相当する。git 標準の `.git/h
 | アプリアイコン | S2「甲板の履歴」に確定・組み込み済み | 見本 `docs/design/icon-final.png`、説明 `docs/design/icons/README.md`。Mac での見え方（特に macOS 26）は未確認 |
 | 最初の公開バージョン | 決定（0.1.0） | `Config/Base.xcconfig` の `MARKETING_VERSION`。ビルド番号の付け方は従来どおり |
 | 自動アップデートの方式 | 決定（自前の通知だけ） | 8.5。入れ替えはしない |
-| Homebrew Cask での配布 | 決定（自前の tap。未着手） | 1.3 の元の方針。リポジトリに Cask の定義は無い |
-| 「大きなリポジトリを速くする」切り替え | 実装中 | 下記 |
+| ロゴ | 決定（L2「git log」） | 横組みと記号。`docs/design/logo/README.md`、`design-system/` |
+| Homebrew での配布 | 決定（自前の tap `kajisho5/homebrew-tap`） | リポジトリはある。Cask の `version` と `sha256` は仮の値で、最初のリリース後に tap のワークフローが書き換える（9.1、`RELEASE_PLAN.md`） |
+| 公開の時期 | 手動確認（`MANUAL_CHECK.md`）が済むまで待つ | まだリリースもタグも無い（`RELEASE_PLAN.md`） |
+| 「大きなリポジトリを速くする」切り替え | 実装済み（設定の「高速化」タブ） | 下記 |
 
 「大きなリポジトリを速くする」切り替え:
 - 内容: git の fsmonitor（git 自身のファイル監視の仕組み）を、**利用者が選んだリポジトリにだけ**有効にする。
-- 現状: このブランチのコードには、アプリの設定として入っていない。fsmonitor が出てくるのは、速度計測のテスト（`PerformanceMeasurementTests`）だけ。
-- 効果は**未確認**（`VERIFICATION.md` の 10 万ファイルの遅さの内訳が、裏付けのない推測のため）。
+- 現状: 設定の「高速化」タブ（8.4）に入っている。リポジトリごとの切り替えで、既定はオフ。`TerrapinCore/Config/FSMonitor.swift` と `FSMonitorTests`。
+- 効果はコードのコメントで 10 万ファイルが 1.1 秒から 0.39 秒、1 万では速くならなかった。Mac の実行機での再計測は**未確認**（`VERIFICATION.md` の 10 万ファイルの遅さの内訳が、裏付けのない推測のため）。
 - 注意: `--no-optional-locks` は索引への書き戻しを避ける（3 章）。fsmonitor や untracked cache は、git が索引に情報を書き戻して効くので、この指定との関係を確かめる必要がある（速度計測の `locked` / `nolock` の比較はそのため）。**推測**。

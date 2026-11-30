@@ -1,0 +1,37 @@
+{
+ "horizontal": 4.589090909090909,
+ "symbol-tile": 1.0,
+ "symbol-bare": 0.8724902641773223,
+ "horizontal-small": 4.589090909090909,
+ "symbol-small-tile": 1.0,
+ "symbol-small-bare": 0.9523809814453125,
+ "stacked-tile": 1.3061122915380523,
+ "wordmark": 4.555108875337406,
+ "stacked-bare": 1.3061122915380523,
+ "clear": 0.25,
+ "layout": {
+  "xh": 40.0,
+  "gap": 24.0,
+  "mid": 50.0,
+  "stack_xh": 26.0,
+  "stack_gap": 20.0
+ },
+ "kern": {
+  "er": -12,
+  "rr": -46,
+  "ra": -52,
+  "ap": -6,
+  "pi": -8,
+  "in": 4
+ },
+ "tittle": {
+  "r": 0.78,
+  "drop": 4,
+  "ring": 16
+ },
+ "tittle-small": {
+  "r": 0.8,
+  "drop": 4,
+  "ring": 34
+ }
+}

@@ -9,6 +9,7 @@
 - 案 D の動き: [`option-d-motion.png`](option-d-motion.png)（上がパソコン幅、下がスマートフォン幅。読み始め・途中・読み終わり）
 - 案 D の明るい表示: [`option-d-light.png`](option-d-light.png)
 - 見本の HTML: [`mockups/option-d.html`](mockups/option-d.html)（`?lang=ja` で日本語、`?theme=light|dark` で明暗を固定、`?still=1` で動きの無い表示）
+- 見本の画像の撮り方: [`capture-option-d.mjs`](capture-option-d.mjs)（`node docs/site/capture-option-d.mjs` で 7 枚を撮り直す。上部とフッターは確定したロゴ L2）
 
 前回の見直し（2026-11-30、2 回目）: 持ち主の指摘 3 つに合わせて、3 案の見本と画像と、この文書を作り直した。
 1. Mac の操作の呼び方（Apple の呼び方にそろえる。1.4）
@@ -233,7 +234,9 @@ Playwright（Chromium）で、各案の「スマートフォン幅 390px の全�
 - **スマートフォン幅**（〜1023px。[全体](option-d.png)）: 1 段。ヘッダー → 最初の画面（説明・見出し・説明文・coming soon・事実）→ メニューと甲羅の部品（甲羅 112px を左に、説明を右に。メニューは幅いっぱい、最大 560px）→ 節。
   - 部品を過ぎると、上に **1 行の帯**（高さ 46px）を固定する: 小さな甲羅（24px）・黄の HEAD の札・いま読んでいる項目の文言（等幅 13px、長いときは省略）・"4/7"。最初の画面で大きな甲羅が見えている間は出さない（大小の甲羅を並べない）。帯は本文の上に重なるだけで、節の見出しへのリンクで飛んだときは `scroll-margin-top` で帯の下に見出しが来る。
   - 768〜1023px（タブレットの縦向き）はスマートフォンの組みのまま、メニューの幅を 560px までにした（820px で撮って確かめた）。
-- 上部: 今の仮の組み（アイコン＋ "Terrapin" の文字）のまま。**ロゴは別の担当が 3 案を作成中で、決まったらこの組みを差し替える**。右に言語（English / 日本語）と明暗（Auto / Light / Dark）。
+- 上部: 確定したロゴ（L2。`docs/design/logo/final/` の高さ 32px 以下用の横組み、高さ 28px）。明るい表示は角丸の地つき（`horizontal-small-light.svg`）、暗い表示は生成りの甲羅だけ（`horizontal-small-dark.svg`）を、明暗の切り替えと同じ条件で CSS で出し分ける。右に言語（English / 日本語）と明暗（Auto / Light / Dark）。
+- フッター: 先頭に同じロゴ（高さ 22px）、続けてライセンスとリンク。
+- favicon・OGP: `docs/site/assets/`（`favicon.svg`・`favicon-32.png`・`apple-touch-icon.png`・`ogp.png`。作り方は `docs/design/logo/render-final.mjs`）。見本の `<head>` から参照している。
 
 #### 3.6.4 動きの仕様
 - 状態は 3 つ: まだ（`--dim`）、いま（`--head`、黄）、読んだ（`--lit`、生成り）。対象は甲板 7 枚の `fill`、メニューの項目の背景（いまの項目だけ黄の面に墨の文字。macOS のメニューで選んだ項目が色の帯になるのと同じ見え方）、項目の頭の六角形、"HEAD → …" の文言、スマートフォンの帯。
@@ -272,6 +275,7 @@ Playwright（Chromium）で、各案の「スマートフォン幅 390px の全�
 - 明るい表示では、読んだ甲板が墨、まだの甲板が薄い色になる（アイコンの色を反転した姿）。最後は前の 1 枚が黄、残り 6 枚が墨で、アイコンの形と黄の位置は同じ。
 - 明暗は端末の設定に従い（`color-scheme`）、上部の切り替えで Auto / Light / Dark を選べる（5.5）。
 - 書体: 見出しと本文はシステムの書体（Apple の端末では SF Pro。見本は Linux で撮ったので Inter）。見出しは 600 の太さで字間 -0.04〜-0.045em。メニューの項目、節の頭の札、説明の 1 行は JetBrains Mono（5.3。A と同じく、最初の画面にメニューが出るので preload する）。日本語の見出しはゴシックの 600、約物だけ `palt`。
+- ロゴと書体の使い分け（ロゴを L2 に差し替えたときに確かめた）: ロゴの字は JetBrains Mono Bold のアウトラインで、メニューと札の等幅の字と同じ書体になる。ロゴは上部の左端とフッターにだけ置き、見出し（Inter の 600）と同じ行や同じ塊に並べない。パソコン幅・スマートフォン幅、明暗の両方で撮って見たところ、ロゴの等幅の小文字と見出しのサンセリフは大きさと位置が離れていてぶつからず、ロゴとメニューは同じ書体なので並んでも別の書体に見えなかった。そのため見本の書体の使い分けは変えていない。ロゴを画像（SVG）にしているので、本番で Web フォントの JetBrains Mono の読み込みが遅れても、ロゴの字形は変わらない。
 
 #### 3.6.6 気になる点
 - 甲板の数（7）に合わせて節を 7 つにしたため、A の 4 項目のメニューより項目が多い。`Show Log` と `Settings...` はサブメニューの中の項目で、実物のメニューでは `Terrapin ▸` を開いてから出る。見本では字下げと "in the submenu" の札で示したが、「最初に開くメニューと同じ」とは言い切れなくなった（説明の文は "word for word" で、文言は実物と同じ）。
@@ -298,6 +302,7 @@ Playwright（Chromium）で、パソコン幅 1440px・1920px、820px、スマ�
 12. Sync の節の英語に、確かめていない事実（認証の情報も含めて何も写さない）を書いていた → 消して、A と同じ事実だけにした。
 - 動きの途中の状態が意味として読めるかを、[`option-d-motion.png`](option-d-motion.png) で確かめた: 途中（Diff の節）では、読んだ 3 枚が生成り、4 枚目と `Diff` の行が黄、残りが暗い。スマートフォン幅の帯は「HEAD Diff 4/7」と読める。
 - 日本語はどの画像でも Noto Sans CJK JP で表示され、□ になっていない（メニューの「▸」は JetBrains Mono の字で出ている）。
+- 2026-11-30: 上部とフッターの仮の組み（アイコン＋ "Terrapin" の文字）を確定したロゴ（L2）に差し替え、見本の画像 7 枚を `docs/site/capture-option-d.mjs` で撮り直した（同じ幅、明暗は端末の設定（`prefers-color-scheme`）で切り替え、deviceScaleFactor 2）。撮り直したときもどの幅・言語・明暗でも横のはみ出しは無い（スクリプトで確かめる）。
 
 ---
 
@@ -354,7 +359,7 @@ Playwright（Chromium）で、パソコン幅 1440px・1920px、820px、スマ�
 | B | JetBrains Mono ExtraBold、字間 -0.035〜-0.05em | システムのサンセリフ 17〜18.5px、行間 1.6 | JetBrains Mono（件名・一覧） | 等幅だけ（可変フォント 1 つで太さを兼ねる） |
 | C | Charter 400（大きく、細く） | Charter 18〜19px、行間 1.55、旧体の数字 | ほぼ使わない（識別子だけ） | 0 |
 
-- **JetBrains Mono**: SIL Open Font License 1.1（https://github.com/JetBrains/JetBrainsMono の `OFL.txt`）。自前で配ってよく、サブセットにしてよい（予約された名前（Reserved Font Name）があるかは `OFL.txt` の冒頭で確かめる。**未確認**）。可変フォントを英数字と記号（Basic Latin・矢印・▸）だけに絞り、woff2 で目安 30〜45KB。`font-display: swap`。`<link rel="preload">` は最初の画面にメニューが出る A だけ付ける。
+- **JetBrains Mono**: SIL Open Font License 1.1（https://github.com/JetBrains/JetBrainsMono の `OFL.txt`）。自前で配ってよく、サブセットにしてよい（予約された名前（Reserved Font Name）の宣言は `OFL.txt` に無い。2026-11-30 に確認。配るときは著作権表示とライセンスを添える。`docs/THIRD_PARTY.md`）。可変フォントを英数字と記号（Basic Latin・矢印・▸）だけに絞り、woff2 で目安 30〜45KB。`font-display: swap`。`<link rel="preload">` は最初の画面にメニューが出る A だけ付ける。
 - **Charter**: macOS に入っている（Font Book で確認できる名前は Charter）。iOS に入っているかは **未確認**。並びは `"Charter", "Bitstream Charter", "Iowan Old Style", Georgia, serif`。Web フォントとして配る場合、Bitstream が X Consortium に寄贈した Charter の使用条件を読む必要がある（**未確認**: 文面）。今の方針では配らない。
 - **SF Pro**: Apple の端末のシステムの書体として `-apple-system` で使う。Web フォントとしては配らない（Apple が配る SF のフォントは Apple の製品の UI を作るための使用許諾。https://developer.apple.com/fonts/ 。文面は実装前に読み直す）。ほかの端末ではその端末のサンセリフになる（Windows は Segoe UI、Android は Roboto）。見本の画像の Inter は、Linux に SF が無いための代わり。
 - **日本語の Web フォントは読み込まない**。iPhone・iPad・Mac には ヒラギノ角ゴシック・ヒラギノ明朝 が入っている。ほかの端末は Noto Sans／Serif CJK JP・游ゴシック・游明朝に落ちる。理由: 日本語のフォントは 1 書体で数 MB あり、分割して読んでもスマートフォンで重くなる。

@@ -2,12 +2,26 @@
 
 [English](README.md)
 
-<p align="center"><img src="docs/design/icons/final/app-128.png" width="96" height="96" alt="Terrapin のアイコン（上から見た甲羅。いちばん前の甲板が黄）"></p>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/design/logo/final/png/horizontal-dark@2x.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/design/logo/final/png/horizontal-light@2x.png">
+    <img alt="Terrapin" src="docs/design/logo/final/png/horizontal-light@2x.png" width="320">
+  </picture>
+</p>
 
 [![CI](https://github.com/kajisho5/Terrapin/actions/workflows/ci.yml/badge.svg)](https://github.com/kajisho5/Terrapin/actions/workflows/ci.yml)
 [![ライセンス: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
 Finder のファイルに Git の状態バッジを出し、ショートカットメニューから Commit や Log を開ける、macOS 用の Git クライアントです（開発中・未公開）。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/commit-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/commit-light.png">
+  <img alt="sample-shop の Commit の画面。左にファイルの一覧、右に選んだファイルの差分、下にコミットメッセージの欄" src="docs/screenshots/commit-light.png">
+</picture>
+
+この README の画面は 2026-11-30 に GitHub Actions の Mac の実行機で撮った、本物のアプリの画面です。見本のリポジトリ `sample-shop` を開いていて、画面の表示は日本語です。GitHub の表示の明暗に合わせて、ライトとダークの画面を出し分けます。履歴（Show Log）、競合の解決、Revision Graph の画面は、レイアウトを直したあとで撮り直してから載せます。
 
 ## どんなソフトか
 Finder のファイルとフォルダに、変更・追加・競合・未追跡などの状態のバッジを出します。Control キーを押しながらクリック（2 本指でクリック、またはマウスの副ボタンでも同じ）して開くショートカットメニューや、ツールバーのボタンから、Commit・Diff・Pull・Push・Log などの専用の画面を開けます。Mac で TortoiseGit のように Finder から Git を使うための道具です。
@@ -16,15 +30,6 @@ Finder のファイルとフォルダに、変更・追加・競合・未追跡�
 TortoiseGit の使い勝手を手本にしていますが、TortoiseGit とは無関係の別のソフトです。TortoiseGit のコードや画像、名前やロゴは使っていません。
 
 Finder から離れずに Git を使いたい人や、ターミナルの `git` は使えても、差分の確認や履歴の調査、競合の解決は画面でやりたい人に向けたソフトです。
-
-## 画面
-GitHub Actions の Mac の実行機で撮った画面です（開発の途中のもので、いまの見た目とは細部が違います）。持ち主は Mac を持っていないため、実機の画面は載せていません。
-
-![Finder のバッジ](docs/design/phase2-ci-badges.png)
-
-![Commit の画面](docs/design/phase3-ci-commit.png)
-
-![設定の画面](docs/design/phase2-ci-settings.png)
 
 ## できること
 実装してあり、`docs/VERIFICATION.md` にあるとおり自動の確認を通っているものです。Finder のショートカットメニューを実際に押す操作などは未確認です（下の「いまの状態」）。
@@ -37,6 +42,30 @@ GitHub Actions の Mac の実行機で撮った画面です（開発の途中の
 | ブランチと統合 | Switch / Checkout、ブランチ・タグの作成、Merge、対話式の Rebase、Cherry-pick、途中の操作の続行・中止、競合の解決 |
 | リモート | Remotes の追加・変更・削除、認証の入力（askpass） |
 | そのほか | Submodule、Worktree、Git LFS、パッチの作成と適用、Export、クライアント側フック |
+
+Diff はファイルの変更を 1 列（Unified）か左右に並べて（Side by Side）表示します。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/diff-unified-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/diff-unified-light.png">
+  <img alt="Diff の画面。左に変更のあるファイル、右に選んだファイルの差分（Unified）" src="docs/screenshots/diff-unified-light.png">
+</picture>
+
+Check for Modifications は、変更・追加・未追跡のファイルの一覧を、ブランチと上流との差と一緒に出します。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/status-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/status-light.png">
+  <img alt="Check for Modifications の画面。ファイルごとの状態と、右に選んだファイルの差分" src="docs/screenshots/status-light.png">
+</picture>
+
+対話式の Rebase ではコミットごとに Pick や Squash などの操作を選び、順番を入れ替えられます。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/rebase-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/rebase-light.png">
+  <img alt="Rebase の画面。ブランチの 3 つのコミットと、それぞれの操作の選択と上下に動かすボタン" src="docs/screenshots/rebase-light.png">
+</picture>
 
 ## 動く環境
 - 対象は macOS 14 以降です。
@@ -69,7 +98,13 @@ brew install xcodegen
 2. アイコンから「設定…」を開き、「一般」の「拡張機能の設定を開く…」で Terrapin の Finder 拡張をオンにします。
 3. 設定の「フォルダ」タブで「フォルダを追加…」を押し、リポジトリを置いているフォルダを足します。バッジとメニューは、このフォルダの中だけに出ます。
 
-![Finder のバッジ](docs/design/phase2-ci-badges.png)
+設定の「バッジ」タブでは、未追跡のファイルがあるフォルダにも「未追跡」を出すかと、無視されたファイルにバッジを付けるかを選べます。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/settings-badges-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/settings-badges-light.png">
+  <img alt="設定の「バッジ」タブ。未追跡のフォルダと無視されたファイルの 2 つのスイッチ" src="docs/screenshots/settings-badges-light.png">
+</picture>
 
 アプリを移動したり、新しいバージョンに置き換えたりしたあとは、新しい Terrapin を一度開いてください。常駐サービスの場所とバージョンが違えば、自動で登録し直します（設定の「一般」→「常駐サービス」→「登録し直す」でも同じです）。
 

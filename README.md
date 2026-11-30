@@ -2,7 +2,13 @@
 
 [日本語](README.ja.md)
 
-<p align="center"><img src="docs/design/icons/final/app-128.png" width="96" height="96" alt="Terrapin icon (a turtle shell seen from above, with the frontmost plate in yellow)"></p>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/design/logo/final/png/horizontal-dark@2x.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/design/logo/final/png/horizontal-light@2x.png">
+    <img alt="Terrapin" src="docs/design/logo/final/png/horizontal-light@2x.png" width="320">
+  </picture>
+</p>
 
 [![CI](https://github.com/kajisho5/Terrapin/actions/workflows/ci.yml/badge.svg)](https://github.com/kajisho5/Terrapin/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
@@ -11,6 +17,14 @@ A Git client for macOS that shows Git status badges on files in Finder and lets 
 
 **Language:** The app's interface is currently in Japanese only; the names of Git operations in the menus are in English (Commit, Pull and so on). An English interface is in preparation ([#27](https://github.com/kajisho5/Terrapin/issues/27)). The documents under `docs/` are in Japanese.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/commit-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/commit-light.png">
+  <img alt="The Commit window on the sample repository sample-shop: the file list on the left, the diff of the selected file on the right, and the commit message field below" src="docs/screenshots/commit-light.png">
+</picture>
+
+The screenshots in this README are of the real app, taken on a GitHub Actions Mac runner on 2026-11-30 with the sample repository `sample-shop`. The interface in them is in Japanese. They switch between the light and dark appearance to match your GitHub theme. Screenshots of the Log, conflict resolution and the Revision Graph will be added after their layout fixes are captured again.
+
 ## What it is
 Terrapin shows status badges such as modified, added, conflicted and untracked on files and folders in Finder. From the shortcut menu (Control-click, or click with two fingers on a trackpad or with the secondary mouse button) or a toolbar button, you can open dedicated windows for Commit, Diff, Pull, Push, Log and more. It is a tool for using Git from Finder on a Mac, like TortoiseGit.
 
@@ -18,15 +32,6 @@ It consists of two parts: an app that stays in the menu bar, and a Finder extens
 Terrapin takes TortoiseGit's usability as its model, but it is separate software and is not affiliated with TortoiseGit. It uses no TortoiseGit code, images, names or logos.
 
 It is for people who want to use Git without leaving Finder, and for people who can use `git` in Terminal but prefer a graphical interface for reviewing diffs, investigating history and resolving conflicts.
-
-## Screenshots
-These screenshots were taken on a GitHub Actions Mac runner (during development; details differ from the current look). The owner doesn't have a Mac, so there are no screenshots from a physical Mac.
-
-![Badges in Finder](docs/design/phase2-ci-badges.png)
-
-![The Commit window](docs/design/phase3-ci-commit.png)
-
-![The Settings window](docs/design/phase2-ci-settings.png)
 
 ## Features
 These are implemented and pass the automated checks described in `docs/VERIFICATION.md`. Some things, such as actually clicking items in the Finder shortcut menu, have not been verified (see "Status" below).
@@ -39,6 +44,30 @@ These are implemented and pass the automated checks described in `docs/VERIFICAT
 | Branches and integration | Switch / Checkout, creating branches and tags, Merge, interactive Rebase, Cherry-pick, continuing or aborting an operation in progress, resolving conflicts |
 | Remotes | Adding, changing and removing remotes, entering credentials (askpass) |
 | Other | Submodule, Worktree, Git LFS, creating and applying patches, Export, client-side hooks |
+
+Diff shows the changes of a file, unified or side by side.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/diff-unified-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/diff-unified-light.png">
+  <img alt="The Diff window: the changed files on the left and the unified diff of the selected file on the right" src="docs/screenshots/diff-unified-light.png">
+</picture>
+
+Check for Modifications lists the changed, added and untracked files with the branch and how far it is ahead of or behind its upstream.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/status-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/status-light.png">
+  <img alt="The Check for Modifications window: each file with its status, and the diff of the selected file on the right" src="docs/screenshots/status-light.png">
+</picture>
+
+Interactive Rebase lets you choose Pick, Squash and other actions for each commit and change their order.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/rebase-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/rebase-light.png">
+  <img alt="The Rebase window: three commits of the branch, each with an action menu and buttons to move it up or down" src="docs/screenshots/rebase-light.png">
+</picture>
 
 ## Requirements
 - macOS 14 or later is the target.
@@ -73,7 +102,13 @@ The labels below are the Japanese ones shown in the app, with English translatio
 2. From the icon, open 「設定…」 (Settings…). In 「一般」 (General), click 「拡張機能の設定を開く…」 (Open Extensions Settings…) and turn on the Terrapin Finder extension.
 3. In the 「フォルダ」 (Folders) tab of Settings, click 「フォルダを追加…」 (Add Folder…) and add the folder where you keep your repositories. Badges and menus appear only inside these folders.
 
-![Badges in Finder](docs/design/phase2-ci-badges.png)
+In the 「バッジ」 (Badges) tab of Settings, you can choose whether folders that contain untracked files are marked as untracked, and whether ignored files get a badge.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/settings-badges-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/settings-badges-light.png">
+  <img alt="The Badges tab of the Settings window, with two switches for untracked folders and ignored files" src="docs/screenshots/settings-badges-light.png">
+</picture>
 
 After you move the app or replace it with a new version, open the new Terrapin once. If the location or version of the background service differs, Terrapin registers it again automatically (the same as 「一般」 (General) > 「常駐サービス」 (Background Service) > 「登録し直す」 (Register Again) in Settings).
 

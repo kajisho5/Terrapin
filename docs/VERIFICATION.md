@@ -6,30 +6,31 @@
 凡例: **事実** = 実行結果で確認 ／ **推測** = 根拠はあるが断定できない ／ **未確認** = まだ確かめていない
 
 ## この文書が指す範囲
-- **Mac で確かめた**と書くものは `main` に入っている PR #97 までの内容です。
-- 英語化（Issue #27）は PR #99 として Mac で確認中です。その次に、合わせる前の競合の知らせ、コマンドラインの `terrapin`、競合の印の確認、自動の読み取りでリポジトリの設定のプログラムを動かさない守り（`RepositoryConfigGuard`）が続きます。どれも `main` にはまだ入っていません。
-- 上の 2 つについて、Mac で通ったという記録はありません（**未確認**）。Linux で確かめたことは、(a) の最後に分けて書きます。
-- PR #99 の最新の実行（46368294002）は、CI 全体として失敗でした。原因はこの文書の更新では調べていません。
+- **Mac で確かめた**と書くものは `main` に入っている PR #99 までの内容です。PR #99 には、英語化（Issue #27）、合わせる前の競合の知らせ、コマンドラインの `terrapin`、競合の印の確認、自動の読み取りでリポジトリの設定のプログラムを動かさない守り（`RepositoryConfigGuard`）が入っています。
+- Linux で確かめたことは、(a) の最後に分けて書きます。
 
 ## (a) 自動で確かめていること
 
 ### Mac で最後に全部通った実行
-`main` に入った PR #97 の実行（実行番号 46361657167、2026-11-30）です。
+`main` に入った PR #99 の最後の実行（実行番号 46395316112、2026-11-30、head e44980c）です。全部のチェックが成功でした。下の数は、ジョブの記録と成果物（`smoke-output`・`gallery`・`perf-output`）を読み直して確かめました。
 
 | 項目 | 結果 |
 |---|---|
-| 環境 | macOS 26.7.2 / Xcode 26.6 |
-| TerrapinCore のテスト | 1004 本成功、飛ばし 2（git svn が無いため、計測は別の実行のため）、失敗 0 |
-| TerrapinIPC のテスト | 63 本成功、失敗 0 |
-| 画面操作のテスト | 157 本実行、失敗 0、飛ばし 8、約 41 分 |
-| 疎通確認（`Scripts/smoke-test.sh`） | PASS 66・FAIL 0 |
+| 環境 | macOS 26.7.2 / Xcode 26.6 / Swift 6.3.3 |
+| TerrapinCore のテスト | 1092 本実行、飛ばし 2（git svn が無いため、計測は別の実行のため）、失敗 0 |
+| TerrapinIPC のテスト | 73 本実行、失敗 0 |
+| 画面操作のテスト | 164 本実行、成功 156、飛ばし 8、失敗 0、約 44 分（2660 秒） |
+| 疎通確認（`Scripts/smoke-test.sh`） | PASS 91・FAIL 0 |
 | 安定性の確認（`Scripts/stability-test.sh`） | PASS 41・FAIL 0 |
-| 全画面の記録（画面一覧のジョブ） | 24 本、122 枚、失敗 0 |
+| Finder の自動確認（`Scripts/finder-ui-test.sh`） | PASS 20・FAIL 0 |
+| 全画面の記録（画面一覧のジョブ） | 29 本、130 枚、失敗 0 |
 
-- 画面操作のテストの飛ばし 8 の内訳: 認証の 2 本（実行役が 127.0.0.1 で待ち受けられないため）、Finder の 6 本（別のスクリプト `Scripts/finder-ui-test.sh` から動かす設計のため）。
-- 安定性の確認: 常駐のメモリは約 69MB、拡張は約 35MB で、操作を続けても増えませんでした。
+- 画面操作のテストの飛ばし 8 の内訳: 認証の 2 本（実行役が 127.0.0.1 で待ち受けられないため）、Finder の 6 本（別のスクリプト `Scripts/finder-ui-test.sh` から動かす設計のため。そちらでは 6 本とも動いて通った）。
+- この実行で動いて通った新しい画面テスト: 合わせる前の競合の知らせ（`testMergeShowsLikelyConflictFiles`・`testMergeShowsNoLikelyConflict`）、競合の印が残るときの確認（`testMarkResolvedWithMarkersAsksFirst`）、リポジトリの設定のプログラムの表示と信頼（`testRepositoryProgramSettingIsShownAndCanBeTrusted`）、英語の画面（`EnglishUITests` の 3 本）、新しいバージョンの確認（`UpdateCheckUITests` の 4 本）、同期フォルダの注意（`testSettingsWatchedFolderInsideSyncFolderShowsNote`）、Git LFS の Lock（`LFSLockUITests`）。
+- この実行で動いて通ったパッケージのテスト: `MergePreviewIntegrationTests` 15 本（同じファイルの解析・文言のテスト 8 本も）、`RepositoryConfigGuardIntegrationTests` 8 本・`RepositoryConfigGuardLogicTests` 6 本、`GitRunnerStreamingTests` 11 本、コマンドラインの `CommandLineInterfaceTests` 31 本・`CLIStatusReportTests` 10 本。
+- Mac の git: 実行機の PATH の先頭は Homebrew の git 2.56.1（画面の設定の「Git」でも「使用中」）、Mac 付属の git は 2.50.1。どちらも、競合の知らせが全部動く 2.40 以降です。パッケージのテストがどちらの git を使ったかは記録に出ていません（**未確認**）。
+- 安定性の確認: 常駐のメモリは約 74MB、拡張は約 35MB で、操作を続けても増えませんでした。
 - 全画面の記録に、macOS の「ローカルネットワーク」の許可の窓は写っていません。
-- 疎通確認と、のちの「Finder の自動確認」の数は、この実行の成果物（`smoke-output`）を読み直して確かめました。
 
 ### macOS 15（Xcode 16.4）
 - `main` への push のときだけ動くジョブです（PR では動きません）。内容はパッケージのテスト、ビルド、疎通確認です。画面操作のテストは行いません。
@@ -43,7 +44,7 @@
 アプリの対応下限は macOS 14 のままです。macOS 14 で動くかは分かっていません。
 
 ### 疎通確認（`Scripts/smoke-test.sh`）
-PR #97 の実行（macOS 26）で PASS 66・FAIL 0 でした。見ている項目:
+PR #99 の実行（46395316112、macOS 26）で PASS 91・FAIL 0 でした。見ている項目:
 - アプリの中に、常駐サービスの登録ファイルと Finder 拡張が入っている。
 - 常駐サービスを登録でき、起動していて、`ping` に `pong` が返る。
 - 常駐サービスを止めても、接続すると自動で起動し直す。
@@ -57,17 +58,20 @@ PR #97 の実行（macOS 26）で PASS 66・FAIL 0 でした。見ている項�
 - URL で渡した操作が本体に届く。
 - Commit・Diff・Pull・Log などの画面が開く。そのほか 32 の画面も開くことを確認している。
 - ダーク表示でも画面が開く。
+- アプリと Finder 拡張に英語と日本語の表が入っていて、英語の表の値が引ける。
+- アプリの束の中の `terrapin` が動く。`--version` がアプリのバージョンと一致し、`status --json` のブランチ名と変更の数が git と合い、`terrapin commit` で Commit の画面が開く。リポジトリの外では `status` と `commit` が 0 以外で終わる。
 
 ### 画面操作のテスト（`UITests/`、macOS 26）
-実際にボタンを押して、結果の Git の状態まで確かめています。つなぐ先は同じ実行機に作った手元のリポジトリだけです。PR #97 の実行では 157 本を実行し、失敗は 0 でした。範囲:
+実際にボタンを押して、結果の Git の状態まで確かめています。つなぐ先は同じ実行機に作った手元のリポジトリだけです。PR #99 の実行（46395316112）では 164 本を実行し、成功 156、飛ばし 8、失敗 0 でした。範囲:
 - コミットとメッセージの補助、Push、ブランチ・タグ、リモート
 - ログと差分、Reset・Cherry-pick・Revert（コミット）・Reflog
 - マージ・競合・Rebase、Stash、ファイル操作、Clean up、Clone
 - 調べる（Bisect・Blame・Request Pull）、状態一覧・Worktree・Submodule、Repo-browser・Revision graph
 - Git LFS（次の項を参照）、新しいバージョンの確認の既定（`UpdateCheckUITests`）
+- 英語の画面（`EnglishUITests`）、合わせる前の競合の知らせ、競合の印の確認、リポジトリの設定のプログラムの信頼
 
 ### Git LFS
-- ロックの統合テスト（`LFSLockIntegrationTests`）4 本と画面テストは、Mac の実行機で成功しました（実行 46336023929）。本物の git-lfs と、ロックの API を持つテスト用サーバー（`Scripts/test-git-lfs-server.py`、127.0.0.1 だけ）を相手にしています。確かめた内容は Lock、一覧に出る、解除、消える、他の人のロックは強制しないと解除できない、です。
+- ロックの統合テスト（`LFSLockIntegrationTests`）4 本と画面テストは、Mac の実行機で成功しました（実行 46336023929。46395316112 でも成功）。本物の git-lfs と、ロックの API を持つテスト用サーバー（`Scripts/test-git-lfs-server.py`、127.0.0.1 だけ）を相手にしています。確かめた内容は Lock、一覧に出る、解除、消える、他の人のロックは強制しないと解除できない、です。
 - 実際の LFS サーバー（GitHub など）での動作は**未確認**です。
 
 ### 認証の入力の画面テスト
@@ -76,23 +80,22 @@ PR #97 の実行（macOS 26）で PASS 66・FAIL 0 でした。見ている項�
 - 本物の HTTPS のパスワード、ssh の鍵の合言葉（パスフレーズ）、ホスト鍵の確認は**未確認**です。
 
 ### Finder の自動確認（ショートカットメニューを実際に操作する）
-`Scripts/finder-ui-test.sh` が動かします。**まだ通っていません。**
-- PR #97 の実行（46361657167）: FAIL 8。XCUITest の 6 本が始まりませんでした（`UITargetAppPath should be provided`。直前の変更が xctestrun の必須の項目を取り除いたため）。ほかの 2 つの FAIL（拡張がメニューの Commit の押下を受け取る、常駐の記録に Commit の窓が開いたと出る）は、押す操作をするテストが始まらなかった結果です。
-- それ以前の実行: FAIL 1。Commit の窓は開いているが、テストが窓を見つけられませんでした。
-- 通っているもの: バッジの色（橙・青・緑の画素の数。コミット後に橙が 18 から 0、緑が 14 から 56 に変わる）、ブランチの切り替えが拡張に伝わること。
-- PR #99 でこの問題を直し、確認中です。
-- 失敗しても全体を止めない設定のままです（`continue-on-error`。Issue #24）。
+`Scripts/finder-ui-test.sh` が動かします。PR #99 の実行 46376268423・46385996939・46395316112 の 3 回続けて PASS 20・FAIL 0 でした（各実行の成果物の `finder/summary.txt` で確かめた）。
+- 確かめている項目: リポジトリの外のショートカットメニュー（Git Clone... と Git Create repository here (init)）、変更のあるファイルのショートカットメニュー（Git Commit -> "main"...・Git Sync・Diff・下位メニュー Terrapin）、未追跡のファイルの下位メニュー（Add と Add to .gitignore...）、メニューの Git Commit を押すと Commit の画面が開くこと、ブランチの切り替え後のメニューの項目、ツールバーの Terrapin の項目のブランチのメニュー、バッジの色（橙・青・緑の画素の数。コミット後に橙が 18 から 0、緑が 14 から 56 に変わる）。
+- 3 回続けて通ったので、CI の手順から `continue-on-error` を外しました（Issue #24）。今後は失敗すると CI 全体が失敗になります。
+- それ以前の PR #97 の実行（46361657167）は FAIL 8 でした（xctestrun の必須の項目を取り除いたため、XCUITest の 6 本が始まらなかった）。
 
 ### 画面一覧（`ScreenshotGallery*`）
-画面一覧のジョブで、各画面をライトとダークで撮っています。PR #97 の実行で 24 本、122 枚、失敗 0 でした。英語の画面の一覧（`ScreenshotGalleryEnglishUITests`）は PR #99 に含まれ、Mac での結果は**未確認**です。
+画面一覧のジョブで、各画面をライトとダークで撮っています。英語の画面はライトだけです。PR #99 の実行（46395316112）で 29 本、130 枚、失敗 0 でした。
+- 部品の位置からの機械的な指摘が 5 件ありました。英語の履歴の上の帯が窓に収まらず、左端のアイコンが窓の外、右端の読み直しのボタンが一部窓の外に出ています（英語の検索の選択肢を短くする直しを入れた。Mac での結果は**未確認**）。残りの 3 件は Commit の画面の「詳細」の開閉（`commit-options`）の枠が左に 8px 窓の外へかかるもので、画像では崩れて見えません。
 
 ### Linux だけで確かめていること
 次は Linux（この文書の更新時点の作業環境）での結果で、Mac では動かしていません。リポジトリの今のコードで数えた値です。
-- `func test` の数: TerrapinCore 1092、TerrapinIPC 71、画面操作 193。Mac の実行の本数（上の表）とは数え方が違います。Mac の実行の値は PR #97 の時点で、こちらは英語化と新しい機能を含む今のコードです。
+- `func test` の数: TerrapinCore 1092、TerrapinIPC 71、画面操作 193（うち画面一覧 29 は別のジョブ）。Mac の実行の本数（上の表）とは数え方が違います（TerrapinIPC は Mac で 73 本）。
 - 合わせる前の競合の知らせ（`MergePreviewIntegrationTests` の `func test` 23）、コマンドラインの出力（`CLIStatusReportTests` の 10）、`RepositoryConfigGuardTests` の 14: Linux の git で動かす統合テストです。
 - 実行結果（2026-11-30 に動かした。Linux x86_64、Swift 6.2、git 2.43.0、git-lfs 3.4.1）: TerrapinCore は 1092 本を実行して失敗 0、飛ばし 2（`git svn` が無いため 1 本、速度の計測は別の実行のため 1 本）。TerrapinIPC は 71 本を実行して失敗 0。
 - Python の検査: `Scripts/check-localization.py` と `Scripts/check-network-use.py` は違反なし。`Scripts/tests` 39 本、`packaging/homebrew-tap/tests` 18 本、`design-system` 15 本が通りました。
-- 次の動作は Linux のテストでは確かめられません（**未確認**）。macOS 15 付属の git（2.39 系）での、合わせる前の競合の知らせと設定のプログラムの扱い、画面に出る見た目、`terrapin` の実際の接続、Finder 拡張の英語の表示。
+- macOS 15 付属の git（2.39 系）での、合わせる前の競合の知らせと設定のプログラムの扱いは**未確認**です（macOS 15 のジョブは `main` への push のときだけ動き、PR #99 を入れたあとの結果はまだ読んでいない）。macOS 26 での画面の見た目、`terrapin` の接続、Finder 拡張の英語の表は、上の実行 46395316112 で確かめました。
 
 ### Mac の実機での確認が要るもの
 自動の確認とは別に、人が Mac で確かめる手順は `docs/MANUAL_CHECK.md` にあります。
@@ -113,7 +116,7 @@ GitHub Actions、macOS 26、3 CPU、3 回の中央値（事実、2026-11-29 の�
 - 遅さの内訳は、`git status` そのものの時間が大半という見立てです。**推測**で、まだ裏付けていません。
 
 ## (c) 自動では確かめられていないこと（未確認）
-- **未確認**: 実機での目視。Finder のバッジ、ショートカットメニュー、ツールバーのボタンを、人が見て押した確認。ブランチの切り替えやコミットのあとにバッジが変わる様子も含みます。Finder 上での自動の確認は上の「Finder の自動確認」のとおり、まだ通っていません。
+- **未確認**: 実機での目視。Finder のバッジ、ショートカットメニュー、ツールバーのボタンを、人が見て押した確認。ブランチの切り替えやコミットのあとにバッジが変わる様子も含みます。Finder 上での自動の確認は、上の「Finder の自動確認」のとおり 3 回続けて通っています。
 - **未確認**: macOS 14。
 - **未確認**: ssh の合言葉（パスフレーズ）とホスト鍵の確認、HTTPS のパスワード。
 - **未確認**: 本物の LFS サーバー（GitHub など）での動作。
@@ -121,7 +124,7 @@ GitHub Actions、macOS 26、3 CPU、3 回の中央値（事実、2026-11-29 の�
 - **未確認**: iPhone での紹介サイトの動き。
 - **未確認**: Dropbox や iCloud などの同期アプリのフォルダと並べたときの見え方（背景は `docs/SYNC_FOLDERS.md`）。
 - **未確認**: Homebrew からのインストール。tap のリポジトリ（`kajisho5/homebrew-tap`）はありますが、Cask の `version` と `sha256` は仮の値のままです（2026-11-30 に公開の内容を見て確かめた）。公開されている Cask には `terrapin` を PATH に通す `binary` の行もまだありません（`packaging/homebrew-tap/` の中身とは違う）。Terrapin のリリースがまだ無いため、`brew install` は試せません。
-- **未確認**: 英語の画面の実機での見え方。英語の画面のテストと画面一覧は PR #99 に含まれ、Mac の実行機で確認中です。人の目での確認の手順は `docs/MANUAL_CHECK.md` にあります。
+- **未確認**: 英語の画面の、人の目での確認。Mac の実行機では、英語の画面のテスト 3 本が通り、画面一覧で 8 枚（ライトだけ）を撮りました（実行 46395316112）。手順は `docs/MANUAL_CHECK.md` にあります。
 - **未確認**: アプリを移動・置き換えたときの、常駐サービスの登録し直し。
 - **未確認**: Daemon の画面操作、画像の差分の見た目。
 - **未確認**: Git LFS のロック対象のファイルを、ロックするまで読み取り専用にする設定への対応と、Finder でロック中のファイルに印を付けること（どちらも未実装。Issue #67）。

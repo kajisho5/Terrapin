@@ -6,7 +6,7 @@
 
 `terrapin` never commits, pushes or changes anything by itself. It opens the window, and you press the button there. To change a repository without a window, use `git`.
 
-The messages of `terrapin` (help and errors) are in English only for now. They will follow the Mac's language after the app's English support is merged.
+The messages of `terrapin` itself (help and errors) are in English only, whatever the Mac's language. The windows it opens are the app's windows, so they follow the app's language (English or Japanese).
 
 ## Usage
 
@@ -129,7 +129,7 @@ Errors are written to standard error, starting with `terrapin: `.
 
 `terrapin` は、自分では何もコミット・送信・変更しません。画面を開き、ボタンはその画面で人が押します。画面を使わずにリポジトリを変えるときは `git` を使ってください。
 
-`terrapin` の文言（使い方と誤りの文）は、いまは英語だけです。アプリの英語化の仕組みが main に入ってから、Mac の言語に合わせます。
+`terrapin` 自身の文言（使い方と誤りの文）は、Mac の言語にかかわらず英語だけです。`terrapin` が開く窓はアプリの窓なので、アプリの言語（英語か日本語）で出ます。
 
 ## 使い方
 

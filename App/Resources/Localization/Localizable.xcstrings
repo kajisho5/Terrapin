@@ -9522,7 +9522,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Update Plan"
+            "value" : "Refresh"
           }
         },
         "ja" : {
@@ -12191,7 +12191,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Changed Paths"
+            "value" : "Paths"
           }
         },
         "ja" : {

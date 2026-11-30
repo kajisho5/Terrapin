@@ -227,7 +227,7 @@ Contrast, computed with the WCAG 2.x formula by `build.py` (text 4.5:1, focus ri
 
 ## Differences between the app and the site
 
-The owner agreed to fix 1, 2, 3 and 5. They are fixed below (not yet seen on a Mac). The others are listed, not fixed, with a suggestion for which side should move.
+The owner agreed to fix 1, 2, 3 and 5. They are fixed below. On a Mac (the screenshot gallery of run 46395316112), the yellow HEAD label with sumi text is seen in Log and Revision Graph in both appearances; the brown lane is not, because no captured window has a third lane. The others have not been looked at on a Mac. The others are listed, not fixed, with a suggestion for which side should move.
 
 ### Fixed
 
@@ -430,7 +430,7 @@ L2「git log」。JetBrains Mono Bold の小文字 `terrapin` で、i の点を 
 
 ## アプリとサイトの食い違い
 
-持ち主が直すことに同意した 1・2・3・5 は、次のように直しました（Mac ではまだ見ていません）。残りは直さずに書き出し、どちらにそろえるのがよいかの提案を付けます。
+持ち主が直すことに同意した 1・2・3・5 は、次のように直しました。Mac（実行 46395316112 の画面一覧）では、Log と Revision Graph の HEAD が黄の地に墨の文字になっていることを、ライトとダークの両方で見ました。茶の線は、撮った画面に 3 本目の線が無いため見ていません。ほかは Mac ではまだ見ていません。残りは直さずに書き出し、どちらにそろえるのがよいかの提案を付けます。
 
 ### 直したもの
 

@@ -12,6 +12,8 @@ final class FSMonitorSettingsModel {
         var status: FSMonitorStatus?
         /// 状態を読めなかった理由。
         var problem: String?
+        /// このリポジトリの設定にある、自動の読み取りで動きうるプログラムの設定（読めなかったら nil）。
+        var programs: RepositoryProgramSettings? = nil
         var id: String { root }
     }
 
@@ -23,6 +25,8 @@ final class FSMonitorSettingsModel {
     private(set) var errorText: String?
     /// 切り替えの途中のリポジトリ。
     private(set) var busyRoot: String?
+    /// 利用者が信頼したリポジトリ（自動の読み取りでも、リポジトリの設定のプログラムを使う）。
+    private(set) var trustedRoots: Set<String> = Preferences.trustedRepositoryRoots
 
     private let store: WatchedFolderStore
     private let repositories: RepositoryStore
@@ -106,7 +110,7 @@ final class FSMonitorSettingsModel {
                 Self.enabledRoots.remove(root)
                 Log.host.notice("fsmonitor: local setting was changed by the user; no longer managed")
             }
-            return Row(root: root, status: status, problem: nil)
+            return Row(root: root, status: status, problem: nil, programs: await programs(root: root, runner: service.runner))
         } catch {
             Log.host.error("fsmonitor status failed: \(String(describing: error), privacy: .public)")
             return Row(root: root, status: nil, problem: "状態を読めませんでした: \(GitSettingsModel.describe(error))")
@@ -176,6 +180,31 @@ final class FSMonitorSettingsModel {
         }
         let row = await readRow(root: root, service: service, environmentReason: environmentReason)
         if let index = rows.firstIndex(where: { $0.root == root }) { rows[index] = row }
+    }
+
+    /// リポジトリの設定にある、自動の読み取りで動きうるプログラムの設定を読む（`git config` は設定のプログラムを動かさない）。
+    @MainActor
+    private func programs(root: String, runner: GitRunner) async -> RepositoryProgramSettings? {
+        do {
+            return try await RepositoryConfigGuard().inspect(root: root, runner: runner)
+        } catch {
+            Log.host.error("repository program settings could not be read: \(String(describing: error), privacy: .public)")
+            return nil
+        }
+    }
+
+    // MARK: - 信頼
+
+    /// リポジトリを信頼する・やめる。信頼すると、自動の読み取りでもそのリポジトリの設定のプログラムを使う。
+    /// 保存先は Terrapin の設定（リポジトリの中には書かない）。呼ぶ前に確認を出すこと（信頼するとき）。
+    @MainActor
+    func setTrusted(_ trusted: Bool, root: String) async {
+        var roots = Preferences.trustedRepositoryRoots
+        if trusted { roots.insert(root) } else { roots.remove(root) }
+        Preferences.trustedRepositoryRoots = roots
+        trustedRoots = roots
+        Log.host.notice("repository trust changed (trusted: \(trusted, privacy: .public))")
+        await repositories.setTrustedRoots(roots, changed: root)
     }
 
     private static func describe(_ error: Error) -> String {

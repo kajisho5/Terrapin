@@ -252,11 +252,15 @@ public struct MergeEditorService: Sendable {
     }
 
     /// 手で直した結果を作業ツリーに書き、解決済みにする（`git add`）。
-    /// - Parameter allowConflictMarkers: 競合の印に見える行が残っていても保存する（利用者が確認したとき）。
+    /// - Parameters:
+    ///   - markerSize: 結果の欄に入れた印の長さ（`MergeDocument.markerSize`）。
+    ///   - allowConflictMarkers: 競合の印に見える行が残っていても保存する（利用者が確認したとき）。
     /// - Throws: 印が残っていて `allowConflictMarkers` が false なら `MergeEditorError.conflictMarkersRemain`。
-    public func saveEdited(path: String, text: String, allowConflictMarkers: Bool) async throws {
+    public func saveEdited(
+        path: String, text: String, markerSize: Int = MergeText.defaultMarkerSize, allowConflictMarkers: Bool
+    ) async throws {
         if !allowConflictMarkers {
-            let lines = MergeText.conflictMarkerLines(in: text)
+            let lines = MergeText.conflictMarkerLines(in: text, markerSize: markerSize)
             if !lines.isEmpty { throw MergeEditorError.conflictMarkersRemain(lines: lines) }
         }
         try await writeResolved(path: path, text: text)
@@ -274,6 +278,7 @@ public struct MergeEditorService: Sendable {
         }
         // 置き換えではなく上書きで書く（実行の許可などファイルの属性を保つため）。
         try Data(text.utf8).write(to: url)
-        try await HistoryOperations(root: root, runner: runner).markResolved(path: path)
+        // 印の確かめは呼び出し側で済ませている（塊ごとに選んだ結果は、中身にある印に似た行をそのまま残すことがある）。
+        try await HistoryOperations(root: root, runner: runner).markResolved(path: path, allowConflictMarkers: true)
     }
 }

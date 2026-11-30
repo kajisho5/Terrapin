@@ -263,8 +263,11 @@ final class MergeEditorModel {
                 }
             case .edit:
                 let text = editedText
+                let markerSize = session.document.markerSize
                 try await queue.write(root: root) {
-                    try await service.saveEdited(path: path, text: text, allowConflictMarkers: allowMarkers)
+                    try await service.saveEdited(
+                        path: path, text: text, markerSize: markerSize, allowConflictMarkers: allowMarkers
+                    )
                 }
             }
             outcome = .saved

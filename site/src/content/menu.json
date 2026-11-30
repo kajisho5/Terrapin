@@ -1,0 +1,12 @@
+{
+  "_note": "Finder のショートカットメニューの項目（文言は製品と同じ。docs/DESIGN.md 7.1）。順＝節の順。plate は甲羅の甲板（f1 がいちばん前の HEAD）。設計書 3.6.1 の表。",
+  "items": [
+    { "id": "top", "plate": 7, "kind": "trigger" },
+    { "id": "commit", "plate": 6, "label": "Git Commit -> \"main\"...", "short": "Commit", "sepBefore": true },
+    { "id": "sync", "plate": 5, "label": "Git Sync (Pull / Push)...", "short": "Sync" },
+    { "id": "diff", "plate": 2, "label": "Diff", "short": "Diff", "note": "diff" },
+    { "id": "more", "plate": 4, "label": "Terrapin ▸", "short": "Terrapin ▸", "sepBefore": true },
+    { "id": "log", "plate": 3, "label": "Show Log", "short": "Show Log", "sub": true, "chip": "Terrapin ▸ Show Log" },
+    { "id": "settings", "plate": 1, "label": "Settings...", "short": "Settings...", "sub": true, "chip": "Terrapin ▸ Settings..." }
+  ]
+}

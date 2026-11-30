@@ -1,0 +1,118 @@
+{
+  "_note": "日本語の文言。キーは en.json と同じにする（足りない・余るとビルドが止まる）。英語から訳さず、同じ事実を日本語として書く。足す・変える文は yomiyasu の手順で整える（site/README.md）。配列は句ごとに折り返さない単位。`バッククォート` は <code> になる。",
+  "meta": {
+    "title": "Terrapin: Mac の Finder から使う Git クライアント",
+    "description": "Terrapin は Mac 用の Git クライアントです。Finder のファイルとフォルダに Git の状態のバッジを出し、ショートカットメニューから Commit・Pull・Push・Log などの画面を開きます。まだ公開していません。",
+    "ogAlt": "Terrapin のロゴと、英語の見出し「Git starts in Finder.」と説明の 1 行"
+  },
+  "skip": "本文へ移る",
+  "langHint": {
+    "text": "このページは日本語でも読めます。",
+    "link": "日本語で読む →",
+    "close": "閉じる"
+  },
+  "nav": {
+    "home": "Terrapin のトップ",
+    "language": "言語",
+    "appearance": "明暗",
+    "themes": { "auto": "自動", "light": "明", "dark": "暗" }
+  },
+  "hero": {
+    "kicker": "Mac の Finder から使う Git クライアント",
+    "title": ["Git は", "Finder から始まる。"],
+    "lead": "Terrapin は Mac 用の Git クライアントです。Finder のファイルとフォルダに Git の状態のバッジを出し、Control キーを押しながらクリックしたときのショートカットメニューから、Commit・Pull・Push・Log などの画面を開きます。",
+    "download": "ダウンロード",
+    "comingSoon": "準備中",
+    "facts": {
+      "unreleased": "最初のバージョン 0.1.0 は未公開です。",
+      "minOS": "対応は macOS 14 以降です。",
+      "uiJaOnly": "アプリの画面は今は日本語だけで、英語の画面は準備中です。",
+      "uiBoth": "アプリの画面は英語と日本語に対応します。"
+    }
+  },
+  "rig": {
+    "label": "目次",
+    "caption": "リポジトリの中で Control キーを押しながらクリックしたときに Finder に出るショートカットメニューです（文言は実物と同じ）。項目がこのページの目次で、1 節読むごとに甲羅の甲板が 1 枚灯ります。",
+    "shellAlt": "Terrapin の甲羅。黄の甲板が HEAD。",
+    "start": "はじめ",
+    "scrollHint": "下へ読み進めると甲羅の甲板が 1 枚ずつ灯り、最後に甲羅がアプリのアイコンと同じ姿になります。",
+    "trigger": "Control キーを押しながらクリック",
+    "submenu": "サブメニューの中",
+    "notes": { "diff": "バッジ" }
+  },
+  "commit": {
+    "title": ["左に一覧、", "右に差分、", "下にメッセージ。"],
+    "body": ["ファイルを選んで、差分を見ながらメッセージを書けます。ハンク単位で選んでコミットすることもできます。"],
+    "alt": "Commit の画面。左にファイルの一覧、右に差分、下にコミットメッセージの欄",
+    "caption": "実際の画面（sample-shop の Commit の画面）。スマートフォンでは左上を切り出しています。"
+  },
+  "sync": {
+    "title": ["Mac に入っている git を", "そのまま呼びます。"],
+    "body": [
+      "Pull・Push・Fetch・Sync は、Xcode のコマンドラインツールか Homebrew の `git` を呼びます。",
+      "リモートや設定はそのまま使います。"
+    ]
+  },
+  "diff": {
+    "chipNote": "変更のあるファイルを選んだとき",
+    "title": ["状態は", "ファイルの角に出る", "六角形で。"],
+    "body": ["変更・追加・競合・未追跡・無視・変更なしの 6 種類です。フォルダには、中でいちばん大事な状態が伝わります（競合 → 変更 → 追加の順）。"],
+    "badges": {
+      "conflicted": "競合",
+      "modified": "変更",
+      "added": "追加",
+      "untracked": "未追跡",
+      "ignored": "無視",
+      "unchanged": "変更なし"
+    },
+    "badgesLabel": "6 種類のバッジ",
+    "alt": "アイコン表示の Finder。ファイルとフォルダの右下に六角形のバッジが付いている",
+    "caption": "実際の画面（GitHub Actions の Mac で撮影。macOS 26）"
+  },
+  "more": {
+    "chipNote": "すべての操作",
+    "title": ["残りの操作は", "サブメニューの中に。"],
+    "groups": [
+      { "name": "日々の操作", "items": "Commit（ハンク単位の選択を含む）、Diff、Pull / Push / Fetch / Sync、Revert、Add、Stash、Clean up、Clone、Init" },
+      { "name": "履歴", "items": "Show Log、Reflog、Blame、Revision Graph、Repo-browser、Bisect" },
+      { "name": "ブランチと参照", "items": "Switch / Checkout、ブランチ・タグの作成、Merge、対話式の Rebase、Cherry-pick、競合の解決" },
+      { "name": "そのほか", "items": "Submodule、Worktree、Git LFS、パッチの作成と適用、Export、Remotes、クライアント側フック、認証の入力" }
+    ]
+  },
+  "log": {
+    "title": ["履歴は", "ファイルのそばで読む。"],
+    "body": [
+      "Show Log は、Control キーを押しながらクリックしたリポジトリのコミットを、ブランチとタグの名前を添えて一覧にします。",
+      "Merge・Rebase・Cherry-pick が途中で止まったときは、ショートカットメニューの先頭に Continue と Abort の項目が出ます。"
+    ],
+    "alt": "Log の画面の左側。HEAD・main・v1.0 のタグ・feature/payment のブランチが付いたコミットの一覧",
+    "caption": "実際の画面（Log の左側を切り出し。ダーク表示）"
+  },
+  "settings": {
+    "title": ["自分から通信するのは", "1 日 1 回まで。"],
+    "body": ["Terrapin が自分から通信するのは、新しいバージョンの確認だけです。確認は 1 日 1 回までで、設定で止められます。"],
+    "reqTitle": "動く環境",
+    "verified": "確認済み",
+    "notVerified": "未確認",
+    "env": [
+      { "os": "macOS 26.7.2", "what": "テスト・ビルド・疎通確認・画面操作", "ok": true },
+      { "os": "macOS 15.8.2", "what": "テスト・ビルド・疎通確認", "ok": true },
+      { "os": "macOS 14", "what": "対応の下限", "ok": false }
+    ],
+    "gitRow": { "name": "Git", "what": ["Xcode の", "コマンドラインツール、", "または Homebrew の git"] },
+    "openTitle": "まだ確かめていないこと",
+    "open": [
+      "Finder のショートカットメニューを実際に押す操作",
+      "認証つきの通信（HTTPS のパスワード、ssh の鍵）",
+      "署名・公証をした dmg での動作",
+      "長時間の安定性"
+    ]
+  },
+  "footer": {
+    "license": "Apache License 2.0",
+    "source": "ソースコード（GitHub）",
+    "changelog": "変更履歴",
+    "changelogPath": "/blob/main/CHANGELOG.md#変更履歴",
+    "disclaimer": "Windows の TortoiseGit の使い勝手を手本にしていますが、TortoiseGit とは無関係の別のソフトです。"
+  }
+}

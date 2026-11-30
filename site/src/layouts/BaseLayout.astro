@@ -1,0 +1,104 @@
+---
+// <head>（題名・説明・OGP・hreflang・canonical・明暗の初期化）、上部、日本語の案内、フッター。
+import '../styles/site.css';
+import { copies, release, type Lang } from '../lib/copy';
+import fontUrl from '../assets/fonts/JetBrainsMono-subset.woff2?url';
+import logoDark from '../assets/brand/horizontal-small-dark.svg?url';
+import logoLight from '../assets/brand/horizontal-small-light.svg?url';
+import favicon from '../assets/brand/favicon.svg?url';
+import favicon32 from '../assets/brand/favicon-32.png?url';
+import touchIcon from '../assets/brand/apple-touch-icon.png?url';
+import ogImage from '../assets/brand/ogp.png?url';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const c = copies[lang];
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const pathFor = (l: Lang) => (l === 'en' ? base : `${base}ja/`);
+const abs = (p: string) => new URL(p, Astro.site).href;
+const canonical = abs(pathFor(lang));
+const other: Lang = lang === 'en' ? 'ja' : 'en';
+const langName = { en: 'English', ja: '日本語' } as const;
+---
+<!doctype html>
+<html lang={lang}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{c.meta.title}</title>
+<meta name="description" content={c.meta.description}>
+<meta name="color-scheme" content="dark light">
+<link rel="canonical" href={canonical}>
+<link rel="alternate" hreflang="en" href={abs(pathFor('en'))}>
+<link rel="alternate" hreflang="ja" href={abs(pathFor('ja'))}>
+<link rel="alternate" hreflang="x-default" href={abs(pathFor('en'))}>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Terrapin">
+<meta property="og:title" content={c.meta.title}>
+<meta property="og:description" content={c.meta.description}>
+<meta property="og:url" content={canonical}>
+<meta property="og:locale" content={lang === 'en' ? 'en_US' : 'ja_JP'}>
+<meta property="og:locale:alternate" content={lang === 'en' ? 'ja_JP' : 'en_US'}>
+<meta property="og:image" content={abs(ogImage)}>
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content={c.meta.ogAlt}>
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href={favicon} type="image/svg+xml">
+<link rel="icon" href={favicon32} sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href={touchIcon}>
+<link rel="preload" href={fontUrl} as="font" type="font/woff2" crossorigin>
+<script is:inline>
+// 描画の前に: 明暗（選んだ値だけを localStorage に 1 つ）、動きの有無、日本語の案内。
+(function(){var d=document.documentElement,s;d.classList.add('js');
+try{s=localStorage.getItem('terrapin-theme')}catch(e){}
+if(s==='light'||s==='dark')d.setAttribute('data-theme',s);
+if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches){d.classList.add('live');d.setAttribute('data-cur','0')}
+if(d.lang==='en'&&(navigator.languages||[navigator.language||'']).some(function(x){return /^ja\b/i.test(x)})){
+try{s=localStorage.getItem('terrapin-ja-hint')}catch(e){s=null}if(s!=='closed')d.classList.add('hint')}})();
+</script>
+</head>
+<body>
+<a class="skip" href="#main">{c.skip}</a>
+{lang === 'en' && (
+  <div class="jahint"><div class="wrap" lang="ja"><span>{c.langHint.text}</span><a href={pathFor('ja')} hreflang="ja">{c.langHint.link}</a><button type="button" id="hint-close">{c.langHint.close}</button></div></div>
+)}
+<header>
+  <div class="wrap bar">
+    <a class="brand" href={pathFor(lang)} aria-label={c.nav.home}><img class="th-dark" src={logoDark} alt="" width="128" height="28"><img class="th-light" src={logoLight} alt="" width="128" height="28"></a>
+    <div class="tools">
+      <nav aria-label={c.nav.language}><span class="seg">
+        {(['en', 'ja'] as const).map((l) => (
+          <a href={pathFor(l)} lang={l} hreflang={l} aria-current={l === lang ? 'page' : undefined}>{langName[l]}</a>
+        ))}
+      </span></nav>
+      <span class="seg theme-seg"><button type="button" id="theme" data-labels={JSON.stringify(c.nav.themes)} data-name={c.nav.appearance}>{c.nav.themes.auto}</button></span>
+    </div>
+  </div>
+</header>
+<slot />
+<footer>
+  <div class="wrap row">
+    <span class="flogo"><img class="th-dark" src={logoDark} alt="Terrapin" width="101" height="22"><img class="th-light" src={logoLight} alt="Terrapin" width="101" height="22"></span>
+    <span>{c.footer.license}</span>
+    <a href={release.repoUrl}>{c.footer.source}</a>
+    <a href={release.repoUrl + c.footer.changelogPath}>{c.footer.changelog}</a>
+    <span>{c.footer.disclaimer}</span>
+  </div>
+  <div id="end" aria-hidden="true"></div>
+</footer>
+<script is:inline>
+(function(){var d=document.documentElement;
+// 明暗の切り替え（自動 → 明 → 暗）。自動のときは保存した値を消す
+var b=document.getElementById('theme'),order=['auto','light','dark'],lab=JSON.parse(b.getAttribute('data-labels'));
+function cur(){return d.getAttribute('data-theme')||'auto'}
+function show(){var t=cur();b.textContent=lab[t];b.setAttribute('aria-label',b.getAttribute('data-name')+': '+lab[t])}
+b.addEventListener('click',function(){var t=order[(order.indexOf(cur())+1)%3];
+if(t==='auto')d.removeAttribute('data-theme');else d.setAttribute('data-theme',t);
+try{if(t==='auto')localStorage.removeItem('terrapin-theme');else localStorage.setItem('terrapin-theme',t)}catch(e){}show()});show();
+var h=document.getElementById('hint-close');
+if(h)h.addEventListener('click',function(){d.classList.remove('hint');try{localStorage.setItem('terrapin-ja-hint','closed')}catch(e){}});
+})();
+</script>
+</body>
+</html>

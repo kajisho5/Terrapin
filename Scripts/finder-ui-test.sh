@@ -11,7 +11,12 @@
 # 画面テストの実行役はサンドボックスの中で動き、監視フォルダに書けない。そのため、ブランチの切り替えやコミットは
 # このスクリプトが合間に行い、テストは読む・操作するだけにする。Finder の窓の用意（リスト表示・位置）は osascript で行う
 # （GitHub の macOS の実行機には、osascript と bash に Finder・System Events を操作する許可が入っている）。
-# 判定があいまいなもの（バッジの画素）は合否にせず INFO として数と画像を残す。失敗は FAIL として数える。
+# 判定があいまいなもの（追加のバッジ（青）の画素）は合否にせず INFO として数と画像を残す。失敗は FAIL として数える。
+#
+# 常駐（Host）は ~/Applications/Terrapin.app から動いている。テストの対象のアプリ（xctestrun の UITargetAppPath）が
+# 既定のビルドの場所のままだと、テストの中の XCUIApplication(bundleIdentifier: "com.seventh-well.terrapin") は
+# 動いている常駐を見ない（未起動の扱いになり、開いた Commit 画面を見つけられない）。そのため、画面テストのビルドが
+# 作った xctestrun を写して UITargetAppPath を導入先に書き換え、それで動かす（prepare_xctestrun）。
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 
@@ -25,8 +30,15 @@ REPO="$WATCHED/finder-shop"
 OUTSIDE="$WATCHED/finder-outside"
 SWITCHED_BRANCH="feature/finder-check"
 START="$(date '+%Y-%m-%d %H:%M:%S')"
-# バッジの色の画素がこれより少なければ「出ている」とは言わない（16x16 のバッジ 1 つで 100 前後の見込み）。
-BADGE_MIN_PIXELS=20
+# バッジの色の画素がこれより少なければ「出ている」とは言わない（倍率 1 の画面での数。倍率の 2 乗を掛けて使う）。
+# 実行 46321243887（1024x768・倍率 1・リスト表示）では、バッジは 1 つ 8x8 画素ほどで、色が合う画素は
+# 橙 18・緑 14・青 8。窓の中のほかの場所に、橙・緑・青の画素は 0 だった。
+BADGE_MIN_PIXELS_1X=6
+# 画面テストのビルド（Scripts/ui-test.sh）が作る xctestrun の場所と、UITargetAppPath を書き換えた写し。
+# __TESTROOT__ は xctestrun のあるフォルダを指すので、写しも同じフォルダに置く。
+PRODUCTS="build/Build/Products"
+XCTESTRUN="$PRODUCTS/terrapin-finder-ui-test.xctestrun"
+PLISTBUDDY="/usr/libexec/PlistBuddy"
 
 mkdir -p "$OUT"
 SUMMARY="$OUT/summary.txt"
@@ -84,18 +96,62 @@ APPLESCRIPT
   return 1
 }
 
+# 画面テストのビルドが作った xctestrun を写し、TerrapinUITests の UITargetAppPath を $APP にする。
+# xctestrun には形式が 2 つある（1: 最上位にテストの対象ごとの辞書、2: TestConfigurations の中の TestTargets の配列）。
+prepare_xctestrun() {
+  local source changed=0 c t name key
+  # 写しそのものは除き、いちばん新しいものを使う。
+  source="$(ls -t "$PRODUCTS"/*.xctestrun 2>/dev/null | grep -vF "$(basename "$XCTESTRUN")" | head -n 1)"
+  if [ -z "$source" ]; then
+    echo "xctestrun が $PRODUCTS に無い" >> "$CMDLOG"
+    return 1
+  fi
+  echo "xctestrun: $source -> $XCTESTRUN" >> "$CMDLOG"
+  cp "$source" "$XCTESTRUN" || return 1
+  if "$PLISTBUDDY" -c "Print :TestConfigurations" "$XCTESTRUN" > /dev/null 2>&1; then
+    c=0
+    while "$PLISTBUDDY" -c "Print :TestConfigurations:$c" "$XCTESTRUN" > /dev/null 2>&1; do
+      t=0
+      while name="$("$PLISTBUDDY" -c "Print :TestConfigurations:$c:TestTargets:$t:BlueprintName" "$XCTESTRUN" 2>/dev/null)"; do
+        if [ "$name" = "TerrapinUITests" ]; then
+          key=":TestConfigurations:$c:TestTargets:$t:UITargetAppPath"
+          set_ui_target_app_path "$key" || return 1
+          changed=$((changed + 1))
+        fi
+        t=$((t + 1))
+      done
+      c=$((c + 1))
+    done
+  elif "$PLISTBUDDY" -c "Print :TerrapinUITests" "$XCTESTRUN" > /dev/null 2>&1; then
+    set_ui_target_app_path ":TerrapinUITests:UITargetAppPath" || return 1
+    changed=1
+  fi
+  echo "UITargetAppPath を書き換えた数: $changed" >> "$CMDLOG"
+  [ "$changed" -gt 0 ]
+}
+set_ui_target_app_path() { # set_ui_target_app_path <PlistBuddy のキー>
+  echo "${1}（前）:$("$PLISTBUDDY" -c "Print $1" "$XCTESTRUN" 2>&1)" >> "$CMDLOG"
+  "$PLISTBUDDY" -c "Set $1 \"$APP\"" "$XCTESTRUN" >> "$CMDLOG" 2>&1 || return 1
+  [ "$("$PLISTBUDDY" -c "Print $1" "$XCTESTRUN" 2>/dev/null)" = "$APP" ]
+}
+
 # FinderIntegrationUITests のテストを 1 本動かし、結果を記録する。
+# xctestrun を用意できなかったときは、これまでどおりスキームで動かす（Commit 画面の確認は常駐を見られずに失敗する。
+# その原因は「1. 前提」の FAIL に出ている）。
 run_ui_test() { # run_ui_test <テスト名> <説明> <ブランチ名>
   local method="$1" name="$2" branch="$3"
   local result="$OUT/$method.xcresult"
   rm -rf "$result"
+  if [ "$xctestrun_ready" = "yes" ]; then
+    set -- -xctestrun "$XCTESTRUN"
+  else
+    set -- -project Terrapin.xcodeproj -scheme Terrapin -derivedDataPath build
+  fi
   TEST_RUNNER_TERRAPIN_FINDER_UITEST_REPO="$REPO" \
   TEST_RUNNER_TERRAPIN_FINDER_UITEST_OUTSIDE="$OUTSIDE" \
   TEST_RUNNER_TERRAPIN_FINDER_UITEST_BRANCH="$branch" \
     xcodebuild test-without-building \
-      -project Terrapin.xcodeproj \
-      -scheme Terrapin \
-      -derivedDataPath build \
+      "$@" \
       -destination 'platform=macOS' \
       -only-testing:"TerrapinUITests/FinderIntegrationUITests/$method" \
       -resultBundlePath "$result" \
@@ -152,6 +208,13 @@ capture_badges() { # capture_badges <名前>
 pixels() { # pixels <名前> <状態>
   awk -v state="$2" '$1 == state { print $2 }' "$OUT/$1.txt" 2>/dev/null
 }
+# バッジ 1 つ分とみなす最少の画素数（画面の倍率の 2 乗を掛ける）。倍率は badge-pixels.py の先頭行（# image ... scale <倍率>）。
+badge_min_pixels() { # badge_min_pixels <名前>
+  awk -v base="$BADGE_MIN_PIXELS_1X" '
+    $1 == "#" { for (i = 1; i < NF; i++) if ($i == "scale") scale = $(i + 1) }
+    END { if (scale == "") scale = 1; printf "%d\n", base * scale * scale + 0.5 }
+  ' "$OUT/$1.txt" 2>/dev/null
+}
 
 echo "== 1. 前提（smoke-test.sh が作った状態）"
 if [ -d "$REPO/.git" ] && [ -f "$OUTSIDE/readme.txt" ]; then
@@ -183,6 +246,13 @@ if grep -q "^+.*$EXT_ID" "$OUT/pluginkit.txt"; then
   record PASS "Finder 拡張が有効になっている"
 else
   record FAIL "Finder 拡張が有効になっている"
+fi
+xctestrun_ready=no
+if prepare_xctestrun; then
+  xctestrun_ready=yes
+  record PASS "画面テストの対象のアプリを導入先（${APP}）にした xctestrun を用意した"
+else
+  record FAIL "画面テストの対象のアプリを導入先（${APP}）にした xctestrun を用意した（commands.log を見る）"
 fi
 
 echo "== 2. Finder の表示の固定（リスト表示）とツールバー"
@@ -237,15 +307,18 @@ if open_finder_window "$REPO"; then
     modified_before="$(pixels badges-before modified)"
     added_before="$(pixels badges-before added)"
     clean_before="$(pixels badges-before clean)"
-    if [ "${modified_before:-0}" -ge "$BADGE_MIN_PIXELS" ]; then
-      record PASS "変更のあるファイルのバッジ（橙）の画素がある（${modified_before}）"
+    badge_min="$(badge_min_pixels badges-before)"
+    if [ "${modified_before:-0}" -ge "${badge_min:-6}" ]; then
+      record PASS "変更のあるファイルのバッジ（橙）の画素がある（${modified_before}。バッジ 1 つ分の下限 ${badge_min}）"
     else
-      record INFO "変更のあるファイルのバッジ（橙）の画素が少ない（${modified_before:-不明}。あいまいなので合否にしない。badges-before.png）"
+      record FAIL "変更のあるファイルのバッジ（橙）の画素がある（${modified_before:-不明}。バッジ 1 つ分の下限 ${badge_min:-不明}。badges-before.png）"
     fi
-    if [ "${added_before:-0}" -ge "$BADGE_MIN_PIXELS" ]; then
-      record PASS "追加したファイルのバッジ（青）の画素がある（${added_before}）"
+    # 青は、画面に描かれた色（実行 46321243887 では 1470f6 前後）が見本の色（2f81f7）から R で 27 ずれ、
+    # 許す差（28）の境目にある。数が安定するとは言えないので合否にしない。
+    if [ "${added_before:-0}" -ge "${badge_min:-6}" ]; then
+      record INFO "追加したファイルのバッジ（青）の画素がある（${added_before}。色のずれが許す差の境目なので合否にしない）"
     else
-      record INFO "追加したファイルのバッジ（青）の画素が少ない（${added_before:-不明}。あいまいなので合否にしない）"
+      record INFO "追加したファイルのバッジ（青）の画素が少ない（${added_before:-不明}。色のずれが許す差の境目なので合否にしない。badges-before.png）"
     fi
   fi
   run_ui_test testContextMenuOnModifiedFileShowsCommitSyncDiffAndSubmenu \
@@ -300,11 +373,13 @@ if git -C "$REPO" add -A >> "$CMDLOG" 2>&1 \
     modified_after="$(pixels badges-after modified)"
     clean_after="$(pixels badges-after clean)"
     echo "バッジの画素: 変更 ${modified_before} -> ${modified_after:-不明}、変更なし ${clean_before:-不明} -> ${clean_after:-不明}" | tee -a "$CMDLOG"
-    if [ "${modified_before:-0}" -ge "$BADGE_MIN_PIXELS" ] && [ "${modified_after:-0}" -le $((modified_before / 4)) ] \
-       && [ "${clean_after:-0}" -gt "${clean_before:-0}" ]; then
+    # 変更のバッジ（橙）は 1 つ分以上あったものが 4 分の 1 以下になり、変更なし（緑）はバッジ 1 つ分以上増える。
+    if [ "${modified_before:-0}" -ge "${badge_min:-6}" ] && [ -n "${modified_after:-}" ] && [ -n "${clean_after:-}" ] \
+       && [ "$modified_after" -le $((modified_before / 4)) ] \
+       && [ "$clean_after" -ge $((${clean_before:-0} + ${badge_min:-6})) ]; then
       record PASS "コミット後、変更のバッジ（橙）が消え、変更なしのバッジ（緑）が増える（橙 ${modified_before} -> ${modified_after}、緑 ${clean_before} -> ${clean_after}）"
     else
-      record INFO "コミット前後のバッジの画素の差があいまい（橙 ${modified_before} -> ${modified_after:-不明}、緑 ${clean_before:-不明} -> ${clean_after:-不明}。badges-before.png と badges-after.png）"
+      record FAIL "コミット後、変更のバッジ（橙）が消え、変更なしのバッジ（緑）が増える（橙 ${modified_before} -> ${modified_after:-不明}、緑 ${clean_before:-不明} -> ${clean_after:-不明}。badges-before.png と badges-after.png）"
     fi
   fi
 else

@@ -36,15 +36,17 @@ final class FSMonitorSettingsUITests: TerrapinUITestCase {
         return (app, window)
     }
 
-    /// 行の切り替え（Form の中の Toggle は環境で種類が変わるので順に探す）。無ければ nil。
+    /// 行の切り替え（Form の中の Toggle は環境で種類が変わる）。無ければ nil。
+    /// 種類を問わず識別子で 1 回だけ待ち、出てから種類を選ぶ（スイッチだけを時間切れまで待つと、
+    /// チェックボックスになる環境では毎回その分を待つ。実行 46321243887 では 10 秒と 15 秒を待っていた）。
     private func speedUpToggle(for folder: URL, in window: XCUIElement, timeout: TimeInterval) -> XCUIElement? {
         let identifier = "settings-fsmonitor-toggle-\(watchedFolderKey(folder))"
-        let switchElement = identified(identifier, in: window.switches)
-        if switchElement.waitForExistence(timeout: timeout) { return switchElement }
-        let checkBox = identified(identifier, in: window.checkBoxes)
-        if checkBox.exists { return checkBox }
         let element = anyElement(identifier, in: window)
-        return element.exists ? element : nil
+        guard element.waitForExistence(timeout: timeout) else { return nil }
+        let switchElement = identified(identifier, in: window.switches)
+        if switchElement.exists { return switchElement }
+        let checkBox = identified(identifier, in: window.checkBoxes)
+        return checkBox.exists ? checkBox : element
     }
 
     /// このリポジトリの local 設定に core.fsmonitor があるか。

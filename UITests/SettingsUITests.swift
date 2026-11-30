@@ -33,14 +33,15 @@ final class SettingsUITests: TerrapinUITestCase {
     }
 
     /// 識別子の付いたスイッチ・チェックボックス（Form の中の Toggle は環境で種類が変わる）。
+    /// 種類を問わず識別子で 1 回だけ待ち、出てから種類を選ぶ（スイッチだけを時間切れまで待つと、
+    /// チェックボックスになる環境では毎回その分を待つ）。
     private func settingsToggle(_ identifier: String, in window: XCUIElement) -> XCUIElement {
-        let switchElement = window.switches[identifier].firstMatch
-        if switchElement.waitForExistence(timeout: 5) { return switchElement }
-        let checkBox = window.checkBoxes[identifier].firstMatch
-        if checkBox.waitForExistence(timeout: 2) { return checkBox }
         let element = anyElement(identifier, in: window)
-        XCTAssertTrue(element.waitForExistence(timeout: 2), "切り替え \(identifier) が見つからない")
-        return element
+        XCTAssertTrue(element.waitForExistence(timeout: 9), "切り替え \(identifier) が見つからない")
+        let switchElement = window.switches[identifier].firstMatch
+        if switchElement.exists { return switchElement }
+        let checkBox = window.checkBoxes[identifier].firstMatch
+        return checkBox.exists ? checkBox : element
     }
 
     /// メニュー型の Picker（popUpButton）を開いて項目を選ぶ。

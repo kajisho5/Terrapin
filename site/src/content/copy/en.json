@@ -89,8 +89,11 @@
     "caption": "The real Log window (left side, dark appearance)."
   },
   "settings": {
-    "title": ["One check a day,", "and you can turn it off."],
-    "body": ["The only request Terrapin makes on its own is a check for a new version, at most once a day. You can turn it off in Settings."],
+    "title": ["No requests of its own", "unless you turn them on."],
+    "body": [
+      "By default, Terrapin makes no network requests of its own. If you turn on the new-version check in Settings, it asks GitHub for the latest public release at most once a day, and sends no information about you or your repositories. There is no analytics, crash reporting or usage reporting.",
+      "Git network operations such as Clone, Fetch, Pull and Push are run by your Mac's git when you start them."
+    ],
     "reqTitle": "Requirements",
     "verified": "verified",
     "notVerified": "not yet verified",

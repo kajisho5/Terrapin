@@ -30,6 +30,10 @@ jobs:
         run: swift test --package-path Packages/TerrapinCore
       - name: TerrapinIPC
         run: swift test --package-path Packages/TerrapinIPC
+      - name: 通信の検査（自分から通信する箇所が UpdateNotifier だけであること）
+        run: |
+          python3 -I -m unittest discover -s Scripts/tests
+          python3 -I Scripts/check-network-use.py
       - name: 大きなリポジトリでの速度計測（1 万・10 万ファイル）
         # 計測が目的で、合否を決めるものではない。git の設定ごとの計測（fsmonitor など）は
         # 実行機によって動かないことがあるので、失敗しても全体の失敗にはしない（結果は成果物で確かめる）。

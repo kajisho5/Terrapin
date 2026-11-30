@@ -133,7 +133,28 @@ brew install xcodegen
 確認用のコマンド: `--agent-identity`（動いている常駐サービスの場所とバージョンを表示し、このアプリと同じなら終了コード 0）、`--reregister-agent`（登録を解除してから登録し直す）。
 
 ## 通信について
-Terrapin が自分から通信するのは、新しいバージョンの確認だけです。1 日に 1 回まで、GitHub の公開リリースの情報（`https://api.github.com/repos/kajisho5/Terrapin/releases/latest`）を普通の GET で問い合わせます。User-Agent は `Terrapin/<バージョン>` で、利用者やリポジトリの情報は送りません。設定の「一般」→「新しいバージョン」で止められます（Git の Pull・Push などの通信は、Mac の `git` が行います）。
+Terrapin は初期設定では自分から通信しません。自分から通信するのは、設定で新しいバージョンの確認をオンにしたときだけです。
+
+### 新しいバージョンの確認
+設定の「一般」→「新しいバージョン」にある「新しいバージョンを自動で確認する」は、初期設定でオフです。オンにすると、1 日に 1 回まで、GitHub の公開リリースの情報（`https://api.github.com/repos/kajisho5/Terrapin/releases/latest`）を普通の GET で問い合わせます。オフのあいだは問い合わせません。「今すぐ確認」は押したときだけ同じ問い合わせをします。
+
+- 送るもの: 要求そのものと、Terrapin が付ける 3 つの見出し（`User-Agent: Terrapin/<バージョン>`、`Accept`、`Accept-Language: en`）だけです。どの通信とも同じく、GitHub には利用者の IP アドレスが届きます。クッキーも手元の保存（キャッシュ）も使いません。
+- 送らないもの: 利用者の名前、リポジトリの名前や中身、フォルダの場所、Mac の情報、利用者を見分ける番号。
+- 結果: 新しいバージョンがあれば、メニューバーのメニューに知らせを出すだけです。ダウンロードも入れ替えもしません。
+
+### 利用者の操作で Mac の git が行う通信
+Clone、Fetch、Pull、Push、Sync、Submodule の更新、Git LFS の取得とロック、git svn は、利用者が画面で操作したときに、Mac の `git` が行います。接続先と認証は、git・ssh・credential helper の設定のとおりです。Terrapin が自分で Fetch などを動かすことはなく、バックグラウンドで Fetch する仕組みもありません。認証の入力は Terrapin の窓で受けて git に渡しますが、保存はしません。
+
+利用者が押したときだけ起きることが、ほかに 3 つあります。
+- リリースのページや課題管理システムのリンクを、既定のブラウザで開きます。通信するのはブラウザです。
+- Daemon の窓で `git daemon` を始めます。待ち受けは初期設定ではこのコンピュータの中だけです。
+- 登録したクライアント側フックを実行します。フックが何をするかは、登録した利用者しだいです。
+
+### ないもの
+アクセス解析、クラッシュの報告、利用状況の送信はありません。Finder 拡張はサンドボックスの中で動き、通信の許可を持ちません。
+
+### 確かめ方
+`Scripts/check-network-use.py` が Swift のコードを走査し、通信の API が `App/Sources/UpdateNotifier.swift` のほかに無いことを調べます。CI でもプルリクエストごとに実行します。Mac の実機で通信を観測した確認はしていません。macOS 自体の通信と、Terrapin が起動する外部のプログラム（git が呼ぶ credential helper や ssh、環境変数を読むために起動後に 1 回だけ起動するログインシェルとその設定ファイル、クライアント側フック）は、この検査の外です。
 
 ## ライセンス
 [Apache License 2.0](LICENSE) です。著作権は SEVENTHWELL にあります（[NOTICE](NOTICE)）。同梱している第三者の部品は無く、詳しくは [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md) にあります。

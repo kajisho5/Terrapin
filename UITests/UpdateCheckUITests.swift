@@ -1,6 +1,7 @@
 import XCTest
 
-/// 設定「一般」の「新しいバージョン」→「今すぐ確認」と、メニューバーのメニューに出る知らせを確かめるテスト。
+/// 設定「一般」の「新しいバージョン」（既定はオフ）→「今すぐ確認」と、メニューバーのメニューに出る知らせを確かめるテスト。
+/// 「今すぐ確認」は、自動の確認がオフでも、押したときだけ問い合わせる。
 ///
 /// 本物の通信はしない。`TERRAPIN_UITEST_UPDATE_RESPONSE`（`UpdateNotifier.uiTestResponsePathKey`）で、
 /// GitHub の「最新のリリース」の応答の見本（架空の中身）のファイルを読ませる。
@@ -33,6 +34,52 @@ final class UpdateCheckUITests: TerrapinUITestCase {
         waitUntilEnabled(button)
         button.click()
         return (app, window)
+    }
+
+    /// 「一般」の「新しいバージョンを自動で確認する」の切り替え（Form の中の Toggle は環境で種類が変わる）。
+    private func automaticToggle(in window: XCUIElement) -> XCUIElement {
+        let identifier = "settings-update-automatic"
+        XCTAssertTrue(anyElement(identifier, in: window).waitForExistence(timeout: 15), "「新しいバージョンを自動で確認する」が見つからない")
+        let switchElement = identified(identifier, in: window.switches)
+        if switchElement.exists { return switchElement }
+        let checkBox = identified(identifier, in: window.checkBoxes)
+        return checkBox.exists ? checkBox : anyElement(identifier, in: window)
+    }
+
+    /// 切り替えが入っているか（スイッチやチェックボックスの value は "1" / "0" か数）。
+    private func isOn(_ toggle: XCUIElement) -> Bool {
+        let value = "\(toggle.value ?? "")"
+        return value == "1" || value == "true"
+    }
+
+    /// 何も保存していない状態では、新しいバージョンの自動の確認はオフ。説明も、オフのあいだは自分から通信しないと伝える。
+    func testAutomaticCheckIsOffByDefault() throws {
+        let app = launch(action: "settings")
+        defer { app.terminate() }
+        let window = waitForWindow(app, title: windowTitle)
+        chooseSettingsTab("一般", in: window)
+
+        let toggle = automaticToggle(in: window)
+        XCTAssertFalse(isOn(toggle), "既定でオンになっている: \(shownText(toggle)) / \(String(describing: toggle.value))")
+        waitForText(identifier: "settings-update-description", containing: "オフのあいだ、Terrapin は自分からは通信しません", in: window)
+    }
+
+    /// オンにした設定は、開き直しても残る（保存した値は、既定が変わっても書き換えない）。
+    func testAutomaticCheckChoiceSurvivesRelaunch() throws {
+        let first = launch(action: "settings")
+        let firstWindow = waitForWindow(first, title: windowTitle)
+        chooseSettingsTab("一般", in: firstWindow)
+        let toggle = automaticToggle(in: firstWindow)
+        XCTAssertFalse(isOn(toggle), "最初からオンになっている")
+        toggle.click()
+        waitUntil("切り替えがオンになる") { self.isOn(self.automaticToggle(in: firstWindow)) }
+        first.terminate()
+
+        let second = launch(action: "settings", extraEnvironment: ["TERRAPIN_UITEST_KEEP_PREFERENCES": "1"])
+        defer { second.terminate() }
+        let secondWindow = waitForWindow(second, title: windowTitle)
+        chooseSettingsTab("一般", in: secondWindow)
+        XCTAssertTrue(isOn(automaticToggle(in: secondWindow)), "開き直すとオフに戻っている")
     }
 
     /// 公開されている最新のリリースが自分より古ければ「最新です」と出る。メニューに知らせは出ない。

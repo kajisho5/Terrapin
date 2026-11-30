@@ -137,7 +137,28 @@ The full list is in [docs/VERIFICATION.md](docs/VERIFICATION.md), and the steps 
 Commands for checking: `--agent-identity` (shows the location and version of the running background service, and exits with code 0 if it matches this app) and `--reregister-agent` (unregisters, then registers again).
 
 ## Network use
-The only network access Terrapin makes on its own is checking for a new version. At most once a day, it sends a plain GET request for GitHub's public release information (`https://api.github.com/repos/kajisho5/Terrapin/releases/latest`). The User-Agent is `Terrapin/<version>`, and no information about you or your repositories is sent. You can turn this off in Settings under 「一般」 (General) > 「新しいバージョン」 (New Version). (Network operations such as Git Pull and Push are done by your Mac's `git`.)
+By default, Terrapin makes no network requests of its own. It makes one only if you turn on the new-version check, described below.
+
+### Checking for a new version
+In Settings under 「一般」 (General) > 「新しいバージョン」 (New Version), the switch 「新しいバージョンを自動で確認する」 (check for new versions automatically) is off by default. If you turn it on, Terrapin sends a plain GET request for GitHub's public release information (`https://api.github.com/repos/kajisho5/Terrapin/releases/latest`) at most once a day. While it is off, Terrapin does not send it. 「今すぐ確認」 (Check Now) sends the same request only when you press it.
+
+- Sent: the request itself and three headers that Terrapin sets (`User-Agent: Terrapin/<version>`, `Accept`, `Accept-Language: en`). As with any request, GitHub sees your IP address. Cookies and the local cache are not used.
+- Not sent: your name, the names or contents of your repositories, folder locations, information about your Mac, or any identifier of you.
+- Result: if there is a newer version, Terrapin only shows a notice in the menu bar menu. It downloads and installs nothing.
+
+### Network operations you start (done by your Mac's `git`)
+Clone, Fetch, Pull, Push, Sync, updating submodules, Git LFS fetch and locks, and `git svn` are run by the `git` on your Mac when you start them in a window. The servers and the authentication follow your git, ssh and credential helper settings. Terrapin never runs Fetch or the like by itself, and there is no background fetch. Terrapin takes your password or passphrase in its own window and hands it to git, and does not store it.
+
+Three other things happen only when you press something:
+- Terrapin opens the release page or an issue tracker link in your default browser. The browser makes the request.
+- In the Daemon window, Terrapin starts `git daemon`. By default it listens only on this computer.
+- Terrapin runs the client-side hooks you registered. What a hook does is up to the person who registered it.
+
+### What does not exist
+There is no analytics, crash reporting or usage reporting. The Finder extension runs in the sandbox and has no network permission.
+
+### How this is checked
+`Scripts/check-network-use.py` scans the Swift code and fails if a network API appears anywhere other than `App/Sources/UpdateNotifier.swift`. CI runs it on every pull request. Network traffic has not been observed on a physical Mac. Network use by macOS itself, and by the external programs that Terrapin starts (the credential helper and ssh that git calls, the login shell that Terrapin starts once after launch to read environment variables and its configuration files, and client-side hooks), is outside this check.
 
 ## License
 Terrapin is licensed under the [Apache License 2.0](LICENSE). Copyright SEVENTHWELL ([NOTICE](NOTICE)). No third-party components are bundled; see [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md) for details.

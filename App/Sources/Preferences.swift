@@ -93,9 +93,10 @@ enum Preferences {
     private static let availableUpdateVersionKey = "availableUpdateVersion"
     private static let availableUpdatePageKey = "availableUpdatePage"
 
-    /// 新しいバージョンを自動で確認するか。既定は確認する。
+    /// 新しいバージョンを自動で確認するか。既定は確認しない（利用者がオンにするまで、自分からは通信しない）。
+    /// すでに保存された値は、オンでもオフでも変えない。
     static var checkForUpdatesAutomatically: Bool {
-        get { defaults.object(forKey: checkForUpdatesKey) as? Bool ?? true }
+        get { UpdateCheck.automaticCheckEnabled(stored: defaults.object(forKey: checkForUpdatesKey) as? Bool) }
         set { defaults.set(newValue, forKey: checkForUpdatesKey) }
     }
 

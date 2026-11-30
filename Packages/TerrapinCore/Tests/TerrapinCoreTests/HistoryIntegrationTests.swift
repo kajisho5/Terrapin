@@ -708,7 +708,12 @@ final class HistoryIntegrationTests: XCTestCase {
         XCTAssertTrue(message.contains("cart.txt") && message.contains("何も変わっていません"), message)
 
         // 重ならない: 手元の変更は payment.txt だけ（v1 と v2 で同じ）。未追跡のファイルも残る。
+        // cart.txt は中身を先端と同じに戻すが、時刻は索引の記録とずらす（保存し直しただけのファイルで Keep が止まらないこと）。
         try write("cart.txt", "v2\n")
+        try FileManager.default.setAttributes(
+            [.modificationDate: Date(timeIntervalSinceNow: 120)],
+            ofItemAtPath: URL(fileURLWithPath: root).appendingPathComponent("cart.txt").path
+        )
         try write("payment.txt", "手元の変更\n")
         try write("memo.txt", "未追跡\n")
         try await sut.reset(to: v1, mode: .keep)

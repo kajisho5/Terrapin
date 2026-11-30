@@ -112,6 +112,14 @@ extension HistoryOperations {
         case .hard: flag = "--hard"
         case .keep: flag = "--keep"
         }
+        if mode == .keep {
+            // `reset --keep` は索引を読み直さない。中身が同じで時刻だけ変わったファイル（保存し直しただけ、など）があると
+            // "Entry ... not uptodate. Cannot merge." で止まるので、先に索引の時刻の情報を読み直す。
+            // 読み直しが失敗しても（未マージの項目があるときなど）、判断は続く reset に任せる。失敗の理由は reset が出す。
+            do {
+                try await runner.run(["update-index", "-q", "--refresh"], in: root)
+            } catch let error as GitError where error.kind != .launchFailed {}
+        }
         do {
             try await runner.run(["reset", "-q", flag, hash, "--"], in: root)
         } catch let error as GitError where mode == .keep && error.kind != .launchFailed {

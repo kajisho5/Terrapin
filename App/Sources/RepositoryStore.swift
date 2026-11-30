@@ -166,9 +166,12 @@ actor RepositoryStore {
         }
         guard let service else { return (entries[root]?.snapshot, false) }
         let task = Task { () -> Outcome in
+            // origin の読み取りは、状態の読み取りと並べて走らせる（順に走らせると、保存からバッジの更新までが
+            // git の起動 1 回ぶん遅くなる）。状態が読めなかったときは、結果を使わない。
+            async let remotePage = Self.readHasRemotePage(root: root, runner: service.runner)
             do {
                 let snapshot = try await service.snapshot(root: root)
-                return .loaded(snapshot, hasRemotePage: await Self.readHasRemotePage(root: root, runner: service.runner))
+                return .loaded(snapshot, hasRemotePage: await remotePage)
             } catch let error as GitError where error.kind == .notARepository {
                 return .gone
             } catch {
@@ -234,6 +237,9 @@ actor RepositoryStore {
         do {
             return try await RemoteWebRepository.origin(root: root, runner: runner) != nil
         } catch {
+            // リポジトリでない・持ち主が違うときは、状態の読み取りの側が理由をログに残す。ここでは重ねて書かない。
+            if let gitError = error as? GitError, gitError.kind == .notARepository { return nil }
+            if SafeDirectory.detect(error) != nil { return nil }
             Log.host.error("remote page lookup failed: \(String(describing: error), privacy: .public)")
             return nil
         }

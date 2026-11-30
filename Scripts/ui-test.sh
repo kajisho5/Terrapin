@@ -8,7 +8,7 @@
 # ビルド（build-for-testing）と実行（test-without-building）の 2 段に分ける。`xcodebuild test` は xctestrun を
 # 残さないが、build-for-testing は xctestrun（テストの実行の設定）をビルドの置き場所（build/Build/Products）に書く
 # （TN2339・xcodebuild.xctestrun(5)）。Finder の確認（Scripts/finder-ui-test.sh）は、その xctestrun を写して
-# テストの対象のアプリを導入先に替えて使う。ビルドも実行も 1 回ずつで、`xcodebuild test` と同じ量の仕事になる。
+# テストの対象のアプリの指定を取り除いて使う。ビルドも実行も 1 回ずつで、`xcodebuild test` と同じ量の仕事になる。
 set -uo pipefail
 cd "$(dirname "$0")/.."
 result_bundle=build/uitest.xcresult

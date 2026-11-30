@@ -82,67 +82,15 @@ jobs:
             --lifetime 5400 > build/lfs-test-server/server.err 2>&1 &
           for i in $(seq 50); do [ -f build/lfs-test-server/port ] && break; sleep 0.2; done
           echo "port: $(cat build/lfs-test-server/port)"
-      - name: 認証つきの git の HTTP のテスト用サーバーを立てる（画面テストの認証の入力の確認に使う）
-        # LFS のサーバーと同じ理由で、先にここで立てる。127.0.0.1 だけで待ち受ける。利用者名と合言葉は架空のテスト用の値。
-        # 実行役はこのフォルダに書けないので、リポジトリはサーバーが認証の通った最初の要求で template.git から写して作る。
-        # 実行役は port・auth.log・root・template.git を読む（次の手順で TEST_RUNNER_ を付けた環境変数で場所を渡す）。
-        #
-        # この python は macOS のローカルネットワークのプライバシー（Apple TN3179）の対象になる（Terminal・SSH から動かした
-        # コマンドでも root でも launchd のデーモンでもない）。実行 46358972920 では、この手順のサーバーが 14 秒たっても
-        # 待ち受けを始めず、画面に「Allow “Python” to find devices on local networks?」の窓が出ていた（test-servers.png。
-        # 実行 46348467019 で画面テストの 2 本の押す先を覆った com.apple.UserNotificationCenter の窓と同じ位置と大きさ）。
-        # 同じ python で直前に立てる LFS のサーバー（1 秒以内に待ち受ける）と起動を比べると、違いは待ち受けの前に子プロセス
-        # （git --exec-path、前は template.git を作る git も）を作ることだけだった。そこで、
-        # - template.git と git-http-backend の場所は、ここで（前面で、疎通確認と同じ git で）先に用意して渡し、サーバーは
-        #   待ち受けまで子プロセスを作らない（LFS のサーバーと同じ起動の形）。
-        # - 画面テストの前に、ここで認証つきの要求を 1 回送る（サーバーが git を呼ぶ形を、画面テストより前に一度通す）。
-        # - 待ち受けが 10 秒で始まらないとき・要求が 30 秒で終わらないときは、ここで止める。サーバーには呼び出しの履歴を
-        #   書かせ（SIGUSR1）、プロセスの状態と画面を残す。うまくいったときも画面を撮る（smoke-output/test-servers.png）。
-        run: |
-          mkdir -p build/http-test-server/root smoke-output
-          template=build/http-test-server/template.git
-          (
-            export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
-            export GIT_AUTHOR_NAME="Test User" GIT_AUTHOR_EMAIL=test@example.invalid GIT_AUTHOR_DATE=2026-01-01T09:00:00+0900
-            export GIT_COMMITTER_NAME="Test User" GIT_COMMITTER_EMAIL=test@example.invalid GIT_COMMITTER_DATE=2026-01-01T09:00:00+0900
-            git init --quiet --bare -b main "$template"
-            blob="$(printf '# sample-shop\n' | git --git-dir "$template" hash-object -w --stdin)"
-            tree="$(printf '100644 blob %s\tREADME.md\n' "$blob" | git --git-dir "$template" mktree)"
-            commit="$(git --git-dir "$template" commit-tree "$tree" -m first)"
-            git --git-dir "$template" update-ref refs/heads/main "$commit"
-            git --git-dir "$template" log --oneline main
-          )
-          backend="$(git --exec-path)/git-http-backend"
-          nohup python3 -I Scripts/test-git-http-server.py --root build/http-test-server/root \
-            --user sample-user --password sample-pass-123 \
-            --template "$template" --http-backend "$backend" \
-            --port-file build/http-test-server/port --log build/http-test-server/auth.log \
-            --lifetime 5400 > build/http-test-server/server.err 2>&1 &
-          server=$!
-          stopped() { # stopped <理由>
-            echo "::error::認証つきの git の HTTP のテスト用サーバー: $1"
-            ps -o pid,stat,etime,command -p "$server" || true
-            kill -USR1 "$server" 2> /dev/null && sleep 1
-            cat build/http-test-server/server.err
-            screencapture -x smoke-output/test-servers.png
-            exit 1
-          }
-          for i in $(seq 50); do [ -f build/http-test-server/port ] && break; sleep 0.2; done
-          [ -f build/http-test-server/port ] || stopped "10 秒たっても待ち受けを始めない"
-          port="$(cat build/http-test-server/port)"
-          echo "port: $port"
-          # 認証つきの要求を 1 回（リポジトリ warm-up.git はサーバーが template.git から写して作る）。30 秒で打ち切る。
-          GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_TERMINAL_PROMPT=0 \
-            GIT_HTTP_LOW_SPEED_LIMIT=1 GIT_HTTP_LOW_SPEED_TIME=30 \
-            git ls-remote "http://sample-user:sample-pass-123@127.0.0.1:$port/warm-up.git" main \
-            || stopped "認証つきの要求に答えない"
-          cat build/http-test-server/auth.log
-          screencapture -x smoke-output/test-servers.png
+      # 認証つきの git の HTTP のテスト用サーバーは、ここではまだ立てない。
+      # 実行機で python のサーバーを裏で動かすと、macOS が「ローカルネットワーク」の許可の窓（Allow "Python" to find devices…）を出し、
+      # 画面テストの操作に重なる（実行 46348467019・46358972920 で確認）。原因の切り分けは別の作業（Issue を参照）で続ける。
+      # それまで AuthenticationUITests の 2 本は、これまでどおり理由を出して飛ばされる。
+
       - name: 画面操作のテスト
         # 画面の見た目を撮るテスト（ScreenshotGallery*）は、下の「画面一覧」のジョブで別に動かす（時間がかかるため）。
         env:
           TEST_RUNNER_TERRAPIN_UITEST_LFS_SERVER: ${{ github.workspace }}/build/lfs-test-server
-          TEST_RUNNER_TERRAPIN_UITEST_HTTP_SERVER: ${{ github.workspace }}/build/http-test-server
         run: >
           ./Scripts/ui-test.sh
           -skip-testing:TerrapinUITests/ScreenshotGalleryUITests
@@ -163,8 +111,6 @@ jobs:
           path: |
             smoke-output
             uitest.log
-            build/http-test-server/auth.log
-            build/http-test-server/server.err
           if-no-files-found: warn
 
   # 対応 OS の下限に近い環境での確認（Issue #26）。

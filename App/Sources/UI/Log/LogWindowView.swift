@@ -123,6 +123,7 @@ struct LogToolbar: View {
                 HStack(spacing: 4) {
                     Image(systemName: pathFilter.isFolder ? "folder" : "doc.text")
                         .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
                     Text(pathFilter.displayText)
                         .font(Theme.monospaced)
                         .lineLimit(1)
@@ -131,6 +132,9 @@ struct LogToolbar: View {
                 // 長いパスでも、収まるかの判定では 120 として数える（並べたあとは従来どおり縮む）。
                 .frame(idealWidth: 120)
                 .help(pathFilterHelp(pathFilter))
+                // 印と文字を 1 つの部品にまとめる（読み上げでも画面テストでも、この部品からパスの文字を読めるように。
+                // まとめないと、識別子が印と文字の両方に付き、先に見つかる印には文字が無い）。
+                .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("log-path-filter")
             }
 

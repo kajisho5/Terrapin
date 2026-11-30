@@ -263,6 +263,32 @@ final class PartialCloneMaintenanceUITests: TerrapinUITestCase {
         button.click()
     }
 
+    /// 行の状態の文に `text` が出るまで待つ。出なかったときは、そのとき画面に出ていた文（状態・失敗・お知らせ）と、
+    /// 一時の設定・plist・launchctl の代わりが呼ばれた記録を失敗の文に入れる（Mac の実行機でしか起きない失敗の原因を追えるように）。
+    private func waitForMaintenanceState(
+        _ key: String, containing text: String, in window: XCUIElement, sandbox: MaintenanceSandbox, timeout: TimeInterval = 30
+    ) {
+        let state = anyElement("settings-maintenance-state-\(key)", in: window)
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if state.exists, shownText(state).contains(text) { return }
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        func shown(_ identifier: String) -> String {
+            let element = anyElement(identifier, in: window)
+            return element.exists ? shownText(element) : "（出ていない）"
+        }
+        XCTFail("""
+        状態に「\(text)」が出ない。
+        状態: \(state.exists ? shownText(state) : "（出ていない）")
+        失敗の表示: \(shown("settings-maintenance-error"))
+        お知らせ: \(shown("settings-maintenance-notice"))
+        一時の maintenance.repo: \(registeredRepositories(sandbox))
+        一時の plist: \(sandbox.plists())
+        launchctl の代わりが受けた引数: \(sandbox.launchctlCalls())
+        """)
+    }
+
     /// 一時の global の設定にある `maintenance.repo` の値。
     private func registeredRepositories(_ sandbox: MaintenanceSandbox) -> [String] {
         // 値が 1 つも無いとき、git config --get-all は終了コード 1 で何も出さない。
@@ -311,7 +337,7 @@ final class PartialCloneMaintenanceUITests: TerrapinUITestCase {
         // 登録する。
         pressMaintenanceButton("settings-maintenance-register-\(key)", in: window)
         pressAlertButton(app, title: "登録する")
-        waitForText(identifier: "settings-maintenance-state-\(key)", containing: "登録済み（裏での取得はしません）", in: window)
+        waitForMaintenanceState(key, containing: "登録済み（裏での取得はしません）", in: window, sandbox: sandbox)
         XCTAssertEqual(registeredRepositories(sandbox).count, 1, "一時の global に 1 つ書かれる")
         XCTAssertEqual(try gitLine(["config", "--local", "--get", "maintenance.prefetch.enabled"]), "false")
         XCTAssertEqual(try gitLine(["config", "--local", "--get", "maintenance.auto"]), "false")

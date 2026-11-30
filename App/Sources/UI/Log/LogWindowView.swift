@@ -109,21 +109,27 @@ struct LogToolbar: View {
 
             Spacer(minLength: 8)
 
-            Picker("検索の対象", selection: searchFieldBinding) {
-                Text("メッセージ").tag(LogSearchField.message)
-                Text("作者").tag(LogSearchField.author)
-                Text("ハッシュ").tag(LogSearchField.hash)
-                // パスで絞った履歴では、変更パスの検索は使えない（パスの指定を「両方に当たる」で組み合わせられないため）。
-                if model.pathFilter == nil {
-                    Text("変更パス").tag(LogSearchField.path)
+            // 選択肢の一覧は Menu にして、幅をいま選んでいる名前に合わせる（Picker のメニューは最も長い選択肢の幅になり、
+            // 「変更行の正規表現（-G）」のぶんだけ帯がいつも広くなって、通常の幅でも部品が「ほかの項目」へ移ってしまう）。
+            Menu {
+                Picker("検索の対象", selection: searchFieldBinding) {
+                    Text("メッセージ").tag(LogSearchField.message)
+                    Text("作者").tag(LogSearchField.author)
+                    Text("ハッシュ").tag(LogSearchField.hash)
+                    // パスで絞った履歴では、変更パスの検索は使えない（パスの指定を「両方に当たる」で組み合わせられないため）。
+                    if model.pathFilter == nil {
+                        Text("変更パス").tag(LogSearchField.path)
+                    }
+                    Divider()
+                    // 変更の中身（差分）を探す。-S は文字の数が変わったコミット、-G は追加・削除した行が正規表現に当たるコミット。
+                    Text("増減した文字（-S）").tag(LogSearchField.addedOrRemovedText)
+                    Text("変更行の正規表現（-G）").tag(LogSearchField.changedLines)
                 }
-                Divider()
-                // 変更の中身（差分）を探す。-S は文字の数が変わったコミット、-G は追加・削除した行が正規表現に当たるコミット。
-                Text("増減した文字（-S）").tag(LogSearchField.addedOrRemovedText)
-                Text("変更行の正規表現（-G）").tag(LogSearchField.changedLines)
+                .pickerStyle(.inline)
+                .labelsHidden()
+            } label: {
+                Text(searchFieldTitle)
             }
-            .pickerStyle(.menu)
-            .labelsHidden()
             .fixedSize()
             .help("増減した文字（-S）: その文字の数が増えた・減ったコミットを探します。行を動かしただけのコミットは出ません。変更行の正規表現（-G）: 追加・削除した行が正規表現に当たるコミットを探します。数が変わらなくても出ます。")
             .accessibilityIdentifier("log-search-field")
@@ -247,6 +253,17 @@ struct LogToolbar: View {
 
     private var scopeBinding: Binding<LogScopeChoice> {
         Binding(get: { model.scope }, set: { model.changeScope($0) })
+    }
+
+    private var searchFieldTitle: String {
+        switch model.searchField {
+        case .message: return tr("メッセージ")
+        case .author: return tr("作者")
+        case .hash: return tr("ハッシュ")
+        case .path: return tr("変更パス")
+        case .addedOrRemovedText: return tr("増減した文字（-S）")
+        case .changedLines: return tr("変更行の正規表現（-G）")
+        }
     }
 
     private var searchPlaceholder: String {

@@ -4582,7 +4582,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Extended Regex (-E)"
+            "value" : "Extended (-E)"
           }
         },
         "ja" : {

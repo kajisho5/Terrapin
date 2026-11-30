@@ -48,8 +48,12 @@ fi
 echo "== 失敗したテストと理由"
 grep -E "error:|Test Case .* failed" uitest.log | sort -u || echo "（なし）"
 echo "== 件数"
-grep -E "Executed [0-9]+ test|\*\* TEST" uitest.log | sort -u | tail -n 6
+# 全体の件数（飛ばしの数を含む）は最後の Executed の行。並べ替えて末尾を取ると、桁の多い全体の行が落ちる。
+grep -E "\*\* TEST" uitest.log | sort -u
+grep -E "Executed [0-9]+ test" uitest.log | tail -n 1
 echo "== 通ったテスト: $(grep -cE "Test Case .* passed" uitest.log) 本"
+echo "== 飛ばしたテストと理由"
+grep -E ": Test skipped - " uitest.log | sed -E 's/^.*-\[([^]]*)\] : Test skipped - /\1: /' | sort -u || echo "（なし）"
 
 # 画面の見た目の画像を集める（結果バンドルの添付と、実行役のコンテナの両方。重なりは build-gallery.py が除く）。
 # 集められなくてもテストの結果（終了コード）は変えない。

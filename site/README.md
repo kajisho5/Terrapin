@@ -95,10 +95,10 @@ site/
 
 | ファイル | 出どころ |
 |---|---|
-| `commit-light.png`・`commit-dark.png` | `docs/screenshots/`（Mac の実行機で撮った画面） |
+| `commit-light.png`・`commit-dark.png` | `docs/screenshots/`（Mac の実行機で撮った画面。実行 46395316112 の画面一覧の成果物） |
 | `commit-light-crop.png`・`commit-dark-crop.png` | 上の 2 枚の左上 620×300 を切り出したもの（スマートフォン用） |
 | `finder-badges.png` | `docs/site/mockups/img/finder-badges.png`（CI で撮った Finder のバッジ。`docs/design/phase2-ci-badges.png` から切り出し） |
-| `log-graph-dark.png` | `docs/site/mockups/img/log-graph-dark.png`（画面一覧の成果物の `log--dark.png` の左側） |
+| `log-graph-dark.png` | 画面一覧の成果物（実行 46395316112）の `log--dark.png` の左上 352×194（x 0・y 72 から）。HEAD は黄の地に墨の文字 |
 
 撮り直した絵を使うときは、ここを差し替える（2 倍で撮った絵なら、`Shot.astro` で幅を半分にして出す）。
 

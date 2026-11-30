@@ -23,7 +23,7 @@ A Git client for macOS that shows Git status badges on files in Finder and lets 
   <img alt="The Commit window on the sample repository sample-shop: the file list on the left, the diff of the selected file on the right, and the commit message field below" src="docs/screenshots/commit-light.png">
 </picture>
 
-The screenshots in this README are of the real app, taken on a GitHub Actions Mac runner on 2026-11-30 with the sample repository `sample-shop`. They show the Japanese interface; on a Mac set to any other language, the same windows appear in English. They switch between the light and dark appearance to match your GitHub theme. Screenshots of the Log, conflict resolution and the Revision Graph will be added after their layout fixes are captured again.
+The screenshots in this README are of the real app, taken on a GitHub Actions Mac runner on 2026-11-30 (run 46395316112) with the sample repository `sample-shop`. They show the Japanese interface; on a Mac set to any other language, the same windows appear in English. They switch between the light and dark appearance to match your GitHub theme. A screenshot of the Revision Graph will be added after its long branch names are no longer shortened in the screenshot.
 
 ## What it is
 Terrapin shows status badges such as modified, added, conflicted and untracked on files and folders in Finder. From the shortcut menu (Control-click, or click with two fingers on a trackpad or with the secondary mouse button) or a toolbar button, you can open dedicated windows for Commit, Diff, Pull, Push, Log and more. It is a tool for using Git from Finder on a Mac, like TortoiseGit.
@@ -67,6 +67,22 @@ Interactive Rebase lets you choose Pick, Squash and other actions for each commi
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/rebase-dark.png">
   <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/rebase-light.png">
   <img alt="The Rebase window: three commits of the branch, each with an action menu and buttons to move it up or down" src="docs/screenshots/rebase-light.png">
+</picture>
+
+Show Log lists the commits with their branch and tag labels and the branch graph. HEAD is marked with a yellow label.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/log-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/log-light.png">
+  <img alt="The Log window: commits with the branch graph and labels for HEAD, main, origin/main, the v1.0 tag and feature/payment, and below them the details and diff of the selected commit" src="docs/screenshots/log-light.png">
+</picture>
+
+When a merge stops with conflicts, the conflict resolution window shows their side and your side for each conflict, lets you choose one or both, and shows the result below.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/merge-editor-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/merge-editor-light.png">
+  <img alt="The conflict resolution window for README.md: their side and your side next to each other, buttons to choose a side for the conflict, and the result below" src="docs/screenshots/merge-editor-light.png">
 </picture>
 
 ## Requirements

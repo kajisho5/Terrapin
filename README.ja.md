@@ -21,7 +21,7 @@ Finder のファイルに Git の状態バッジを出し、ショートカッ�
   <img alt="sample-shop の Commit の画面。左にファイルの一覧、右に選んだファイルの差分、下にコミットメッセージの欄" src="docs/screenshots/commit-light.png">
 </picture>
 
-この README の画面は 2026-11-30 に GitHub Actions の Mac の実行機で撮った、本物のアプリの画面です。見本のリポジトリ `sample-shop` を開いていて、画面の表示は日本語です（日本語以外の言語の Mac では、同じ画面が英語で出ます）。GitHub の表示の明暗に合わせて、ライトとダークの画面を出し分けます。履歴（Show Log）、競合の解決、Revision Graph の画面は、レイアウトを直したあとで撮り直してから載せます。
+この README の画面は 2026-11-30 に GitHub Actions の Mac の実行機で撮った（実行 46395316112）、本物のアプリの画面です。見本のリポジトリ `sample-shop` を開いていて、画面の表示は日本語です（日本語以外の言語の Mac では、同じ画面が英語で出ます）。GitHub の表示の明暗に合わせて、ライトとダークの画面を出し分けます。Revision Graph の画面は、長いブランチ名が画面の中で短く切られなくなってから載せます。
 
 ## どんなソフトか
 Finder のファイルとフォルダに、変更・追加・競合・未追跡などの状態のバッジを出します。Control キーを押しながらクリック（2 本指でクリック、またはマウスの副ボタンでも同じ）して開くショートカットメニューや、ツールバーのボタンから、Commit・Diff・Pull・Push・Log などの専用の画面を開けます。Mac で TortoiseGit のように Finder から Git を使うための道具です。
@@ -66,6 +66,22 @@ Check for Modifications は、変更・追加・未追跡のファイルの一�
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/rebase-dark.png">
   <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/rebase-light.png">
   <img alt="Rebase の画面。ブランチの 3 つのコミットと、それぞれの操作の選択と上下に動かすボタン" src="docs/screenshots/rebase-light.png">
+</picture>
+
+Show Log は、コミットをブランチとタグのラベルと枝分かれの図と一緒に一覧にします。HEAD は黄のラベルで示します。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/log-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/log-light.png">
+  <img alt="Log の画面。枝分かれの図と、HEAD・main・origin/main・v1.0 のタグ・feature/payment のラベルが付いたコミットの一覧。下に選んだコミットの詳細と差分" src="docs/screenshots/log-light.png">
+</picture>
+
+マージが競合で止まったときは、競合の解決の画面で、競合ごとに相手側と自分側を並べて見て、どちらか、または両方を選べます。結果は下に出ます。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/merge-editor-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/merge-editor-light.png">
+  <img alt="README.md の競合の解決の画面。相手側と自分側を左右に並べ、競合ごとに使う側を選ぶボタンと、下に結果" src="docs/screenshots/merge-editor-light.png">
 </picture>
 
 ## 動く環境

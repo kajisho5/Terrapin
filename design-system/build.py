@@ -465,7 +465,7 @@ SCREENS = [
     ("docs/screenshots/commit-light.png", "docs/screenshots/commit-dark.png", 976,
      "Commit の画面（左に一覧・右に差分・下にメッセージ）。docs/screenshots/"),
     ("site/src/assets/screens/log-graph-dark.png", None, 352,
-     "Log の左側。撮影は HEAD の印を黄にする前で、HEAD が赤（systemRed）のまま。いまは黄の地に墨の文字。site/src/assets/screens/"),
+     "Log の左側。HEAD は黄の地に墨の文字（実行 46395316112 の画面一覧）。site/src/assets/screens/"),
     ("site/src/assets/screens/finder-badges.png", None, 675,
      "Finder のバッジ（GitHub Actions の Mac、macOS 26）。site/src/assets/screens/"),
 ]

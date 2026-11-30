@@ -42,7 +42,7 @@ Finder から離れずに Git を使いたい人や、ターミナルの `git` �
 | 履歴と差分 | Diff、Show Log、Reflog、Blame、Revision Graph、Repo-browser、Bisect |
 | ブランチと統合 | Switch / Checkout、ブランチ・タグの作成、Merge、対話式の Rebase、Cherry-pick、途中の操作の続行・中止、競合の解決 |
 | リモート | Remotes の追加・変更・削除、認証の入力（askpass） |
-| そのほか | Submodule、Worktree、Git LFS、パッチの作成と適用、Export、クライアント側フック |
+| そのほか | Submodule、Worktree、Git LFS、パッチの作成と適用（クリップボードの差分も当てられる。Stash はパッチとして保存できる）、Export、クライアント側フック |
 
 Diff はファイルの変更を 1 列（Unified）か左右に並べて（Side by Side）表示します。
 
@@ -60,7 +60,7 @@ Check for Modifications は、変更・追加・未追跡のファイルの一�
   <img alt="Check for Modifications の画面。ファイルごとの状態と、右に選んだファイルの差分" src="docs/screenshots/status-light.png">
 </picture>
 
-対話式の Rebase ではコミットごとに Pick や Squash などの操作を選び、順番を入れ替えられます。
+対話式の Rebase ではコミットごとに Pick や Squash などの操作を選び、順番を入れ替えられます。上に積んだブランチも一緒に動かせます（`--update-refs`。git 2.38 以降）。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/rebase-dark.png">

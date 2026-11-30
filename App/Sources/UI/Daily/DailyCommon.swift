@@ -40,6 +40,14 @@ enum DailyAlert {
 enum DailyErrorText {
     static func describe(_ error: Error) -> String {
         if let input = error as? ToolsInputError { return input.message }
+        if let safe = error as? SafeDirectoryError {
+            switch safe {
+            case .notASingleDirectory(let value):
+                return tr("safe.directory に足せるのは、1 つのフォルダの絶対パスだけです: \(value)")
+            case .unconfirmedPath(let path):
+                return tr("git が案内したフォルダを確かめ直せなかったため、何も足していません: \(path)")
+            }
+        }
         if let operation = error as? RepositoryOperationError { return describe(operation) }
         if error is CancellationError { return tr("中止しました。") }
         return CommitWindowModel.describe(error)

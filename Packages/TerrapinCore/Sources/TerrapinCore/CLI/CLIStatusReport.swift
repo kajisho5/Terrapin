@@ -32,6 +32,7 @@ public struct CLIStatusReport: Equatable, Sendable {
         guard context.isInsideRepository, let root = context.repositoryRoot else {
             return .failure(CommandLineInterface.notInRepository(path))
         }
+        if context.hasOwnershipProblem { return .failure(ownershipProblem) }
         guard let changes = context.changes else { return .failure(stateUnavailable) }
         var upstream: Upstream?
         if let ahead = context.ahead, let behind = context.behind { upstream = Upstream(ahead: ahead, behind: behind) }
@@ -45,6 +46,14 @@ public struct CLIStatusReport: Equatable, Sendable {
     public static let stateUnavailable = CLIError(
         "Terrapin did not report the state of this repository (git may not be ready, 'git status' may have failed, "
             + "or the running background agent is an older version). Open Terrapin once and try again.",
+        exitCode: .failure
+    )
+
+    /// 持ち主の違うフォルダで、git が状態の読み取りを断った（safe.directory）。
+    public static let ownershipProblem = CLIError(
+        "git refused to read this repository because its folder is owned by another user (safe.directory). "
+            + "If you trust its contents, run 'terrapin safe-directory' in it to review and add the exception, "
+            + "or add it yourself with 'git config --global --add safe.directory <path>'.",
         exitCode: .failure
     )
 

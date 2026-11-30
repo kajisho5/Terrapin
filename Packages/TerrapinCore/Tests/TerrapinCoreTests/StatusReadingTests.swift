@@ -98,6 +98,14 @@ final class GitFeatureTests: XCTestCase {
         XCTAssertEqual(GitFeature.worktreeListNUL.minimumVersion, GitVersion(major: 2, minor: 36))
     }
 
+    /// `rebase --update-refs` は必須ではない（2.38 より前の git では、Rebase の画面の選択肢を無効にする）。
+    func testRebaseUpdateRefsIsOptionalAndNeeds238() {
+        XCTAssertFalse(GitFeature.rebaseUpdateRefs.isRequired)
+        XCTAssertEqual(GitFeature.rebaseUpdateRefs.minimumVersion, GitVersion(major: 2, minor: 38))
+        XCTAssertFalse(GitVersion(major: 2, minor: 37, patch: 7).supports(.rebaseUpdateRefs))
+        XCTAssertTrue(GitVersion(major: 2, minor: 38).supports(.rebaseUpdateRefs))
+    }
+
     /// 組み込みのファイル監視は必須ではない（2.36 の git でもアプリは動き、その機能だけを出さない）。
     func testBuiltinFSMonitorIsOptionalAndNeeds237() {
         XCTAssertFalse(GitFeature.builtinFSMonitor.isRequired)

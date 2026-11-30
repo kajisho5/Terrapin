@@ -82,11 +82,15 @@ public struct MenuContext: Codable, Equatable, Sendable {
     /// JSON に無い（この項目を知らない古い Host）ときも nil として読む。
     /// nil のときは、ほかの項目（branch・hasChanges など）も読めた値ではないので、表示に使う側はそれも区別すること。
     public let changes: MenuChangeCounts?
+    /// フォルダの持ち主が今の利用者と違うため、git が状態の読み取りを断った（safe.directory）。
+    /// このとき `changes` は nil で、branch なども読めた値ではない。
+    /// JSON に無い（この項目を知らない古い Host）ときは false として読む。
+    public let hasOwnershipProblem: Bool
 
     public init(
         isInsideRepository: Bool, repositoryRoot: String?, branch: String?, hasChanges: Bool,
         ahead: Int? = nil, behind: Int? = nil, ongoingOperation: MenuOngoingOperation? = nil, hasConflicts: Bool = false,
-        changes: MenuChangeCounts? = nil
+        changes: MenuChangeCounts? = nil, hasOwnershipProblem: Bool = false
     ) {
         self.isInsideRepository = isInsideRepository
         self.repositoryRoot = repositoryRoot
@@ -97,10 +101,12 @@ public struct MenuContext: Codable, Equatable, Sendable {
         self.ongoingOperation = ongoingOperation
         self.hasConflicts = hasConflicts
         self.changes = changes
+        self.hasOwnershipProblem = hasOwnershipProblem
     }
 
     private enum CodingKeys: String, CodingKey {
         case isInsideRepository, repositoryRoot, branch, hasChanges, ahead, behind, ongoingOperation, hasConflicts, changes
+        case hasOwnershipProblem
     }
 
     public init(from decoder: Decoder) throws {
@@ -116,6 +122,7 @@ public struct MenuContext: Codable, Equatable, Sendable {
             .flatMap(MenuOngoingOperation.init(rawValue:))
         hasConflicts = try container.decodeIfPresent(Bool.self, forKey: .hasConflicts) ?? false
         changes = try container.decodeIfPresent(MenuChangeCounts.self, forKey: .changes)
+        hasOwnershipProblem = try container.decodeIfPresent(Bool.self, forKey: .hasOwnershipProblem) ?? false
     }
 
     public static let outside = MenuContext(isInsideRepository: false, repositoryRoot: nil, branch: nil, hasChanges: false)
@@ -167,6 +174,8 @@ public enum MenuAction: String, CaseIterable, Sendable {
     case svn
     case move
     case info
+    /// 持ち主の違うフォルダを、確認のうえで `safe.directory` に足す。
+    case safeDirectory = "safe-directory"
 
     /// Finder に渡したメニュー項目から操作を引くための番号（Finder はタイトル・タグ・画像しか保持しない）。
     public var tag: Int {
@@ -204,6 +213,11 @@ public enum MenuModel {
                 .action(.clone, title: "Git Clone..."),
                 .action(.initRepository, title: "Git Create repository here (init)"),
             ]
+        }
+
+        // 持ち主が違うと git が何も読ませないので、どの操作も同じ理由で失敗する。理由と直し方の入口だけを出す。
+        if context.hasOwnershipProblem {
+            return ownershipEntries() + [.submenu(title: submenuTitle, entries: [.action(.settings, title: "Settings...")])]
         }
 
         let hasChangedSelection = selection.contains { $0 == .conflict || $0 == .modified || $0 == .added }
@@ -308,6 +322,8 @@ public enum MenuModel {
                 settings,
             ]
         }
+        // 持ち主が違うと状態を読めていない。ブランチ名や「変更なし」は出さない（読めた値ではないため）。
+        if context.hasOwnershipProblem { return ownershipEntries() + [settings] }
         var entries: [MenuEntry] = ongoingEntries(context.ongoingOperation)
         entries += [.info(title: context.branch.map { tr("ブランチ: \($0)") } ?? tr("ブランチ: （ブランチ上にいません）"))]
         if let text = upstreamText(ahead: context.ahead, behind: context.behind) {
@@ -328,6 +344,18 @@ public enum MenuModel {
             settings,
         ]
         return entries
+    }
+
+    // MARK: - 持ち主の違うフォルダ
+
+    /// 持ち主の違うフォルダで出す情報の行。
+    public static let ownershipTitle = tr("持ち主の違うフォルダのため、git が状態を読ませません")
+    /// 確認の画面を開く項目の名前（エラーの案内の文でも、この名前で指す）。
+    public static let trustFolderTitle = "Trust This Folder (safe.directory)..."
+
+    /// 持ち主の違うフォルダで、メニューの先頭に出す欄（最後に区切り線）。
+    public static func ownershipEntries() -> [MenuEntry] {
+        [.info(title: ownershipTitle), .action(.safeDirectory, title: trustFolderTitle), .separator]
     }
 
     // MARK: - 途中の操作

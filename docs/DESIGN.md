@@ -353,12 +353,43 @@ Merge・Cherry-pick・Revert・Rebase の画面に、実行する前に「競合
 - 限界（コードのコメントより）: 改行コードや `.gitattributes` のマージドライバが関わると、実際の操作と結果が違うことがある（**推測**）。サブモジュールは指しているコミットの食い違いだけを見る。Git LFS のファイルはポインタで比べる（**推測**）。Rebase は上流にすでにある同じパッチのコミットを飛ばさずに当てる。
 - テスト: `MergePreviewIntegrationTests`（実際に `git init` したリポジトリ。Linux の git で動かす）。Mac での結果は**未確認**。
 
+### 6.7 持ち主の違うフォルダ（`safe.directory`）
+外付けのディスクや、ほかの利用者が作ったフォルダでは、git が「持ち主が違う」と断って何も読ませない（Issue #80）。Terrapin はこの確認を自分では外さない。理由と直し方を出し、足すかどうかは利用者が決める。
+- 見分け方（`SafeDirectory.detect`、`TerrapinCore/Config/SafeDirectory.swift`）: git の文面の最後にある `git config --global --add safe.directory <パス>` の行で見分け、足すパスもこの行から取る。説明の文（2.36〜2.37 は「unsafe repository」、2.38 からは「detected dubious ownership」）は git の表示の言語で変わる。この行は訳のある言語（2.43.0 の de・fr・es・zh_CN・zh_TW で確かめた）でもそのまま残る。Terrapin は git の表示を英語に固定していない（常駐は launchd から起動するので、ふつうは `LANG` が無く英語になる）。パスは git の `sq_quote_buf_pretty` の引用を元に戻して読む。
+- 偽の行への備え: git は文面の 1 行目にフォルダのパスをそのまま出すので、名前に改行とコマンドの形の文字を入れたフォルダは、偽のコマンドの行を文面に混ぜられる。そのときはコマンドの行が 2 つ以上になるので、行がちょうど 1 つのときだけ受け取る（git 2.43.0 で、そういう名前のフォルダを作って確かめた）。足す操作では、案内されたパスでもう一度確かめ、同じパスが案内されなければ何も足さない（`SafeDirectoryError.unconfirmedPath`）。
+- 画面のエラー: git の失敗を文にする所（`CommitWindowModel.describeGit`。各画面の `describe` がここを通る）で、git の文面の後ろに理由と、そのフォルダだけを足すコマンドを足す（`SafeDirectory.appendingAdvice`）。設定は書き換えない。
+- Finder: 常駐の状態の読み取り（`RepositoryStore`）がこの断りで失敗すると、今まではログに 1 行残るだけで、バッジもメニューの状況も出なかった。いまは `MenuContext.hasOwnershipProblem` で拡張に伝え、ショートカットメニューとツールバーのメニューに、理由の行と `Trust This Folder (safe.directory)...` だけを出す（7.1、7.2）。バッジは出せない（git が何も読ませないため）。
+- 足す操作（操作名 `safe-directory`、`AppDelegate.performSafeDirectory`）: 新しい窓は作らず、確認のダイアログで済ませる。表示を英語に固定した `git rev-parse --git-dir` で、断られていることを確かめる（`SafeDirectoryService.check`）。足す値と意味と取り消し方を見せ、「信頼して足す」を押したときだけ `git config --global --add safe.directory <パス>` を動かす。足すのはリポジトリの最上位 1 つで、`*` と `<フォルダ>/*` は `SafeDirectoryService.add` が断る。同じ値がすでにあれば書き足さない。足したあとでもう一度確かめ、まだ断られていればその旨を出す。
+- 書く先: `safe.directory` は「保護された設定」（system・global・command の範囲）に書いたものだけが効くので、利用者の設定（global）に書く。Terrapin の設定に覚えて `-c` で渡す方法は採らなかった。ターミナルの git と結果が食い違うため。
+- コマンドライン: `terrapin status` は、読めていないときの文とは別の文で、この理由を出す（終了コード 1）。
+- テスト: `SafeDirectoryTests`（文面の読み取り）と `SafeDirectoryIntegrationTests`。後者は git の公式のテスト（t/t0033-safe-directory.sh）と同じ `GIT_TEST_ASSUME_DIFFERENT_OWNER=1` で、持ち主が違うものとして扱わせる。画面は `SafeDirectoryUITests`（同じ環境変数をアプリに渡す）。本当に持ち主の違うフォルダ（外付けのディスクなど）での動きは**未確認**。
+- 根拠: https://git-scm.com/docs/git-config#Documentation/git-config.txt-safedirectory 、git のソースの `setup.c`・`quote.c`（v2.36.0・v2.43.0）。
+
+### 6.8 Rebase で上に積んだブランチも動かす（`--update-refs`）
+Rebase の画面の「この上に作ったブランチも動かす」（Issue #85）。載せ替えるコミットを指しているほかの手元のブランチを、載せ替えた後のコミットへ一緒に動かす。
+- git のバージョン: `--update-refs` は git 2.38 から（RelNotes/2.38.0）。`GitFeature.rebaseUpdateRefs`（必須ではない）で確かめ、古い git では選択肢を無効にして「git 2.38 以降で使えます」と理由を出す。macOS 14・15 付属の git は 2.39 系なので使える。
+- 動くブランチの一覧（`HistoryOperations.stackedBranches`）: git と同じ決まり（`sequencer.c` の `todo_list_add_update_ref_commands`）で選ぶ。`upstream..HEAD` のマージでないコミットを指している `refs/heads/` のブランチのうち、現在のブランチと、どこかのワークツリーで開いているブランチを除いたもの。画面は対象を読み込んだときに選択肢の下へ名前を出し、実行の確認にも出す。
+- 選択肢の初めの値は利用者の設定 `rebase.updateRefs`。使える git では入・切のどちらも `--update-refs` / `--no-update-refs` で明示する（設定ではなく画面の選択どおりに動く）。使えない git には何も付けない。
+- 対話式（並べ替え・Squash・Reword・Drop があるとき）: Terrapin は git の指示の一覧を自分の一覧で丸ごと置き換えるので、git が足す `update-ref` の行も消える。そこで、自分の一覧に `update-ref refs/heads/<名前>` を書く。行を書く位置は、指していたコミットの手順と、それにまとめる Squash / Fixup の後ろ（git が autosquash で並べ替えたときと同じ）。Drop にしたコミットを指していたブランチは、その位置の直前のコミットを指す。
+- 競合で止まっている間はブランチは動かず、続行して終わったときに動く。中止すれば元のまま（git の動き。テストで確かめた）。
+- 限界: 対話式でない Rebase では、載せ替え先にすでに同じ変更があるコミットを git が飛ばす。そのコミットだけを指しているブランチは、一覧に出ても実際には動かない。Pull の Rebase にはこの選択肢を足していない。
+- 識別子: `rebase-update-refs`（選択肢）、`rebase-update-refs-branches`（ブランチの名前）、`rebase-update-refs-unavailable`（使えない理由）。
+- 根拠: https://git-scm.com/docs/git-rebase （`--update-refs`）、https://github.com/git/git/blob/v2.38.0/Documentation/RelNotes/2.38.0.txt 。
+
+### 6.9 クリップボードのパッチと Stash のパッチ
+Issue #83。
+- 「パッチの適用」の「クリップボードから」: クリップボードの文字を `ClipboardPatch`（`TerrapinCore/Tools/Patch.swift`）で整えて一時ファイルに書き、あとはファイルを選んだときと同じ道（`git apply --check` で確かめてから適用）を通す。整えるのは 3 つだけ。先頭の BOM を除く。見出しの行がどれも CRLF で終わっていれば、全部の行を LF に戻す。最後に改行が無ければ足す。前後の説明の文や ``` の囲みは git が読み飛ばすので触らない（git 2.43.0 で確かめた）。パッチらしくない中身（`diff --git` も、`---`・`+++`・`@@` の組も無い）は、何も書かずに理由を出す。一時ファイルは別のパッチを選んだときと画面を閉じたときに消す。
+- Stash の一覧の「パッチとして保存…」: `git stash show --include-untracked -p --binary` の出力を保存する（`RepositoryOperations.stashPatch`）。読むだけで、Stash は一覧に残る。`--include-untracked`（git 2.32 から）を付けるので、未追跡のファイルも退避した Stash では、そのファイルも「新しいファイル」としてパッチに入る。付けないと、未追跡のファイルが抜けたパッチになる。利用者の設定で `git apply` が読めない形にならないよう、`--no-ext-diff`・`--no-textconv`・`--no-color` と接頭辞（`a/`・`b/`）も指定する。索引に載せていたかどうかの区別は、パッチには残らない。
+- 識別子: `apply-patch-clipboard`、`apply-patch-file`（一覧の行）、`stash-list-save-patch`。
+- 根拠: https://git-scm.com/docs/git-stash （`show`）、https://git-scm.com/docs/git-apply 。
+
 ## 7. Finder Sync Extension
 
 ### 7.1 ショートカットメニュー
 中身は `MenuModel.entries(context:selection:)`（`TerrapinIPC`）が決める。画面を持たないので、`swift test` で確かめられる。拡張は結果を `NSMenu` に並べるだけ。
 - **状況がまだ届いていない**: `Terrapin ▸` の中に `Settings...` だけ。理由: 誤った操作を出さないため。
 - **リポジトリ外**: `Git Clone...` ／ `Git Create repository here (init)`
+- **持ち主の違うフォルダ**（git が状態の読み取りを断った。6.7）: 押せない情報の行「持ち主の違うフォルダのため、git が状態を読ませません」、`Trust This Folder (safe.directory)...`、`Terrapin ▸` の中に `Settings...` だけ。理由: ほかの操作も同じ理由で失敗するため。
 - **リポジトリ内**（上から順）:
   1. 途中の操作の欄（7.3。あるときだけ）
   2. `Git Commit -> "<branch>"...`（ブランチ上にいないときは `Git Commit...`）
@@ -390,6 +421,7 @@ Merge・Cherry-pick・Revert・Rebase の画面に、実行する前に「競合
 `MenuModel.toolbarEntries(context:)`。ツールバー項目の名前は `Terrapin`、ツールチップは「ブランチと同期状況」。
 - 状況が届いていない、または監視フォルダの外（対象が無い）: `Settings...` だけ。
 - リポジトリ外: `Git Clone...` ／ `Git Create repository here (init)` ／ `Settings...`
+- 持ち主の違うフォルダ（6.7）: 同じ情報の行、`Trust This Folder (safe.directory)...`、`Settings...` だけ。ブランチ名や「変更なし」は出さない（読めた値ではないため）。
 - リポジトリ内（上から順）:
   - 途中の操作の欄（7.3）
   - 押せない情報の行: ブランチ名、上流との差（`↑2 ↓1`、差が無ければ「最新」。上流が無ければ行ごと出さない）、「変更あり」または「変更なし」
@@ -478,6 +510,7 @@ Merge・Cherry-pick・Revert・Rebase の画面に、実行する前に「競合
 |---|---|---|
 | Clone | `clone` | `UI/Daily/CloneWindow.swift` |
 | Init / Add | `init` `add` | `AppDelegate+Daily.swift`（確認の窓だけで、専用の画面は無い） |
+| 持ち主の違うフォルダを信頼する | `safe-directory` | `AppDelegate+Daily.swift`（確認の窓だけで、専用の画面は無い。6.7） |
 | Add to .gitignore | `ignore` | `UI/Daily/IgnoreWindow.swift` |
 | Revert（ファイルの変更を捨てる） | `revert` | `UI/Daily/RevertWindow.swift` |
 | Stash Save / Stash List・Pop | `stash-save` `stash-pop` | `UI/Daily/StashWindow.swift` |

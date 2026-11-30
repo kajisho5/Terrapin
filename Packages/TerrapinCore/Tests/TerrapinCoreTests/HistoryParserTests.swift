@@ -145,6 +145,73 @@ final class HistoryParserTests: XCTestCase {
         )
     }
 
+    /// `--update-refs` は指定したときだけ付く（nil は何も付けない。2.38 より前の git に渡さないため）。
+    func testRebaseArgumentsUpdateRefs() {
+        XCTAssertEqual(
+            HistoryOperations.rebaseArguments(onto: nil, upstream: "main", options: .init(updateRefs: true)),
+            ["rebase", "--no-autosquash", "--update-refs", "--end-of-options", "main"]
+        )
+        XCTAssertEqual(
+            HistoryOperations.rebaseArguments(onto: nil, upstream: "main", options: .init(autosquash: true, updateRefs: false)),
+            ["rebase", "--interactive", "--autosquash", "--no-update-refs", "--end-of-options", "main"]
+        )
+    }
+
+    /// 積んだブランチの update-ref の行は、指していたコミットの手順（とそれにまとめる squash / fixup）の後ろに入る。
+    func testTodoTextPlacesUpdateRefAfterTheCommitAndItsFixups() {
+        let plan = RebasePlan(upstream: "main", steps: [
+            RebaseStep(commit: "c1", action: .pick),
+            RebaseStep(commit: "c2", action: .reword(message: "新しい件名")),
+            RebaseStep(commit: "c3", action: .fixup),
+            RebaseStep(commit: "c4", action: .drop),
+            RebaseStep(commit: "c5", action: .pick),
+        ], updateRefs: true)
+        let text = HistoryOperations.todoText(
+            plan: plan, hashes: ["h1", "h2", "h3", "h4", "h5"],
+            messageFiles: [1: "/tmp/message.txt"], gitPath: "/usr/bin/git",
+            stackedBranches: [
+                StackedBranch(name: "feature/first-step", commit: "h1"),
+                StackedBranch(name: "feature/payment", commit: "h2"),
+                StackedBranch(name: "feature/payment-copy", commit: "h2"),
+                StackedBranch(name: "feature/dropped", commit: "h4"),
+                StackedBranch(name: "feature/tip", commit: "h5"),
+            ]
+        )
+        XCTAssertEqual(text, """
+        pick h1
+        update-ref refs/heads/feature/first-step
+        pick h2
+        exec '/usr/bin/git' commit --amend --allow-empty --cleanup=whitespace -F '/tmp/message.txt'
+        fixup h3
+        update-ref refs/heads/feature/payment
+        update-ref refs/heads/feature/payment-copy
+        drop h4
+        update-ref refs/heads/feature/dropped
+        pick h5
+        update-ref refs/heads/feature/tip
+
+        """)
+    }
+
+    func testParseStackedBranchesSkipsCheckedOutAndOutOfRangeBranches() {
+        let text = """
+        h2 0 refs/heads/feature/payment
+        h9 0 refs/heads/main
+        h3 1 refs/heads/feature/open-elsewhere
+        h1 0 refs/heads/feature/first-step
+        h2 0 refs/heads/feature/a
+
+        """
+        XCTAssertEqual(
+            HistoryOperations.parseStackedBranches(text, position: ["h1": 0, "h2": 1, "h3": 2]),
+            [
+                StackedBranch(name: "feature/first-step", commit: "h1"),
+                StackedBranch(name: "feature/a", commit: "h2"),
+                StackedBranch(name: "feature/payment", commit: "h2"),
+            ]
+        )
+    }
+
     func testCherryPickAndRevertArguments() {
         XCTAssertEqual(
             HistoryOperations.cherryPickArguments([hashA, hashB], options: .init(recordOrigin: true, mainline: 2)),

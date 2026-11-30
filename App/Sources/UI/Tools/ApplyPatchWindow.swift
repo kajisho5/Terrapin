@@ -20,6 +20,8 @@ final class ApplyPatchWindowModel {
     private(set) var threeWay = false
     private(set) var checkResult: PatchCheckResult?
     private(set) var phase: Phase = .idle
+    /// クリップボードの中身を書き出した一時ファイル（`files` に入っている）。ファイルを選んだときは nil。
+    private(set) var clipboardFile: String?
 
     let root: String
     private let service: PatchService
@@ -33,7 +35,26 @@ final class ApplyPatchWindowModel {
         self.queue = queue
     }
 
+    deinit {
+        // 画面を閉じたら、クリップボードから書き出した一時ファイルを残さない。
+        Self.removeClipboardFile(clipboardFile)
+    }
+
     var repositoryName: String { (root as NSString).lastPathComponent }
+
+    /// 一覧に出す名前。クリップボードから受け取ったものは、一時ファイルの名前ではなくその旨を出す。
+    func displayName(_ path: String) -> String {
+        path == clipboardFile ? tr("クリップボードのパッチ") : PatchDisplay.fileName(path)
+    }
+
+    private static func removeClipboardFile(_ file: String?) {
+        guard let file else { return }
+        do {
+            try ClipboardPatch.remove(file: file)
+        } catch {
+            Log.host.error("clipboard patch file not removed: \(String(describing: error), privacy: .public)")
+        }
+    }
 
     var isBusy: Bool { phase == .checking || phase == .working }
 
@@ -69,10 +90,37 @@ final class ApplyPatchWindowModel {
 
     @MainActor
     func setFiles(_ paths: [String]) async {
+        Self.removeClipboardFile(clipboardFile)
+        clipboardFile = nil
         files = paths
         checkResult = nil
         phase = .idle
         await runCheck()
+    }
+
+    /// クリップボードの文字をパッチとして受け取る（チャットなどからコピーした差分）。
+    /// 一時ファイルに書き出し、あとはファイルを選んだときと同じ道（事前確認 → 適用）を通す。
+    /// パッチとして読めない中身のときは、何も変えずに理由を出す。
+    /// - Parameter text: クリップボードの文字。文字が無ければ nil。
+    @MainActor
+    func setClipboardText(_ text: String?) async {
+        guard !isBusy, !isStopped else { return }
+        guard let text, !text.isEmpty else {
+            phase = .failed(tr("クリップボードに文字がありません。差分の文字をコピーしてから、もう一度押してください。"))
+            return
+        }
+        do {
+            let file = try ClipboardPatch.write(text)
+            Self.removeClipboardFile(clipboardFile)
+            clipboardFile = file
+            files = [file]
+            checkResult = nil
+            phase = .idle
+            Log.host.notice("apply-patch: clipboard patch accepted")
+            await runCheck()
+        } catch {
+            phase = .failed(ToolsText.describe(error))
+        }
     }
 
     @MainActor
@@ -217,6 +265,10 @@ private struct ApplyPatchFiles: View {
                 Button("パッチを選ぶ…") { choose() }
                     .disabled(model.isBusy || model.isStopped)
                     .accessibilityIdentifier("apply-patch-choose")
+                Button("クリップボードから") { useClipboard() }
+                    .disabled(model.isBusy || model.isStopped)
+                    .help("コピーしてある差分の文字を、パッチとして受け取ります。")
+                    .accessibilityIdentifier("apply-patch-clipboard")
                 Toggle("3-way で適用（食い違いを調べて当てる）", isOn: Binding(
                     get: { model.threeWay },
                     set: { value in Task { await model.setThreeWay(value) } }
@@ -232,10 +284,11 @@ private struct ApplyPatchFiles: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 2) {
                         ForEach(model.files, id: \.self) { path in
-                            Text(PatchDisplay.fileName(path))
+                            Text(model.displayName(path))
                                 .font(Theme.monospaced)
                                 .textSelection(.enabled)
                                 .help(path)
+                                .accessibilityIdentifier("apply-patch-file")
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -252,6 +305,11 @@ private struct ApplyPatchFiles: View {
         guard let urls = PanelChooser.chooseFiles(prompt: tr("選ぶ")) else { return }
         let paths = urls.map { $0.path }
         Task { await model.setFiles(paths) }
+    }
+
+    private func useClipboard() {
+        let text = NSPasteboard.general.string(forType: .string)
+        Task { await model.setClipboardText(text) }
     }
 }
 

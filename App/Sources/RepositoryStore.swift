@@ -10,6 +10,9 @@ actor RepositoryStore {
         case gone
         /// 一時的な失敗（他の git がロック中など）。前の状態を保つ。
         case failed
+        /// フォルダの持ち主が今の利用者と違うため、git が読み取りを断った（safe.directory）。
+        /// 利用者が例外に足すまで読めないので、メニューに理由と直し方の入口を出す。
+        case refusedByOwnership
     }
 
     private struct Entry {
@@ -29,6 +32,8 @@ actor RepositoryStore {
         var idleCheck: Task<Void, Never>?
         /// 見られないまま時間がたったので、監視を止めて状態を捨てた。次に問い合わせられたときに読み直して監視を再開する。
         var isIdleStopped = false
+        /// 最後の読み取りを、git が「持ち主が違う」と断った（safe.directory）。読めたら false に戻す。
+        var hasOwnershipProblem = false
     }
 
     /// 最後の変更からこの時間だけ待って読み直す。
@@ -101,7 +106,9 @@ actor RepositoryStore {
             // 競合は優先度がいちばん高いので、最上位のバッジが競合なら、どこかに競合したファイルが残っている。
             hasConflicts: snapshot?.badge(forRelativePath: "") == .conflict,
             // 状態を読めていないときは nil のまま返す（コマンドラインの status が「読めていない」と区別するため）。
-            changes: snapshot?.changeCounts
+            changes: snapshot?.changeCounts,
+            // 持ち主が違うと git が何も読ませない。バッジは出せないので、メニューで理由と直し方の入口を出す。
+            hasOwnershipProblem: entries[root]?.hasOwnershipProblem ?? false
         )
     }
 
@@ -149,7 +156,7 @@ actor RepositoryStore {
             switch await running.value {
             case .loaded(let snapshot): return (snapshot, false)
             case .gone: return (nil, false)
-            case .failed: return (entries[root]?.snapshot, false)
+            case .failed, .refusedByOwnership: return (entries[root]?.snapshot, false)
             }
         }
         guard let service else { return (entries[root]?.snapshot, false) }
@@ -159,6 +166,10 @@ actor RepositoryStore {
             } catch let error as GitError where error.kind == .notARepository {
                 return .gone
             } catch {
+                if SafeDirectory.detect(error) != nil {
+                    Log.host.error("status refused: the folder is owned by another user (safe.directory)")
+                    return .refusedByOwnership
+                }
                 Log.host.error("status failed: \(String(describing: error), privacy: .public)")
                 return .failed
             }
@@ -167,10 +178,12 @@ actor RepositoryStore {
         let outcome = await task.value
         entries[root]?.loading = nil
         let old = entries[root]?.snapshot
+        let hadOwnershipProblem = entries[root]?.hasOwnershipProblem ?? false
         switch outcome {
         case .loaded(let new):
             let resumed = entries[root]?.isIdleStopped == true
             entries[root]?.isIdleStopped = false
+            entries[root]?.hasOwnershipProblem = false
             entries[root]?.snapshot = new
             // 目印のファイルを見るだけなので git は起動しない。途中の操作だけが変わったときも、
             // 拡張にメニューの状況を取り直させるため「変わった」として扱う。
@@ -185,9 +198,16 @@ actor RepositoryStore {
                     IPCConfig.repositoryDidChange, object: root, userInfo: nil, deliverImmediately: true
                 )
             }
-            return (new, new != old || newOperation != oldOperation)
+            return (new, new != old || newOperation != oldOperation || hadOwnershipProblem)
+        case .refusedByOwnership:
+            // 読めた状態は古いので捨てる。メニューの状況が変わるので、拡張に取り直させる。
+            entries[root]?.snapshot = nil
+            entries[root]?.ongoingOperation = nil
+            entries[root]?.hasOwnershipProblem = true
+            return (nil, !hadOwnershipProblem)
         case .gone:
             entries[root]?.snapshot = nil
+            entries[root]?.hasOwnershipProblem = false
             // リポジトリでなくなったので、追跡ファイルの一覧も要らない。
             await trackedFileCache.invalidate(root: root)
             return (nil, old != nil)
@@ -224,8 +244,8 @@ actor RepositoryStore {
         let milliseconds = Int(Date().timeIntervalSince(eventTime) * 1000)
         Log.host.notice("refreshed in \(milliseconds, privacy: .public) ms (changed: \(result.changed, privacy: .public))")
         guard result.changed else { return }
-        if result.snapshot == nil {
-            // リポジトリでなくなった。監視をやめて忘れる。
+        if result.snapshot == nil, entries[root]?.hasOwnershipProblem != true {
+            // リポジトリでなくなった。監視をやめて忘れる（持ち主の違いで断られたときは、理由を出すために覚えておく）。
             entries[root]?.monitor?.stop()
             entries[root]?.idleCheck?.cancel()
             entries[root] = nil

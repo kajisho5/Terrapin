@@ -569,6 +569,77 @@
         }
       }
     },
+    "持ち主の違うフォルダのため、git が状態を読ませません" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git liest diesen Ordner nicht: Er gehört einem anderen Benutzer"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git won’t read this folder: it’s owned by a different user"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git no lee esta carpeta: pertenece a otro usuario"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git refuse de lire ce dossier : il appartient à un autre utilisateur"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git non legge questa cartella: appartiene a un altro utente"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "持ち主の違うフォルダのため、git が状態を読ませません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 사용자가 소유한 폴더라 git이 상태를 읽지 않습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O git não lê esta pasta: ela pertence a outro usuário"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git не читает эту папку: она принадлежит другому пользователю"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此文件夹属于其他用户，git 拒绝读取状态"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此檔案夾屬於其他使用者，git 拒絕讀取狀態"
+          }
+        }
+      }
+    },
     "最新" : {
       "extractionState" : "manual",
       "localizations" : {

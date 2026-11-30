@@ -218,7 +218,7 @@ final class GitSettingsModel {
 
     static func describe(_ error: Error) -> String {
         if let git = error as? GitError {
-            return git.stderr.isEmpty ? tr("git の実行に失敗しました（終了コード \(git.exitCode)）。") : git.stderr
+            return CommitWindowModel.describeGit(git)
         }
         return String(describing: error)
     }

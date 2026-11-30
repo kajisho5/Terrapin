@@ -446,6 +446,78 @@ final class RepositoryOperationsTests: XCTestCase {
         XCTAssertEqual(count, 0)
     }
 
+    // MARK: - Stash をパッチとして保存（Issue #83）
+
+    func testStashPatchArguments() throws {
+        XCTAssertEqual(try RepositoryOperations.stashPatchArguments(index: 2), [
+            "stash", "show", "--include-untracked", "-p", "--binary", "--no-color", "--no-ext-diff", "--no-textconv",
+            "--src-prefix=a/", "--dst-prefix=b/", "stash@{2}",
+        ])
+        XCTAssertThrowsError(try RepositoryOperations.stashPatchArguments(index: -1))
+    }
+
+    /// 退避のパッチには、変更・索引に載せた新しいファイル・未追跡のファイル・バイナリが全部入り、
+    /// きれいな作業ツリーに `git apply` で当て直すと、退避する前と同じ中身になる。保存しても退避は一覧に残る。
+    func testStashPatchRestoresEverythingIncludingUntrackedAndBinary() async throws {
+        try await commitBase()
+        let binary = Data([0x00, 0x01, 0x02, 0xFF, 0xFE, 0x00, 0x10])
+        try ops.write("a.txt", "退避する変更\n")
+        try ops.write("staged new.txt", "索引に載せた新しいファイル\n")
+        try await ops.add(paths: ["staged new.txt"])
+        try ops.write("ドキュメント/未追跡 メモ.md", "未追跡\n")
+        try binary.write(to: URL(fileURLWithPath: ops.root + "/image.bin"))
+        let saved = try await ops.stashSave(message: "決済の途中", includeUntracked: true)
+        XCTAssertTrue(saved)
+        let clean = try await ops.statusCodes()
+        XCTAssertEqual(clean, [:])
+
+        let patch = try await ops.stashPatch(index: 0)
+        let text = String(decoding: patch, as: UTF8.self)
+        XCTAssertTrue(text.contains("diff --git a/a.txt b/a.txt"), text)
+        XCTAssertTrue(text.contains("GIT binary patch"), "バイナリの中身も入る")
+        let count = try await ops.stashList().count
+        XCTAssertEqual(count, 1, "読むだけで、退避は残る")
+        let stillClean = try await ops.statusCodes()
+        XCTAssertEqual(stillClean, [:], "作業ツリーも変えない")
+
+        let file = sandbox.path("stash-0.patch")
+        try patch.write(to: URL(fileURLWithPath: file))
+        let service = PatchService(runner: sandbox.runner(adding: [:]))
+        let check = try await service.check(root: ops.root, patchFile: file)
+        XCTAssertEqual(check, PatchCheckResult(canApply: true, message: ""))
+        try await service.apply(root: ops.root, patchFile: file)
+        XCTAssertEqual(try ops.read("a.txt"), "退避する変更\n")
+        XCTAssertEqual(try ops.read("staged new.txt"), "索引に載せた新しいファイル\n")
+        XCTAssertEqual(try ops.read("ドキュメント/未追跡 メモ.md"), "未追跡\n")
+        XCTAssertEqual(try Data(contentsOf: URL(fileURLWithPath: ops.root + "/image.bin")), binary)
+    }
+
+    /// 未追跡を含まない退避でも同じ引数で作れる。利用者の設定（接頭辞なし・色を常に付ける）があっても、当て直せる形になる。
+    func testStashPatchIgnoresUserDiffSettings() async throws {
+        try await commitBase()
+        _ = try await ops.output(["config", "diff.noprefix", "true"])
+        _ = try await ops.output(["config", "color.ui", "always"])
+        _ = try await ops.output(["config", "stash.showStat", "true"])
+        try ops.write("b.txt", "退避 2\n")
+        let saved = try await ops.stashSave(message: nil, includeUntracked: false)
+        XCTAssertTrue(saved)
+
+        let text = String(decoding: try await ops.stashPatch(), as: UTF8.self)
+        XCTAssertTrue(text.hasPrefix("diff --git a/b.txt b/b.txt\n"), text)
+        XCTAssertFalse(text.contains("\u{1B}["), "色の制御文字が入らない")
+        XCTAssertFalse(text.contains(" | "), "統計の行は入らない")
+        let file = sandbox.path("stash.patch")
+        try Data(text.utf8).write(to: URL(fileURLWithPath: file))
+        try await PatchService(runner: sandbox.runner(adding: [:])).apply(root: ops.root, patchFile: file)
+        XCTAssertEqual(try ops.read("b.txt"), "退避 2\n")
+    }
+
+    func testStashPatchOfMissingEntryFails() async throws {
+        try await commitBase()
+        let error = await expectError { _ = try await self.ops.stashPatch(index: 3) }
+        XCTAssertTrue(error is GitError, String(describing: error))
+    }
+
     /// 選んだパスだけを退避する。記号入りの名前も文字どおりに扱い、ほかの変更は手元に残す。
     /// 未追跡のものしか無いパスは、未追跡も含める指定が無ければ何もせずに断り、指定があれば選んだ未追跡だけを退避する。
     func testStashSaveOnlySelectedPaths() async throws {

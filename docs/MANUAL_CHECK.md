@@ -1,6 +1,6 @@
 # Mac の実機での確認手順
 
-もとの項目（1〜8、13〜15）の所要時間は 20 分ほどが目安です。足した項目（9〜12、16）は時間を計っていません。
+もとの項目（1〜8、13〜15）の所要時間は 20 分ほどが目安です。足した項目（9〜12、16、17）は時間を計っていません。
 自動では確かめられない項目（`docs/VERIFICATION.md` の「未確認」）を、人が確かめるための手順です。
 できたら `[x]` にして、うまくいかなかった項目は末尾の欄に書いてください。
 
@@ -189,6 +189,33 @@ Terrapin のリリースが公開されたあとで、項目 15 のあとの、T
 - [ ] 古いバージョンから入れ替える場合: `brew upgrade --cask terrapin` を実行したあと、Terrapin を一度開く。設定の「一般」の「常駐サービス」の「場所」とバージョンが新しいものになっている。
 - [ ] `brew uninstall --cask terrapin` を実行する。メニューバーの亀が消える。Finder のバッジが消える。設定やログも消したい場合は `brew uninstall --cask --zap terrapin` を使う。
 - うまくいかないとき: `brew install` や `brew uninstall` の出力の全文を末尾に書く。
+
+## 17. 持ち主の違うフォルダ、積んだブランチ、クリップボードのパッチ
+持ち主の違うフォルダ（`safe.directory`）を確かめる。ターミナルで準備する（`.git` の持ち主だけを root に変える。Linux の git 2.43.0 では、これで git が断ることを確かめた。Mac では未確認）。
+```sh
+mkdir ~/Desktop/terrapin-owner && cd ~/Desktop/terrapin-owner
+git init && echo a > a.txt && git add a.txt && git commit -m first
+sudo chown root .git
+git status
+```
+- [ ] 最後の `git status` が「detected dubious ownership」で失敗する（失敗しなければ、この項目は確かめられない。出力を末尾に書く）。
+- [ ] `terrapin-owner` を「フォルダ」タブに足して Finder で開く。バッジは出ない。何もない所を Control キーを押しながらクリックすると、「持ち主の違うフォルダのため、git が状態を読ませません」の行と「Trust This Folder (safe.directory)...」が出る。ほかの操作（Git Commit など）は出ない。
+- [ ] ターミナルで `terrapin commit ~/Desktop/terrapin-owner` を実行する。Commit の画面のエラーの欄に、git の文面に続けて「このフォルダの持ち主が今の利用者と違うため、git が操作を断りました（safe.directory）。」と、`git config --global --add safe.directory` で始まるコマンドが出る。コマンドのパスは `terrapin-owner` のフォルダで、`*` ではない。
+- [ ] 「Trust This Folder (safe.directory)...」を押す。確認に、足す値（`safe.directory = …/terrapin-owner`）と取り消し方が出る。「キャンセル」を押し、`git config --global --get-all safe.directory` に `terrapin-owner` が無いことを確かめる。
+- [ ] もう一度押して「信頼して足す」を押す。「safe.directory に足しました。」と出る。`git config --global --get-all safe.directory` に `terrapin-owner` のパスが 1 行だけ足されている。Finder のメニューがふつうの中身（Git Commit など）に戻る。
+- [ ] 片づける。`cd ~/Desktop/terrapin-owner && git config --global --unset-all --fixed-value safe.directory "$(pwd -P)" && sudo rm -rf ~/Desktop/terrapin-owner`
+
+Rebase で上に積んだブランチも動かす（項目 4 のフォルダを使う）。
+- [ ] ブランチ `stack-a` を作ってコミットを 1 つ足し、その上に `stack-b` を作ってコミットをもう 1 つ足す。元のブランチに戻ってコミットを 1 つ足し、`stack-b` に切り替える。
+- [ ] 「Rebase...」を開き、載せ替え先に元のブランチを入れて「対象を読み込む」を押す。「この上に作ったブランチも動かす（--update-refs）」の下に `stack-a` の名前が出る。
+- [ ] 選択肢を入れて「Rebase」を押す。確認に「次のブランチも一緒に動かします: stack-a」が出る。実行したあと、ターミナルの `git log --oneline --graph stack-a stack-b` で、`stack-a` も元のブランチの先端の上に載っている。
+- [ ] ターミナルの `git --version` が 2.38 より前のときは、選択肢が押せず、「git 2.38 以降で使えます」と出る（そのバージョンを末尾に書く）。
+
+クリップボードのパッチと、Stash をパッチとして保存。
+- [ ] `a.txt` を書き換えて、ターミナルで `git diff | pbcopy` を実行し、`git checkout -- a.txt` で元に戻す。「Apply Patch...」を開いて「クリップボードから」を押すと、「クリップボードのパッチ」と「このパッチはそのまま適用できます。」が出る。「適用」を押すと `a.txt` が書き換えた中身になる。
+- [ ] 文章などパッチでないものをコピーして「クリップボードから」を押すと、パッチとして読めないという理由が出て、何も変わらない。
+- [ ] 変更と新しいファイルを作り、「Stash Save...」で「未追跡ファイルも含める」を入れて退避する。「Stash List / Pop...」で「パッチとして保存…」を押して保存する。Stash は一覧に残る。保存したファイルを `git apply --check <ファイル>` にかけると何も出ない（当てられる）。
+- うまくいかないとき: 押したボタンと、出た文を末尾に書く。
 
 ## 結果の記入欄
 | 項目 | 内容 |

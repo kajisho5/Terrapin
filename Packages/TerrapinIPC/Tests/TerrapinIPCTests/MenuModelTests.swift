@@ -124,6 +124,50 @@ final class MenuModelTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(MenuContext.self, from: data), dirty)
     }
 
+    // MARK: - 持ち主の違うフォルダ（safe.directory）
+
+    private let refused = MenuContext(
+        isInsideRepository: true, repositoryRoot: "/Volumes/Shared/sample-shop", branch: nil, hasChanges: false,
+        hasOwnershipProblem: true
+    )
+
+    /// git が何も読ませないので、理由と「信頼して足す」の入口と設定だけを出す（ほかの操作は同じ理由で失敗する）。
+    func testOwnershipProblemOffersOnlyTheReasonAndTheTrustAction() {
+        let entries = MenuModel.entries(context: refused, selection: [.none])
+        XCTAssertEqual(topTitles(entries), [
+            "[持ち主の違うフォルダのため、git が状態を読ませません]", "Trust This Folder (safe.directory)...", "-", "Terrapin ▸",
+        ])
+        XCTAssertEqual(actions(entries), [.safeDirectory, .settings])
+    }
+
+    func testToolbarWithOwnershipProblemDoesNotShowUnreadState() {
+        let entries = MenuModel.toolbarEntries(context: refused)
+        XCTAssertEqual(topTitles(entries), [
+            "[持ち主の違うフォルダのため、git が状態を読ませません]", "Trust This Folder (safe.directory)...", "-", "Settings...",
+        ])
+        XCTAssertFalse(infoTitles(entries).contains("変更なし"), "読めていない状態を「変更なし」と出さない")
+    }
+
+    func testTrustActionIsNotOfferedWithoutOwnershipProblem() {
+        XCTAssertFalse(actions(MenuModel.entries(context: clean, selection: [])).contains(.safeDirectory))
+        XCTAssertFalse(actions(MenuModel.entries(context: dirty, selection: [.modified])).contains(.safeDirectory))
+        XCTAssertFalse(actions(MenuModel.entries(context: .outside, selection: [])).contains(.safeDirectory))
+        XCTAssertFalse(actions(MenuModel.toolbarEntries(context: clean)).contains(.safeDirectory))
+    }
+
+    func testOwnershipProblemSurvivesEncodingAndOlderHostReadsAsNoProblem() throws {
+        XCTAssertEqual(try JSONDecoder().decode(MenuContext.self, from: JSONEncoder().encode(refused)), refused)
+        let json = #"{"isInsideRepository":true,"repositoryRoot":"/repo","branch":"main","hasChanges":true}"#
+        XCTAssertFalse(try JSONDecoder().decode(MenuContext.self, from: Data(json.utf8)).hasOwnershipProblem)
+    }
+
+    /// 後から足した操作は末尾（すでに Finder に渡した番号がずれない）。
+    func testSafeDirectoryActionIsAppendedAtTheEnd() {
+        XCTAssertEqual(MenuAction.allCases.last, .safeDirectory)
+        XCTAssertEqual(MenuAction.safeDirectory.rawValue, "safe-directory")
+        XCTAssertEqual(MenuAction.info.tag + 1, MenuAction.safeDirectory.tag)
+    }
+
     // MARK: - ツールバーのメニュー
 
     private func infoTitles(_ entries: [MenuEntry]) -> [String] {

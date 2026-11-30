@@ -80,11 +80,15 @@ public enum GitFeature: CaseIterable, Sendable {
     /// `git merge-tree --merge-base=<コミット>`（Cherry-pick・Revert・Rebase を 1 コミットずつ模す）。
     /// 2.40 から（RelNotes/2.40.0）。必須ではなく、使えないときは該当の画面に「競合しそうか」を出さない。
     case mergeTreeMergeBase
+    /// `git rebase --update-refs`（載せ替える範囲を指しているブランチも一緒に動かす）。2.38 から
+    /// （RelNotes/2.38.0:「"git rebase -i" learns to update branches whose tip appear in the rebased range with
+    /// "--update-refs" option.」）。必須ではなく、使えないときは Rebase の画面の選択肢を無効にして理由を出す。
+    case rebaseUpdateRefs
 
     /// アプリが動くのに欠かせない機能か。false の機能は、使う前にバージョンを確かめてから使う。
     public var isRequired: Bool {
         switch self {
-        case .builtinFSMonitor, .mergeTreeWriteTree, .mergeTreeMergeBase: return false
+        case .builtinFSMonitor, .mergeTreeWriteTree, .mergeTreeMergeBase, .rebaseUpdateRefs: return false
         default: return true
         }
     }
@@ -105,6 +109,7 @@ public enum GitFeature: CaseIterable, Sendable {
         case .builtinFSMonitor: return GitVersion(major: 2, minor: 37)
         case .mergeTreeWriteTree: return GitVersion(major: 2, minor: 38)
         case .mergeTreeMergeBase: return GitVersion(major: 2, minor: 40)
+        case .rebaseUpdateRefs: return GitVersion(major: 2, minor: 38)
         }
     }
 }

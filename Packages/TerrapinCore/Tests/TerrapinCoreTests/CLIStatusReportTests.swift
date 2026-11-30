@@ -44,6 +44,20 @@ final class CLIStatusReportTests: XCTestCase {
         """)
     }
 
+    /// 持ち主の違うフォルダ（safe.directory）は、「読めていない」と区別して理由を出す。
+    func testOwnershipProblemIsReportedWithItsReason() {
+        let refused = MenuContext(
+            isInsideRepository: true, repositoryRoot: root, branch: nil, hasChanges: false, hasOwnershipProblem: true
+        )
+        guard case .failure(let error) = CLIStatusReport.make(path: root, context: refused) else {
+            return XCTFail("読めていないのに状態を作った")
+        }
+        XCTAssertEqual(error, CLIStatusReport.ownershipProblem)
+        XCTAssertEqual(error.exitCode, .failure)
+        XCTAssertTrue(error.message.contains("safe.directory"), error.message)
+        XCTAssertNotEqual(error, CLIStatusReport.stateUnavailable)
+    }
+
     func testNullsAreKeptAsKeys() throws {
         let report = try CLIStatusReport.make(
             path: root, context: context(branch: nil, ahead: nil, behind: nil, operation: .cherryPick, conflicts: true)

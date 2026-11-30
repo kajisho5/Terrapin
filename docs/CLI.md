@@ -45,6 +45,8 @@ The window commands send the request to Terrapin's background agent, the same wa
 
 `terrapin status` only asks the background agent. If the agent cannot be reached, or has not read the state of the repository yet, it fails with exit status 1. It never makes up the values in another way.
 
+If git refuses the folder because a different user owns it (`safe.directory`), `terrapin status` also fails with exit status 1 and says so. `terrapin safe-directory` opens the confirmation that adds that one folder to your global Git settings.
+
 ## `terrapin status --json`
 
 The output is one JSON object. Keys are sorted by name, and a key whose value is unknown is kept with `null`.
@@ -167,6 +169,8 @@ terrapin --version                  # Terrapin のバージョンを出す（ア
 画面を開く命令は、Finder 拡張と同じく、Terrapin の常駐サービスに用件を渡します。常駐が止まっていれば自動で起動します。つながらないとき（一度も登録されていないなど）は、用件を `terrapin://action` の URL にして Terrapin を開き、Terrapin が画面を開きます。
 
 `terrapin status` は常駐サービスにだけ聞きます。常駐につながらないとき、またはそのリポジトリの状態をまだ読めていないときは、終了コード 1 で失敗します。ほかの方法で値を作って返すことはしません。
+
+フォルダの持ち主が今の利用者と違うために git が断ったとき（`safe.directory`）も、終了コード 1 で失敗し、その理由を出します。`terrapin safe-directory` は、そのフォルダ 1 つだけを利用者の Git の設定（global）に足す確認を開きます。
 
 ## `terrapin status --json`
 

@@ -31,6 +31,21 @@ final class RebaseWindowModel {
     private var rowsBeforeAutosquash: [RebaseEditorRow]?
     /// 実行する前の「競合しそうか」。nil は未調査か調べ中。
     private(set) var conflictPreview: MergePreview?
+    /// 載せ替える範囲を指しているほかのブランチも一緒に動かす（`git rebase --update-refs`）。
+    /// 初めの値は利用者の設定 `rebase.updateRefs`。使えない git（2.38 より前）では false のまま変えられない。
+    var updateRefs = false
+    /// `--update-refs` を使えるか。nil は確かめる前。
+    private(set) var updateRefsAvailability: UpdateRefsAvailability?
+    /// 一緒に動かす対象になるブランチ（載せ替える範囲を指している、ほかの手元のブランチ）。
+    private(set) var stackedBranches: [StackedBranch] = []
+
+    enum UpdateRefsAvailability: Equatable {
+        case available
+        /// git が古い（`--update-refs` は 2.38 から）。
+        case gitTooOld(GitVersion)
+        /// git のバージョンを読めなかった。
+        case unknownVersion
+    }
 
     let root: String
     private let runner: GitRunner
@@ -107,6 +122,37 @@ final class RebaseWindowModel {
         conflictPreview = result
     }
 
+    var canUpdateRefs: Bool { updateRefsAvailability == .available }
+
+    /// `--update-refs` を使えないときに、選択肢の横に出す理由。使えるとき・確かめる前は nil。
+    var updateRefsUnavailableText: String? {
+        switch updateRefsAvailability {
+        case .available, nil:
+            return nil
+        case .gitTooOld(let version):
+            let needed = GitFeature.rebaseUpdateRefs.minimumVersion
+            let neededText = "\(needed.major).\(needed.minor)"
+            return tr("git \(neededText) 以降で使えます（いまの git は \(version.description)）。")
+        case .unknownVersion:
+            return tr("git のバージョンを読めなかったため、使えません。")
+        }
+    }
+
+    /// 実行するときに一緒に動かすブランチ（選択肢が入っているときだけ）。
+    var branchesToMove: [StackedBranch] {
+        canUpdateRefs && updateRefs ? stackedBranches : []
+    }
+
+    /// 選択肢の下に出す、一緒に動くブランチの説明。対象を読み込む前は nil。
+    var stackedBranchesText: String? {
+        guard canUpdateRefs, loadedUpstream != nil, !isLoading, !rows.isEmpty else { return nil }
+        let names = stackedBranches.map(\.name).joined(separator: ", ")
+        if updateRefs {
+            return stackedBranches.isEmpty ? tr("一緒に動かすブランチはありません。") : tr("一緒に動かすブランチ: \(names)")
+        }
+        return stackedBranches.isEmpty ? nil : tr("載せ替える範囲を指しているブランチ（動かしません）: \(names)")
+    }
+
     /// 並べ替えや Pick 以外の指定があり、対話式の指示で実行する。
     var usesPlan: Bool {
         !RebaseEditor.isUnchanged(rows, originalOrder: originalOrder)
@@ -126,11 +172,41 @@ final class RebaseWindowModel {
         } catch {
             errorText = HistoryText.describe(error)
         }
+        await loadUpdateRefsAvailability()
         if trimmedUpstream.isEmpty, let trackingBranch {
             upstream = trackingBranch
         }
         if !trimmedUpstream.isEmpty {
             await loadCommits()
+        }
+    }
+
+    /// `--update-refs` を使える git かを確かめ、使えるなら利用者の設定（`rebase.updateRefs`）を選択肢の初めの値にする。
+    /// 画面を開いたときに 1 回だけ（確かめた後は、利用者が変えた選択を上書きしない）。
+    @MainActor
+    private func loadUpdateRefsAvailability() async {
+        guard updateRefsAvailability == nil else { return }
+        let version: GitVersion
+        do {
+            version = try await GitConfigService(runner: runner).gitVersion(in: root)
+        } catch {
+            // バージョンが分からないまま --update-refs を付けると、古い git では Rebase そのものが失敗する。使えない扱いにして理由を出す。
+            updateRefsAvailability = .unknownVersion
+            Log.host.error("rebase --update-refs unavailable: \(String(describing: error), privacy: .public)")
+            return
+        }
+        guard version.supports(.rebaseUpdateRefs) else {
+            updateRefsAvailability = .gitTooOld(version)
+            Log.host.notice("rebase --update-refs unavailable: git \(version.description, privacy: .public)")
+            return
+        }
+        updateRefsAvailability = .available
+        do {
+            updateRefs = try await operations.rebaseUpdateRefsConfigured()
+        } catch {
+            // 設定を読めないときは、切のまま始める。読めなかった理由は、ほかのエラーが出ていなければエラーの欄に出す。
+            Log.host.error("rebase.updateRefs not read: \(String(describing: error), privacy: .public)")
+            if errorText == nil { errorText = HistoryText.describe(error) }
         }
     }
 
@@ -146,7 +222,11 @@ final class RebaseWindowModel {
         do {
             let commits = try await logService.commits(root: root, query: LogQuery(scope: .ref(target + "..HEAD")))
             let pushed = try await countPushed(commits)
+            // 使えない git でも一覧は git の読み取りだけで作れるが、動かせないブランチを並べても意味が無いので読まない。
+            var stacked: [StackedBranch] = []
+            if canUpdateRefs { stacked = try await operations.stackedBranches(upstream: target) }
             guard generation == loadGeneration else { return }
+            stackedBranches = stacked
             rows = RebaseEditor.rows(newestFirst: commits)
             originalOrder = rows.map(\.id)
             rowsBeforeAutosquash = nil
@@ -162,6 +242,7 @@ final class RebaseWindowModel {
             guard generation == loadGeneration else { return }
             rows = []
             originalOrder = []
+            stackedBranches = []
             mergeCount = 0
             pushedCount = nil
             loadedUpstream = nil
@@ -259,6 +340,12 @@ final class RebaseWindowModel {
         if usesPlan {
             lines.append(tr("指定: ") + RebaseEditor.summary(rows) + tr("（並べ替えを含む場合があります）"))
         }
+        if !branchesToMove.isEmpty {
+            let names = branchesToMove.map(\.name).joined(separator: ", ")
+            lines.append("")
+            lines.append(tr("次のブランチも一緒に動かします: \(names)"))
+            lines.append(tr("これらのブランチも書き換わります。Push 済みなら、それぞれ強制 Push（Force with lease）が必要になります。"))
+        }
         if let pushedCount {
             if pushedCount > 0 {
                 lines.append("")
@@ -294,14 +381,20 @@ final class RebaseWindowModel {
             return false
         }
         let operations = self.operations
-        let plan: RebasePlan? = usesPlan ? RebaseEditor.plan(rows, upstream: target) : nil
+        // 使える git では、入・切のどちらも明示する（利用者の設定 rebase.updateRefs ではなく、画面の選択どおりに動かす）。
+        // 使えない git には何も付けない（2.38 より前はこの指定を知らず、付けると失敗する）。
+        let updateRefs: Bool? = canUpdateRefs ? self.updateRefs : nil
+        var plan: RebasePlan? = usesPlan ? RebaseEditor.plan(rows, upstream: target) : nil
+        plan?.updateRefs = updateRefs
         var needsConflictWindow = false
         do {
             let result: HistoryResult
             if let plan {
                 result = try await queue.write(root: root) { try await operations.rebase(plan: plan) }
             } else {
-                result = try await queue.write(root: root) { try await operations.rebase(upstream: target) }
+                result = try await queue.write(root: root) {
+                    try await operations.rebase(upstream: target, options: .init(updateRefs: updateRefs))
+                }
             }
             switch result {
             case .completed:
@@ -339,6 +432,8 @@ struct RebaseWindowView: View {
             RebaseUpstreamBar(model: model)
             Divider()
             RebaseAutosquashBar(model: model)
+            Divider()
+            RebaseUpdateRefsBar(model: model)
             Divider()
             RebaseRowList(model: model)
             Divider()
@@ -429,6 +524,41 @@ private struct RebaseAutosquashBar: View {
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("rebase-autosquash-count")
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+    }
+}
+
+/// 上に積んだブランチも一緒に動かす（`--update-refs`）の切り替えと、動くブランチの一覧。
+private struct RebaseUpdateRefsBar: View {
+    @Bindable var model: RebaseWindowModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 10) {
+                Toggle("この上に作ったブランチも動かす（--update-refs）", isOn: $model.updateRefs)
+                    .disabled(!model.canUpdateRefs || model.isRunning || model.isLoading)
+                    .help("載せ替えるコミットを指しているほかのブランチを、載せ替えた後のコミットへ一緒に動かします。")
+                    .accessibilityIdentifier("rebase-update-refs")
+                Spacer(minLength: 8)
+                if let reason = model.updateRefsUnavailableText {
+                    Text(reason)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("rebase-update-refs-unavailable")
+                }
+            }
+            if let text = model.stackedBranchesText {
+                Text(text)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                    .truncationMode(.tail)
+                    .textSelection(.enabled)
+                    .help(text)
+                    .accessibilityIdentifier("rebase-update-refs-branches")
             }
         }
         .padding(.horizontal, 14)

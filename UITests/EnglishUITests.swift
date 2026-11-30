@@ -57,8 +57,17 @@ final class EnglishUITests: TerrapinUITestCase {
 
         chooseSettingsTab("General", in: window)
         waitForDisplayedText(identifier: "settings-update-check-now", containing: "Check Now", in: window)
-        waitForDisplayedText(identifier: "settings-update-automatic", containing: "Check for new versions automatically", in: window)
-        assertNoJapanese(anyElement("settings-update-automatic", in: window), "新しいバージョンの確認")
+        // 設定の Form の中の Toggle は、文字を持たないスイッチと、その横の別の文字（StaticText）に分かれる
+        // （実行 46376268423 の記録: 識別子の付いた部品は Switch で、label も title も value も文字を持たない）。
+        // スイッチがあることを識別子で、英語の見出しが出ていることを文字で確かめる。
+        XCTAssertTrue(
+            anyElement("settings-update-automatic", in: window).waitForExistence(timeout: 10),
+            "設定の「新しいバージョンを自動で確認する」のスイッチが見つからない"
+        )
+        XCTAssertTrue(
+            window.staticTexts["Check for new versions automatically"].firstMatch.waitForExistence(timeout: 10),
+            "設定の一般に「Check for new versions automatically」が出ない"
+        )
 
         chooseSettingsTab("Hooks", in: window)
         waitForDisplayedText(identifier: "settings-hook-add", containing: "Add…", in: window)

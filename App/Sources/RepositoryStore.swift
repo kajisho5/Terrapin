@@ -96,7 +96,9 @@ actor RepositoryStore {
             ahead: snapshot?.ahead, behind: snapshot?.behind,
             ongoingOperation: entries[root]?.ongoingOperation,
             // 競合は優先度がいちばん高いので、最上位のバッジが競合なら、どこかに競合したファイルが残っている。
-            hasConflicts: snapshot?.badge(forRelativePath: "") == .conflict
+            hasConflicts: snapshot?.badge(forRelativePath: "") == .conflict,
+            // 状態を読めていないときは nil のまま返す（コマンドラインの status が「読めていない」と区別するため）。
+            changes: snapshot?.changeCounts
         )
     }
 

@@ -17,6 +17,7 @@ A Git client for the Mac that adds Git status badges and a shortcut menu to Find
 - Branches and refs: Switch / Checkout, creating branches and tags, Merge, interactive Rebase, Cherry-pick, continuing or aborting an operation in progress, resolving conflicts.
 - Other: Submodule, Worktree, Git LFS, creating and applying patches, Export, Remotes, client-side hooks, entering credentials (askpass).
 - Conflict preview: before you run Merge, Cherry-pick, Revert or Rebase, the window says whether conflicts look likely and lists the files, without touching the working tree or the index (`git merge-tree --write-tree`). It is an estimate. Merge needs git 2.38 or later; Cherry-pick, Revert and Rebase need git 2.40 or later (the git in the Xcode command line tools is 2.39, so those three show nothing). With an older git, or when the check fails or takes too long, nothing is shown.
+- Command line: the `terrapin` command, inside the app. `terrapin commit`, `terrapin log <path>`, `terrapin diff <path>` and the other shortcut menu actions open Terrapin's windows from the terminal, and `terrapin status --json` prints the branch, upstream, number of changes and any operation in progress. It only opens windows and reads the state; it never commits or pushes by itself. Homebrew adds it to PATH; for the dmg, Settings > General shows the line to add. Messages are in English only for now. See `docs/CLI.md`.
 - Licensed under Apache-2.0.
 
 ### Network use
@@ -62,6 +63,7 @@ Finder に Git の状態バッジとショートカットメニューを足す�
 - ブランチと参照: Switch / Checkout、ブランチ・タグの作成、Merge、対話式の Rebase、Cherry-pick、途中の操作の続行・中止、競合の解決。
 - そのほか: Submodule、Worktree、Git LFS、パッチの作成と適用、Export、Remotes、クライアント側フック、認証の入力（askpass）。
 - 合わせる前の競合の見込み: Merge・Cherry-pick・Revert・Rebase を実行する前に、競合しそうかとそのファイルを、作業ツリーと索引に触れずに出す（`git merge-tree --write-tree`）。見込みであって約束ではない。Merge は git 2.38 以降、Cherry-pick・Revert・Rebase は git 2.40 以降が必要（Xcode のコマンドラインツールの git は 2.39 なので、この 3 つでは何も出ない）。古い git のとき、調べるのに失敗したとき、時間がかかりすぎたときは何も出さない。
+- コマンドライン: アプリの中に `terrapin` コマンド。`terrapin commit`、`terrapin log <パス>`、`terrapin diff <パス>` などショートカットメニューの操作で、ターミナルから Terrapin の画面を開ける。`terrapin status --json` で、ブランチ・上流との差・変更の数・途中の操作を出す。画面を開くのと状態を読むのだけで、自分でコミットや Push はしない。Homebrew なら PATH に入る。dmg なら設定の「一般」に足す 1 行が出る。文言はいまは英語だけ。`docs/CLI.md` を参照。
 - ライセンスは Apache-2.0。
 
 ### 通信

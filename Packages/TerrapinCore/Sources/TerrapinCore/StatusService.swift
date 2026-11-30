@@ -1,4 +1,5 @@
 import Foundation
+import TerrapinIPC
 
 /// リポジトリの状態を git から読み取って `RepoSnapshot` にまとめる。
 public struct StatusService: Sendable {
@@ -40,7 +41,25 @@ public struct StatusService: Sendable {
         let report = try await statusReport
         // 土台（追跡ファイルと親フォルダを「変更なし」で埋めたもの）は索引が変わらない間は共有し、毎回は差分だけを作る。
         let layered = RollUp.overlay(on: try await cleanBase, entries: report.entries, propagateUntracked: propagateUntracked)
-        return RepoSnapshot(root: root, branch: report.branch, layered: layered, ahead: report.ahead, behind: report.behind)
+        return RepoSnapshot(
+            root: root, branch: report.branch, layered: layered, ahead: report.ahead, behind: report.behind,
+            changeCounts: Self.changeCounts(of: report.entries)
+        )
+    }
+
+    /// `git status` の項目を種類ごとに数える。無視されたものは数えない。
+    public static func changeCounts(of entries: [StatusEntry]) -> MenuChangeCounts {
+        var conflicted = 0, modified = 0, added = 0, untracked = 0
+        for entry in entries {
+            switch entry.state {
+            case .conflict: conflicted += 1
+            case .modified: modified += 1
+            case .added: added += 1
+            case .untracked: untracked += 1
+            case .clean, .ignored, .none: break
+            }
+        }
+        return MenuChangeCounts(conflicted: conflicted, modified: modified, added: added, untracked: untracked)
     }
 
     private func fetchStatus(root: String) async throws -> StatusReport {

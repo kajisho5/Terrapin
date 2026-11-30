@@ -25,6 +25,15 @@ targets:
       - target: TerrapinFinderSync
         embed: true
         codeSign: true
+      # コマンドラインの terrapin（docs/CLI.md）。Apple の決まり（"Placing content in a bundle"）で
+      # 補助の実行ファイル（helper tool）を置く Contents/Helpers/ にコピーし、コピーのときにアプリと同じ署名で署名し直す。
+      # wrapper はアプリの束の最上位（Terrapin.app/）。XcodeGen は tool の依存を既定では署名しないので codeSign を明示する。
+      - target: TerrapinCLI
+        embed: true
+        codeSign: true
+        copy:
+          destination: wrapper
+          subpath: Contents/Helpers
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.seventh-well.terrapin
@@ -59,6 +68,22 @@ targets:
         # テストの中で git を実行して確認用のリポジトリを作るので、テストの実行役はサンドボックスに入れない。
         ENABLE_APP_SANDBOX: NO
         TEST_TARGET_NAME: Terrapin
+  TerrapinCLI:
+    type: tool
+    platform: macOS
+    sources:
+      - CommandLineTool/Sources
+    dependencies:
+      - package: TerrapinCore
+      - package: TerrapinIPC
+    settings:
+      base:
+        PRODUCT_NAME: terrapin
+        PRODUCT_BUNDLE_IDENTIFIER: com.seventh-well.terrapin.cli
+        # アプリの束の中にだけ入れる（アーカイブで /usr/local/bin などに単独で置かない）。
+        SKIP_INSTALL: YES
+        # サンドボックスには入れない（本体と同じ）。常駐の Mach Service はサンドボックスの外からなら名前だけでつながる。
+        # Hardened Runtime は Config/Base.xcconfig の ENABLE_HARDENED_RUNTIME = YES を受け継ぐ。
   TerrapinFinderSync:
     type: app-extension
     platform: macOS

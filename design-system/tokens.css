@@ -15,6 +15,8 @@
   --tp-status-clean: #2FA84F;
   --tp-status-ignored: #6F6F76;
   --tp-status-badge-edge: #FFFFFF;
+  --tp-log-head: #F7CB46;
+  --tp-log-on-head: #25262B;
   --tp-font-site-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, "Helvetica Neue", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans CJK JP", "Yu Gothic", Meiryo, sans-serif;
   --tp-font-site-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --tp-font-weight-site-h1: 600;
@@ -106,6 +108,7 @@
   --tp-motion-site-reduced: none;
   --tp-motion-app-scroll-to-conflict-duration: 0.15s;
   --tp-motion-app-scroll-to-conflict-easing: ease-in-out;
+  --tp-motion-app-reduced: none;
   --tp-breakpoint-site-desktop: 1024px;
   --tp-breakpoint-site-wide: 1600px;
   --tp-breakpoint-site-shot-crop: 700px;
@@ -127,6 +130,7 @@
   --tp-diff-removed-bg: #40191B;
   --tp-diff-removed-text: #FF9A9A;
   --tp-diff-inline-change: rgba(255,255,255,.2);
+  --tp-log-lane-brown: #C29A6B;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -148,6 +152,7 @@
   --tp-diff-removed-bg: #40191B;
   --tp-diff-removed-text: #FF9A9A;
   --tp-diff-inline-change: rgba(255,255,255,.2);
+  --tp-log-lane-brown: #C29A6B;
 }
 :root[data-theme="light"] {
   color-scheme: light;
@@ -169,6 +174,7 @@
   --tp-diff-removed-bg: #FFE3E3;
   --tp-diff-removed-text: #A11B1B;
   --tp-diff-inline-change: rgba(0,0,0,.14);
+  --tp-log-lane-brown: #8B6A3E;
 }
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
@@ -191,5 +197,6 @@
     --tp-diff-removed-bg: #FFE3E3;
     --tp-diff-removed-text: #A11B1B;
     --tp-diff-inline-change: rgba(0,0,0,.14);
+    --tp-log-lane-brown: #8B6A3E;
   }
 }

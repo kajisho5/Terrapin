@@ -201,10 +201,16 @@ private enum MergeStyle {
     static func conflictBackground(_ choice: MergeChoice) -> Color {
         choice == .unresolved ? Theme.removedBackground : Theme.addedBackground
     }
+
+    /// いまの競合へ移るときの動き。「視差効果を減らす」がオンなら動かさずに移る（nil はアニメーションなし）。
+    static func scrollAnimation(reduceMotion: Bool) -> Animation? {
+        reduceMotion ? nil : .easeInOut(duration: 0.15)
+    }
 }
 
 private struct MergeSidesPane: View {
     @Bindable var model: MergeEditorModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 0) {
@@ -242,7 +248,7 @@ private struct MergeSidesPane: View {
                             .accessibilityIdentifier("merge-editor-sides")
                             .onChange(of: model.scrollRequest) {
                                 guard let current = model.currentConflict else { return }
-                                withAnimation(.easeInOut(duration: 0.15)) {
+                                withAnimation(MergeStyle.scrollAnimation(reduceMotion: reduceMotion)) {
                                     proxy.scrollTo(MergeScrollID.conflict(current), anchor: .top)
                                 }
                             }
@@ -423,6 +429,7 @@ private struct MergeResultPane: View {
 
 private struct MergeResultRows: View {
     @Bindable var model: MergeEditorModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { geometry in
@@ -439,7 +446,7 @@ private struct MergeResultRows: View {
                 .accessibilityIdentifier("merge-editor-result")
                 .onChange(of: model.scrollRequest) {
                     guard let current = model.currentConflict else { return }
-                    withAnimation(.easeInOut(duration: 0.15)) {
+                    withAnimation(MergeStyle.scrollAnimation(reduceMotion: reduceMotion)) {
                         proxy.scrollTo(MergeScrollID.conflict(current), anchor: .top)
                     }
                 }

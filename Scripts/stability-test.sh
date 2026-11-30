@@ -267,7 +267,7 @@ else
     open "$REPO" >> "$CMDLOG" 2>&1
     wait_until_increased 20 status_count
   fi
-  check "起動し直した拡張が常駐から状態（バッジか右クリックメニューの状況）を受け取る" test "$(status_count)" -gt "$status_before"
+  check "起動し直した拡張が常駐から状態（バッジかショートカットメニューの状況）を受け取る" test "$(status_count)" -gt "$status_before"
   if [ "$(agent_pid)" = "$host_before" ]; then
     record INFO "拡張を落としても常駐はそのまま（pid ${host_before}）"
   else

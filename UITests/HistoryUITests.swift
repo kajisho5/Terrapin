@@ -2,7 +2,7 @@ import XCTest
 
 /// 履歴を作り替える操作の画面（Merge と、競合の解決）を実際に操作して確かめるテスト。名前はすべて架空。
 ///
-/// Reset の画面はコミット（履歴画面の右クリックや Reflog）から開くもので、`--action` からは直接開けないため対象外。
+/// Reset の画面はコミット（履歴画面のショートカットメニューや Reflog）から開くもので、`--action` からは直接開けないため対象外。
 final class HistoryUITests: TerrapinUITestCase {
     /// main と feature/payment が枝分かれした状態にする。
     /// - Parameters:

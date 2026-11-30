@@ -445,7 +445,7 @@ private struct SubmoduleStateLabel: View {
     }
 }
 
-/// 行の右クリックの中身。
+/// 行のショートカットメニューの中身。
 private struct SubmoduleRowMenu: View {
     let model: SubmoduleWindowModel
     let row: SubmoduleWindowModel.Row

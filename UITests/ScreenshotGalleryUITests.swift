@@ -150,7 +150,7 @@ final class ScreenshotGalleryUITests: GalleryUITestCase {
 
     // MARK: 履歴とコミットを指定して開く画面
 
-    /// 履歴（すべてのブランチ）・詳細・統計のシートを撮り、同じ起動のまま右クリックから Reset・Cherry-pick・Revert Commit を開いて撮る。
+    /// 履歴（すべてのブランチ）・詳細・統計のシートを撮り、同じ起動のままショートカットメニューから Reset・Cherry-pick・Revert Commit を開いて撮る。
     func testLogAndCommitActions() throws {
         let history = try prepareGalleryHistory()
         galleryRun(launch: { galleryLaunch(action: "log", environment: $0) }) { app in

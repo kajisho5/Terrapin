@@ -74,6 +74,52 @@ final class LoginEnvironmentTests: XCTestCase {
         )
     }
 
+    /// Homebrew の git を使うのに、ログインシェルの PATH に Homebrew が無い Mac でも、同じフォルダの git-lfs が見つかること。
+    func testAddingGitDirectoryAppendsOnlyWhenMissing() {
+        let environment = ["PATH": "/usr/bin:/bin", "HOME": "/Users/sample"]
+        let added = LoginEnvironment.addingDirectory(ofGit: "/opt/homebrew/bin/git", to: environment)
+        XCTAssertEqual(added["PATH"], "/usr/bin:/bin:/opt/homebrew/bin", "末尾に足し、利用者の優先順を変えない")
+        XCTAssertEqual(added["HOME"], "/Users/sample")
+        XCTAssertEqual(LoginEnvironment.addingDirectory(ofGit: "/usr/bin/git", to: environment), environment, "既にあれば変えない")
+        XCTAssertEqual(
+            LoginEnvironment.addingDirectory(ofGit: "/opt/homebrew/bin/git", to: ["PATH": "/opt/homebrew/bin:/usr/bin"])["PATH"],
+            "/opt/homebrew/bin:/usr/bin"
+        )
+        XCTAssertEqual(
+            LoginEnvironment.addingDirectory(ofGit: "/usr/local/bin/git", to: [:])["PATH"],
+            LoginEnvironment.systemPath + ":/usr/local/bin", "PATH が無ければ OS の既定に足す"
+        )
+        XCTAssertEqual(LoginEnvironment.addingDirectory(ofGit: "git", to: environment), environment, "相対の指定では足さない")
+    }
+
+    /// 実際の git で: PATH に無いフォルダの拡張コマンドは見つからず、git のフォルダとして足すと見つかる。
+    func testAddedGitDirectoryLetsGitFindExtensionCommands() async throws {
+        let sandbox = try GitSandbox()
+        defer { sandbox.remove() }
+        // 本物の git を、拡張コマンドと同じ一時フォルダに置いたことにする（シンボリックリンク）。
+        let bin = sandbox.path("brew-bin")
+        try FileManager.default.createDirectory(atPath: bin, withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(atPath: bin + "/git", withDestinationPath: sandbox.runner.gitPath)
+        let script = bin + "/git-terrapin-probe"
+        try "#!/bin/sh\necho probe-ok\n".write(toFile: script, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: script)
+
+        var environment = sandbox.runner.baseEnvironment
+        environment["PATH"] = "/usr/bin:/bin"
+        var foundWithoutFix = false
+        do {
+            try await GitRunner(gitPath: bin + "/git", environment: environment).run(["terrapin-probe"], in: sandbox.base.path)
+            foundWithoutFix = true
+        } catch let error as GitError {
+            XCTAssertNotEqual(error.kind, .launchFailed, error.stderr)
+        }
+        // この git が自分の置き場所を自分で探す作りなら、足す前後の差を確かめられない（製品の不具合ではない）。
+        try XCTSkipIf(foundWithoutFix, "この git は PATH に無い自分の置き場所の拡張コマンドも見つける。足す前後の差を確かめられないので飛ばす")
+        let fixed = LoginEnvironment.addingDirectory(ofGit: bin + "/git", to: environment)
+        let result = try await GitRunner(gitPath: bin + "/git", environment: fixed).run(["terrapin-probe"], in: sandbox.base.path)
+        XCTAssertEqual(String(decoding: result.stdout, as: UTF8.self), "probe-ok\n")
+    }
+
     func testMergePrefersCurrentSSHAuthSock() {
         let captured = ["PATH": "/usr/bin", "SSH_AUTH_SOCK": "/captured.sock"]
         XCTAssertEqual(

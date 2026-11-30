@@ -72,6 +72,17 @@ public struct LFSLock: Equatable, Sendable {
     public let lockedAt: String?
 }
 
+/// `git lfs locks --verify` の結果。サーバーが、問い合わせた利用者のロック（ours）と他の人のロック（theirs）に分けて返す。
+public struct LFSVerifiedLocks: Equatable, Sendable {
+    public let ours: [LFSLock]
+    public let theirs: [LFSLock]
+
+    public init(ours: [LFSLock], theirs: [LFSLock]) {
+        self.ours = ours
+        self.theirs = theirs
+    }
+}
+
 public struct LFSParseError: Error, Equatable {
     public let reason: String
 }
@@ -101,20 +112,36 @@ public enum LFSParser {
         }
     }
 
+    private struct LockItem: Decodable {
+        struct Owner: Decodable { let name: String? }
+        let id: String
+        let path: String
+        let owner: Owner?
+        let locked_at: String?
+
+        var lock: LFSLock { LFSLock(id: id, path: path, ownerName: owner?.name, lockedAt: locked_at) }
+    }
+
     /// `git lfs locks --json` の出力。
     public static func parseLocks(_ data: Data) throws -> [LFSLock] {
-        struct Item: Decodable {
-            struct Owner: Decodable { let name: String? }
-            let id: String
-            let path: String
-            let owner: Owner?
-            let locked_at: String?
-        }
-        let items: [Item]?
-        do { items = try JSONDecoder().decode([Item]?.self, from: data) } catch {
+        let items: [LockItem]?
+        do { items = try JSONDecoder().decode([LockItem]?.self, from: data) } catch {
             throw LFSParseError(reason: String(describing: error))
         }
-        return (items ?? []).map { LFSLock(id: $0.id, path: $0.path, ownerName: $0.owner?.name, lockedAt: $0.locked_at) }
+        return (items ?? []).map(\.lock)
+    }
+
+    /// `git lfs locks --verify --json` の出力（`{"ours": [...], "theirs": [...]}`）。
+    public static func parseVerifiedLocks(_ data: Data) throws -> LFSVerifiedLocks {
+        struct Root: Decodable {
+            let ours: [LockItem]?
+            let theirs: [LockItem]?
+        }
+        let root: Root
+        do { root = try JSONDecoder().decode(Root.self, from: data) } catch {
+            throw LFSParseError(reason: String(describing: error))
+        }
+        return LFSVerifiedLocks(ours: (root.ours ?? []).map(\.lock), theirs: (root.theirs ?? []).map(\.lock))
     }
 
     /// 引数なしの `git lfs track` の出力。

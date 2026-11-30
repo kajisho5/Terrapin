@@ -381,7 +381,7 @@ private struct RepoBrowserTreeRow: View {
     }
 }
 
-/// 項目の右クリックメニューと、下見の上の操作で共通に使うボタン。
+/// 項目のショートカットメニューと、下見の上の操作で共通に使うボタン。
 private struct RepoBrowserEntryMenu: View {
     let model: RepoBrowserWindowModel
     let entry: RepoTreeEntry

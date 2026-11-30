@@ -1,117 +1,121 @@
 # Terrapin
 
-<p align="center"><img src="docs/design/icons/final/app-128.png" width="96" height="96" alt="Terrapin のアイコン（上から見た甲羅。いちばん前の甲板が黄）"></p>
+[日本語](README.ja.md)
+
+<p align="center"><img src="docs/design/icons/final/app-128.png" width="96" height="96" alt="Terrapin icon (a turtle shell seen from above, with the frontmost plate in yellow)"></p>
 
 [![CI](https://github.com/kajisho5/Terrapin/actions/workflows/ci.yml/badge.svg)](https://github.com/kajisho5/Terrapin/actions/workflows/ci.yml)
-[![ライセンス: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-Finder のファイルに Git の状態バッジを出し、右クリックから Commit や Log を開ける、macOS 用の Git クライアントです（開発中・未公開）。
+A Git client for macOS that shows Git status badges on files in Finder and lets you open Commit, Log and more from the shortcut menu (in development, not yet released).
 
-[English](README.en.md)
+**Language:** The app's interface is currently in Japanese only; the names of Git operations in the menus are in English (Commit, Pull and so on). An English interface is in preparation ([#27](https://github.com/kajisho5/Terrapin/issues/27)). The documents under `docs/` are in Japanese.
 
-## どんなソフトか
-Finder のファイルとフォルダに、変更・追加・競合・未追跡などの状態のバッジを出します。右クリックのメニューやツールバーのボタンから、Commit・Diff・Pull・Push・Log などの専用の画面を開けます。Mac で、TortoiseGit のように Finder から Git を使うための道具です。
+## What it is
+Terrapin shows status badges such as modified, added, conflicted and untracked on files and folders in Finder. From the shortcut menu (Control-click, or click with two fingers on a trackpad or with the secondary mouse button) or a toolbar button, you can open dedicated windows for Commit, Diff, Pull, Push, Log and more. It is a tool for using Git from Finder on a Mac, like TortoiseGit.
 
-メニューバーに常駐する本体アプリと、Finder 拡張の 2 つでできています。Git の操作は、Mac に入っている `git` をそのまま呼びます。
-TortoiseGit の使い勝手を手本にしていますが、TortoiseGit とは無関係の別のソフトです。TortoiseGit のコードや画像、名前やロゴは使っていません。
+It consists of two parts: an app that stays in the menu bar, and a Finder extension. Git operations run the `git` installed on your Mac as is.
+Terrapin takes TortoiseGit's usability as its model, but it is separate software and is not affiliated with TortoiseGit. It uses no TortoiseGit code, images, names or logos.
 
-こんな人向けです。Finder から離れずに Git を使いたい人。ターミナルの `git` は使えるが、差分の確認や履歴の調査、競合の解決は画面でやりたい人。
+It is for people who want to use Git without leaving Finder, and for people who can use `git` in Terminal but prefer a graphical interface for reviewing diffs, investigating history and resolving conflicts.
 
-## 画面
-GitHub Actions の Mac の実行機で撮った画面です（開発の途中のもので、いまの見た目とは細部が違います）。持ち主は Mac を持っていないため、実機の画面は載せていません。
+## Screenshots
+These screenshots were taken on a GitHub Actions Mac runner (during development; details differ from the current look). The owner doesn't have a Mac, so there are no screenshots from a physical Mac.
 
-![Finder のバッジ](docs/design/phase2-ci-badges.png)
+![Badges in Finder](docs/design/phase2-ci-badges.png)
 
-![Commit の画面](docs/design/phase3-ci-commit.png)
+![The Commit window](docs/design/phase3-ci-commit.png)
 
-![設定の画面](docs/design/phase2-ci-settings.png)
+![The Settings window](docs/design/phase2-ci-settings.png)
 
-## できること
-実装してあり、`docs/VERIFICATION.md` にあるとおり自動の確認を通っているものです。Finder の右クリックメニューを実際に押す操作などは未確認です（下の「いまの状態」）。
+## Features
+These are implemented and pass the automated checks described in `docs/VERIFICATION.md`. Some things, such as actually clicking items in the Finder shortcut menu, have not been verified (see "Status" below).
 
-| 分類 | 主な機能 |
+| Area | Main features |
 |---|---|
-| Finder | 状態のバッジ（変更・追加・競合・未追跡・無視など）、右クリックのメニュー、ツールバーのメニュー（ブランチと上流との差） |
-| 日常の操作 | Commit（ハンク単位の選択を含む）、Pull / Push / Fetch / Sync、Revert、Add、Stash、Clean up、Clone、Init |
-| 履歴と差分 | Diff、Show Log、Reflog、Blame、Revision Graph、Repo-browser、Bisect |
-| ブランチと統合 | Switch / Checkout、ブランチ・タグの作成、Merge、対話式の Rebase、Cherry-pick、途中の操作の続行・中止、競合の解決 |
-| リモート | Remotes の追加・変更・削除、認証の入力（askpass） |
-| そのほか | Submodule、Worktree、Git LFS、パッチの作成と適用、Export、クライアント側フック |
+| Finder | Status badges (modified, added, conflicted, untracked, ignored and more), shortcut menu, toolbar menu (branch and how far it is ahead of or behind its upstream) |
+| Daily operations | Commit (including selecting individual hunks), Pull / Push / Fetch / Sync, Revert, Add, Stash, Clean up, Clone, Init |
+| History and diffs | Diff, Show Log, Reflog, Blame, Revision Graph, Repo-browser, Bisect |
+| Branches and integration | Switch / Checkout, creating branches and tags, Merge, interactive Rebase, Cherry-pick, continuing or aborting an operation in progress, resolving conflicts |
+| Remotes | Adding, changing and removing remotes, entering credentials (askpass) |
+| Other | Submodule, Worktree, Git LFS, creating and applying patches, Export, client-side hooks |
 
-## 動く環境
-- 対象は macOS 14 以降です。
-- Mac に `git` が必要です（Xcode のコマンドラインツール、または Homebrew の git）。
-- 確認できたのは macOS 15.8.2 と macOS 26.7.2 です（GitHub Actions、2026-11-29）。macOS 14 は、GitHub の実行機が提供終了のため未確認です。
+## Requirements
+- macOS 14 or later is the target.
+- `git` must be installed on your Mac (the Xcode command line tools, or git from Homebrew).
+- It has been verified on macOS 15.8.2 and macOS 26.7.2 (GitHub Actions, 2026-11-29). macOS 14 has not been verified, because GitHub no longer provides runners for it.
 
-| 環境 | 確認できたこと |
+| Environment | What was verified |
 |---|---|
-| macOS 26.7.2 / Xcode 26.6 | テスト・ビルド・疎通確認・画面操作（TerrapinCore 837 件、TerrapinIPC 34 件、画面操作 68 本が成功） |
-| macOS 15.8.2 / Xcode 16.4 | テスト・ビルド・疎通確認 |
-| macOS 14 | 未確認 |
+| macOS 26.7.2 / Xcode 26.6 | Tests, build, smoke test, UI tests (837 TerrapinCore tests, 34 TerrapinIPC tests and 68 UI tests passed) |
+| macOS 15.8.2 / Xcode 16.4 | Tests, build, smoke test |
+| macOS 14 | Not verified |
 
-## 入れ方
-公開の準備中です。まだ配布しておらず、ダウンロードできるリリースはありません。
+## Installation
+Release preparations are in progress. Terrapin is not distributed yet, and there is no release to download.
 
-ビルドは GitHub Actions で行っています。
-- `.github/workflows/ci.yml`: パッケージのテスト、アプリのビルド、疎通確認、安定性の確認、画面操作のテスト。
-- `.github/workflows/release.yml`: Developer ID の署名と Apple の公証をして dmg を作り、その dmg のアプリで疎通確認をします（[kajisho5/runway](https://github.com/kajisho5/runway) の共通ワークフロー）。
+Builds run on GitHub Actions.
+- `.github/workflows/ci.yml`: package tests, app build, smoke test, stability check and UI tests.
+- `.github/workflows/release.yml`: signs the app with Developer ID, has Apple notarize it, creates a dmg, and runs the smoke test on the app in that dmg (a shared workflow from [kajisho5/runway](https://github.com/kajisho5/runway)).
 
-手元の Mac でビルドするときは、macOS 14 以降、Xcode、[XcodeGen](https://github.com/yonaskolb/XcodeGen) が要ります。
+To build on your own Mac, you need macOS 14 or later, Xcode and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
 ```sh
 brew install xcodegen
-./Scripts/generate.sh        # Terrapin.xcodeproj を作る（手で編集しない）
-./Scripts/build.sh           # build/Build/Products/Debug/Terrapin.app ができる
+./Scripts/generate.sh        # creates Terrapin.xcodeproj (don't edit it by hand)
+./Scripts/build.sh           # produces build/Build/Products/Debug/Terrapin.app
 ```
 
-## 使い始め
-1. `Terrapin.app` を開きます。メニューバーに亀のアイコンが出ます。
-2. アイコンから「設定…」を開き、「一般」の「拡張機能の設定を開く…」で Terrapin の Finder 拡張をオンにします。
-3. 設定の「フォルダ」タブで「フォルダを追加…」を押し、リポジトリを置いているフォルダを足します。バッジとメニューは、このフォルダの中だけに出ます。
+## Getting started
+The labels below are the Japanese ones shown in the app, with English translations in parentheses.
 
-![Finder のバッジ](docs/design/phase2-ci-badges.png)
+1. Open `Terrapin.app`. A turtle icon appears in the menu bar.
+2. From the icon, open 「設定…」 (Settings…). In 「一般」 (General), click 「拡張機能の設定を開く…」 (Open Extensions Settings…) and turn on the Terrapin Finder extension.
+3. In the 「フォルダ」 (Folders) tab of Settings, click 「フォルダを追加…」 (Add Folder…) and add the folder where you keep your repositories. Badges and menus appear only inside these folders.
 
-アプリを移動したり、新しいバージョンに置き換えたりしたあとは、新しい Terrapin を一度開いてください。常駐サービスの場所とバージョンが違えば、自動で登録し直します（設定の「一般」→「常駐サービス」→「登録し直す」でも同じです）。
+![Badges in Finder](docs/design/phase2-ci-badges.png)
+
+After you move the app or replace it with a new version, open the new Terrapin once. If the location or version of the background service differs, Terrapin registers it again automatically (the same as 「一般」 (General) > 「常駐サービス」 (Background Service) > 「登録し直す」 (Register Again) in Settings).
 
 
-## いまの状態
-0.1.0 を準備中で、タグ付けも公開もしていません。Mac の実機での手動確認が済むまで待っています。次のことは未確認です。
+## Status
+Version 0.1.0 is being prepared and has not been tagged or published. It is waiting for a manual check on a physical Mac. The following have not been verified:
 
-- Finder の右クリックメニューとツールバーのボタンを実際に押す操作
-- ブランチの切り替えやコミットのあと、Finder のバッジが変わる様子の目視
-- 認証つきの通信（HTTPS のパスワード、ssh の鍵のパスフレーズ、ホスト鍵の確認）
-- アプリを移動・置き換えたときの、常駐サービスの登録し直し
-- macOS 14 での動作、長時間の安定性
+- Actually clicking items in the Finder shortcut menu and the toolbar button
+- Visually checking that the Finder badges change after switching branches or committing
+- Authenticated network operations (HTTPS passwords, ssh key passphrases, host key confirmation)
+- Registering the background service again after the app is moved or replaced
+- Running on macOS 14, and long-running stability
 
-全部の一覧は [docs/VERIFICATION.md](docs/VERIFICATION.md)、人が Mac で確かめる手順は [docs/MANUAL_CHECK.md](docs/MANUAL_CHECK.md) にあります。
+The full list is in [docs/VERIFICATION.md](docs/VERIFICATION.md), and the steps for a person to check on a Mac are in [docs/MANUAL_CHECK.md](docs/MANUAL_CHECK.md) (both in Japanese).
 
-## アンインストール
-1. 常駐サービスの登録を解除する（動いている常駐サービスも終了します）。
+## Uninstalling
+1. Unregister the background service (this also quits the background service if it's running).
 
    ```sh
    /Applications/Terrapin.app/Contents/MacOS/Terrapin --unregister-agent
    ```
-2. Terrapin の Finder 拡張をオフにする（設定画面「一般」の「拡張機能の設定を開く…」で開く画面）。
-3. `Terrapin.app` をゴミ箱に入れる。
-4. 設定も消す場合: `defaults delete com.seventh-well.terrapin`
+2. Turn off the Terrapin Finder extension (in the window that 「拡張機能の設定を開く…」 (Open Extensions Settings…) in 「一般」 (General) of Settings opens).
+3. Move `Terrapin.app` to the Trash.
+4. To delete the settings too: `defaults delete com.seventh-well.terrapin`
 
-確認用のコマンド: `--agent-identity`（動いている常駐サービスの場所とバージョンを表示し、このアプリと同じなら終了コード 0）、`--reregister-agent`（登録を解除してから登録し直す）。
+Commands for checking: `--agent-identity` (shows the location and version of the running background service, and exits with code 0 if it matches this app) and `--reregister-agent` (unregisters, then registers again).
 
-## 通信について
-Terrapin が自分から通信するのは、新しいバージョンの確認だけです。1 日に 1 回まで、GitHub の公開リリースの情報（`https://api.github.com/repos/kajisho5/Terrapin/releases/latest`）を普通の GET で問い合わせます。User-Agent は `Terrapin/<バージョン>` で、利用者やリポジトリの情報は送りません。設定の「一般」→「新しいバージョン」で止められます（Git の Pull・Push などの通信は、Mac の `git` が行います）。
+## Network use
+The only network access Terrapin makes on its own is checking for a new version. At most once a day, it sends a plain GET request for GitHub's public release information (`https://api.github.com/repos/kajisho5/Terrapin/releases/latest`). The User-Agent is `Terrapin/<version>`, and no information about you or your repositories is sent. You can turn this off in Settings under 「一般」 (General) > 「新しいバージョン」 (New Version). (Network operations such as Git Pull and Push are done by your Mac's `git`.)
 
-## ライセンス
-[Apache License 2.0](LICENSE) です。著作権は SEVENTHWELL にあります（[NOTICE](NOTICE)）。同梱している第三者の部品は無く、詳しくは [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md) にあります。
-「Terrapin」の名前の使用は、このライセンスでは許諾していません。
+## License
+Terrapin is licensed under the [Apache License 2.0](LICENSE). Copyright SEVENTHWELL ([NOTICE](NOTICE)). No third-party components are bundled; see [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md) for details.
+This license does not grant permission to use the name "Terrapin".
 
-## 文書
-- [docs/DESIGN.md](docs/DESIGN.md): 詳細設計書。作りと決まりごと。
-- [docs/VERIFICATION.md](docs/VERIFICATION.md): 何をどこまで確かめたか。確かめられていないこと。
-- [docs/MANUAL_CHECK.md](docs/MANUAL_CHECK.md): Mac の実機で人が確かめる手順（20 分ほど）。
-- [docs/RELEASE_PLAN.md](docs/RELEASE_PLAN.md): 公開までの計画。
-- [CHANGELOG.md](CHANGELOG.md): 変更履歴。
-- [CONTRIBUTING.md](CONTRIBUTING.md): 開発への参加のしかた。
-- [SECURITY.md](SECURITY.md): 脆弱性の報告のしかた。
+## Documents
+- [docs/DESIGN.md](docs/DESIGN.md): detailed design document. How it is built and the rules it follows.
+- [docs/VERIFICATION.md](docs/VERIFICATION.md): what has been verified and to what extent, and what hasn't been verified.
+- [docs/MANUAL_CHECK.md](docs/MANUAL_CHECK.md): steps for a person to check on a physical Mac (about 20 minutes).
+- [docs/RELEASE_PLAN.md](docs/RELEASE_PLAN.md): the plan up to release.
+- [CHANGELOG.md](CHANGELOG.md): change history.
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to contribute to development.
+- [SECURITY.md](SECURITY.md): how to report vulnerabilities.
 
-## 不具合の報告
-[Issues](https://github.com/kajisho5/Terrapin/issues) に書いてください。Mac の OS のバージョン、Terrapin のバージョン、再現の手順があると助かります。脆弱性は Issues に書かず、[SECURITY.md](SECURITY.md) の方法で報告してください。
+## Reporting bugs
+Please write them in [Issues](https://github.com/kajisho5/Terrapin/issues). It helps to include your macOS version, your Terrapin version and the steps to reproduce. Don't write vulnerabilities in Issues; report them as described in [SECURITY.md](SECURITY.md).

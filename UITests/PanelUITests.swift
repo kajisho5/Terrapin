@@ -263,6 +263,39 @@ final class PanelUITests: TerrapinUITestCase {
         XCTAssertTrue(anyElement("settings-folder-\(otherKey)", in: window).exists, "削除していないフォルダまで消えた")
     }
 
+    /// 同期アプリのフォルダ（ここではテスト用のホームの `Library/CloudStorage/Dropbox`）の中を追加すると、
+    /// その行にだけ重なりの注意が出る。ふつうのフォルダには出ない。
+    /// （本物のホームの同期フォルダに触らないよう、`TERRAPIN_UITEST_SYNC_HOME` で判定に使うホームを一時フォルダに変える）
+    func testSettingsWatchedFolderInsideSyncFolderShowsNote() throws {
+        let home = try makeSiblingFolder("sync-home")
+        let synced = try makeSiblingFolder("sync-home/Library/CloudStorage/Dropbox/sample-shop")
+        let plain = try makeSiblingFolder("watched-plain")
+        let syncedKey = watchedFolderKey(synced)
+        let plainKey = watchedFolderKey(plain)
+
+        let app = launchAnsweringPanels(
+            action: "settings", panelAnswers: [synced.path, plain.path],
+            extraEnvironment: ["TERRAPIN_UITEST_SYNC_HOME": home.path]
+        )
+        defer { app.terminate() }
+        let window = waitForWindow(app, title: "Terrapin 設定")
+        chooseSettingsTab("フォルダ", in: window)
+
+        let add = window.buttons["settings-folders-add"]
+        XCTAssertTrue(add.waitForExistence(timeout: 15), "「フォルダを追加…」が見つからない")
+
+        add.click()
+        XCTAssertTrue(anyElement("settings-folder-\(syncedKey)", in: window).waitForExistence(timeout: 15), "追加したフォルダが一覧に出ない")
+        waitForText(identifier: "settings-folder-sync-note-\(syncedKey)", containing: "同期アプリ（Dropbox）のフォルダの中です。", in: window)
+        waitForText(identifier: "settings-folder-sync-note-\(syncedKey)", containing: "ショートカットメニュー", in: window)
+        XCTAssertFalse(anyElement("settings-folders-message", in: window).exists, "追加できたのに注意が出ている")
+
+        add.click()
+        XCTAssertTrue(anyElement("settings-folder-\(plainKey)", in: window).waitForExistence(timeout: 15), "2 つ目のフォルダが一覧に出ない")
+        XCTAssertFalse(anyElement("settings-folder-sync-note-\(plainKey)", in: window).exists, "同期フォルダの外なのに注意が出ている")
+        XCTAssertTrue(anyElement("settings-folder-sync-note-\(syncedKey)", in: window).exists, "1 つ目の注意が消えた")
+    }
+
     // MARK: - 設定: git の場所
 
     /// 実行できないファイルを選ぶと理由が出て保存されない（使用中の git は変わらない）。
@@ -402,7 +435,7 @@ final class PanelUITests: TerrapinUITestCase {
 
         let parentField = window.textFields["clone-parent-path"]
         XCTAssertTrue(parentField.waitForExistence(timeout: 15))
-        waitUntil("保存先の既定は右クリックしたフォルダ") { self.shownText(parentField).contains("workspace") }
+        waitUntil("保存先の既定はショートカットメニューを開いたフォルダ") { self.shownText(parentField).contains("workspace") }
 
         let choose = window.buttons["clone-choose-parent"]
         XCTAssertTrue(choose.waitForExistence(timeout: 10))

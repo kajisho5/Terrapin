@@ -5,7 +5,7 @@ import TerrapinIPC
 
 /// 日常操作（Stash・Revert・Clone・Init・Add / .gitignore・Cleanup・削除と名前変更）の画面を開く処理。
 extension AppDelegate {
-    /// 選んだ項目（無ければ右クリックしたフォルダ）の、リポジトリの最上位からの相対パス。
+    /// 選んだ項目（無ければショートカットメニューを開いたフォルダ）の、リポジトリの最上位からの相対パス。
     /// リポジトリの最上位そのものは空文字列。
     func selectionOrTarget(_ request: ActionRequest, in root: String) -> [String] {
         let selected = relativePaths(request.selectedPaths, in: root)
@@ -66,7 +66,7 @@ extension AppDelegate {
 
     // MARK: - Clone / Init
 
-    /// リポジトリの外で呼ばれる。右クリックしたフォルダを保存先の親にし、クリップボードに URL があれば入れる。
+    /// リポジトリの外で呼ばれる。ショートカットメニューを開いたフォルダを保存先の親にし、クリップボードに URL があれば入れる。
     func showClone(for request: ActionRequest) {
         guard let runner = gitRunner else {
             Log.host.error("git is not ready; clone ignored")

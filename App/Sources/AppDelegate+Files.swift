@@ -35,7 +35,7 @@ extension AppDelegate {
 
     // MARK: - 情報
 
-    /// 選んだファイル・フォルダ 1 つ（選択が無ければ右クリックしたフォルダ）の情報の画面を開く。
+    /// 選んだファイル・フォルダ 1 つ（選択が無ければショートカットメニューを開いたフォルダ）の情報の画面を開く。
     func showInfo(for request: ActionRequest) {
         guard let context = repositoryContext(for: request) else { return }
         let root = context.root

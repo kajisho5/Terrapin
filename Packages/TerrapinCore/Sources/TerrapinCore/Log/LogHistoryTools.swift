@@ -113,7 +113,7 @@ extension LogDisplay {
 
 // MARK: - 履歴から対話式 Rebase を開く
 
-/// 履歴画面の右クリックの「Squash」「Reword」で、対話式 Rebase の画面に渡す初めの指示。
+/// 履歴画面のショートカットメニューの「Squash」「Reword」で、対話式 Rebase の画面に渡す初めの指示。
 public struct LogRebasePreset: Equatable, Sendable {
     /// 載せ替え先（対象のうちいちばん古いコミットの親）。完全なハッシュ。
     public let upstream: String

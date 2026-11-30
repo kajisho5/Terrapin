@@ -170,7 +170,7 @@ final class MenuModelTests: XCTestCase {
     }
 
     func testToolbarActionTitlesMatchContextMenu() {
-        // 操作名は右クリックメニューと同じにする。
+        // 操作名はショートカットメニューと同じにする。
         let context = MenuContext(isInsideRepository: true, repositoryRoot: "/repo", branch: "main", hasChanges: false, ahead: 0, behind: 0)
         func titles(_ entries: [MenuEntry]) -> [MenuAction: String] {
             var result: [MenuAction: String] = [:]

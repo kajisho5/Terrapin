@@ -146,9 +146,9 @@ struct RevisionGraphWindowView: View {
     let onShowLog: (String) -> Void
     /// その時点のファイルを Repository Browser で見る。引数は完全なハッシュ。
     let onBrowse: (String) -> Void
-    /// 節点の右クリックの「ここへ Switch」。引数は完全なハッシュ。
+    /// 節点のショートカットメニューの「ここへ Switch」。引数は完全なハッシュ。
     var onSwitch: (String) -> Void = { _ in }
-    /// 節点の右クリックの「ここからブランチを作成」。
+    /// 節点のショートカットメニューの「ここからブランチを作成」。
     var onCreateBranch: (Commit) -> Void = { _ in }
 
     var body: some View {
@@ -361,8 +361,10 @@ private struct RevisionGraphRowView: View {
     var body: some View {
         HStack(spacing: 0) {
             LogGraphCell(row: row.graph, width: graphWidth, scale: scale)
+            // 参照ラベルが列より長いときも行全体を押し広げない（図・日時・ハッシュの列がずれないよう、はみ出した分は切る）。
             LogMessageCell(subject: row.node.commit.subject, refs: row.refs, textColor: primaryColor)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+                .clipped()
             Text(hiddenText)
                 .foregroundStyle(secondaryColor)
                 .monospacedDigit()

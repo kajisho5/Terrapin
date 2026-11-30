@@ -15,7 +15,7 @@
 
 ### 1.1 コンセプト
 Windows の TortoiseGit に相当する、macOS ネイティブ・オープンソースの Finder 統合型 Git クライアント。
-Finder 上のアイコンバッジ（状態表示）と右クリックメニューから、Git 操作を専用の画面で行う。
+Finder 上のアイコンバッジ（状態表示）とショートカットメニューから、Git 操作を専用の画面で行う。
 
 ### 1.2 設計原則
 - **完全ネイティブ**（Swift / SwiftUI / AppKit）: Web 技術は使わず、起動速度と低メモリ消費を最優先する。
@@ -26,7 +26,7 @@ Finder 上のアイコンバッジ（状態表示）と右クリックメニュ�
 
 ### 1.3 スコープ
 作るもの（実装済み。画面の一覧は 8.2）:
-- バッジ、右クリックメニュー、Finder のツールバーのメニュー。
+- バッジ、ショートカットメニュー、Finder のツールバーのメニュー。
 - Commit、Diff、Log、Pull / Push / Fetch、ブランチ・タグ、Stash、Merge、Rebase、Reset、Cherry-pick など、日常の Git 操作の画面。
 - **3-way マージエディタ**（競合の解決）。`App/Sources/UI/Merge/`。
 - **SVN 連携**（`git svn`）。`App/Sources/UI/Advanced/SVNWindow.swift`、操作名 `svn`。
@@ -96,7 +96,7 @@ Finder 拡張（サンドボックス。軽い。Git を実行しない）
 
 **2. Finder Sync Extension（`TerrapinFinderSync.appex` / App Sandbox 有効）**
 - 超軽量な UI プロキシ。Git 処理・ファイル I/O・SwiftUI はリンクしない（依存は `TerrapinIPC` と `FinderSync.framework` だけ）。
-- 責務は「手元のキャッシュからのバッジ描画」「右クリックメニューとツールバーのメニューの構築」「Host への XPC 問い合わせ・操作の通知」のみ。
+- 責務は「手元のキャッシュからのバッジ描画」「ショートカットメニューとツールバーのメニューの構築」「Host への XPC 問い合わせ・操作の通知」のみ。
 
 ### 2.2 モジュール構成
 - `TerrapinCore`（Swift Package）: Git CLI ランナー、各コマンドの出力の解析、状態の計算、設定・フック・認証の入力の決まり。画面にも Finder にも依存しない。
@@ -141,7 +141,7 @@ Finder 拡張（サンドボックス。軽い。Git を実行しない）
 
 1. **FSEvents 無限ループ防止**: 状態を読むだけの `git` には必ず `--no-optional-locks` を付ける（`GitRunner.run` の `readOnly: true`）。`git status` が索引を書き換えて、ファイル監視をまた起こすのを防ぐため。
 2. **日本語ファイル名の正規化（NFD/NFC）**: すべての git 実行に `-c core.quotepath=false -c core.precomposeunicode=true` を付ける（`GitRunner.baseOptions`）。Swift 側はパスの比較・キャッシュのキーを `PathKey.normalize`（`standardizedFileURL.resolvingSymlinksInPath().path.precomposedStringWithCanonicalMapping`）で NFC にそろえる。git の出力のパスも NFC にする。
-3. **同期 XPC の禁止**: `requestBadgeIdentifier(for:)` は拡張内の辞書（`BadgeCache`）を即時参照して返す。手元に無いものは 50ms でまとめて XPC で問い合わせ、返答で `setBadgeIdentifier(_:for:)` を呼ぶ。右クリックメニューも、手元の `MenuContextCache` だけで作る（待たない）。
+3. **同期 XPC の禁止**: `requestBadgeIdentifier(for:)` は拡張内の辞書（`BadgeCache`）を即時参照して返す。手元に無いものは 50ms でまとめて XPC で問い合わせ、返答で `setBadgeIdentifier(_:for:)` を呼ぶ。ショートカットメニューも、手元の `MenuContextCache` だけで作る（待たない）。
 4. **監視対象の明示的限定**: 利用者が設定画面で追加したフォルダだけを `directoryURLs` に設定する。追加時に、既存の監視フォルダと入れ子・重複していないか、ルート（`/`）でないかを検査して断る（`WatchedFolderRules`）。理由: 重複すると片方が動かない（https://developer.apple.com/forums/thread/806607 ）。
 5. **Host 未起動時の起動**: 主経路は launchd による自動起動（2.1）。XPC がエラーになったときの保険として、拡張は URL スキーム `terrapin://action?...` で本体を起こして用件を渡す（`ActionRequest`）。
 6. **App Group と Mach Service の命名**: 名前の前に Team ID を付ける（ビルド設定 `TERRAPIN_TEAM_PREFIX`。仮署名のビルドでは空）。Mach Service 名は「App Group 名 + `.xpc`」。具体的な識別子は `PHASE0_SPEC.md` 1 章。
@@ -307,7 +307,7 @@ struct GitError: Error { let arguments: [String]; let exitCode: Int32; let stder
 
 ## 7. Finder Sync Extension
 
-### 7.1 右クリックメニュー
+### 7.1 ショートカットメニュー
 中身は `MenuModel.entries(context:selection:)`（`TerrapinIPC`）が決める。画面を持たないので、`swift test` で確かめられる。拡張は結果を `NSMenu` に並べるだけ。
 - **状況がまだ届いていない**: `Terrapin ▸` の中に `Settings...` だけ。理由: 誤った操作を出さないため。
 - **リポジトリ外**: `Git Clone...` ／ `Git Create repository here (init)`
@@ -460,7 +460,7 @@ struct GitError: Error { let arguments: [String]; let exitCode: Int32; let stder
 | メニューバーのメニュー | アイコンを押す | `StatusItemController.swift` |
 
 補足:
-- Log の行の右クリックから開く操作: Checkout、Revert、Reset、Cherry-pick、ここからブランチ・タグを作る、作業ツリーとの比較、親との比較、ブラウズ、パッチの書き出し（`handleLogAction`）。
+- Log の行のショートカットメニューから開く操作: Checkout、Revert、Reset、Cherry-pick、ここからブランチ・タグを作る、作業ツリーとの比較、親との比較、ブラウズ、パッチの書き出し（`handleLogAction`）。
 - Log・Diff・Commit は、さらに細かい部品に分かれる（列の設定、絞り込み、統計、画像の差分、空白の扱い、大きなファイルの注意など）。
 - 疎通確認は、このうち 32 の画面が開くことを確かめている（`VERIFICATION.md`）。画面操作のテストは 18 章。
 
@@ -555,7 +555,7 @@ Phase 2 で確認したもの（`macos-26`、仮署名ビルド）:
 
 残っているもの（詳しくは `VERIFICATION.md` (c)）:
 1. Developer ID 署名・公証をした状態での動作。仕組みは用意済み（`.github/workflows/release.yml`。共通基盤リポジトリ runway の `mac-notarize.yml` を使う）。Secrets が配られたあとに実行して確かめる。
-2. Finder の右クリックメニューとツールバーのボタンを、実際に押す操作。実行機に画面操作の許可が無いため。
+2. Finder のショートカットメニューとツールバーのボタンを、実際に押す操作。実行機に画面操作の許可が無いため。
 3. 認証つきの通信（HTTPS のパスワード、ssh の鍵のパスフレーズ、ホスト鍵の確認）。
 4. アプリを移動・置き換えたときの、常駐サービスの登録し直し。
 5. macOS 14 での動作。
@@ -568,7 +568,7 @@ Phase 2 で確認したもの（`macos-26`、仮署名ビルド）:
 - 10 万ファイルでの macOS の遅さは改善の作業中。内訳（`git status` そのものが大半）は**推測**で、裏付けていない（19 章の fsmonitor の切り替えも参照）。
 - 保存からバッジ更新までは 529 ms（疎通確認での 1 回の実測）。
 - 中核のテストと画面操作のテストの件数も `VERIFICATION.md`（TerrapinCore 837 件、TerrapinIPC 34 件、画面操作 68 本。すべて成功）。**注意**: これは確認した時点の件数。現在のコードの `func test` の数は、TerrapinCore 910、TerrapinIPC 57、画面操作 139 で、確認のあとに増えている（関数の数を数えただけで、実行結果ではない）。
-- 自動で確かめられていないこと（右クリックメニューの押下、認証つきの通信など）は `VERIFICATION.md` の (c)、人が Mac で確かめる手順は `MANUAL_CHECK.md`。
+- 自動で確かめられていないこと（ショートカットメニューの押下、認証つきの通信など）は `VERIFICATION.md` の (c)、人が Mac で確かめる手順は `MANUAL_CHECK.md`。
 
 ## 14. 常駐の登録と登録し直し
 `AgentRegistrar`（`App/Sources/AgentRegistrar.swift`）と `AgentRegistrationPolicy`（`TerrapinCore`）。
@@ -721,7 +721,7 @@ TortoiseGit の Client Side Hook Scripts に相当する。git 標準の `.git/h
 - アプリ内に登録用ファイルと拡張がある。常駐が登録でき、`ping` が通る。
 - 常駐を止めても、接続すると自動で起動し直す。
 - 動いている常駐が、このアプリと同じ場所・バージョンだと判定される。認証用のスクリプトが 0700 で置かれる。
-- 拡張が登録・有効化・起動され、状態を受け取りバッジを付ける。右クリック用の状況とツールバー用の情報も受け取る。監視フォルダが拡張に伝わる。
+- 拡張が登録・有効化・起動され、状態を受け取りバッジを付ける。ショートカットメニュー用の状況とツールバー用の情報も受け取る。監視フォルダが拡張に伝わる。
 - 保存から 1 秒以内に読み直され、何も変えない 15 秒は読み直しが起きない。
 - URL で渡した操作が届く。Commit・Diff・Pull・Log など多くの画面が開く。ダーク表示でも開く。
 - 画面キャプチャを取る（取れた場合のみ）。

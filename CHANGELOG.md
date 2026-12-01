@@ -4,7 +4,7 @@
 
 This file records the changes in each released version. Versions follow [SemVer](https://semver.org/). While the version is 0.x, settings and behavior may change.
 
-## Unreleased
+## 0.1.1 (2026-12-01)
 
 ### Fixes
 - Deleting a branch that has an upstream: when the branch was merged into HEAD but not into its upstream, Git refuses to delete it, and Terrapin showed Git's error instead of asking whether to delete it anyway. It now asks, as it does for other unmerged branches. In Browse All Refs, every branch with an upstream showed "Unavailable" instead of how far it is ahead of or behind its upstream; it now shows the numbers ([#107](https://github.com/kajisho5/Terrapin/issues/107)).
@@ -83,7 +83,7 @@ These are the items from "What hasn't been verified automatically" in `docs/VERI
 
 このファイルは公開したバージョンごとの変更を記録します。バージョンの付け方は [SemVer](https://semver.org/) です。0.x の間は設定や動きが変わることがあります。
 
-## 未公開
+## 0.1.1（2026-12-01）
 
 ### 直したこと
 - 上流があるブランチの削除: HEAD には取り込み済みでも上流に取り込まれていないブランチは、git が削除を断ります。このとき Terrapin は強制的に削除するかを尋ねずに git のエラーをそのまま出していました。いまはほかのマージされていないブランチと同じく、確認を出します。また Browse All Refs では、上流があるブランチの上流との差がいつも「取得できません」になっていました。いまは進んでいる数と遅れている数を出します（[#107](https://github.com/kajisho5/Terrapin/issues/107)）。

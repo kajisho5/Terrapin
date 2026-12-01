@@ -99,7 +99,10 @@ class TerrapinUITestCase: XCTestCase {
 
     /// リポジトリの中のファイルに書く。
     func write(_ text: String, to relativePath: String) throws {
-        try text.write(to: repo.appendingPathComponent(relativePath), atomically: true, encoding: .utf8)
+        let url = repo.appendingPathComponent(relativePath)
+        // 途中のフォルダがまだ無いパス（Sources/Cart/… など）にも書けるようにする。
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try text.write(to: url, atomically: true, encoding: .utf8)
     }
 
     /// 手元のブランチ名の一覧。

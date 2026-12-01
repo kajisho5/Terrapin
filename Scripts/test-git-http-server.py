@@ -14,10 +14,12 @@
 - 5 秒たっても待ち受けを始めていなければ、どこで止まっているか（呼び出しの履歴）を標準エラーに書く。SIGUSR1 でも書く。
 - --http-backend を渡すと、git-http-backend の場所を git に問い合わせない（起動から待ち受けまで子プロセスを作らない）。
 - --template を渡すと、--root の下に無いリポジトリ（`/<名前>.git/...`）への、認証の通った最初の要求で、
-  そのリポジトリを --template の bare リポジトリから写して作る（`git clone --bare`）。--template が無ければ
+  そのリポジトリを --template の bare リポジトリから写して作る（ファイルを写すだけで、git は呼ばない）。--template が無ければ
   main に 1 つだけコミット（README.md）のある bare リポジトリを作る。画面テストの実行役はサンドボックスの中で動き、
   外で立てたこのサーバーのフォルダに書けないため（CI では、画面テストの前にこのサーバーを立てる）。
   認証の通らない要求では作らない（Push を断ったときに、サーバー側が変わらないことを確かめられるように）。
+- 子プロセス（git-http-backend などの git）を作るたびに、始めと終わりと所要時間を標準エラーに 1 行ずつ書く。
+  macOS の「ローカルネットワーク」の許可の窓（Issue #98）が出たときに、どの子プロセスのときかを記録から追えるように。
 
 テストの中でだけ使う。利用者名・パスワードは架空のもの（sample-user / sample-pass-123）を渡す。
 """
@@ -28,10 +30,13 @@ import binascii
 import faulthandler
 import os
 import re
+import shutil
 import signal
 import subprocess
 import sys
 import threading
+import time
+import socketserver
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 
@@ -42,7 +47,7 @@ def parse_arguments():
     parser.add_argument("--password", required=True)
     parser.add_argument("--port-file", required=True, help="待ち受けたポート番号を書くファイル")
     parser.add_argument("--log", required=True, help="認証の成否を書くファイル")
-    parser.add_argument("--git", default="git", help="git の実行ファイル（http-backend の場所を調べるのに使う）")
+    parser.add_argument("--git", default="git", help="git の実行ファイル（http-backend の場所を調べる・--template を作るのに使う）")
     parser.add_argument(
         "--http-backend",
         help="git-http-backend の場所。渡せば、起動のときに git を呼んで探さない（待ち受けまでに子プロセスを作らない）",
@@ -65,6 +70,25 @@ def git_environment():
     return environment
 
 
+def log_line(text):
+    """標準エラーに、時刻つきで 1 行書く。"""
+    sys.stderr.write(f"{time.strftime('%H:%M:%S')} {text}\n")
+    sys.stderr.flush()
+
+
+def run_child(arguments, note="", **options):
+    """子プロセスを動かし、始めと終わり（終了コードと所要時間）を標準エラーに書く。note は記録に添える説明。"""
+    log_line(f"child start: {' '.join(arguments)}{' (' + note + ')' if note else ''}")
+    started = time.monotonic()
+    try:
+        completed = subprocess.run(arguments, **options)
+    except BaseException as error:
+        log_line(f"child error after {time.monotonic() - started:.2f}s: {arguments[0]}: {error!r}")
+        raise
+    log_line(f"child end: {arguments[0]} status={completed.returncode} after {time.monotonic() - started:.2f}s")
+    return completed
+
+
 def create_template(git, template):
     """main に README.md だけのコミットが 1 つある bare リポジトリを作る（名前と日時は固定の架空のもの）。"""
     environment = git_environment()
@@ -76,12 +100,12 @@ def create_template(git, template):
     })
 
     def run(arguments, given=None):
-        return subprocess.run(
+        return run_child(
             [git, "--git-dir", template] + arguments, input=given, check=True,
             capture_output=True, text=True, env=environment,
         ).stdout.strip()
 
-    subprocess.run(
+    run_child(
         [git, "init", "--quiet", "--bare", "-b", "main", template],
         check=True, capture_output=True, env=environment,
     )
@@ -94,7 +118,7 @@ def create_template(git, template):
 def locate_http_backend(git):
     """`git --exec-path` の下の git-http-backend を探す。無ければ None。"""
     try:
-        exec_path = subprocess.run(
+        exec_path = run_child(
             [git, "--exec-path"], check=True, capture_output=True, text=True
         ).stdout.strip()
     except (OSError, subprocess.CalledProcessError) as error:
@@ -206,8 +230,8 @@ def make_handler(settings):
                 "GIT_CONFIG_NOSYSTEM": "1",
                 "HOME": settings.root,
             }
-            completed = subprocess.run(
-                [settings.backend], input=body, capture_output=True, env=environment
+            completed = run_child(
+                [settings.backend], note=f"{self.command} {path}", input=body, capture_output=True, env=environment
             )
             if completed.returncode != 0 and not completed.stdout:
                 message = completed.stderr or b"git http-backend failed\n"
@@ -223,7 +247,11 @@ def make_handler(settings):
             self.relay_cgi_output(completed.stdout)
 
         def ensure_repository(self, path):
-            """--template のとき、要求されたリポジトリが無ければ写して作る。作れなければ 500 を返して False。"""
+            """--template のとき、要求されたリポジトリが無ければ写して作る。作れなければ 500 を返して False。
+
+            bare リポジトリのフォルダをそのまま写す（`git clone --bare` と違い、子プロセスを作らない）。
+            写しかけを http-backend に見せないよう、別名に写してから名前を変える。
+            """
             name = path.lstrip("/").split("/", 1)[0]
             if not REPOSITORY_NAME.match(name):
                 # http-backend に任せる（無いリポジトリなら 404 になる）。
@@ -232,13 +260,15 @@ def make_handler(settings):
             with settings.creation_lock:
                 if os.path.isdir(destination):
                     return True
-                completed = subprocess.run(
-                    [settings.git, "clone", "--quiet", "--bare", "--no-hardlinks", settings.template, destination],
-                    capture_output=True, env=git_environment(),
-                )
-            if completed.returncode == 0:
-                return True
-            message = completed.stderr or b"git clone failed\n"
+                temporary = f"{destination}.copying-{os.getpid()}"
+                try:
+                    shutil.rmtree(temporary, ignore_errors=True)
+                    shutil.copytree(settings.template, temporary, symlinks=True)
+                    os.rename(temporary, destination)
+                    return True
+                except OSError as error:
+                    shutil.rmtree(temporary, ignore_errors=True)
+                    message = f"cannot copy {settings.template} to {destination}: {error}\n".encode("utf-8")
             sys.stderr.buffer.write(message)
             sys.stderr.flush()
             self.send_response(500)
@@ -278,6 +308,22 @@ def make_handler(settings):
     return Handler
 
 
+
+class LoopbackHTTPServer(ThreadingHTTPServer):
+    """127.0.0.1 だけで待ち受ける HTTP サーバー。
+
+    標準の HTTPServer.server_bind は、待ち受けの準備の中で socket.getfqdn(host) を呼び、アドレスから名前を
+    逆に引く。Mac の実行機では、launchd のデーモンとして動かしたこの呼び出しが 5 秒以上止まり、その間に
+    macOS の「ローカルネットワーク」の許可の窓が出た（Issue #98。実行 46595097580 の server.err の
+    faulthandler の記録で、getfqdn の中で止まっていた）。名前は使わないので、引かずに 127.0.0.1 のままにする。
+    """
+
+    def server_bind(self):
+        socketserver.TCPServer.server_bind(self)
+        host, port = self.server_address[:2]
+        self.server_name = host
+        self.server_port = port
+
 def main():
     # 起動した側のスレッドがシグナルを止めていると、その設定を引き継いで SIGTERM が届かない
     # （Linux の XCTest で起きた）。テストが止められるよう、終了の合図を受け取れるようにしておく。
@@ -307,7 +353,6 @@ def main():
     settings.password = arguments.password
     settings.backend = backend
     settings.recorder = Recorder(arguments.log)
-    settings.git = arguments.git
     settings.template = None
     settings.creation_lock = threading.Lock()
     if arguments.template:
@@ -321,7 +366,7 @@ def main():
                 return 5
 
     try:
-        server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(settings))
+        server = LoopbackHTTPServer(("127.0.0.1", 0), make_handler(settings))
     except OSError as error:
         print(f"cannot listen on 127.0.0.1: {error}", file=sys.stderr)
         return 3
@@ -331,6 +376,7 @@ def main():
         port_file.write(f"{port}\n")
     os.replace(temporary, arguments.port_file)
     faulthandler.cancel_dump_traceback_later()
+    log_line(f"listening on 127.0.0.1:{port} (pid {os.getpid()}, uid {os.getuid()})")
 
     stopper = threading.Timer(arguments.lifetime, server.shutdown)
     stopper.daemon = True

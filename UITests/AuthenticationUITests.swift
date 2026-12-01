@@ -4,11 +4,13 @@ import XCTest
 /// TerrapinCore のテストの `GitHTTPTestServer` と同じもの（テストのターゲットが別なので、ここにも置く）。
 ///
 /// 実行役（xctrunner）はサンドボックスの中で動き、GitHub の実行機では子プロセスが 127.0.0.1 で待ち受けられない
-/// （`Operation not permitted`）。そのため CI では、`LFSUITestServer` と同じく画面テストの前にサーバーを立て、
-/// そのフォルダを環境変数 `TERRAPIN_UITEST_HTTP_SERVER` で渡す（`.github/workflows/ci.yml`）。フォルダには
-/// `port`・`auth.log`（認証の成否）・`root`（公開するリポジトリ）・`template.git`（リポジトリの元）がある。
-/// 実行役はそのフォルダに書けないので、リポジトリはサーバーが最初の認証の通った要求で `template.git` から写して作る
-/// （`--template`）。渡されなければ、ここで立てる（手元の Mac 向け）。待ち受けられなければ、その事実を残して `XCTSkip` にする。
+/// （`Operation not permitted`）。そのため CI では、`LFSUITestServer` と同じく画面テストの前にサーバーを立て
+/// （`Scripts/start-http-test-server.sh`）、そのフォルダを環境変数 `TERRAPIN_UITEST_HTTP_SERVER` で渡す
+/// （`.github/workflows/ci.yml`）。フォルダには `port`・`auth.log`（認証の成否）・`server.err`・`root`（公開するリポジトリ）・
+/// `template.git`（リポジトリの元）がある。実行役はそのフォルダに書けないので、リポジトリはサーバーが最初の認証の通った
+/// 要求で `template.git` から写して作る（`--template`）。
+/// - 渡されたのにサーバーが待ち受けていない（`port` が無い）ときは、飛ばさずに失敗にする（CI で黙って緑にしない）。
+/// - 渡されなければ、ここで立てる（手元の Mac 向け）。待ち受けられなければ、その事実を残して `XCTSkip` にする。
 /// アプリ側にサーバーを起動する口は作らない（製品に混ぜない）。
 /// XCTestCase の中から libc の関数を直接呼ばないよう、クラスの外に置く。
 final class AuthUITestHTTPServer {
@@ -33,9 +35,12 @@ final class AuthUITestHTTPServer {
     init(folder: URL, gitPath: String) throws {
         if let given = ProcessInfo.processInfo.environment[Self.folderKey], !given.isEmpty {
             let shared = URL(fileURLWithPath: given)
-            let text = try String(contentsOf: shared.appendingPathComponent("port"), encoding: .utf8)
+            let text = (try? String(contentsOf: shared.appendingPathComponent("port"), encoding: .utf8)) ?? ""
             guard let value = Int(text.trimmingCharacters(in: .whitespacesAndNewlines)) else {
-                XCTFail("\(Self.folderKey) のサーバーのポート番号が読めない: \(text)")
+                // 外でサーバーを立てる手順はあったのに、待ち受けていない。飛ばさずに失敗にし、サーバーの記録を残す。
+                let detail = (try? String(contentsOf: shared.appendingPathComponent("server.err"), encoding: .utf8)) ?? "（server.err を読めない）"
+                print("AuthUITestHTTPServer: \(Self.folderKey)（\(given)）のサーバーが待ち受けていない。server.err:\n\(detail)")
+                XCTFail("\(Self.folderKey) のサーバーが待ち受けていない（port を読めない: \"\(text)\"）。server.err: \(detail)")
                 throw ServerFailed()
             }
             port = value
@@ -211,6 +216,12 @@ final class AuthenticationUITests: TerrapinUITestCase {
     }
 
     override func tearDownWithError() throws {
+        // テスト用サーバーへの要求のときに macOS の許可の窓（ローカルネットワークなど）が出ていたら、
+        // その文言を記録に残して失敗にする（ほかの画面テストを黙って覆わせない。Issue #98）。
+        if let dialog = systemDialogText() {
+            print("AuthenticationUITests: system dialog after \(name): \(dialog)")
+            XCTFail("認証の画面テストのあとに、macOS の許可を求める窓が出ている: \(dialog)")
+        }
         server?.stop()
         try super.tearDownWithError()
     }

@@ -697,7 +697,8 @@ Terrapin/
 +- Scripts/           generate.sh, build.sh, smoke-test.sh, stability-test.sh, ui-test.sh,
 |                     finder-ui-test.sh, perf-test.sh, release-build.sh, write-launch-agent.sh,
 |                     check-network-use.py, check-localization.py, ui-test-groups.py（tests/ に試験）、
-|                     test-git-lfs-server.py, test-git-http-server.py, badge-pixels.py, build-gallery.py
+|                     test-git-lfs-server.py, test-git-http-server.py, start-http-test-server.sh,
+|                     check-system-dialogs.sh, badge-pixels.py, build-gallery.py
 +- design-system/     デザインの値と使い方（8.1）
 +- site/              紹介サイト（9.1）
 +- packaging/         homebrew-tap/（9.1）

@@ -1041,6 +1041,64 @@ final class HistoryIntegrationTests: XCTestCase {
         try await sut.deleteBranch("feature/cart-badge")
     }
 
+    func testDeleteBranchMergedIntoHeadButNotUpstreamIsNotFullyMerged() async throws {
+        // 上流があれば、HEAD に取り込まれていても、上流に取り込まれていなければ「マージ済みでない」（git と同じ基準。Issue #107）。
+        let remote = base + "/sample-shop.git"
+        _ = try await git(["init", "-q", "--bare", remote], in: base)
+        try write("cart.txt", "v1\n")
+        try await commitAll("v1")
+        try await sut.addRemote(name: "origin", url: remote)
+        _ = try await git(["checkout", "-q", "-b", "feature/payment"])
+        try write("payment.txt", "pay\n")
+        try await commitAll("payment")
+        _ = try await git(["push", "-q", "-u", "origin", "feature/payment"])
+        try write("payment.txt", "pay 2\n")
+        try await commitAll("payment 2")
+        _ = try await git(["checkout", "-q", "main"])
+        _ = try await git(["merge", "-q", "--ff-only", "feature/payment"])
+        let tip = try await hash("feature/payment")
+
+        do {
+            try await sut.deleteBranch("feature/payment")
+            XCTFail("上流に取り込まれていないので失敗するはず")
+        } catch let error as HistoryError {
+            guard case .branchNotFullyMerged(let name, let underlying) = error else { return XCTFail("\(error)") }
+            XCTAssertEqual(name, "feature/payment")
+            XCTAssertNotEqual(underlying.exitCode, 0)
+        }
+        let kept = try await hash("refs/heads/feature/payment")
+        XCTAssertEqual(kept, tip, "force なしでは消えないこと")
+
+        try await sut.deleteBranch("feature/payment", force: true)
+        let left = try await git(["for-each-ref", "--format=%(refname)", "refs/heads/feature"])
+        XCTAssertEqual(left, "")
+    }
+
+    func testDeleteBranchWithGoneUpstreamComparesWithHead() async throws {
+        // 上流の参照が消えていれば（fetch --prune のあとなど）、git と同じく HEAD と比べる。
+        let remote = base + "/sample-shop.git"
+        _ = try await git(["init", "-q", "--bare", remote], in: base)
+        try write("cart.txt", "v1\n")
+        try await commitAll("v1")
+        try await sut.addRemote(name: "origin", url: remote)
+        _ = try await git(["checkout", "-q", "-b", "feature/payment"])
+        try write("payment.txt", "pay\n")
+        try await commitAll("payment")
+        _ = try await git(["push", "-q", "-u", "origin", "feature/payment"])
+        _ = try await git(["checkout", "-q", "main"])
+        _ = try await git(["update-ref", "-d", "refs/remotes/origin/feature/payment"])
+        let upstream = try await git(["for-each-ref", "--format=%(upstream)", "refs/heads/feature/payment"])
+        XCTAssertEqual(upstream, "refs/remotes/origin/feature/payment", "事前準備: 上流の設定は残っている")
+
+        do {
+            try await sut.deleteBranch("feature/payment")
+            XCTFail("HEAD に取り込まれていないので失敗するはず")
+        } catch let error as HistoryError {
+            guard case .branchNotFullyMerged(let name, _) = error else { return XCTFail("\(error)") }
+            XCTAssertEqual(name, "feature/payment")
+        }
+    }
+
     // MARK: - リモート
 
     func testRemoteManagement() async throws {
@@ -1106,5 +1164,42 @@ final class HistoryIntegrationTests: XCTestCase {
         try await commitAll("site")
         let none = try await sut.mergeBase("docs/site", "main")
         XCTAssertNil(none)
+    }
+
+    func testAheadBehindUpstream() async throws {
+        // 上流との差は、上流の完全な名前を読んでから数える（Issue #107）。
+        let remote = base + "/sample-shop.git"
+        _ = try await git(["init", "-q", "--bare", remote], in: base)
+        try write("cart.txt", "v1\n")
+        try await commitAll("v1")
+        try await sut.addRemote(name: "origin", url: remote)
+        _ = try await git(["push", "-q", "-u", "origin", "main"])
+        _ = try await git(["checkout", "-q", "-b", "feature/payment"])
+        try write("payment.txt", "pay\n")
+        try await commitAll("payment")
+        _ = try await git(["push", "-q", "-u", "origin", "feature/payment"])
+        _ = try await git(["reset", "-q", "--hard", "HEAD~1"])
+        for number in 1...2 {
+            try write("local\(number).txt", "\(number)\n")
+            try await commitAll("local \(number)")
+        }
+        _ = try await git(["checkout", "-q", "main"])
+        _ = try await git(["branch", "feature/no-upstream"])
+
+        let counts = try await sut.aheadBehindUpstream(ofBranch: "feature/payment")
+        XCTAssertEqual(counts, .init(ahead: 2, behind: 1))
+        let even = try await sut.aheadBehindUpstream(ofBranch: "main")
+        XCTAssertEqual(even, .init(ahead: 0, behind: 0))
+        let none = try await sut.aheadBehindUpstream(ofBranch: "feature/no-upstream")
+        XCTAssertNil(none, "上流が無ければ nil")
+        let missing = try await sut.aheadBehindUpstream(ofBranch: "feature/missing")
+        XCTAssertNil(missing, "ブランチが無ければ nil")
+
+        // 上流の参照が消えていれば、git のエラーになる（一覧では行に印を付ける）。
+        _ = try await git(["update-ref", "-d", "refs/remotes/origin/feature/payment"])
+        do {
+            _ = try await sut.aheadBehindUpstream(ofBranch: "feature/payment")
+            XCTFail("上流の参照が無いので失敗するはず")
+        } catch is GitError {}
     }
 }

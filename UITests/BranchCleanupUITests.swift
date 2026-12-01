@@ -49,8 +49,7 @@ extension TerrapinUITestCase {
 
     /// 手元のブランチの先端（完全なハッシュ）。無ければ nil。
     func branchTip(_ name: String) -> String? {
-        guard gitSucceeds(["rev-parse", "--verify", "-q", "refs/heads/" + name]) else { return nil }
-        return try? gitLine(["rev-parse", "--verify", "refs/heads/" + name])
+        gitLineIfSucceeds(["rev-parse", "--verify", "-q", "refs/heads/" + name])
     }
 
     /// Terrapin が控えのために結んだ参照（`refs/terrapin/`）の名前。

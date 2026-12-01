@@ -154,6 +154,39 @@ final class RemoteRefsUITests: TerrapinUITestCase {
         waitUntilGone(row)
     }
 
+    /// 上流があるブランチは、HEAD に取り込み済みでも、上流に取り込まれていなければ git が断る（git と同じ基準）。
+    /// そのときも git のエラーをそのまま出さず、強制削除の確認が出る（Issue #107）。
+    func testRefBrowserAsksBeforeForceDeletingBranchNotMergedToUpstream() throws {
+        let bare = try makeBareRepository("origin-shop.git")
+        try git(["remote", "add", "origin", bare.path])
+        try git(["switch", "-c", "feature/payment"])
+        try commitWorkingFile("struct PaymentView {}\n", to: "PaymentView.swift", message: "Add payment view")
+        try git(["push", "-u", "origin", "feature/payment"])
+        try commitWorkingFile("struct PaymentView { let total = 0 }\n", to: "PaymentView.swift", message: "Add payment total")
+        try git(["switch", "main"])
+        try git(["merge", "--ff-only", "feature/payment"])
+        XCTAssertTrue(gitSucceeds(["merge-base", "--is-ancestor", "feature/payment", "HEAD"]), "事前準備: HEAD には取り込み済み")
+        XCTAssertFalse(
+            gitSucceeds(["merge-base", "--is-ancestor", "feature/payment", "refs/remotes/origin/feature/payment"]),
+            "事前準備: 上流には取り込まれていない"
+        )
+
+        let (app, window) = openRefBrowser()
+        defer { app.terminate() }
+
+        let row = window.staticTexts["ref-row-feature/payment"]
+        chooseContextMenu(app, on: row, item: "削除...")
+        pressAlertButton(app, title: "削除")
+
+        let forceButton = app.buttons["強制的に削除"].firstMatch
+        XCTAssertTrue(forceButton.waitForExistence(timeout: 30), "強制削除の確認が出ない")
+        XCTAssertEqual(try localBranches().sorted(), ["feature/payment", "main"], "強制削除の確認の前に消えてはいけない")
+        forceButton.click()
+
+        waitUntil("feature/payment が消える") { (try? self.localBranches()) == ["main"] }
+        waitUntilGone(row)
+    }
+
     /// 左の一覧で「タグ」を選び、タグの行の「削除...」→ 確認で「削除」を押すと、そのタグだけが消える。
     func testRefBrowserDeletesTag() throws {
         try git(["tag", "v1.0.0"])

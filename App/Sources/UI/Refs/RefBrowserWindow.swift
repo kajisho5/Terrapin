@@ -165,11 +165,11 @@ final class RefBrowserModel {
         guard row.kind == .local, row.upstream != nil, !requestedAheadBehind.contains(row.name) else { return }
         requestedAheadBehind.insert(row.name)
         let history = self.history
-        let ref = row.id
         let name = row.name
         Task { @MainActor [weak self] in
             do {
-                let value = try await history.aheadBehind(ref, ref + "@{upstream}")
+                // 上流は完全な名前で読む（`refs/heads/<名前>@{upstream}` は git が解決できない。Issue #107）。
+                guard let value = try await history.aheadBehindUpstream(ofBranch: name) else { return }
                 self?.aheadBehind[name] = value
             } catch {
                 // 上流が消えている（fetch --prune のあとなど）ことが多い。行に印を付け、詳細は行の説明に出す。

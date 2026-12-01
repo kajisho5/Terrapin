@@ -52,10 +52,12 @@ extension HistoryOperations {
 
     /// 「マージ済みでない」ことを、git の文面ではなく git と同じ基準で確かめる。
     /// git は、上流が設定されていれば上流に、なければ HEAD に取り込まれているかで判断する。
+    /// 上流が設定されていても、その参照が無ければ（fetch --prune のあとなど）、git と同じく HEAD と比べる。
     private func isUnmergedBranch(_ name: String) async throws -> Bool {
-        let ref = "refs/heads/" + name
-        guard let tip = try await verify(ref) else { return false }   // ブランチが無い
-        var reference = try await verify(ref + "@{upstream}")
+        guard let branch = try await tipAndUpstream(ofBranch: name) else { return false }   // ブランチが無い
+        let tip = branch.tip
+        var reference: String?
+        if let upstream = branch.upstream { reference = try await verify(upstream) }
         if reference == nil { reference = try await verify("HEAD") }
         guard let reference else { return false }
         do {
@@ -78,6 +80,26 @@ extension HistoryOperations {
             // `--is-ancestor` は「祖先ではない」ときだけ終了コード 1 を返す。
             return false
         }
+    }
+
+    /// ローカルのブランチの先端のハッシュと、上流の完全な名前（`refs/remotes/origin/main`。設定されていなければ nil）。
+    /// ブランチが無ければ nil。
+    ///
+    /// 上流は `for-each-ref` の `%(upstream)` で読む。`refs/heads/<名前>@{upstream}` のように、
+    /// 完全な名前に `@{upstream}` を付けた形は git が解決できない（Issue #107）。
+    /// 先端と上流は 1 回の実行で読む（分けると、そのあいだに変わって食い違う）。
+    private func tipAndUpstream(ofBranch name: String) async throws -> (tip: String, upstream: String?)? {
+        let ref = "refs/heads/" + name
+        let result = try await runner.run(
+            ["for-each-ref", "--format=%(refname)%00%(objectname)%00%(upstream)", ref], in: root, readOnly: true
+        )
+        // パターンは前方一致（`refs/heads/<名前>/…` にも当たる）なので、名前が同じ行だけを使う。
+        let fields = String(decoding: result.stdout, as: UTF8.self)
+            .split(separator: "\n", omittingEmptySubsequences: true)
+            .map { $0.split(separator: "\0", omittingEmptySubsequences: false).map(String.init) }
+            .first { $0.count == 3 && $0[0] == ref }
+        guard let fields else { return nil }
+        return (fields[1], fields[2].isEmpty ? nil : fields[2])
     }
 
     /// 名前が指すオブジェクトのハッシュ。無ければ nil。
@@ -198,6 +220,13 @@ extension HistoryOperations {
             throw LogParseError(record: String(decoding: result.stdout, as: UTF8.self))
         }
         return AheadBehind(ahead: numbers[0], behind: numbers[1])
+    }
+
+    /// ローカルのブランチと、その上流との差（左がブランチ、右が上流）。ブランチが無いか、上流が設定されていなければ nil。
+    /// 上流が設定されていても、その参照が無い（fetch --prune のあとなど）ときは git のエラーになる。
+    public func aheadBehindUpstream(ofBranch name: String) async throws -> AheadBehind? {
+        guard let branch = try await tipAndUpstream(ofBranch: name), let upstream = branch.upstream else { return nil }
+        return try await aheadBehind(branch.tip, upstream)
     }
 
     /// 2 つの参照のマージベース（共通の祖先のうち最も新しいもの）。共通の祖先が無ければ nil。

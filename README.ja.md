@@ -102,7 +102,7 @@ Show Log は、コミットをブランチとタグのラベルと枝分かれ�
 
 ビルドは GitHub Actions で行っています。
 - `.github/workflows/ci.yml`: パッケージのテスト、アプリのビルド、疎通確認、安定性の確認、画面操作のテスト。
-- `.github/workflows/release.yml`: Developer ID で署名し、Apple の公証を受けて dmg を作り、その dmg のアプリで疎通確認をします（[kajisho5/runway](https://github.com/kajisho5/runway) の共通ワークフロー）。
+- `.github/workflows/release.yml`: Developer ID で署名し、Apple の公証を受けて dmg を作り、その dmg のアプリで疎通確認をします（[kajisho5/runway](https://github.com/kajisho5/runway) の共通ワークフロー）。バージョンを上げる変更が `main` に入ったときは、GitHub のリリースの公開まで行います（[docs/RELEASING.md](docs/RELEASING.md)）。
 
 手元の Mac でビルドするときは、macOS 14 以降、Xcode、[XcodeGen](https://github.com/yonaskolb/XcodeGen) が要ります。
 
@@ -199,6 +199,7 @@ Terrapin が自分で Fetch などを動かすことはありません。git が
 - [docs/VERIFICATION.md](docs/VERIFICATION.md): 何をどこまで確かめたか。確かめられていないこと。
 - [docs/MANUAL_CHECK.md](docs/MANUAL_CHECK.md): Mac の実機で人が確かめる手順（20 分ほど）。
 - [docs/RELEASE_PLAN.md](docs/RELEASE_PLAN.md): 公開までの計画。
+- [docs/RELEASING.md](docs/RELEASING.md): バージョンを公開する手順。
 - [CHANGELOG.md](CHANGELOG.md): 変更履歴。
 - [CONTRIBUTING.md](CONTRIBUTING.md): 開発への参加のしかた。
 - [SECURITY.md](SECURITY.md): 脆弱性の報告のしかた。

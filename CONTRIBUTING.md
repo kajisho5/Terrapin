@@ -37,6 +37,10 @@ Don't write vulnerabilities in Issues; report them as described in [SECURITY.md]
 - Follow the existing style (Swift 5 mode, `@Observable` models, Git operations that write go through the `writeQueue`, and interface elements get an `.accessibilityIdentifier`).
 - Contributions are provided under the [Apache License 2.0](LICENSE), the same license as this repository.
 
+## Releases
+- Write the changes users will notice under `## Unreleased` (English half) and `## 未公開` (Japanese half) at the top of [CHANGELOG.md](CHANGELOG.md). If the sections are not there, `python3 Scripts/bump-version.py --start-unreleased` creates them.
+- Do not change `MARKETING_VERSION` in `Config/Base.xcconfig` in an ordinary pull request. When a change to that file is merged into `main`, the `release` workflow publishes that version. The steps for a release are in [docs/RELEASING.md](docs/RELEASING.md).
+
 ## Wording rules
 - The interface is in English (the default), Japanese, German, French, Spanish, Chinese (Simplified and Traditional), Korean, Portuguese (Brazil), Italian and Russian; the documents are in Japanese. The names of operations stay in English to match the shortcut menu (Commit, Pull and so on).
 - In the code, interface text is written in Japanese, and the English (and any other language) lives in the String Catalogs (`.xcstrings`). To fix a translation or add a language, follow [docs/LOCALIZATION.md](docs/LOCALIZATION.md) and run `python3 Scripts/check-localization.py`. Improvements to the translations are welcome.
@@ -84,6 +88,10 @@ swift test --package-path Packages/TerrapinIPC          # 本体と拡張の通�
 - 見た目（色、書体、余白、バッジ、アイコン、ロゴ、サイト）を変えるときは、先に [design-system/](design-system/README.md) を直してください。`tokens.json` を直してから、`python3 design-system/build.py` を実行します。
 - 既存の書き方に合わせてください（Swift 5 モード、モデルは `@Observable`、書き込みの Git 操作は順番待ちの `writeQueue` を通す、画面には `.accessibilityIdentifier` を付ける）。
 - 貢献された内容はこのリポジトリと同じ [Apache License 2.0](LICENSE) で提供されるものとします。
+
+## リリース
+- 利用者に見える変更は [CHANGELOG.md](CHANGELOG.md) の先頭の `## Unreleased`（英語の半分）と `## 未公開`（日本語の半分）に書いてください。節が無ければ、`python3 Scripts/bump-version.py --start-unreleased` で作れます。
+- ふだんの Pull Request では、`Config/Base.xcconfig` の `MARKETING_VERSION` を変えないでください。このファイルの変更が `main` に入ると、`release` のワークフローがそのバージョンを公開します。リリースの手順は [docs/RELEASING.md](docs/RELEASING.md) にあります。
 
 ## 文言の決まり
 - 画面の言葉は英語（既定）、日本語、ドイツ語、フランス語、スペイン語、中国語（簡体・繁体）、韓国語、ポルトガル語（ブラジル）、イタリア語、ロシア語で、ドキュメントは日本語です。操作の名前はショートカットメニューに合わせて英語のままにします（Commit、Pull など）。

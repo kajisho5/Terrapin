@@ -76,7 +76,7 @@ site/
 `src/content/release.json` の `"uiLanguages": ["ja"]` を `["ja", "en"]` にすると、最初の画面の 1 行が "Japanese interface. English is in progress." ／「アプリの画面は今は日本語だけで、英語の画面は準備中です。」から "English and Japanese interface." ／「アプリの画面は英語と日本語に対応します。」に変わる（`src/lib/copy.ts` の `uiLanguageFact`）。英語化がアプリに入ってから切り替える。英語のページの絵の説明の "captured with the Japanese interface" は、英語の絵がそろうと外れる（`src/lib/screens.ts`）。
 
 ### 公開の状態
-`release.json` の `status` が `unreleased` の間、Download は押せない表示（"coming soon"／「準備中」）。公開したら、Download をリンクにする作業が要る（今は作っていない。頼まれていない機能は足さない）。
+`release.json` の `status` は `unreleased` か `released`（ほかの値はビルドを失敗させる。`src/lib/copy.ts`）。`unreleased` の間、Download は押せない表示（"coming soon"／「準備中」）で、最初の画面とページの説明（meta description）に「未公開」の文が出る。`released` にすると、Download が GitHub の最新のリリース（`<repoUrl>/releases/latest`）へのリンクになり、「未公開」の文が消える。リンクにバージョンの番号は入れていないので、バージョンが上がっても変わらない。`status` と `version` は手で書き換えず、公開の準備の `python3 Scripts/bump-version.py`（リポジトリの最上位で実行。`docs/RELEASING.md`）で直す。
 
 ## 素材の差し替え
 すべて `src/assets/brand/` にある。同じ名前で上書きすれば、ビルドで新しいファイル名（中身のハッシュ付き）になり、HTML の参照も変わる。

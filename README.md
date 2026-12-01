@@ -103,7 +103,7 @@ Release preparations are in progress. Terrapin is not distributed yet, and there
 
 Builds run on GitHub Actions.
 - `.github/workflows/ci.yml`: package tests, app build, smoke test, stability check and UI tests.
-- `.github/workflows/release.yml`: signs the app with Developer ID, has Apple notarize it, creates a dmg, and runs the smoke test on the app in that dmg (a shared workflow from [kajisho5/runway](https://github.com/kajisho5/runway)).
+- `.github/workflows/release.yml`: signs the app with Developer ID, has Apple notarize it, creates a dmg, and runs the smoke test on the app in that dmg (a shared workflow from [kajisho5/runway](https://github.com/kajisho5/runway)). When a change that raises the version is merged into `main`, it also publishes the GitHub release ([docs/RELEASING.md](docs/RELEASING.md)).
 
 To build on your own Mac, you need macOS 14 or later, Xcode and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
@@ -200,6 +200,7 @@ This license does not grant permission to use the name "Terrapin".
 - [docs/VERIFICATION.md](docs/VERIFICATION.md): what has been verified and to what extent, and what hasn't been verified.
 - [docs/MANUAL_CHECK.md](docs/MANUAL_CHECK.md): steps for a person to check on a physical Mac (about 20 minutes).
 - [docs/RELEASE_PLAN.md](docs/RELEASE_PLAN.md): the plan up to release.
+- [docs/RELEASING.md](docs/RELEASING.md): how a version is released (in English and Japanese).
 - [CHANGELOG.md](CHANGELOG.md): change history.
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to contribute to development.
 - [SECURITY.md](SECURITY.md): how to report vulnerabilities.

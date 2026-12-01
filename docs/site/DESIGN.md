@@ -413,7 +413,7 @@ site/src/content/
   ```json
   { "version": "0.1.0", "status": "unreleased", "downloadUrl": null, "releaseNotesUrl": null, "minimumOS": "14.0", "verifiedOS": ["26.7.2", "15.8.2"], "uiLanguages": ["ja"] }
   ```
-  `status` が `unreleased` の間は、ダウンロードの欄は "coming soon" ／「準備中」の表示だけ（リンクを作らない）。`uiLanguages` に `en` が無い間は、英語のページに「アプリの画面は今は日本語だけ」の注記を出す。
+  `status` が `unreleased` の間は、ダウンロードの欄は "coming soon" ／「準備中」の表示だけ（リンクを作らない）。2026-12-01 に、`status` を `released` にするとダウンロードが GitHub の最新のリリースへのリンクになるようにした（`downloadUrl` の欄は作らず、`repoUrl` から組み立てる。今の作りは `site/README.md` の「公開の状態」）。`uiLanguages` に `en` が無い間は、英語のページに「アプリの画面は今は日本語だけ」の注記を出す。
 
 ### 5.7 部品の分割（A を採った場合。B・C も同じ分け方で、中身だけ違う）
 | 部品 | 役割 |

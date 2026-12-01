@@ -32,6 +32,21 @@ if (missing.length || extra.length) {
 export const copies: Record<Lang, Copy> = { en, ja: ja as Copy };
 export { release };
 
+// 公開の状態（release.json の status）。公開の準備（Scripts/bump-version.py）が "released" にする。
+if (release.status !== 'unreleased' && release.status !== 'released') {
+  throw new Error(`release.json: status must be "unreleased" or "released" (got "${release.status}")`);
+}
+/** 公開済みか。公開済みなら、Download が GitHub の最新のリリースへのリンクになり、「未公開」の文が消える。 */
+export const released = release.status === 'released';
+/** GitHub の最新の公開リリースのページ（バージョンの番号を含まないので、バージョンが上がっても変わらない）。 */
+export const downloadUrl = `${release.repoUrl}/releases/latest`;
+
+/** ページの説明（meta description）。未公開のあいだは、その旨を足す。 */
+export function metaDescription(c: Copy, lang: Lang): string {
+  if (released) return c.meta.description;
+  return c.meta.description + (lang === 'en' ? ' ' : '') + c.meta.unreleasedNote;
+}
+
 /** アプリの画面の言葉。release.json の uiLanguages に "en" を足すと、英語化の後の文に切り替わる（1 か所）。 */
 export function uiLanguageFact(c: Copy): string {
   return release.uiLanguages.includes('en') ? c.hero.facts.uiBoth : c.hero.facts.uiJaOnly;

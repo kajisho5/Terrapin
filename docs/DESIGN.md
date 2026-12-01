@@ -711,7 +711,7 @@ Terrapin/
 ### 9.1 アプリの外にあるもの
 アプリのビルド（`project.yml`）には入らない。
 - **デザインシステム**（`design-system/`）: 色・書体・余白・バッジ・アイコン・ロゴ・動き・言葉の決まりを、実際のファイルから写してまとめたもの。値の元は `tokens.json`、`build.py` が `tokens.css`、`theme-map.md`、見本のページ `index.html` を作る。アプリとサイトで値が違う所は、そこに書いてある。新しく決めたものではない。
-- **紹介サイト**（`site/`。Astro。英語と日本語）: 公開先は https://kajisho5.github.io/Terrapin/ 。`main` に `site/**` か `pages.yml` の変更が入ると、`.github/workflows/pages.yml` が Linux の実行機でビルドして公開する。2026-11-30 に、公開先が 200 を返すことと、`main` への push の Pages の実行（46348432995）が成功していることを確かめた。**未確認**: iPhone での動き。ダウンロードのボタンは、リリースがまだ無いので押せない表示（`site/src/content/release.json` の `status` が `unreleased`）。
+- **紹介サイト**（`site/`。Astro。英語と日本語）: 公開先は https://kajisho5.github.io/Terrapin/ 。`main` に `site/**` か `pages.yml` の変更が入ると、`.github/workflows/pages.yml` が Linux の実行機でビルドして公開する。2026-11-30 に、公開先が 200 を返すことと、`main` への push の Pages の実行（46348432995）が成功していることを確かめた。**未確認**: iPhone での動き。ダウンロードのボタンは、`site/src/content/release.json` の `status` が `unreleased` のあいだは押せない表示で、`released` にすると GitHub の最新のリリースへのリンクになる（公開の準備の `Scripts/bump-version.py` が書き換える。`docs/RELEASING.md`）。
 - **Homebrew の tap**: `packaging/homebrew-tap/` は、tap のリポジトリに置く中身の元（Cask の `Casks/terrapin.rb`、1 日 1 回リリースを見て Cask を書き換えるワークフロー、書き換えのスクリプトと試験）。配布用のリポジトリは `kajisho5/homebrew-tap`。2026-11-30 に公開の内容を見ると、Cask の `version` と `sha256` は仮の値のままで、Terrapin にはまだリリースが無い。`brew install` は**未確認**。決めたことは `docs/RELEASE_PLAN.md`。
 
 ## 10. 実装フェーズと完了条件
@@ -967,7 +967,7 @@ Issue #88。設定の「フック」タブの下に「git が動かすフック�
 ### 18.8 CI と配布
 - `ci.yml`: プルリクエストで、パッケージのテスト（`swift test`、`Scripts/check-localization.py`、`Scripts/check-network-use.py`、`Scripts/tests`、速度計測）、アプリのビルド・疎通確認・安定性の確認・画面操作のテスト・Finder の確認（18.9）、画面一覧のジョブを `macos-26` で行う。`main` への push では下限に近い OS（`macos-15`、Xcode 16.4）でのテスト・ビルド・疎通確認だけを行う（失敗しても全体は赤にしない）。macOS 14 の実行機は提供が終わったので使えない（1.4）。
 - `pages.yml`: 紹介サイトのビルドと公開（9.1）。Linux の実行機。プルリクエストでは公開せず、ビルドが通るかだけを確かめる。
-- `release.yml`: 署名・公証・dmg 化（共通基盤の `mac-notarize.yml`）のあと、できた dmg のアプリで疎通確認を行い、タグのときはリリースの下書きを作る（ハイフン入りのタグには試験用の印も付ける）。手動で 1 回実行して、署名・公証・疎通確認が成功した（実行 46270259811、2026-11-29。Phase 2 の時点のアプリ）。**未確認**: 今のアプリでの再確認、タグでの実行。
+- `release.yml`: 署名・公証・dmg 化（共通基盤の `mac-notarize.yml`）のあと、できた dmg のアプリで疎通確認を行い、GitHub のリリースを作る。きっかけは 3 つ。`main` に `Config/Base.xcconfig` の変更が入ると、`MARKETING_VERSION` のバージョンを公開まで行う（リリースかタグが既にあれば何もしない）。手動実行では、dmg を作るだけ・下書き・公開を選べる。タグの push では下書きを作る。ハイフン入りのタグには試験用の印も付ける。判定は `Scripts/release-prepare.py`、リリースの作成は `Scripts/release-publish.py`、本文は `CHANGELOG.md` から作る（`Scripts/release-notes.py`）。バージョンを上げる道具は `Scripts/bump-version.py`。手順は `docs/RELEASING.md`。**未確認**: 自動のきっかけと、下書きにしない公開（Actions の上でまだ動かしていない）。手動で 1 回実行して、署名・公証・疎通確認が成功した（実行 46270259811、2026-11-29。Phase 2 の時点のアプリ）。**未確認**: 今のアプリでの再確認、タグでの実行。
 
 ### 18.9 Finder の上での確認（`Scripts/finder-ui-test.sh`）
 疎通確認が用意した状態（確認用のリポジトリ、Finder 拡張の有効化、監視フォルダ）と、画面操作のテストのビルドを使い、Finder の上の表示と操作を確かめる。ショートカットメニューの項目、メニューから Commit の画面が開くこと、ブランチを切り替えたあとのメニュー、ツールバーの項目を、`FinderIntegrationUITests` の 6 本が操作する。バッジは画面キャプチャの橙・青・緑の画素の数（`Scripts/badge-pixels.py`）で見て、コミット後に変わることも確かめる。
@@ -984,7 +984,7 @@ Issue #88。設定の「フック」タブの下に「git が動かすフック�
 | 自動アップデートの方式 | 決定（自前の通知だけ） | 8.5。入れ替えはしない |
 | ロゴ | 決定（L2「git log」） | 横組みと記号。`docs/design/logo/README.md`、`design-system/` |
 | Homebrew での配布 | 決定（自前の tap `kajisho5/homebrew-tap`） | リポジトリはある。Cask の `version` と `sha256` は仮の値で、最初のリリース後に tap のワークフローが書き換える（9.1、`RELEASE_PLAN.md`） |
-| 公開の時期 | 手動確認（`MANUAL_CHECK.md`）が済むまで待つ | まだリリースもタグも無い（`RELEASE_PLAN.md`） |
+| 公開の時期 | 自動で公開する（2026-12-01 に持ち主が改めた。手動確認は公開のあとでもよい） | バージョンを上げる変更が `main` に入ると公開される。手順は `RELEASING.md`、決定の記録は `RELEASE_PLAN.md` の 0 章 |
 | 「大きなリポジトリを速くする」切り替え | 実装済み（設定の「高速化」タブ） | 下記 |
 
 「大きなリポジトリを速くする」切り替え:

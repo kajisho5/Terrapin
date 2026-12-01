@@ -1,7 +1,7 @@
 ---
 // <head>（題名・説明・OGP・hreflang・canonical・明暗の初期化）、上部、日本語の案内、フッター。
 import '../styles/site.css';
-import { copies, release, type Lang } from '../lib/copy';
+import { copies, release, metaDescription, type Lang } from '../lib/copy';
 import fontUrl from '../assets/fonts/JetBrainsMono-subset.woff2?url';
 import logoDark from '../assets/brand/horizontal-small-dark.svg?url';
 import logoLight from '../assets/brand/horizontal-small-light.svg?url';
@@ -13,6 +13,7 @@ import ogImage from '../assets/brand/ogp.png?url';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const c = copies[lang];
+const description = metaDescription(c, lang);
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const pathFor = (l: Lang) => (l === 'en' ? base : `${base}ja/`);
 const abs = (p: string) => new URL(p, Astro.site).href;
@@ -26,7 +27,7 @@ const langName = { en: 'English', ja: '日本語' } as const;
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{c.meta.title}</title>
-<meta name="description" content={c.meta.description}>
+<meta name="description" content={description}>
 <meta name="color-scheme" content="dark light">
 <link rel="canonical" href={canonical}>
 <link rel="alternate" hreflang="en" href={abs(pathFor('en'))}>
@@ -35,7 +36,7 @@ const langName = { en: 'English', ja: '日本語' } as const;
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Terrapin">
 <meta property="og:title" content={c.meta.title}>
-<meta property="og:description" content={c.meta.description}>
+<meta property="og:description" content={description}>
 <meta property="og:url" content={canonical}>
 <meta property="og:locale" content={lang === 'en' ? 'en_US' : 'ja_JP'}>
 <meta property="og:locale:alternate" content={lang === 'en' ? 'ja_JP' : 'en_US'}>

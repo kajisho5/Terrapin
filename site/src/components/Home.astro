@@ -2,7 +2,7 @@
 // 1 ページの本体（案 D）。文言は src/content/copy/<言語>.json、メニューの項目は src/content/menu.json。
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Shot from './Shot.astro';
-import { copies, rich, phrases, uiLanguageFact, type Lang } from '../lib/copy';
+import { copies, rich, phrases, uiLanguageFact, released, downloadUrl, type Lang } from '../lib/copy';
 import menu from '../content/menu.json';
 import { screensFor } from '../lib/screens';
 import finderBadges from '../assets/screens/finder-badges.png';
@@ -59,8 +59,10 @@ const hexInner = 'M16,3.32 L27.12,9.67 L27.12,22.33 L16,28.68 L4.88,22.33 L4.88,
     <h1 set:html={c.hero.title.map((p) => `<span class="nb">${rich(p)}</span>`).join('<br>')} />
     <p class="lead">{c.hero.lead}</p>
     <div class="facts">
-      <span class="dl">{c.hero.download} <small>{c.hero.comingSoon}</small></span>
-      <span><span class="nb">{c.hero.facts.unreleased}</span>{lang === 'en' ? ' ' : ''}<span class="nb">{c.hero.facts.minOS}</span>{lang === 'en' ? ' ' : ''}<span class="nb">{uiLanguageFact(c)}</span></span>
+      {released
+        ? <a class="dl" href={downloadUrl}>{c.hero.download} <small>{c.hero.downloadFrom}</small></a>
+        : <span class="dl">{c.hero.download} <small>{c.hero.comingSoon}</small></span>}
+      <span>{!released && <Fragment><span class="nb">{c.hero.facts.unreleased}</span>{lang === 'en' ? ' ' : ''}</Fragment>}<span class="nb">{c.hero.facts.minOS}</span>{lang === 'en' ? ' ' : ''}<span class="nb">{uiLanguageFact(c)}</span></span>
     </div>
   </div>
 

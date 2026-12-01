@@ -2,7 +2,8 @@
   "_note": "English copy (the reference). ja.json must have exactly the same keys; the build fails otherwise. Arrays of phrases are kept together on one line each (no break inside a phrase). `backticks` become <code>.",
   "meta": {
     "title": "Terrapin: a Git client for the macOS Finder",
-    "description": "Terrapin puts Git status badges on your files and folders in Finder, and opens Commit, Pull, Push, Log and the rest from the shortcut menu. Not released yet.",
+    "description": "Terrapin puts Git status badges on your files and folders in Finder, and opens Commit, Pull, Push, Log and the rest from the shortcut menu.",
+    "unreleasedNote": "Not released yet.",
     "ogAlt": "The Terrapin logo with the headline \"Git starts in Finder.\" and the line \"A Git client for macOS, with status badges and a shortcut menu.\""
   },
   "skip": "Skip to content",
@@ -23,6 +24,7 @@
     "lead": "Terrapin puts Git status badges on your files and folders in Finder. Control-click inside a repository, and the shortcut menu opens Commit, Pull, Push, Log and the rest.",
     "download": "Download",
     "comingSoon": "coming soon",
+    "downloadFrom": "GitHub Releases",
     "facts": {
       "unreleased": "Version 0.1.0 is not released yet.",
       "minOS": "macOS 14 or later.",

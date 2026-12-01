@@ -529,10 +529,19 @@ extension HistoryOperations {
 
     private func moveRefsBack(_ plan: UndoPlan, record: OperationRecord, stashed: Bool) async throws {
         guard let head = plan.rows.first(where: \.isHead), let current = head.current else { throw UndoError.blocked(.captureFailed) }
-        // ほかのブランチの付け替えと、現在のブランチがいまも同じ位置にあることの確かめを、1 回の取り引きにする
-        // （1 つでも位置が違えば、git が何も変えずに失敗する）。名前は標準入力で渡す。
+        // 現在のブランチがいまも同じ位置にあることを、動かす直前に確かめる。
+        // `update-ref --stdin` の `verify` は使わない: Mac の新しい git（2.56）では、確かめるだけの取り引きが
+        // HEAD の reflog に中身が 0 の行を残した（Mac の確認で、取り消しのあとの HEAD@{1} が 0000… になった）。
+        if head.ref != "HEAD", head.target != nil {
+            let now = try await runner.run(["rev-parse", "--verify", "-q", head.ref + "^{commit}"], in: root, readOnly: true)
+            let value = String(decoding: now.stdout, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+            guard value == current else {
+                throw UndoError.blocked(.moved(ref: head.ref, expected: current, actual: value.isEmpty ? nil : value))
+            }
+        }
+        // ほかのブランチの付け替えは、1 回の取り引きにする（1 つでも位置が違えば、git が何も変えずに失敗する）。
+        // 名前は標準入力で渡す。
         var transaction = ""
-        if head.ref != "HEAD", head.target != nil { transaction += "verify \(head.ref) \(current)\n" }
         for row in plan.rows where !row.isHead {
             guard let now = row.current, let target = row.target else { throw UndoError.blocked(.captureFailed) }
             transaction += "update \(row.ref) \(target) \(now)\n"

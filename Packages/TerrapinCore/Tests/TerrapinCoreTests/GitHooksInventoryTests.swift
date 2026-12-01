@@ -190,8 +190,19 @@ final class GitHooksInventoryIntegrationTests: XCTestCase {
     // MARK: - 道具
 
     /// 比べる 2 つのパスを同じ形にする（Mac の一時フォルダは `/var` と `/private/var` の 2 つの書き方がある）。
+    /// 比べるために、パスをシンボリックリンクをたどった形にそろえる（Mac の一時フォルダは `/var` → `/private/var`）。
+    /// まだ無いフォルダは、実在するいちばん深い親までをたどり、残りをそのまま付ける
+    /// （`resolvingSymlinksInPath` は、実在するかどうかで `/private` の扱いが変わるので使わない）。
     private func same(_ path: String) -> String {
-        URL(fileURLWithPath: path).resolvingSymlinksInPath().path
+        var existing = URL(fileURLWithPath: path).standardizedFileURL
+        var rest: [String] = []
+        while existing.path != "/", !FileManager.default.fileExists(atPath: existing.path) {
+            rest.insert(existing.lastPathComponent, at: 0)
+            existing.deleteLastPathComponent()
+        }
+        guard let resolved = realpath(existing.path, nil) else { return path }
+        defer { free(resolved) }
+        return rest.reduce(String(cString: resolved)) { $0 == "/" ? "/" + $1 : $0 + "/" + $1 }
     }
 
     /// 動いたら印のファイル（フックの名前）を作るスクリプトを置く。

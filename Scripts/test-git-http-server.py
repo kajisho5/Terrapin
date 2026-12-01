@@ -36,6 +36,7 @@ import subprocess
 import sys
 import threading
 import time
+import socketserver
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 
@@ -307,6 +308,22 @@ def make_handler(settings):
     return Handler
 
 
+
+class LoopbackHTTPServer(ThreadingHTTPServer):
+    """127.0.0.1 だけで待ち受ける HTTP サーバー。
+
+    標準の HTTPServer.server_bind は、待ち受けの準備の中で socket.getfqdn(host) を呼び、アドレスから名前を
+    逆に引く。Mac の実行機では、launchd のデーモンとして動かしたこの呼び出しが 5 秒以上止まり、その間に
+    macOS の「ローカルネットワーク」の許可の窓が出た（Issue #98。実行 46595097580 の server.err の
+    faulthandler の記録で、getfqdn の中で止まっていた）。名前は使わないので、引かずに 127.0.0.1 のままにする。
+    """
+
+    def server_bind(self):
+        socketserver.TCPServer.server_bind(self)
+        host, port = self.server_address[:2]
+        self.server_name = host
+        self.server_port = port
+
 def main():
     # 起動した側のスレッドがシグナルを止めていると、その設定を引き継いで SIGTERM が届かない
     # （Linux の XCTest で起きた）。テストが止められるよう、終了の合図を受け取れるようにしておく。
@@ -349,7 +366,7 @@ def main():
                 return 5
 
     try:
-        server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(settings))
+        server = LoopbackHTTPServer(("127.0.0.1", 0), make_handler(settings))
     except OSError as error:
         print(f"cannot listen on 127.0.0.1: {error}", file=sys.stderr)
         return 3

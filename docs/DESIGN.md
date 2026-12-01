@@ -696,7 +696,7 @@ Terrapin/
 +- UITests/           画面操作のテスト（XCUITest）
 +- Scripts/           generate.sh, build.sh, smoke-test.sh, stability-test.sh, ui-test.sh,
 |                     finder-ui-test.sh, perf-test.sh, release-build.sh, write-launch-agent.sh,
-|                     check-network-use.py, check-localization.py（tests/ に試験）、
+|                     check-network-use.py, check-localization.py, ui-test-groups.py（tests/ に試験）、
 |                     test-git-lfs-server.py, test-git-http-server.py, badge-pixels.py, build-gallery.py
 +- design-system/     デザインの値と使い方（8.1）
 +- site/              紹介サイト（9.1）
@@ -941,6 +941,7 @@ Issue #88。設定の「フック」タブの下に「git が動かすフック�
 - XCUITest（`UITests/`）。実際にボタンを押して、結果の Git の状態まで確かめる。つなぐ先は、同じ実行機に作る手元のリポジトリだけ。
 - 起動のしかた: `--ui-test --action <操作名> --target <リポジトリ> [--selected <パス>]...`。本体は常駐側に渡さず、**そのプロセスで画面を開く**（`AppDelegate`）。
 - テストごとに一時フォルダに新しいリポジトリを作る。git は `GIT_CONFIG_GLOBAL=/dev/null` など、利用者の設定に左右されない環境で動かす。名前はすべて架空。
+- CI ではテストクラスを 3 組に分け、3 台の実行機で並べて動かす（18.8）。手元の Mac では `Scripts/ui-test.sh` が全部を順番に動かす。
 - 範囲は `VERIFICATION.md` の表（コミット、Push、ブランチ・タグ、リモート、ログ・差分、Reset 系、マージ・競合・Rebase、Stash、ファイル操作、Clean up、Clone、調べる、状態一覧・Worktree・Submodule、Repo-browser・Revision graph）。
 
 ### 18.5 テスト時の保存先の分離
@@ -965,12 +966,19 @@ Issue #88。設定の「フック」タブの下に「git が動かすフック�
 - アプリと同じ `--no-optional-locks` 付きの読みと、外した読み、git の設定ごとの読み（untracked cache、fsmonitor）を比べる項目がある。使えない環境では `seconds=NA`。
 
 ### 18.8 CI と配布
-- `ci.yml`: プルリクエストで、パッケージのテスト（`swift test`、`Scripts/check-localization.py`、`Scripts/check-network-use.py`、`Scripts/tests`、速度計測）、アプリのビルド・疎通確認・安定性の確認・画面操作のテスト・Finder の確認（18.9）、画面一覧のジョブを `macos-26` で行う。`main` への push では下限に近い OS（`macos-15`、Xcode 16.4）でのテスト・ビルド・疎通確認だけを行う（失敗しても全体は赤にしない）。macOS 14 の実行機は提供が終わったので使えない（1.4）。
+- `ci.yml`: プルリクエストで、パッケージのテスト（`swift test`、`Scripts/check-localization.py`、`Scripts/check-network-use.py`、`Scripts/tests`、速度計測）、アプリのビルド・疎通確認・安定性の確認・Finder の確認（18.9）、画面操作のテスト（3 組。下の項）、画面一覧のジョブを `macos-26` で行う。`main` への push では下限に近い OS（`macos-15`、Xcode 16.4）でのテスト・ビルド・疎通確認だけを行う（失敗しても全体は赤にしない）。macOS 14 の実行機は提供が終わったので使えない（1.4）。
+- 画面操作のテストの組分け: 1 台で順番に動かすと約 57 分かかる（実行 46547491937 で 207 本）。そこで、ジョブ `ui-tests` がテストクラスを 3 組に分け、3 台の実行機で並べて動かす。どの組も必須の確認で、1 組が失敗しても、ほかの組は最後まで動かす（`fail-fast: false`）。
+  - 組の中身は `Scripts/ui-test-groups.txt` に書く（1 行に「組の名前 テストクラス」）。最後の組は「名前のないクラスの全部」で、ほかの組のクラスと画面一覧のクラスを `-skip-testing` で除いた残りを動かす。新しいテストクラスは何も書かなくても最後の組で動く。引数を作るのは `Scripts/ui-test-groups.py`。
+  - 全部のテストクラスがちょうど 1 つの組か画面一覧のジョブで動くことは、`Scripts/tests/test_ui_test_groups.py` が確かめる（パッケージのテストのジョブで動く）。組分けに書いたクラスがソースに無いときは、組のジョブも失敗する。`Scripts/ui-test.sh` はテストが 1 本も動かなかったときも失敗にする。
+  - 分け方はクラスごとの所要時間の実測から決めた。見直すときは成果物の `uitest.log` を `python3 -I Scripts/ui-test-groups.py timings` に渡す。所要時間の表と、合計がそろう分け方の案が出る。
+  - ビルドは組ごとに行う（新しい実行機で約 2 分）。ビルドを 1 回にして成果物で配る方法は採らない。xctestrun が指すパスと、配ったあとの署名・実行の許可の扱いを、Mac の実行機で確かめきれていない。縮むのは、ビルドの約 2 分から成果物の出し入れの時間を引いた分だけで、ビルドのジョブを待つぶん、かえって遅くなる。
+  - 「アプリのビルドと疎通確認」のジョブは、Finder の確認（18.9）に要る画面テストのビルドだけを行う（`Scripts/ui-test.sh --build-only`）。Finder の確認は画面操作のテストの全体を待たずに動く。
+  - 成果物は組ごとに `ui-tests-1`・`ui-tests-2`・`ui-tests-3`（それぞれの `uitest.log`）。失敗したテストの名前は実行のページの要点（組ごと）にも出る。
 - `pages.yml`: 紹介サイトのビルドと公開（9.1）。Linux の実行機。プルリクエストでは公開せず、ビルドが通るかだけを確かめる。
 - `release.yml`: 署名・公証・dmg 化（共通基盤の `mac-notarize.yml`）のあと、できた dmg のアプリで疎通確認を行い、GitHub のリリースを作る。きっかけは 3 つ。`main` に `Config/Base.xcconfig` の変更が入ると、`MARKETING_VERSION` のバージョンを公開まで行う（リリースかタグが既にあれば何もしない）。手動実行では、dmg を作るだけ・下書き・公開を選べる。タグの push では下書きを作る。ハイフン入りのタグには試験用の印も付ける。判定は `Scripts/release-prepare.py`、リリースの作成は `Scripts/release-publish.py`、本文は `CHANGELOG.md` から作る（`Scripts/release-notes.py`）。バージョンを上げる道具は `Scripts/bump-version.py`。手順は `docs/RELEASING.md`。**未確認**: 自動のきっかけと、下書きにしない公開（Actions の上でまだ動かしていない）。手動で 1 回実行して、署名・公証・疎通確認が成功した（実行 46270259811、2026-11-29。Phase 2 の時点のアプリ）。**未確認**: 今のアプリでの再確認、タグでの実行。
 
 ### 18.9 Finder の上での確認（`Scripts/finder-ui-test.sh`）
-疎通確認が用意した状態（確認用のリポジトリ、Finder 拡張の有効化、監視フォルダ）と、画面操作のテストのビルドを使い、Finder の上の表示と操作を確かめる。ショートカットメニューの項目、メニューから Commit の画面が開くこと、ブランチを切り替えたあとのメニュー、ツールバーの項目を、`FinderIntegrationUITests` の 6 本が操作する。バッジは画面キャプチャの橙・青・緑の画素の数（`Scripts/badge-pixels.py`）で見て、コミット後に変わることも確かめる。
+疎通確認が用意した状態（確認用のリポジトリ、Finder 拡張の有効化、監視フォルダ）と、画面操作のテストのビルド（同じジョブの中で `Scripts/ui-test.sh --build-only` が作る）を使い、Finder の上の表示と操作を確かめる。ショートカットメニューの項目、メニューから Commit の画面が開くこと、ブランチを切り替えたあとのメニュー、ツールバーの項目を、`FinderIntegrationUITests` の 6 本が操作する。バッジは画面キャプチャの橙・青・緑の画素の数（`Scripts/badge-pixels.py`）で見て、コミット後に変わることも確かめる。
 - テストの実行役はサンドボックスの中で動き、監視フォルダに書けない。ブランチの切り替えとコミットは、このスクリプトが合間に行う。
 - 常駐と同じ bundle ID を持つアプリが、テストの対象のアプリの指定に入っていると、動いている常駐を見ない。そこで、画面テストのビルドの xctestrun から対象の指定を取り除いたものを使う（`prepare_xctestrun`）。
 - PR #99 の実行 46376268423・46385996939・46395316112 の 3 回続けて PASS 20・FAIL 0 だったので、CI の手順から `continue-on-error` を外し、失敗を全体の失敗にした（Issue #24）。それ以前の PR #97 の実行（46361657167）は FAIL 8（6 本が始まらなかった。直前の変更が xctestrun の必須の項目まで取り除いたため）。

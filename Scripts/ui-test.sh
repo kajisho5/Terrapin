@@ -4,6 +4,9 @@
 # （一覧のページにするのは Scripts/build-gallery.py）。
 # 引数はそのまま xcodebuild の実行の段（test-without-building）に渡す
 # （例: -skip-testing:TerrapinUITests/ScreenshotGalleryMoreUITests）。引数なしなら全部。
+# 最初の引数が --build-only のときは、ビルド（build-for-testing）だけを行い、テストは動かさない
+# （CI の「アプリのビルドと疎通確認」が、Finder の確認に要る xctestrun を作るのに使う）。
+# CI では、テストを組に分けて別々の実行機で動かす（組分けは Scripts/ui-test-groups.py）。
 #
 # ビルド（build-for-testing）と実行（test-without-building）の 2 段に分ける。`xcodebuild test` は xctestrun を
 # 残さないが、build-for-testing は xctestrun（テストの実行の設定）をビルドの置き場所（build/Build/Products）に書く
@@ -11,6 +14,15 @@
 # 使う。ビルドも実行も 1 回ずつで、`xcodebuild test` と同じ量の仕事になる。
 set -uo pipefail
 cd "$(dirname "$0")/.."
+build_only=no
+if [ "${1:-}" = "--build-only" ]; then
+  build_only=yes
+  shift
+  if [ "$#" -gt 0 ]; then
+    echo "--build-only にほかの引数は付けられない: $*" >&2
+    exit 2
+  fi
+fi
 result_bundle=build/uitest.xcresult
 gallery_raw=build/gallery-raw
 # 撮った画像は、結果バンドルの添付から取り出す（実行役はサンドボックスの中で動き、書いたファイルは
@@ -27,6 +39,17 @@ xcodebuild build-for-testing \
   -destination 'platform=macOS' \
   > uitest.log 2>&1
 status=$?
+if [ "$build_only" = "yes" ]; then
+  if [ "$status" -eq 0 ]; then
+    echo "== 画面テストのビルド（build-for-testing）ができた。xctestrun:"
+    ls -l build/Build/Products/*.xctestrun
+  else
+    echo "== 画面テストのビルド（build-for-testing）に失敗した（終了コード ${status}）"
+    grep -E "error:" uitest.log | sort -u
+    tail -n 30 uitest.log
+  fi
+  exit "$status"
+fi
 if [ "$status" -eq 0 ]; then
   echo "== xctestrun（build-for-testing が書いたもの）" >> uitest.log
   ls -l build/Build/Products/*.xctestrun >> uitest.log 2>&1
@@ -52,6 +75,12 @@ echo "== 件数"
 grep -E "\*\* TEST" uitest.log | sort -u
 grep -E "Executed [0-9]+ test" uitest.log | tail -n 1
 echo "== 通ったテスト: $(grep -cE "Test Case .* passed" uitest.log) 本"
+# 1 本も動かなかったときは失敗にする（-only-testing の名前の書き間違いなどで、何も確かめないまま成功になるのを防ぐ）。
+executed="$(grep -E "Executed [0-9]+ test" uitest.log | tail -n 1 | sed -E 's/.*Executed ([0-9]+) test.*/\1/')"
+if [ "$status" -eq 0 ] && [ "${executed:-0}" -eq 0 ]; then
+  echo "== テストが 1 本も動かなかった（引数: $*）。失敗として扱う"
+  status=1
+fi
 echo "== 飛ばしたテストと理由"
 grep -E ": Test skipped - " uitest.log | sed -E 's/^.*-\[([^]]*)\] : Test skipped - /\1: /' | sort -u || echo "（なし）"
 

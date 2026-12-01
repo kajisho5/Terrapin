@@ -145,8 +145,16 @@ class RepositoryChangelogTests(unittest.TestCase):
             text = f.read()
         self.assertIn(releaselib.changelog_state(text, version), ("released", "unreleased"))
         notes = releaselib.build_release_notes(text, version, allow_unreleased=True)
-        self.assertIn("### Features", notes)
-        self.assertIn("### できること", notes)
+        # どの見出しがあるかはバージョンによる（直しだけのバージョンに「Features」は無い）。
+        # 入れ方の節と、それ以外の変更の節が、英語と日本語の両方にあることを確かめる。
+        english, _, japanese = notes.partition("## 日本語")
+        self.assertTrue(japanese, "日本語の節が無い")
+        self.assertIn(f"Terrapin-{version}.dmg", english)
+        self.assertIn(f"Terrapin-{version}.dmg", japanese)
+        english_sections = [line for line in english.splitlines() if line.startswith("### ") and line != "### Install"]
+        japanese_sections = [line for line in japanese.splitlines() if line.startswith("### ") and line != "### 入れ方"]
+        self.assertTrue(english_sections, "英語の変更の節が無い")
+        self.assertTrue(japanese_sections, "日本語の変更の節が無い")
 
 
 if __name__ == "__main__":

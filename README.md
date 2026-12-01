@@ -18,12 +18,12 @@ A Git client for macOS that shows Git status badges on files in Finder and lets 
 **Language:** The app's interface is in English, Japanese, German, French, Spanish, Chinese (Simplified and Traditional), Korean, Portuguese (Brazil), Italian and Russian. It follows the language of your Mac, and on a Mac set to any other language it appears in English. The nine languages other than English and Japanese were translated by Claude and have not been reviewed by native speakers yet; improvements are welcome. To use a different language for Terrapin only, choose it in System Settings > General > Language & Region > Applications. The names of Git operations stay in English in every language (Commit, Pull and so on). How to fix a translation or add a language is in [docs/LOCALIZATION.md](docs/LOCALIZATION.md). The documents under `docs/` are in Japanese.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/commit-dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/commit-light.png">
-  <img alt="The Commit window on the sample repository sample-shop: the file list on the left, the diff of the selected file on the right, and the commit message field below" src="docs/screenshots/commit-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/en/commit-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/en/commit-light.png">
+  <img alt="The Commit window on the sample repository sample-shop: the file list on the left, the diff of the selected file on the right, and the commit message field below" src="docs/screenshots/en/commit-light.png">
 </picture>
 
-The screenshots in this README are of the real app, taken on a GitHub Actions Mac runner on 2026-11-30 (run 46395316112) with the sample repository `sample-shop`. They show the Japanese interface; on a Mac set to another language, the same windows appear in that language (or in English if Terrapin doesn't have it). They switch between the light and dark appearance to match your GitHub theme. A screenshot of the Revision Graph will be added after its long branch names are no longer shortened in the screenshot.
+The screenshots in this README are of the real app, taken on a GitHub Actions Mac runner on 2026-12-01 (run 46557611186) with the sample repository `sample-shop`. They show the English interface; on a Mac set to another language Terrapin supports, the same windows appear in that language. They switch between the light and dark appearance to match your GitHub theme. A screenshot of the Revision Graph will be added after its long branch names are no longer shortened in the screenshot.
 
 ## What it is
 Terrapin shows status badges such as modified, added, conflicted and untracked on files and folders in Finder. From the shortcut menu (Control-click, or click with two fingers on a trackpad or with the secondary mouse button) or a toolbar button, you can open dedicated windows for Commit, Diff, Pull, Push, Log and more. It is a tool for using Git from Finder on a Mac, like TortoiseGit.
@@ -50,41 +50,41 @@ Clone can fetch the contents of older files later (`--filter=blob:none`) and can
 Diff shows the changes of a file, unified or side by side.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/diff-unified-dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/diff-unified-light.png">
-  <img alt="The Diff window: the changed files on the left and the unified diff of the selected file on the right" src="docs/screenshots/diff-unified-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/en/diff-unified-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/en/diff-unified-light.png">
+  <img alt="The Diff window: the changed files on the left and the unified diff of the selected file on the right" src="docs/screenshots/en/diff-unified-light.png">
 </picture>
 
 Check for Modifications lists the changed, added and untracked files with the branch and how far it is ahead of or behind its upstream.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/status-dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/status-light.png">
-  <img alt="The Check for Modifications window: each file with its status, and the diff of the selected file on the right" src="docs/screenshots/status-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/en/status-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/en/status-light.png">
+  <img alt="The Check for Modifications window: each file with its status, and the diff of the selected file on the right" src="docs/screenshots/en/status-light.png">
 </picture>
 
 Interactive Rebase lets you choose Pick, Squash and other actions for each commit and change their order. It can also move the branches stacked on those commits (`--update-refs`, git 2.38 or later).
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/rebase-dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/rebase-light.png">
-  <img alt="The Rebase window: three commits of the branch, each with an action menu and buttons to move it up or down" src="docs/screenshots/rebase-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/en/rebase-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/en/rebase-light.png">
+  <img alt="The Rebase window: three commits of the branch, each with an action menu and buttons to move it up or down" src="docs/screenshots/en/rebase-light.png">
 </picture>
 
 Show Log lists the commits with their branch and tag labels and the branch graph. HEAD is marked with a yellow label.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/log-dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/log-light.png">
-  <img alt="The Log window: commits with the branch graph and labels for HEAD, main, origin/main, the v1.0 tag and feature/payment, and below them the details and diff of the selected commit" src="docs/screenshots/log-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/en/log-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/en/log-light.png">
+  <img alt="The Log window: commits with the branch graph and labels for HEAD, main, origin/main, the v1.0 tag and feature/payment, and below them the details and diff of the selected commit" src="docs/screenshots/en/log-light.png">
 </picture>
 
 When a merge stops with conflicts, the conflict resolution window shows their side and your side for each conflict, lets you choose one or both, and shows the result below.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/merge-editor-dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/merge-editor-light.png">
-  <img alt="The conflict resolution window for README.md: their side and your side next to each other, buttons to choose a side for the conflict, and the result below" src="docs/screenshots/merge-editor-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/en/merge-editor-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/en/merge-editor-light.png">
+  <img alt="The conflict resolution window for README.md: their side and your side next to each other, buttons to choose a side for the conflict, and the result below" src="docs/screenshots/en/merge-editor-light.png">
 </picture>
 
 ## Requirements
@@ -123,9 +123,9 @@ brew install xcodegen
 In the Badges tab of Settings, you can choose whether folders that contain untracked files are marked as untracked, and whether ignored files get a badge.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/settings-badges-dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/settings-badges-light.png">
-  <img alt="The Badges tab of the Settings window, with two switches for untracked folders and ignored files" src="docs/screenshots/settings-badges-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/en/settings-badges-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/en/settings-badges-light.png">
+  <img alt="The Badges tab of the Settings window, with two switches for untracked folders and ignored files" src="docs/screenshots/en/settings-badges-light.png">
 </picture>
 
 After you move the app or replace it with a new version, open the new Terrapin once. If the location or version of the background service differs, Terrapin registers it again automatically (the same as General > Background Service > Register Again in Settings).

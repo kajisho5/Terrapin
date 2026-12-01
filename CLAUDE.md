@@ -31,6 +31,7 @@ Mac の Finder に組み込む Git クライアント（Swift / SwiftUI / AppKit
 - 「あるか確かめる」と「読む」を 2 回の git の実行に分けると、そのあいだにアプリが変えて食い違う。1 回で済ませる。
 - Mac の git は新しい（2.56 系）。`update-ref --stdin` の `verify` だけの取り引きは、HEAD の reflog に中身が 0 の行を残した。
 - 確認用の Mac に、許可を求めるダイアログ（ローカルネットワーク、通知など）を出さない。出ると、ほかの画面テストのクリックを覆って落とす。
+- テスト用のサーバーで Python の `http.server` を使うときは、`server_bind` で名前を逆に引かせない（標準の作りは `socket.getfqdn` を呼び、Mac の実行機で止まってローカルネットワークの許可の窓を出した。`Scripts/test-git-http-server.py` の `LoopbackHTTPServer`）。窓が出たかは `Scripts/check-system-dialogs.sh` で判定できる。
 
 ## リリース
 - バージョンを上げる変更（`Config/Base.xcconfig` の `MARKETING_VERSION`）が main に入ると、署名・公証・疎通確認を経て自動で公開される。道具は `Scripts/bump-version.py`。

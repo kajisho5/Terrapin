@@ -13,7 +13,7 @@
 [![CI](https://github.com/kajisho5/Terrapin/actions/workflows/ci.yml/badge.svg)](https://github.com/kajisho5/Terrapin/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-A Git client for macOS that shows Git status badges on files in Finder and lets you open Commit, Log and more from the shortcut menu (in development, not yet released).
+A Git client for macOS that shows Git status badges on files in Finder and lets you open Commit, Log and more from the shortcut menu.
 
 **Language:** The app's interface is in English, Japanese, German, French, Spanish, Chinese (Simplified and Traditional), Korean, Portuguese (Brazil), Italian and Russian. It follows the language of your Mac, and on a Mac set to any other language it appears in English. The nine languages other than English and Japanese were translated by Claude and have not been reviewed by native speakers yet; improvements are welcome. To use a different language for Terrapin only, choose it in System Settings > General > Language & Region > Applications. The names of Git operations stay in English in every language (Commit, Pull and so on). How to fix a translation or add a language is in [docs/LOCALIZATION.md](docs/LOCALIZATION.md). The documents under `docs/` are in Japanese.
 
@@ -41,9 +41,9 @@ These are implemented and pass the automated checks described in `docs/VERIFICAT
 | Finder | Status badges (modified, added, conflicted, untracked, ignored and more), shortcut menu (Git operations, and opening or copying the link to the page of a file or folder on the remote), toolbar menu (branch and how far it is ahead of or behind its upstream) |
 | Daily operations | Commit (including selecting individual hunks), Pull / Push / Fetch / Sync, Revert, Add, Stash, Clean up, Clone, Init, a notification when a long operation finishes (off until you turn it on) |
 | History and diffs | Diff, Show Log, Reflog, Blame (with the history of the lines you select), Revision Graph, Repo-browser, Bisect |
-| Branches and integration | Switch / Checkout, creating branches and tags, Merge, interactive Rebase, Cherry-pick, continuing or aborting an operation in progress, resolving conflicts |
+| Branches and integration | Switch / Checkout, creating branches and tags, Merge, interactive Rebase, Cherry-pick, continuing or aborting an operation in progress, resolving conflicts, cleaning up merged local branches (deleted branches can be restored), undoing the last operation you ran in Terrapin after checking what comes back |
 | Remotes | Adding, changing and removing remotes, entering credentials (askpass) |
-| Other | Submodule, Worktree, Git LFS, creating and applying patches (also from diff text on the clipboard; a stash can be saved as a patch), Export, client-side hooks |
+| Other | Submodule, Worktree, Git LFS, creating and applying patches (also from diff text on the clipboard; a stash can be saved as a patch), Export, client-side hooks, a read-only list of the hooks Git runs |
 
 Clone can fetch the contents of older files later (`--filter=blob:none`) and can fetch a shallow history (`--depth`). In the Performance tab of Settings you can register a repository for scheduled maintenance (`git maintenance`). Nothing is registered automatically.
 
@@ -99,11 +99,13 @@ When a merge stops with conflicts, the conflict resolution window shows their si
 | macOS 14 | Not verified |
 
 ## Installation
-Release preparations are in progress. Terrapin is not distributed yet, and there is no release to download.
+Download `Terrapin-<version>.dmg` from the [latest release](https://github.com/kajisho5/Terrapin/releases/latest), open it, and drag Terrapin to the Applications folder. The app is signed with a Developer ID certificate and notarized by Apple. Then continue with "Getting started" below.
+
+With [Homebrew](https://brew.sh): `brew install --cask kajisho5/tap/terrapin`. The tap looks for a new release once a day, so a new version can take up to a day to appear there. Installing from Homebrew has not been verified on a Mac yet.
 
 Builds run on GitHub Actions.
 - `.github/workflows/ci.yml`: package tests, app build, smoke test, stability check and UI tests.
-- `.github/workflows/release.yml`: signs the app with Developer ID, has Apple notarize it, creates a dmg, and runs the smoke test on the app in that dmg (a shared workflow from [kajisho5/runway](https://github.com/kajisho5/runway)).
+- `.github/workflows/release.yml`: signs the app with Developer ID, has Apple notarize it, creates a dmg, and runs the smoke test on the app in that dmg (a shared workflow from [kajisho5/runway](https://github.com/kajisho5/runway)). When a change that raises the version is merged into `main`, it also publishes the GitHub release ([docs/RELEASING.md](docs/RELEASING.md)).
 
 To build on your own Mac, you need macOS 14 or later, Xcode and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
@@ -132,16 +134,20 @@ After you move the app or replace it with a new version, open the new Terrapin o
 ## Command line
 In Terminal, `terrapin commit` or `terrapin log <path>` opens Terrapin's window, and `terrapin status --json` prints the branch, how far it is ahead of or behind its upstream, the number of changes and any operation in progress. The command only opens windows and reads the state; it never commits or pushes by itself. Homebrew adds it to PATH; if you installed from the dmg, Settings > General > Command Line Tool shows the line to add to PATH. See [docs/CLI.md](docs/CLI.md).
 
+## Shortcuts
+The Shortcuts app on your Mac has two Terrapin actions. Get Repository Status returns the branch, the number of changes, and how far the branch is ahead of or behind its upstream. Open Terrapin Window opens Commit, Log, Diff and other windows. Like the command, they only read the state and open windows; they never commit or push by themselves. Running them from the Shortcuts app has not been verified on a Mac yet. See [docs/SHORTCUTS.md](docs/SHORTCUTS.md).
+
 ## Programs in a repository's settings
 When Terrapin reads a repository's status on its own (for the Finder badges), it does not run programs written in that repository's settings (a `core.fsmonitor` hook, `filter.<name>.clean` / `smudge` / `process`). If you trust the repository in the Performance tab of Settings, they are used; the trust is saved in Terrapin's settings. Operations you start yourself, such as Commit and Pull, behave as in Git in the terminal.
 
 ## Status
-Version 0.1.0 is being prepared and has not been tagged or published. It is waiting for a manual check on a physical Mac. The following have not been verified:
+Released versions are on the [Releases page](https://github.com/kajisho5/Terrapin/releases). The manual check on a physical Mac has not been done yet. The following have not been verified:
 
 - Actually clicking items in the Finder shortcut menu and the toolbar button
 - Visually checking that the Finder badges change after switching branches or committing
 - Authenticated network operations (HTTPS passwords, ssh key passphrases, host key confirmation)
 - Registering the background service again after the app is moved or replaced
+- Running the actions from the Shortcuts app
 - Running on macOS 14, and long-running stability
 
 The full list is in [docs/VERIFICATION.md](docs/VERIFICATION.md), and the steps for a person to check on a Mac are in [docs/MANUAL_CHECK.md](docs/MANUAL_CHECK.md) (both in Japanese).
@@ -196,6 +202,7 @@ This license does not grant permission to use the name "Terrapin".
 - [docs/VERIFICATION.md](docs/VERIFICATION.md): what has been verified and to what extent, and what hasn't been verified.
 - [docs/MANUAL_CHECK.md](docs/MANUAL_CHECK.md): steps for a person to check on a physical Mac (about 20 minutes).
 - [docs/RELEASE_PLAN.md](docs/RELEASE_PLAN.md): the plan up to release.
+- [docs/RELEASING.md](docs/RELEASING.md): how a version is released (in English and Japanese).
 - [CHANGELOG.md](CHANGELOG.md): change history.
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to contribute to development.
 - [SECURITY.md](SECURITY.md): how to report vulnerabilities.

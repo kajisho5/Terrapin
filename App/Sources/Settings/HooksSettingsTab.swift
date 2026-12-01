@@ -11,8 +11,10 @@ private struct HookEditing: Identifiable {
 }
 
 /// 「フック」タブ（TortoiseGit の Client Side Hook Scripts 相当）: 登録の一覧と、追加・編集・削除。
+/// その下に、git 自身が動かすフックの一覧（見るだけ。`GitHooksSections`）。
 struct HooksSettingsTab: View {
     let model: HooksModel
+    let gitHooks: GitHooksSectionModel
     @State private var editing: HookEditing?
 
     var body: some View {
@@ -54,9 +56,11 @@ struct HooksSettingsTab: View {
                     .textSelection(.enabled)
                     .accessibilityIdentifier("settings-hook-store-path")
             }
+            GitHooksSections(model: gitHooks)
         }
         .formStyle(.grouped)
         .onAppear { model.load() }
+        .task { await gitHooks.reload() }
         .sheet(item: $editing) { item in
             HookEditSheet(
                 original: item.hook,

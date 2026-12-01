@@ -2,7 +2,8 @@
   "_note": "日本語の文言。キーは en.json と同じにする（足りない・余るとビルドが止まる）。英語から訳さず、同じ事実を日本語として書く。足す・変える文は yomiyasu の手順で整える（site/README.md）。配列は句ごとに折り返さない単位。`バッククォート` は <code> になる。",
   "meta": {
     "title": "Terrapin: Mac の Finder から使う Git クライアント",
-    "description": "Terrapin は Mac 用の Git クライアントです。Finder のファイルとフォルダに Git の状態のバッジを出し、ショートカットメニューから Commit・Pull・Push・Log などの画面を開きます。まだ公開していません。",
+    "description": "Terrapin は Mac 用の Git クライアントです。Finder のファイルとフォルダに Git の状態のバッジを出し、ショートカットメニューから Commit・Pull・Push・Log などの画面を開きます。",
+    "unreleasedNote": "まだ公開していません。",
     "ogAlt": "Terrapin のロゴと、英語の見出し「Git starts in Finder.」と説明の 1 行"
   },
   "skip": "本文へ移る",
@@ -23,6 +24,7 @@
     "lead": "Terrapin は Mac 用の Git クライアントです。Finder のファイルとフォルダに Git の状態のバッジを出し、Control キーを押しながらクリックしたときのショートカットメニューから、Commit・Pull・Push・Log などの画面を開きます。",
     "download": "ダウンロード",
     "comingSoon": "準備中",
+    "downloadFrom": "GitHub Releases",
     "facts": {
       "unreleased": "最初のバージョン 0.1.0 は未公開です。",
       "minOS": "対応は macOS 14 以降です。",
@@ -44,7 +46,8 @@
     "title": ["左に一覧、", "右に差分、", "下にメッセージ。"],
     "body": ["ファイルを選んで、差分を見ながらメッセージを書けます。ハンク単位で選んでコミットすることもできます。"],
     "alt": "Commit の画面。左にファイルの一覧、右に差分、下にコミットメッセージの欄",
-    "caption": "実際の画面（sample-shop の Commit の画面）。スマートフォンでは左上を切り出しています。"
+    "caption": "実際の画面（sample-shop の Commit の画面）。スマートフォンでは左上を切り出しています。",
+    "captionOwnLanguage": "実際の画面（sample-shop の Commit の画面）。スマートフォンでは左上を切り出しています。"
   },
   "sync": {
     "title": ["Mac に入っている git を", "そのまま呼びます。"],

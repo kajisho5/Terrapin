@@ -273,7 +273,8 @@ public struct LogService: Sendable {
         case .head:
             if explicitHead { arguments.append("HEAD") }
         case .all:
-            arguments.append("--all")
+            // Terrapin が控えのために結んだ参照（`refs/terrapin/`。消したブランチの先端など）からは辿らない。
+            arguments += UndoRefs.revisionExcludeArguments + ["--all"]
         case .ref(let name):
             // `-` で始まる名前をオプションと取り違えさせない。
             arguments += ["--end-of-options", name]

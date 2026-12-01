@@ -1,60 +1,79 @@
-# 配布用の Terrapin を作る: ビルド → Developer ID 署名 → Apple の公証 → dmg（kajisho5/runway の共通ワークフロー）。
-# そのあと、できあがった dmg のアプリで疎通確認を行い、タグのときは GitHub のリリースに添付する。
+# 配布用の Terrapin を作って出す: ビルド → Developer ID 署名 → Apple の公証 → dmg（kajisho5/runway の共通ワークフロー）
+# → できた dmg のアプリで疎通確認 → GitHub のリリース。手順と、失敗したときのやり直しは docs/RELEASING.md。
 # 事前に runway の repos.txt に kajisho5/Terrapin を足して、Secrets を配っておくこと。
+#
+# きっかけは 3 つ（判定は Scripts/release-prepare.py）:
+#   自動  main に Config/Base.xcconfig の変更が入った。MARKETING_VERSION のバージョンのリリースもタグもまだ無ければ、公開まで行う。
+#         既にあれば、ビルドもせず成功で終わる。つまり「バージョンを上げる PR をマージすると、そのバージョンが公開される」。
+#   手動  release_tag が空なら dmg を Artifacts に出すだけ。入れると下書きを作る。publish もオンにすると公開まで行う。
+#   タグ  v で始まるタグを push すると、下書きを作る（公開は人が GitHub の画面で行う）。
 name: release
 
 on:
   workflow_dispatch:      # Actions タブ／iPhone の GitHub アプリから手動実行
     inputs:
       release_tag:
-        description: "下書きのリリースを作るタグ名（例: v0.1.0。試験は v0.0.1-test）。空なら dmg を Artifacts に出すだけ"
+        description: "リリースを作るタグ名（例: v0.1.0。試験は v0.0.1-test）。空なら dmg を Artifacts に出すだけ"
         type: string
         default: ""
+      publish:
+        description: "オンにすると公開まで行う（main から実行。タグは MARKETING_VERSION と同じバージョン）。オフなら下書き"
+        type: boolean
+        default: false
   push:
-    tags: ["v*"]          # v0.1.0 などのタグを付けると、リリースの下書きを作るところまで行う（公開は手動）
+    # ブランチへの push は paths で絞る。タグの push には paths は効かない（GitHub の決まり）ので、v* のタグはいつも動く。
+    branches: [main]
+    paths: ["Config/Base.xcconfig"]
+    tags: ["v*"]
 
 permissions:
   contents: read
 
+# 同時に 2 つのリリースを走らせない（後から来たものは、前のものが終わるまで待つ）。
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
-  # リリースのタグ名を決める。タグを付けて始めたときはそのタグ、手動で release_tag を入れたときはその値。
-  # 手動のときは、タグはまだ作らない。下書きのリリースにタグ名と対象のコミットを書いておき、
-  # 持ち主が「公開」を押したときに GitHub がタグを作る（公開のボタンは持ち主が押す）。
+  # タグ名・バージョン・公開するか・そもそも走らせるかを決める（Scripts/release-prepare.py）。
+  # 公開のときも下書きのときも、タグはここでは作らない。公開のときは、最後のジョブでリリースを作るのと同時に GitHub がタグを作る。
   prepare:
     name: タグ名を決める
     runs-on: ubuntu-latest
     outputs:
-      tag: ${{ steps.tag.outputs.tag }}
-      version: ${{ steps.tag.outputs.version }}
+      run: ${{ steps.decide.outputs.run }}
+      tag: ${{ steps.decide.outputs.tag }}
+      version: ${{ steps.decide.outputs.version }}
+      notes_version: ${{ steps.decide.outputs.notes_version }}
+      publish: ${{ steps.decide.outputs.publish }}
     steps:
-      - id: tag
+      - uses: actions/checkout@v7
+      - id: decide
+        # 入力の値は run: にそのまま展開せず、環境変数で渡す。
         env:
+          GH_TOKEN: ${{ github.token }}
           INPUT_TAG: ${{ inputs.release_tag }}
-        run: |
-          set -euo pipefail
-          tag=""
-          if [ "${GITHUB_REF_TYPE:-}" = "tag" ]; then tag="$GITHUB_REF_NAME"; else tag="${INPUT_TAG:-}"; fi
-          if [ -n "$tag" ] && ! printf '%s' "$tag" | grep -Eq '^v[0-9]+(\.[0-9]+){0,3}(-[A-Za-z0-9.]+)?$'; then
-            echo "::error::タグ名は v0.1.0 や v0.0.1-test の形にしてください: $tag"; exit 1
-          fi
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+          INPUT_PUBLISH: ${{ inputs.publish }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: python3 Scripts/release-prepare.py
 
   mac:
     name: 署名と公証
     needs: prepare
+    if: needs.prepare.outputs.run == 'true'
     uses: kajisho5/runway/.github/workflows/mac-notarize.yml@main
     with:
       name: Terrapin
       version: ${{ needs.prepare.outputs.version }}
       runner: macos-26
-      # タグ名は prepare で形を確かめてある（英数字・ピリオド・ハイフンだけ）。
+      # タグ名は prepare で形を確かめてある（英数字・ピリオド・ハイフンだけ。Scripts/releaselib.py の TAG_RE）。
       build: RELEASE_TAG='${{ needs.prepare.outputs.tag }}' ./Scripts/release-build.sh
       products: build/Build/Products/Release/Terrapin.app
       entitlements: build/host.entitlements
       app_link: true
     secrets: inherit
 
+  # 公開の前に必ず通す。mac が飛ばされたとき（走らせない判定）は、ここも飛ばされる。
   verify:
     name: 署名済みアプリの疎通確認
     needs: mac
@@ -81,14 +100,16 @@ jobs:
           path: smoke-output
           if-no-files-found: warn
 
+  # verify が成功したときだけ動く（if に always() などを書かないので、前のジョブの成功が条件に入る）。
   publish:
     name: リリースに添付
     needs: [prepare, mac, verify]
-    if: needs.prepare.outputs.tag != ''
+    if: needs.prepare.outputs.run == 'true' && needs.prepare.outputs.tag != ''
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: write      # リリースを作る（公開のときはタグも）ためだけ
     steps:
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           name: Terrapin-notarized
@@ -97,9 +118,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.prepare.outputs.tag }}
-        # 必ず下書きで作る（公開のボタンは持ち主が押す）。ハイフン入りのタグ（v0.0.1-test など）は試験用の印も付ける。
+          PUBLISH: ${{ needs.prepare.outputs.publish }}
+          NOTES_VERSION: ${{ needs.prepare.outputs.notes_version }}
+        # 公開か下書きかは prepare が決める。本文は CHANGELOG.md から作る。同じタグの公開済みのリリースがあれば何もしない。
         run: |
           set -euo pipefail
-          FLAGS=(--draft)
-          case "$TAG" in *-*) FLAGS+=(--prerelease) ;; esac
-          gh release create "$TAG" dist/*.dmg --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Terrapin ${TAG#v}" --generate-notes "${FLAGS[@]}"
+          python3 Scripts/release-publish.py --tag "$TAG" --publish "$PUBLISH" --notes-version "$NOTES_VERSION" \
+            --dist dist --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA"

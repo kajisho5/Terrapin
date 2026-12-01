@@ -13,7 +13,7 @@
 [![CI](https://github.com/kajisho5/Terrapin/actions/workflows/ci.yml/badge.svg)](https://github.com/kajisho5/Terrapin/actions/workflows/ci.yml)
 [![ライセンス: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-Finder のファイルに Git の状態バッジを出し、ショートカットメニューから Commit や Log を開ける、macOS 用の Git クライアントです（開発中・未公開）。
+Finder のファイルに Git の状態バッジを出し、ショートカットメニューから Commit や Log を開ける、macOS 用の Git クライアントです。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/commit-dark.png">
@@ -40,9 +40,9 @@ Finder から離れずに Git を使いたい人や、ターミナルの `git` �
 | Finder | 状態のバッジ（変更・追加・競合・未追跡・無視など）、ショートカットメニュー（Git の操作と、ファイルやフォルダのリモートのページを開く・リンクをコピー）、ツールバーのメニュー（ブランチと上流との差） |
 | 日常の操作 | Commit（ハンク単位の選択を含む）、Pull / Push / Fetch / Sync、Revert、Add、Stash、Clean up、Clone、Init、時間のかかった操作が終わったときの通知（設定でオンにしたときだけ） |
 | 履歴と差分 | Diff、Show Log、Reflog、Blame（選んだ行の履歴も見られる）、Revision Graph、Repo-browser、Bisect |
-| ブランチと統合 | Switch / Checkout、ブランチ・タグの作成、Merge、対話式の Rebase、Cherry-pick、途中の操作の続行・中止、競合の解決 |
+| ブランチと統合 | Switch / Checkout、ブランチ・タグの作成、Merge、対話式の Rebase、Cherry-pick、途中の操作の続行・中止、競合の解決、取り込み済みの手元のブランチの掃除（消したあと元に戻せる）、Terrapin で行った直前の操作の取り消し（戻るものを確かめてから） |
 | リモート | Remotes の追加・変更・削除、認証の入力（askpass） |
-| そのほか | Submodule、Worktree、Git LFS、パッチの作成と適用（クリップボードの差分も当てられる。Stash はパッチとして保存できる）、Export、クライアント側フック |
+| そのほか | Submodule、Worktree、Git LFS、パッチの作成と適用（クリップボードの差分も当てられる。Stash はパッチとして保存できる）、Export、クライアント側フック、git が動かすフックの一覧（見るだけ） |
 
 Clone では過去のファイルの中身を後で取る（`--filter=blob:none`）ことと、履歴を浅く取る（`--depth`）ことを選べます。設定の「高速化」タブではリポジトリを定期的な手入れ（`git maintenance`）に登録できます。登録は自動ではしません。
 
@@ -98,11 +98,13 @@ Show Log は、コミットをブランチとタグのラベルと枝分かれ�
 | macOS 14 | 未確認 |
 
 ## 入れ方
-公開の準備中です。まだ配布しておらず、ダウンロードできるリリースはありません。
+[最新のリリース](https://github.com/kajisho5/Terrapin/releases/latest)から `Terrapin-<バージョン>.dmg` をダウンロードして開き、Terrapin を「アプリケーション」フォルダに入れます。アプリは Developer ID で署名し、Apple の公証を受けています。入れたあとは下の「使い始め」に進んでください。
+
+[Homebrew](https://brew.sh) で入れるときは `brew install --cask kajisho5/tap/terrapin` です。tap は 1 日 1 回、新しいリリースを見に行きます。そのため、新しいバージョンが入るまで 1 日ほどかかることがあります。Homebrew からのインストールは Mac ではまだ確かめていません。
 
 ビルドは GitHub Actions で行っています。
 - `.github/workflows/ci.yml`: パッケージのテスト、アプリのビルド、疎通確認、安定性の確認、画面操作のテスト。
-- `.github/workflows/release.yml`: Developer ID で署名し、Apple の公証を受けて dmg を作り、その dmg のアプリで疎通確認をします（[kajisho5/runway](https://github.com/kajisho5/runway) の共通ワークフロー）。
+- `.github/workflows/release.yml`: Developer ID で署名し、Apple の公証を受けて dmg を作り、その dmg のアプリで疎通確認をします（[kajisho5/runway](https://github.com/kajisho5/runway) の共通ワークフロー）。バージョンを上げる変更が `main` に入ったときは、GitHub のリリースの公開まで行います（[docs/RELEASING.md](docs/RELEASING.md)）。
 
 手元の Mac でビルドするときは、macOS 14 以降、Xcode、[XcodeGen](https://github.com/yonaskolb/XcodeGen) が要ります。
 
@@ -131,16 +133,20 @@ brew install xcodegen
 ## コマンドライン
 ターミナルで `terrapin commit` や `terrapin log <パス>` と打つと、Terrapin の画面が開きます。`terrapin status --json` は、ブランチ、上流との差、変更の数、途中の操作を出します。コマンドがするのは画面を開くことと状態を読むことだけで、自分でコミットや Push はしません。Homebrew で入れれば PATH に入り、dmg から入れたときは設定の「一般」の「コマンドラインツール」に PATH に足す 1 行が出ます。使い方は [docs/CLI.md](docs/CLI.md) にあります。
 
+## ショートカット
+Mac のショートカット App に、Terrapin のアクションが 2 つ出ます。「リポジトリの状態を取得」はブランチ、変更の数、上流との差を返します。「Terrapin の画面を開く」は Commit、Log、Diff などの画面を開きます。コマンドと同じく、するのは状態を読むことと画面を開くことだけで、自分でコミットや Push はしません。ショートカット App からの実行はまだ Mac で確かめていません。使い方は [docs/SHORTCUTS.md](docs/SHORTCUTS.md) にあります。
+
 ## リポジトリの設定にあるプログラムの扱い
 Terrapin が自分で状態を読むとき（Finder のバッジのため）は、そのリポジトリの設定に書かれたプログラム（`core.fsmonitor` のフック、`filter.<名前>.clean` / `smudge` / `process`）を動かしません。設定の「高速化」タブでそのリポジトリを信頼すれば使うようになり、信頼は Terrapin の設定に保存します。Commit や Pull など自分で始めた操作は、ターミナルの git と同じ動きです。
 
 ## いまの状態
-0.1.0 を準備中で、タグ付けも公開もしていません。Mac の実機での手動確認が済むまで待っています。次のことは未確認です。
+公開したバージョンは [Releases のページ](https://github.com/kajisho5/Terrapin/releases)にあります。Mac の実機での手動確認はまだ済んでいません。次のことは未確認です。
 
 - Finder のショートカットメニューとツールバーのボタンを実際に押す操作
 - ブランチの切り替えやコミットのあと、Finder のバッジが変わる様子の目視
 - 認証つきの通信（HTTPS のパスワード、ssh の鍵のパスフレーズ、ホスト鍵の確認）
 - アプリを移動・置き換えたときの、常駐サービスの登録し直し
+- ショートカット App からのアクションの実行
 - macOS 14 での動作、長時間の安定性
 
 全部の一覧は [docs/VERIFICATION.md](docs/VERIFICATION.md)、人が Mac で確かめる手順は [docs/MANUAL_CHECK.md](docs/MANUAL_CHECK.md) にあります。
@@ -195,6 +201,7 @@ Terrapin が自分で Fetch などを動かすことはありません。git が
 - [docs/VERIFICATION.md](docs/VERIFICATION.md): 何をどこまで確かめたか。確かめられていないこと。
 - [docs/MANUAL_CHECK.md](docs/MANUAL_CHECK.md): Mac の実機で人が確かめる手順（20 分ほど）。
 - [docs/RELEASE_PLAN.md](docs/RELEASE_PLAN.md): 公開までの計画。
+- [docs/RELEASING.md](docs/RELEASING.md): バージョンを公開する手順。
 - [CHANGELOG.md](CHANGELOG.md): 変更履歴。
 - [CONTRIBUTING.md](CONTRIBUTING.md): 開発への参加のしかた。
 - [SECURITY.md](SECURITY.md): 脆弱性の報告のしかた。

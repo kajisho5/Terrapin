@@ -203,6 +203,8 @@ final class StashListModel {
         noticeText = nil
         conflictGuide = nil
         let operations = self.operations
+        // 破棄は、直前の操作として取り消せるように、破棄するコミットと説明を控える（Undo Last Operation）。
+        let recorder = OperationRecorder.forApp(root: root, runner: runner)
         do {
             try await queue.write(root: root) {
                 switch action {
@@ -211,7 +213,7 @@ final class StashListModel {
                 case .apply:
                     try await operations.stashApply(index: index)
                 case .drop:
-                    try await operations.stashDrop(index: index)
+                    try await recorder.record(.stashDrop(index: index)) { try await operations.stashDrop(index: index) }
                 }
             }
             switch action {

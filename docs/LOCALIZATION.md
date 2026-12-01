@@ -70,7 +70,7 @@ Xcode はこれを `.stringsdict` にし（https://developer.apple.com/documenta
 `String.localizedStringWithFormat` に数と一緒に渡す（同じ資料の、書式を `NSLocalizedString` などに渡して `.stringsdict` から形を選ばせる正規の道）。
 `count:` を使う文は差し込む値をその数 1 つだけにする（検査で確かめる）。数が 2 つ以上ある文（「3 of 5 files」など）は、
 英語を「Selected: %@ of %@」「Files: %@ of %@」のように数で形の変わらない言い方にした。日本語は複数形に分けない（値は鍵と同じ文 1 つ）。
-複数形にした文は 29（アプリ 22・パッケージ 7。使う所は 30）。数が 2 つある文の言い換えは 8。数とほかの値を一緒に差し込む文（「競合しそうです: 〜 で N 個のファイル」「〜 の 〜 行目 ほか、全部で N 行に…」）も同じく、英語を「Conflicts likely at %@ (files: %@)」のように数で形の変わらない言い方にした（数だけの文は `\(count:)` で複数形にする）。
+複数形にした文は 31（アプリ 24・パッケージ 7。使う所は 32）。数が 2 つある文の言い換えは 8。数とほかの値を一緒に差し込む文（「競合しそうです: 〜 で N 個のファイル」「〜 の 〜 行目 ほか、全部で N 行に…」）も同じく、英語を「Conflicts likely at %@ (files: %@)」のように数で形の変わらない言い方にした（数だけの文は `\(count:)` で複数形にする）。
 
 ### 同じ日本語が、英語では文脈で別の語になるとき（文脈つきの鍵）
 日本語の「追加」は、ボタンでは Add、状態の名前では Added になる。鍵は日本語の文なので、同じ鍵のままでは英語を分けられない
@@ -95,6 +95,21 @@ Xcode はこれを `.stringsdict` にし（https://developer.apple.com/documenta
 | `TerrapinCore` | `App/Resources/Localization/TerrapinCore.xcstrings` | TerrapinCore の中の文 | アプリ |
 | `TerrapinIPC` | `FinderSyncExtension/Resources/Localization/TerrapinIPC.xcstrings` | Finder のメニューなど TerrapinIPC の中の文 | 拡張とアプリ |
 | `InfoPlist` | `App/Resources/Localization/InfoPlist.xcstrings` | `NSLocalNetworkUsageDescription` | アプリ |
+
+### ショートカット App の文言（鍵が英語の 2 つの表）
+ショートカット App に出すアクション（App Intents。`docs/SHORTCUTS.md`）の文言だけは、上の 4 つの表に入れず、鍵を英語の文にした 2 つの表に入れる。
+
+| 表 | ファイル | 中身 |
+| --- | --- | --- |
+| `AppIntents` | `App/Resources/Localization/AppIntents.xcstrings` | アクションの名前・説明・引数の名前・結果の値の名前 |
+| `AppShortcuts` | `App/Resources/Localization/AppShortcuts.xcstrings` | 初めから入っているショートカットの、呼び出しの文（フレーズ） |
+
+- コードには `LocalizedStringResource("英語の文", table: "AppIntents")` と、その場に直接書く。`tr()` は通さない（Xcode がビルドのときにコードから文を取り出すので、関数を通すと取り出せない）。引数を差し込む所は鍵では `${名前}` になる。
+- 鍵を英語にしたのは、訳を引けなかったときにシステムが鍵をそのまま出すため。鍵が日本語だと、英語の Mac に日本語が出る。
+- `AppShortcuts` はファイルの名前も形も Apple が決めたもの。鍵はコードの 1 つ目のフレーズで、アプリの名前は `${applicationName}`、値は言語ごとのフレーズの並び（`stringSet`）。どのフレーズにも `${applicationName}` がちょうど 1 つ要る。
+- 画面の名前（Commit、Log など）は、どの言語でも英語のままなので、表に入れていない。
+- 失敗の理由と要約の文は TerrapinCore の中の文なので、今までどおり `tr()` を通す（表は `TerrapinCore`、鍵は日本語）。
+- 根拠にした Apple の文書は `docs/SHORTCUTS.md` の「作りと根拠」。
 
 ### Swift パッケージの中の文字列
 パッケージ（TerrapinCore・TerrapinIPC）は表を持たない。`tr` は `Bundle.main.localizedString(forKey:value:nil, table:)` で、
@@ -136,6 +151,7 @@ python3 -m unittest discover -s Scripts/tests      # 検査スクリプトの単
    `tr("…", context: "…")` の鍵は `鍵||文脈` で、日本語の値は `||` より前の文。文脈の無い同じ鍵を操作と状態の名前の両方に使っていたら落とす。
 5. Info.plist の `NS…UsageDescription` が `InfoPlist.xcstrings` に全部の言語であり、Info.plist の値が英語の値と同じ。
    `CFBundleDevelopmentRegion` が `en`。
+6. ショートカット App の 2 つの表（鍵は英語）。`App/Sources/Shortcuts` の `LocalizedStringResource("…", table: "AppIntents")`・`Summary("…", table: "AppIntents")` の文と、フレーズ（`\(.applicationName)` を含む文）を集め、表の鍵と突き合わせる。使っている鍵が表にあり、使っていない鍵が無く、全部の言語の値があること、英語の値が鍵と同じであること、`${名前}` がどの言語にも同じだけあること、どのフレーズにも `${applicationName}` がちょうど 1 つあることを見る。
 
 新しい文字列を足した人は、`--add-missing` で表に足し、英語（とほかの言語）の値を書いて `translated` にする。
 
@@ -144,8 +160,12 @@ python3 -m unittest discover -s Scripts/tests      # 検査スクリプトの単
   （`UITests/UITestSupport.swift` の `UITestLanguage` と `launchLanguage`。CI の Mac は英語なので、指定しないと英語になる）。
   ログの文言（`"commit window opened"` など）は訳さない。
 - `UITests/EnglishUITests.swift`: 英語で起動し、Commit・設定・履歴の窓が英語の題と主な文言で出ることを、識別子で探して確かめる。
-- 画面一覧: `UITests/ScreenshotGalleryEnglishUITests.swift` が英語の主な画面（Commit・履歴・Push・状態の一覧・設定 4 タブ）を
+- 画面一覧: `UITests/ScreenshotGalleryEnglishUITests.swift` の `ScreenshotGalleryEnglishUITests` が英語の主な画面（履歴・Push・設定 4 タブ・Clean Up Branches）を
   **ライトだけ**撮る（ライト・ダーク × 日本語・英語は多すぎるため。ダークの見た目は日本語の組で見る）。はみ出し・重なりの指摘も同じ仕組みで残る。
+  README と紹介サイトに載せる 7 画面（Commit・差分・状態の一覧・Rebase・履歴・競合の解決・設定の「Badges」）は、同じファイルの
+  `ScreenshotGalleryEnglishReadmeUITests` がライトとダークの両方で撮る（下の「README と紹介サイトの画面の絵」）。
+- 英語の README 用の組で増える時間の見積もり: 増えるのは起動 5 回（差分・履歴・Rebase・競合の解決・設定の「Badges」）と、Commit と状態の一覧のダーク 2 枚。
+  実行 46395316112 では日本語の組の同じ画面のテストが 1 本 11〜21 秒だったので、合わせて約 1 分半の見込み（Mac での結果は未確認）。
 - 9 言語の画面一覧: `UITests/ScreenshotGalleryLanguagesUITests.swift` が、言語ごとに代表の 5 画面（Commit・履歴・Push・状態の一覧・設定の「一般」）を
   ライトだけ撮る（9 言語 × 5 枚 = 45 枚）。テストは 1 言語 1 本（`testGerman` など）。画面操作の手順は英語の組と同じで、部品は識別子で探す。
   窓の題は Commit・Log・Push・Check for Modifications がどの言語でも英語で、設定の窓だけが訳した題（表の「Terrapin 設定」の値）。
@@ -162,12 +182,76 @@ python3 -m unittest discover -s Scripts/tests      # 検査スクリプトの単
 - Finder の確認（`FinderIntegrationUITests`）: 拡張は Mac の言語で出る。ツールバーのメニューの「ブランチ: 〜」は、
   テストの実行役の言語が日本語でなければ「Branch: 〜」を待つ（CI では英語）。
 
+## README と紹介サイトの画面の絵
+README と紹介サイトに載せる画面の絵は、画面一覧（CI の `gallery` ジョブ）が撮った本物の画面です。絵は Mac の実行機でしか撮れません。
+英語の README（`README.md`）と英語のページには英語の画面を、日本語の README（`README.ja.md`）と日本語のページには日本語の画面を載せます。
+
+### 撮る画面
+英語の画面は `ScreenshotGalleryEnglishReadmeUITests`（`UITests/ScreenshotGalleryEnglishUITests.swift`）が、日本語の画面は `ScreenshotGalleryUITests` が撮ります。
+どちらもライトとダークの両方です。英語の組は日本語の組と同じ架空のリポジトリを同じ手順で開きます（Rebase と競合の準備は `prepareGalleryRebaseBranch`・`prepareGalleryConflict` を両方の組で使う）。
+
+| 絵の名前 | 日本語の id | 英語の id |
+|---|---|---|
+| `commit` | `commit` | `en-commit` |
+| `diff-unified` | `diff-unified` | `en-diff-unified` |
+| `status` | `status` | `en-status` |
+| `rebase` | `rebase` | `en-rebase` |
+| `log` | `log` | `en-log-all` |
+| `merge-editor` | `merge-editor` | `en-merge-editor` |
+| `settings-badges` | `settings-badges` | `en-settings-badges` |
+
+この表の実物は `Scripts/update-screenshots.py` の `SCREENS` です。README かサイトに載せる画面を足すときは、`SCREENS` と、英語と日本語の両方の組のテストに足します。
+`Scripts/tests/test_update_screenshots.py` が、`SCREENS` の id を撮るテストが両方の組にあることを確かめます。
+
+### 置き場所
+ファイル名はどちらの言語も同じです。
+
+| 言語 | README 用 | サイト用 |
+|---|---|---|
+| 日本語 | `docs/screenshots/` | `site/src/assets/screens/` |
+| 英語 | `docs/screenshots/en/` | `site/src/assets/screens/en/` |
+
+- README 用は `<絵の名前>-light.png` と `<絵の名前>-dark.png`（7 画面で 14 枚）。画面一覧の絵をそのまま写したものです。
+- サイト用は 5 枚です。`commit-light.png`・`commit-dark.png` はそのまま写したもの、`commit-light-crop.png`・`commit-dark-crop.png` はその左上の 620×300、`log-graph-dark.png` は `log` のダークの左上 352×194（上から 72 の位置から）を切り出したものです。
+- 切り出す位置は 1 倍で撮った絵（窓の幅 976）での位置です。2 倍で撮るようにしたら、`Scripts/update-screenshots.py` の `SITE_FILES` の範囲と、`site/src/components/Shot.astro` の出す幅を直します。
+- サイトの `finder-badges.png`（Finder のバッジ）は疎通確認で撮った Finder の絵で、画面一覧の絵ではありません。アプリの画面の文字が写っていないので、言語で分けていません。
+
+### 絵を新しくする手順
+1. 絵にしたい状態のプルリクエストで、`gallery` ジョブが成功していることを確かめる。
+2. その実行の成果物 `gallery` を取ってきて、空のフォルダに展開する。
+
+   ```sh
+   gh api repos/kajisho5/Terrapin/actions/runs/<実行番号>/artifacts
+   gh api repos/kajisho5/Terrapin/actions/artifacts/<成果物の id>/zip > gallery.zip
+   unzip -q gallery.zip -d gallery
+   ```
+3. 言語ごとに写す。
+
+   ```sh
+   python3 Scripts/update-screenshots.py --language ja gallery
+   python3 Scripts/update-screenshots.py --language en gallery
+   ```
+
+   その言語の絵が画面一覧に 1 枚でも無いとき、切り出す範囲が絵に収まらないとき、ライトとダークで絵の大きさが違うときは、何も書かずに終了コード 1 で終わります。
+4. 写した絵を 1 枚ずつ目で見る。見るのは、言語が合っているか、システムの対話が重なっていないか、架空の名前だけが写っているかです。
+5. README の説明の文（撮った日と実行番号）と、`site/README.md` の表の実行番号を直す。
+6. `python3 Scripts/update-screenshots.py --language <ja|en> --check`、`python3 -m unittest discover -s Scripts/tests`、`site/` での `npm run build` を通す。
+
+### 英語の絵への切り替え
+英語の絵がリポジトリに入るまで、英語の README と英語のページは日本語の画面の絵を出します。絵の無い参照を `main` に入れないためです。
+
+- **サイト**: 切り替えは要りません。`site/src/lib/screens.ts` が、`site/src/assets/screens/en/` に 5 枚がそろっていれば英語のページに英語の絵を出し、1 枚でも欠けていれば日本語の絵の 1 組を出します。
+  英語の絵を出すときは、Commit の絵の説明から "captured with the Japanese interface" が外れます（`copy/en.json` の `commit.captionOwnLanguage`）。
+- **README**: GitHub の README は、絵があるかどうかで出し分けられません。そのため、英語の絵を入れるプルリクエストで `README.md` の `docs/screenshots/` を `docs/screenshots/en/` に書き換えます（21 か所）。
+  同じプルリクエストで、`README.md` の "They show the Japanese interface" の文も直します。
+- `Scripts/tests/test_update_screenshots.py` が次の 3 つを確かめます。README が参照する絵がリポジトリにあること。1 つの README が 2 つの置き場所の絵を混ぜていないこと。英語の絵が「1 組そろっている」か「1 枚も無い」かのどちらかであること。
+
 ## 言語を 1 つ足す手順
 例として韓国語（`ko`）。言語 ID は Apple の形（`zh-Hans`、`zh-Hant`、`pt-BR` など）。
 
 1. 空の訳を足す: `python3 Scripts/check-localization.py --add-language ko`。
    4 つの表（`App/Resources/Localization/Localizable.xcstrings`・`TerrapinCore.xcstrings`・`InfoPlist.xcstrings`、
-   `FinderSyncExtension/Resources/Localization/TerrapinIPC.xcstrings`）の全部の鍵に、`ko` の空の値（`"state" : "new"`）が入る。
+   `FinderSyncExtension/Resources/Localization/TerrapinIPC.xcstrings`）の全部の鍵に、`ko` の空の値（`"state" : "new"`）が入る。ショートカット App の 2 つの表（`AppIntents.xcstrings`・`AppShortcuts.xcstrings`）にも入る。
 2. 訳を書く: 各鍵の `localizations.ko.stringUnit.value` に訳を書き、`state` を `translated` にする。Xcode があれば
    表を開いて言語の欄で書いてもよい。鍵の `%@` は同じ数だけ残す（語順を変えるときは `%1$@`・`%2$@`）。下の用語集を使う。
 3. 確かめる: `python3 Scripts/check-localization.py`（「言語: en, ja, ko」と出て、抜けが無ければ OK）と

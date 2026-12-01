@@ -6,6 +6,8 @@
 
 `terrapin` never commits, pushes or changes a repository by itself. It opens the window, and you press the button there. To change a repository without a window, use `git`. Two commands have no window because they change nothing in the repository: `open-remote-page` opens the page in your browser, and `copy-remote-link` puts the link on the clipboard.
 
+The Shortcuts app has actions that follow the same rule: one reads the state and one opens a window ([SHORTCUTS.md](SHORTCUTS.md)).
+
 The messages of `terrapin` itself (help and errors) are in English only, whatever the Mac's language. The windows it opens are the app's windows, so they follow the app's language.
 
 ## Usage
@@ -33,6 +35,10 @@ Three actions do not open a window of their own:
 
 - `open-remote-page [<path>]` opens the page of a file or folder on the remote (origin) in your browser, and `copy-remote-link [<path>]` copies that link. Give at most one path. With no path, the current folder is used.
 - `safe-directory [<path>]` is for a folder that git refuses because a different user owns it. It shows a confirmation, and adds only that repository to `safe.directory` in your global Git settings if you agree.
+
+`branch-cleanup` opens the Clean Up Branches window, where you select merged local branches and delete them. Opening it deletes nothing.
+
+`undo-last` opens the Undo Last Operation window. It shows the last operation you ran in Terrapin and what undoing it brings back. Opening it changes nothing; the undo happens only when you press Undo in the window. There is no command that undoes without the window.
 
 ### Paths
 
@@ -136,6 +142,8 @@ Errors are written to standard error, starting with `terrapin: `.
 
 `terrapin` は、自分ではリポジトリを変えません。コミットも送信もしません。画面を開き、ボタンはその画面で人が押します。画面を使わずにリポジトリを変えるときは `git` を使ってください。画面を開かない命令が 2 つあります。どちらもリポジトリを変えません。`open-remote-page` はブラウザでページを開き、`copy-remote-link` はリンクをクリップボードに入れます。
 
+ショートカット App にも、同じ決まりのアクションがあります。状態を読むものと、画面を開くものです（[SHORTCUTS.md](SHORTCUTS.md#ショートカット)）。
+
 `terrapin` 自身の文言（使い方と誤りの文）は、Mac の言語にかかわらず英語だけです。`terrapin` が開く窓はアプリの窓なので、アプリの言語で出ます。
 
 ## 使い方
@@ -163,6 +171,10 @@ terrapin --version                  # Terrapin のバージョンを出す（ア
 
 - `open-remote-page [<パス>]` は、ファイルかフォルダのリモート（origin）のページをブラウザで開きます。`copy-remote-link [<パス>]` は、そのリンクをコピーします。パスは 1 つまでです。省くと今いるフォルダを使います。
 - `safe-directory [<パス>]` は、持ち主が今の利用者と違うために git が断るフォルダで使います。確認を出し、同意したときだけ、そのリポジトリ 1 つを利用者の Git の設定（global）の `safe.directory` に足します。
+
+`branch-cleanup` は、取り込み済みの手元のブランチを選んで消す窓（Clean Up Branches）を開きます。開いただけでは何も消しません。
+
+`undo-last` は、直前の操作を取り消す窓（Undo Last Operation）を開きます。窓には Terrapin で行った直前の操作と、取り消すと戻るものが出ます。開いただけでは何も変えません。取り消すのは、窓の「取り消す」を押したときだけです。窓を出さずに取り消すコマンドはありません。
 
 ### パス
 

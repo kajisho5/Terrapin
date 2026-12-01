@@ -125,6 +125,26 @@ extension AppDelegate {
         Log.host.notice("reflog window opened")
     }
 
+    // MARK: - Undo
+
+    /// Terrapin で行った直前の操作を、確かめてから取り消す画面（Undo Last Operation）。
+    func showUndo(for request: ActionRequest) {
+        guard let context = repositoryContext(for: request) else { return }
+        let root = context.root
+        let runner = context.runner
+        let name = (root as NSString).lastPathComponent
+        let model = UndoWindowModel(root: root, runner: runner, queue: writeQueue, journal: .forApp)
+        dialogs.show(
+            key: "undo:\(root)", title: "Undo Last Operation — \(name)",
+            size: NSSize(width: 620, height: 572), minSize: NSSize(width: 520, height: 400)
+        ) { close in
+            UndoWindowView(model: model, onClose: close, onOpenReflog: { [weak self] in
+                self?.showReflog(root: root, runner: runner)
+            })
+        }
+        Log.host.notice("undo window opened")
+    }
+
     // MARK: - 進行中の操作と競合
 
     func showConflicts(for request: ActionRequest) {

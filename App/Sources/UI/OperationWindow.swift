@@ -374,6 +374,8 @@ final class OperationWindowModel {
                 try await runHooks(.prePush, sink: sink)
                 try Task.checkCancellation()
             }
+            // Push は取り消せない。「直前の操作」を正しく示すために控える（Undo Last Operation）。
+            let recorder = OperationRecorder.forApp(root: root, runner: runner)
             try await queue.write(root: root) {
                 switch kind {
                 case .fetch:
@@ -381,14 +383,14 @@ final class OperationWindowModel {
                 case .pull, .sync:
                     try await operations.pull(pullSettings, onOutput: sink)
                 case .push:
-                    try await operations.push(pushSettings, onOutput: sink)
+                    try await recorder.record(.push) { try await operations.push(pushSettings, onOutput: sink) }
                 }
             }
             if kind == .sync {
                 try await runHooks(.prePush, sink: sink)
                 try Task.checkCancellation()
                 try await queue.write(root: root) {
-                    try await operations.push(pushSettings, onOutput: sink)
+                    try await recorder.record(.push) { try await operations.push(pushSettings, onOutput: sink) }
                 }
             }
             if kind == .push || kind == .sync {

@@ -448,6 +448,7 @@ public struct RepositoryOperations: Sendable {
         setUpstream: Bool = false, forceWithLease: Bool = false, remote: String? = nil,
         onOutput: @escaping @Sendable (GitOutputLine) -> Void = { _ in }
     ) async throws {
+        try await UndoRefs.checkBeforePush(runner: runner, root: root)
         var arguments = ["push", "--progress"]
         if forceWithLease { arguments.append("--force-with-lease") }
         if setUpstream {

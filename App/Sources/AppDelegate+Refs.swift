@@ -69,9 +69,31 @@ extension AppDelegate {
                 self?.showCompareDiff(root: root, runner: runner, base: base, target: target)
             }, onPushTag: { [weak self] tag in
                 self?.showPushTag(root: root, runner: runner, tag: tag)
+            }, onCleanup: { [weak self] in
+                self?.showBranchCleanup(for: request)
             })
         }
         Log.host.notice("ref-browser window opened")
+    }
+
+    /// 取り込み済みの手元のブランチを、選んでまとめて消す画面（Clean Up Branches）。
+    func showBranchCleanup(for request: ActionRequest) {
+        guard let context = repositoryContext(for: request) else { return }
+        let root = context.root
+        let runner = context.runner
+        let name = (root as NSString).lastPathComponent
+        let model = BranchCleanupModel(root: root, runner: runner, queue: writeQueue, journal: .forApp)
+        dialogs.show(
+            key: "branch-cleanup:\(root)", title: "Clean Up Branches — \(name)",
+            size: NSSize(width: 760, height: 560), minSize: NSSize(width: 640, height: 400)
+        ) { close in
+            BranchCleanupView(model: model, onClose: close, onShowLog: { [weak self] ref in
+                self?.showLog(for: request, ref: ref)
+            }, onCompare: { [weak self] base, target in
+                self?.showCompareDiff(root: root, runner: runner, base: base, target: target)
+            })
+        }
+        Log.host.notice("branch-cleanup window opened")
     }
 
     /// 既存のタグを 1 つ送る Push 画面を開く（参照ブラウザのタグの「Push...」から）。

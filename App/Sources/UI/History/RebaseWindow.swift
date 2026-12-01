@@ -388,12 +388,18 @@ final class RebaseWindowModel {
         plan?.updateRefs = updateRefs
         var needsConflictWindow = false
         do {
+            // 直前の操作を取り消せるように、前後の位置を控える（Undo Last Operation）。控えの失敗では操作を止めない。
+            let recorder = OperationRecorder.forApp(root: root, runner: runner)
             let result: HistoryResult
             if let plan {
-                result = try await queue.write(root: root) { try await operations.rebase(plan: plan) }
+                result = try await queue.write(root: root) {
+                    try await recorder.record(.rebase(upstream: target)) { try await operations.rebase(plan: plan) }
+                }
             } else {
                 result = try await queue.write(root: root) {
-                    try await operations.rebase(upstream: target, options: .init(updateRefs: updateRefs))
+                    try await recorder.record(.rebase(upstream: target)) {
+                        try await operations.rebase(upstream: target, options: .init(updateRefs: updateRefs))
+                    }
                 }
             }
             switch result {

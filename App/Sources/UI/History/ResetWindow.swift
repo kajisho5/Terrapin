@@ -41,6 +41,8 @@ final class ResetWindowModel {
     private let logService: LogService
     private let operations: HistoryOperations
     private let queue: RepositoryQueue
+    /// 直前の操作を取り消せるように、前後の位置を控える（Undo Last Operation）。
+    private let recorder: OperationRecorder
 
     init(root: String, runner: GitRunner, queue: RepositoryQueue, hash: String, subject: String?) {
         self.root = root
@@ -49,6 +51,7 @@ final class ResetWindowModel {
         self.logService = LogService(runner: runner)
         self.operations = HistoryOperations(root: root, runner: runner)
         self.queue = queue
+        self.recorder = .forApp(root: root, runner: runner)
     }
 
     var repositoryName: String { (root as NSString).lastPathComponent }
@@ -79,8 +82,11 @@ final class ResetWindowModel {
         let target = hash
         let mode = choice.mode
         let title = choice.title
+        let recorder = self.recorder
         do {
-            try await queue.write(root: root) { try await operations.reset(to: target, mode: mode) }
+            try await queue.write(root: root) {
+                try await recorder.record(.reset(mode)) { try await operations.reset(to: target, mode: mode) }
+            }
             completedText = tr("Reset（\(title)）が完了しました。")
         } catch {
             errorText = HistoryText.describe(error)
@@ -175,6 +181,7 @@ private struct ResetForm: View {
             }
             if let completed = model.completedText {
                 HistoryDoneText(text: completed)
+                    .accessibilityIdentifier("reset-done")
             }
             if let errorText = model.errorText {
                 HistoryErrorBox(text: errorText)

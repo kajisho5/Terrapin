@@ -418,21 +418,30 @@ final class CommitWindowModel {
             errorText = Self.describe(error)
             return false
         }
+        // 直前の操作を取り消せるように、前後の位置を控える（Undo Last Operation）。控えの失敗ではコミットを止めない。
+        let recorder = OperationRecorder.forApp(root: root, runner: runner)
+        let recorded = RecordedOperation.commit(amend: amendFlag)
         do {
             if !hunkSelections.isEmpty {
                 // 一部のハンクだけを選んだファイルがある: 索引を整えて（stageHunks）から、索引をそのままコミットする（commitStaged）。
                 _ = try await queue.write(root: root) {
-                    try await operations.commitSelectingHunks(
-                        message: text, wholePaths: wholePaths, selections: hunkSelections, amend: amendFlag, options: options
-                    )
+                    try await recorder.record(recorded) {
+                        try await operations.commitSelectingHunks(
+                            message: text, wholePaths: wholePaths, selections: hunkSelections, amend: amendFlag, options: options
+                        )
+                    }
                 }
             } else if options == CommitOptions() {
                 _ = try await queue.write(root: root) {
-                    try await operations.commit(message: text, paths: wholePaths, amend: amendFlag)
+                    try await recorder.record(recorded) {
+                        try await operations.commit(message: text, paths: wholePaths, amend: amendFlag)
+                    }
                 }
             } else {
                 _ = try await queue.write(root: root) {
-                    try await operations.commit(message: text, paths: wholePaths, amend: amendFlag, options: options)
+                    try await recorder.record(recorded) {
+                        try await operations.commit(message: text, paths: wholePaths, amend: amendFlag, options: options)
+                    }
                 }
             }
             hunkChoices = [:]
@@ -483,6 +492,7 @@ final class CommitWindowModel {
         if let cleanup = error as? CommitMessageCleanupError { return cleanup.message }
         if let extras = error as? CommitExtrasError { return extras.message }
         if let hunk = error as? HunkCommitError { return hunk.message }
+        if let undo = error as? UndoRefsError { return undo.message }
         if let git = error as? GitError { return describeGit(git) }
         return String(describing: error)
     }

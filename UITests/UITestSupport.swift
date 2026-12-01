@@ -60,6 +60,13 @@ class TerrapinUITestCase: XCTestCase {
         (try? runGit(arguments))?.status == 0
     }
 
+    /// git を 1 回だけ実行して、成功したときの出力（前後の空白と改行を除く）を返す。失敗したら nil（テストは失敗にしない）。
+    /// 「あるか確かめる」と「読む」を 2 回に分けると、そのあいだにアプリが変えたときに食い違うので、1 回で済ませる。
+    func gitLineIfSucceeds(_ arguments: [String]) -> String? {
+        guard let result = try? runGit(arguments), result.status == 0 else { return nil }
+        return result.output.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     private func runGit(_ arguments: [String]) throws -> (status: Int32, output: String, errors: String) {
         let process = Process()
         // Mac 付属の git は Xcode 経由の起動役で、環境によっては使えないため、Homebrew のものがあれば優先する。
@@ -92,7 +99,10 @@ class TerrapinUITestCase: XCTestCase {
 
     /// リポジトリの中のファイルに書く。
     func write(_ text: String, to relativePath: String) throws {
-        try text.write(to: repo.appendingPathComponent(relativePath), atomically: true, encoding: .utf8)
+        let url = repo.appendingPathComponent(relativePath)
+        // 途中のフォルダがまだ無いパス（Sources/Cart/… など）にも書けるようにする。
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try text.write(to: url, atomically: true, encoding: .utf8)
     }
 
     /// 手元のブランチ名の一覧。

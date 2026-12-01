@@ -236,7 +236,7 @@ final class LogParserTests: XCTestCase {
         )
         XCTAssertEqual(
             LogService.logArguments(LogQuery(scope: .all, messageSearch: "", authorSearch: "", path: "")),
-            ["log"] + LogParser.outputArguments + ["--date-order", "--all"]
+            ["log"] + LogParser.outputArguments + ["--date-order", "--exclude=refs/terrapin/*", "--all"]
         )
     }
     func testLogArgumentsWithFilters() {
@@ -249,7 +249,7 @@ final class LogParserTests: XCTestCase {
             )),
             ["log"] + LogParser.outputArguments + [
                 "--date-order", "--max-count=200", "--regexp-ignore-case", "--fixed-strings", "--author=dev",
-                "--no-merges", "--first-parent", "--since=@1700000000 +0000", "--until=@1700086399 +0000", "--all",
+                "--no-merges", "--first-parent", "--since=@1700000000 +0000", "--until=@1700086399 +0000", "--exclude=refs/terrapin/*", "--all",
             ]
         )
         // 変更パスの検索。記号は文字どおりにする。
@@ -288,12 +288,12 @@ final class LogParserTests: XCTestCase {
         )
         XCTAssertEqual(
             LogService.shortlogArguments(LogQuery(scope: .all, path: "Sources")),
-            ["shortlog", "-sne", "--all", "--", ":(literal)Sources"]
+            ["shortlog", "-sne", "--exclude=refs/terrapin/*", "--all", "--", ":(literal)Sources"]
         )
         XCTAssertEqual(LogService.timestampArguments(LogQuery()), ["log", "--format=%at"])
         XCTAssertEqual(
             LogService.timestampArguments(LogQuery(scope: .all, messageSearch: "fix")),
-            ["log", "--format=%at", "--regexp-ignore-case", "--fixed-strings", "--grep=fix", "--all"]
+            ["log", "--format=%at", "--regexp-ignore-case", "--fixed-strings", "--grep=fix", "--exclude=refs/terrapin/*", "--all"]
         )
     }
 

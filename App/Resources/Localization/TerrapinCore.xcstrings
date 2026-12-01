@@ -356,6 +356,77 @@
         }
       }
     },
+    "%@ には別のリポジトリ（%@）の控えが入っています。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ enthält die Aufzeichnungen eines anderen Repositorys (%@)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ holds the records of another repository (%@)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ contiene los registros de otro repositorio (%@)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ contient les enregistrements d’un autre dépôt (%@)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ contiene i registri di un altro repository (%@)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ には別のリポジトリ（%@）の控えが入っています。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@에는 다른 저장소(%@)의 기록이 들어 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ contém os registros de outro repositório (%@)."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В %@ хранятся записи другого репозитория (%@)."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 中保存的是另一个仓库（%@）的记录。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 中儲存的是另一個版本庫（%@）的記錄。"
+          }
+        }
+      }
+    },
     "%@ に失敗しました" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1062,6 +1133,77 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 已在%@中被刪除。此視窗無法處理刪除與修改的衝突。 "
+          }
+        }
+      }
+    },
+    "%@ は、別の作業ツリー（%@）で使われているので、動かせません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist in einem anderen Worktree (%@) ausgecheckt und kann deshalb nicht bewegt werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is checked out in another worktree (%@), so it cannot be moved."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ está en uso en otro worktree (%@), así que no se puede mover."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est utilisée dans un autre worktree (%@) et ne peut donc pas être déplacée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ è in uso in un altro worktree (%@), quindi non può essere spostato."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ は、別の作業ツリー（%@）で使われているので、動かせません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@는 다른 워크트리(%@)에서 사용 중이어서 옮길 수 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ está em uso em outro worktree (%@); por isso não pode ser movido."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ используется в другой рабочей копии (%@), поэтому её нельзя переместить."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 正在另一个工作树（%@）中使用，因此无法移动。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 正在另一個工作樹（%@）中使用，因此無法移動。"
           }
         }
       }
@@ -2748,6 +2890,148 @@
         }
       }
     },
+    "Commit の前" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vor dem Commit"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Before a commit"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antes del Commit"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avant le Commit"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prima del Commit"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commit の前"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commit 전"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antes do Commit"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перед Commit"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commit 前"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commit 前"
+          }
+        }
+      }
+    },
+    "Commit の後" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach dem Commit"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After a commit"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Después del Commit"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Après le Commit"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dopo il Commit"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commit の後"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commit 후"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Depois do Commit"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "После Commit"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commit 后"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commit 後"
+          }
+        }
+      }
+    },
     "Commit 画面の保存ファイルのバージョン %@ には対応していません。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2815,6 +3099,77 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "不支援 Commit 視窗儲存檔案的版本 %@。"
+          }
+        }
+      }
+    },
+    "Diff には、リポジトリの中のファイルかフォルダを渡してください（リポジトリの最上位のフォルダは使えません）。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übergib für Diff eine Datei oder einen Ordner im Repository (der oberste Ordner des Repositorys kann nicht verwendet werden)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For Diff, pass a file or folder inside the repository (the top folder of the repository can’t be used)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para Diff, pasa un archivo o una carpeta del repositorio (no se puede usar la carpeta raíz del repositorio)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour Diff, transmettez un fichier ou un dossier du dépôt (le dossier racine du dépôt ne peut pas être utilisé)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per Diff, passa un file o una cartella all’interno del repository (la cartella principale del repository non può essere usata)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diff には、リポジトリの中のファイルかフォルダを渡してください（リポジトリの最上位のフォルダは使えません）。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diff에는 저장소 안의 파일이나 폴더를 전달하십시오(저장소의 최상위 폴더는 사용할 수 없습니다)."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para o Diff, passe um arquivo ou uma pasta do repositório (a pasta raiz do repositório não pode ser usada)."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для Diff передайте файл или папку внутри репозитория (корневую папку репозитория использовать нельзя)."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用 Diff 时，请传入仓库内的文件或文件夹（不能使用仓库的顶层文件夹）。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用 Diff 時，請傳入版本庫內的檔案或檔案夾（不能使用版本庫的最上層檔案夾）。"
           }
         }
       }
@@ -3028,6 +3383,77 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這是 Git LFS 的指標檔案。實體（%@）尚未取出到此 Mac，因此無法顯示影像。"
+          }
+        }
+      }
+    },
+    "Git のリポジトリの中ではありません: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht in einem Git-Repository: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not inside a Git repository: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No está dentro de un repositorio Git: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas dans un dépôt Git : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non all’interno di un repository Git: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Git のリポジトリの中ではありません: %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Git 저장소 안이 아닙니다: %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não está em um repositório Git: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не внутри репозитория Git: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不在 Git 仓库内：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不在 Git 版本庫內：%@"
           }
         }
       }
@@ -3791,6 +4217,219 @@
         }
       }
     },
+    "Merge のコミットの前" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vor dem Merge-Commit"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Before a merge commit"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antes del commit de Merge"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avant le commit de Merge"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prima del commit di Merge"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge のコミットの前"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge 커밋 전"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antes do commit de Merge"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перед коммитом Merge"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge 的提交前"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge 的提交前"
+          }
+        }
+      }
+    },
+    "Merge の後" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach dem Merge"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After a merge"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Después del Merge"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Après le Merge"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dopo il Merge"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge の後"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge 후"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Depois do Merge"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "После Merge"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge 后"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge 後"
+          }
+        }
+      }
+    },
+    "Push の前" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vor dem Push"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Before a push"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antes del Push"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avant le Push"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prima del Push"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Push の前"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Push 전"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antes do Push"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перед Push"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Push 前"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Push 前"
+          }
+        }
+      }
+    },
     "Push の前（pre-push）" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3929,6 +4568,77 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Push 後（post-push）"
+          }
+        }
+      }
+    },
+    "Rebase の前" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vor dem Rebase"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Before a rebase"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antes del Rebase"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avant le Rebase"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prima del Rebase"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebase の前"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebase 전"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antes do Rebase"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перед Rebase"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebase 前"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebase 前"
           }
         }
       }
@@ -4785,6 +5495,219 @@
         }
       }
     },
+    "Terrapin がこのリポジトリの状態をまだ読めていません。Terrapin を一度開いてから、もう一度試してください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terrapin hat den Status dieses Repositorys noch nicht gelesen. Öffne Terrapin einmal und versuche es erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terrapin hasn’t read the status of this repository yet. Open Terrapin once and try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terrapin aún no ha leído el estado de este repositorio. Abre Terrapin una vez y vuelve a intentarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terrapin n’a pas encore lu l’état de ce dépôt. Ouvrez Terrapin une fois, puis réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terrapin non ha ancora letto lo stato di questo repository. Apri Terrapin una volta e riprova."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terrapin がこのリポジトリの状態をまだ読めていません。Terrapin を一度開いてから、もう一度試してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terrapin이 이 저장소의 상태를 아직 읽지 못했습니다. Terrapin을 한 번 연 다음 다시 시도하십시오."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Terrapin ainda não leu o status deste repositório. Abra o Terrapin uma vez e tente novamente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terrapin ещё не прочитал статус этого репозитория. Откройте Terrapin один раз и повторите попытку."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terrapin 尚未读取此仓库的状态。请先打开一次 Terrapin，然后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terrapin 尚未讀取此版本庫的狀態。請先打開一次 Terrapin，然後再試一次。"
+          }
+        }
+      }
+    },
+    "Terrapin の「Undo Last Operation」の窓にある「控えの参照を消す…」でも消せます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst sie auch mit „Referenzen der Aufzeichnungen entfernen …“ im Terrapin-Fenster „Undo Last Operation“ entfernen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can also remove them with “Remove Record Refs…” in Terrapin’s Undo Last Operation window."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "También puedes eliminarlas con «Eliminar referencias de registro…» en la ventana Undo Last Operation de Terrapin."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous pouvez aussi les supprimer avec « Supprimer les références d’enregistrement… » dans la fenêtre Undo Last Operation de Terrapin."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puoi rimuoverli anche con “Rimuovi riferimenti dei registri…” nella finestra Undo Last Operation di Terrapin."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terrapin の「Undo Last Operation」の窓にある「控えの参照を消す…」でも消せます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terrapin의 Undo Last Operation 창에 있는 ‘기록의 참조 지우기…’로도 지울 수 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você também pode removê-las com “Remover Referências de Registro…” na janela Undo Last Operation do Terrapin."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Их также можно удалить кнопкой «Удалить ссылки записей…» в окне Undo Last Operation в Terrapin."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "也可以在 Terrapin 的 Undo Last Operation 窗口中用“移除记录引用…”来移除。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "也可以在 Terrapin 的 Undo Last Operation 視窗中用「移除記錄參照⋯」來移除。"
+          }
+        }
+      }
+    },
+    "Terrapin の常駐サービスにつながりませんでした。Terrapin を一度開いてから、もう一度試してください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Hintergrunddienst von Terrapin ist nicht erreichbar. Öffne Terrapin einmal und versuche es erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t reach Terrapin’s background service. Open Terrapin once and try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha podido conectar con el servicio en segundo plano de Terrapin. Abre Terrapin una vez y vuelve a intentarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de joindre le service d’arrière-plan de Terrapin. Ouvrez Terrapin une fois, puis réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile raggiungere il servizio in background di Terrapin. Apri Terrapin una volta e riprova."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terrapin の常駐サービスにつながりませんでした。Terrapin を一度開いてから、もう一度試してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terrapin의 백그라운드 서비스에 연결할 수 없습니다. Terrapin을 한 번 연 다음 다시 시도하십시오."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível conectar ao serviço em segundo plano do Terrapin. Abra o Terrapin uma vez e tente novamente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось связаться с фоновой службой Terrapin. Откройте Terrapin один раз и повторите попытку."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法连接 Terrapin 的后台服务。请先打开一次 Terrapin，然后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法連接 Terrapin 的背景服務。請先打開一次 Terrapin，然後再試一次。"
+          }
+        }
+      }
+    },
     "URL の先頭に - は使えません: %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5637,6 +6560,77 @@
         }
       }
     },
+    "core.fsmonitor で指定したとき" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn in core.fsmonitor angegeben"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When set in core.fsmonitor"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si se indica en core.fsmonitor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si indiqué dans core.fsmonitor"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se indicato in core.fsmonitor"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "core.fsmonitor で指定したとき"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "core.fsmonitor에 지정했을 때"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando indicado em core.fsmonitor"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Если указан в core.fsmonitor"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 core.fsmonitor 中指定时"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 core.fsmonitor 中指定時"
+          }
+        }
+      }
+    },
     "core.fsmonitor の設定（%@）" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6134,6 +7128,77 @@
         }
       }
     },
+    "git p4 の操作" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git-p4-Vorgänge"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git p4 operations"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Operaciones de git p4"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opérations git p4"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Operazioni di git p4"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git p4 の操作"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git p4 작업"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Operações do git p4"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Операции git p4"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git p4 的操作"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git p4 的操作"
+          }
+        }
+      }
+    },
     "git svn --version が失敗しました。下の出力を確認してください。\n" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6627,6 +7692,77 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在 macOS 預設的檔案系統中，它被視為與「%@」同名，因此無法直接變更。"
+          }
+        }
+      }
+    },
+    "mirror のリモート（%@）があります。Push すると、Terrapin が消したブランチを元に戻すために残した参照（refs/terrapin/undo/ の下の %@ 個）も送られるので、Push を止めました。この参照を消すと Push できます。消したあとは、git の掃除（約 2 週間あと）が済むと、消したブランチを元に戻せないことがあります。消すには、ターミナルで次を実行してください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Repository hat ein Mirror-Remote (%@). Ein Push würde auch die Referenzen senden, die Terrapin zum Wiederherstellen gelöschter Branches aufbewahrt (%@ unter refs/terrapin/undo/). Deshalb wurde der Push angehalten. Lösche diese Referenzen, dann kannst du pushen. Danach lassen sich die gelöschten Branches nach der Bereinigung durch Git (etwa zwei Wochen später) möglicherweise nicht wiederherstellen. Zum Löschen im Terminal ausführen:"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This repository has a mirror remote (%@). A Push would also send the refs Terrapin keeps for restoring deleted branches (%@ under refs/terrapin/undo/), so the Push was stopped. Delete those refs and you can push. After deleting them, once Git’s cleanup has run (about two weeks later), you may not be able to restore the deleted branches. To delete them, run this in Terminal:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este repositorio tiene un remoto espejo (%@). Un Push enviaría también las referencias que Terrapin conserva para restaurar ramas eliminadas (%@ en refs/terrapin/undo/), así que el Push se ha detenido. Elimina esas referencias y podrás hacer Push. Después, tras la limpieza de Git (unas dos semanas más tarde), puede que no puedas restaurar las ramas eliminadas. Para eliminarlas, ejecuta esto en Terminal:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce dépôt a un dépôt distant miroir (%@). Un Push enverrait aussi les références que Terrapin conserve pour restaurer les branches supprimées (%@ sous refs/terrapin/undo/) ; le Push a donc été arrêté. Supprimez ces références pour pouvoir faire un Push. Ensuite, après le nettoyage de Git (environ deux semaines plus tard), il se peut que vous ne puissiez plus restaurer les branches supprimées. Pour les supprimer, exécutez ceci dans Terminal :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo repository ha un remoto mirror (%@). Un Push invierebbe anche i riferimenti che Terrapin conserva per ripristinare i branch eliminati (%@ in refs/terrapin/undo/), quindi il Push è stato interrotto. Elimina questi riferimenti per poter eseguire il Push. In seguito, dopo la pulizia di Git (circa due settimane dopo), potresti non riuscire a ripristinare i branch eliminati. Per eliminarli, esegui questo nel Terminale:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mirror のリモート（%@）があります。Push すると、Terrapin が消したブランチを元に戻すために残した参照（refs/terrapin/undo/ の下の %@ 個）も送られるので、Push を止めました。この参照を消すと Push できます。消したあとは、git の掃除（約 2 週間あと）が済むと、消したブランチを元に戻せないことがあります。消すには、ターミナルで次を実行してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mirror 리모트(%@)가 있습니다. Push하면 Terrapin이 삭제한 브랜치를 복원하려고 남겨 둔 참조(refs/terrapin/undo/ 아래 %@개)도 전송되므로 Push를 멈췄습니다. 이 참조를 지우면 Push할 수 있습니다. 지운 뒤 Git의 정리(약 2주 뒤)가 끝나면 삭제한 브랜치를 복원하지 못할 수 있습니다. 지우려면 터미널에서 다음을 실행하십시오."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este repositório tem um remoto espelho (%@). Um Push também enviaria as referências que o Terrapin guarda para restaurar branches apagados (%@ em refs/terrapin/undo/), então o Push foi interrompido. Apague essas referências para poder fazer Push. Depois disso, após a limpeza do Git (cerca de duas semanas depois), talvez não seja possível restaurar os branches apagados. Para apagá-las, execute isto no Terminal:"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В этом репозитории есть зеркальный внешний репозиторий (%@). Push отправил бы и ссылки, которые Terrapin хранит для восстановления удалённых веток (%@ в refs/terrapin/undo/), поэтому Push остановлен. Удалите эти ссылки, и Push станет возможен. После этого, когда пройдёт очистка Git (примерно через две недели), восстановить удалённые ветки, возможно, не удастся. Чтобы удалить их, выполните в Терминале:"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此仓库有镜像（mirror）远程仓库（%@）。Push 会把 Terrapin 为恢复已删除分支而保留的引用（refs/terrapin/undo/ 下的 %@ 个）一并发送，因此已停止 Push。删除这些引用后即可 Push。删除后，待 Git 清理完成（大约两周后），可能无法恢复已删除的分支。要删除，请在终端中执行："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此版本庫有鏡像（mirror）遠端版本庫（%@）。Push 會把 Terrapin 為還原已刪除分支而保留的參照（refs/terrapin/undo/ 下的 %@ 個）一併傳送，因此已停止 Push。刪除這些參照後即可 Push。刪除後，待 Git 清理完成（大約兩週後），可能無法還原已刪除的分支。若要刪除，請在終端機中執行："
           }
         }
       }
@@ -7341,6 +8477,77 @@
         }
       }
     },
+    "「%@」という名前のブランチが、もうあります。元に戻すには、先にそのブランチの名前を変えてください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Branch namens „%@“ existiert bereits. Benenne ihn zuerst um, um den gelöschten Branch wiederherzustellen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A branch named “%@” already exists. To restore, rename that branch first."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya existe una rama llamada «%@». Para restaurar, primero cambia el nombre de esa rama."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une branche nommée « %@ » existe déjà. Pour restaurer, renommez d’abord cette branche."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esiste già un branch chiamato “%@”. Per ripristinare, rinomina prima quel branch."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」という名前のブランチが、もうあります。元に戻すには、先にそのブランチの名前を変えてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘%@’(이)라는 이름의 브랜치가 이미 있습니다. 복원하려면 먼저 그 브랜치의 이름을 바꾸십시오."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Já existe um branch chamado “%@”. Para restaurar, renomeie esse branch primeiro."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ветка с именем «%@» уже существует. Чтобы восстановить, сначала переименуйте эту ветку."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名为“%@”的分支已存在。要恢复，请先重命名该分支。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名為「%@」的分支已存在。若要還原，請先重新命名該分支。"
+          }
+        }
+      }
+    },
     "「%@」には UTF-8 として読めない行があるため、ハンク単位では選べません。ファイル単位で選んでください。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7625,6 +8832,77 @@
         }
       }
     },
+    "「%@」の先端だったコミット %@ が、リポジトリに見つかりません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Commit %2$@, die frühere Spitze von „%1$@“, wurde im Repository nicht gefunden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commit %2$@, which was the tip of “%1$@”, was not found in the repository."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se encuentra en el repositorio el commit %2$@, que era la punta de «%1$@»."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le commit %2$@, ancien sommet de « %1$@ », est introuvable dans le dépôt."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il commit %2$@, che era la punta di “%1$@”, non è stato trovato nel repository."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」の先端だったコミット %@ が、リポジトリに見つかりません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘%@’의 끝이었던 커밋 %@을(를) 저장소에서 찾을 수 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O commit %2$@, que era a ponta de “%1$@”, não foi encontrado no repositório."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коммит %2$@, который был вершиной ветки «%1$@», не найден в репозитории."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在仓库中找不到“%@”原先末端的提交 %@。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在版本庫中找不到「%@」原先末端的提交 %@。"
+          }
+        }
+      }
+    },
     "「%@」の内容がハンクを選んだあとで変わりました。差分を読み込み直して、ハンクを選び直してください。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7692,6 +8970,77 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "選擇區塊之後，「%@」的內容發生了變化。請重新載入差異並重新選擇區塊。"
+          }
+        }
+      }
+    },
+    "「%@」の控えが見つかりません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für „%@“ wurde keine Aufzeichnung gefunden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No record was found for “%@”."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se encontró ningún registro de «%@»."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun enregistrement trouvé pour « %@ »."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun registro trovato per “%@”."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」の控えが見つかりません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘%@’의 기록을 찾을 수 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum registro encontrado para “%@”."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запись для «%@» не найдена."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到“%@”的记录。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到「%@」的記錄。"
           }
         }
       }
@@ -7905,6 +9254,77 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你已經鎖定了「%@」。"
+          }
+        }
+      }
+    },
+    "「%@」は、もう元に戻してあります。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ wurde bereits wiederhergestellt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” has already been restored."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» ya se ha restaurado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » a déjà été restaurée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” è già stato ripristinato."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」は、もう元に戻してあります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘%@’은(는) 이미 복원되었습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” já foi restaurado."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» уже восстановлена."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”已经恢复。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」已經還原。"
           }
         }
       }
@@ -9897,6 +11317,148 @@
         }
       }
     },
+    "いまの変更を Stash に退避できなかったので、取り消していません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine aktuellen Änderungen konnten nicht per Stash beiseitegelegt werden, daher wurde nichts widerrufen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your current changes could not be stashed, so nothing was undone."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron guardar con Stash tus cambios actuales, así que no se deshizo nada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos modifications actuelles n’ont pas pu être remisées ; rien n’a donc été annulé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non è stato possibile mettere da parte le modifiche attuali, quindi non è stato annullato nulla."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "いまの変更を Stash に退避できなかったので、取り消していません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "현재 변경 사항을 스태시하지 못해서 실행 취소하지 않았습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível guardar com Stash suas alterações atuais; por isso nada foi desfeito."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось спрятать текущие изменения (Stash), поэтому ничего не отменено."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法储藏当前的更改，因此没有撤销任何内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法貯存目前的變更，因此沒有還原任何內容。"
+          }
+        }
+      }
+    },
+    "いまの変更を先に Stash に退避しないと、取り消せません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine aktuellen Änderungen müssen zuerst per Stash beiseitegelegt werden, bevor widerrufen werden kann."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your current changes must be stashed first before this can be undone."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Primero hay que guardar con Stash tus cambios actuales para poder deshacer."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos modifications actuelles doivent d’abord être remisées pour que l’annulation soit possible."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per annullare, occorre prima mettere da parte le modifiche attuali."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "いまの変更を先に Stash に退避しないと、取り消せません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "현재 변경 사항을 먼저 스태시해야 실행 취소할 수 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "É preciso primeiro guardar com Stash suas alterações atuais para poder desfazer."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чтобы выполнить отмену, сначала нужно спрятать текущие изменения (Stash)."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "必须先储藏当前的更改，才能撤销。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "必須先貯存目前的變更，才能還原。"
+          }
+        }
+      }
+    },
     "いま使っている git（%@）には git svn が含まれていません。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10252,6 +11814,77 @@
         }
       }
     },
+    "このフォルダの持ち主が今の利用者と違うため、git が状態の読み取りを断りました（safe.directory）。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git hat das Lesen des Status abgelehnt, weil dieser Ordner einem anderen Benutzer gehört (safe.directory)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git refused to read the status because this folder is owned by a different user (safe.directory)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git ha rechazado leer el estado porque esta carpeta pertenece a otro usuario (safe.directory)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git a refusé de lire l’état, car ce dossier appartient à un autre utilisateur (safe.directory)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git ha rifiutato di leggere lo stato perché questa cartella appartiene a un altro utente (safe.directory)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このフォルダの持ち主が今の利用者と違うため、git が状態の読み取りを断りました（safe.directory）。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 폴더의 소유자가 현재 사용자와 달라 git이 상태 읽기를 거부했습니다(safe.directory)."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O git recusou a leitura do status porque esta pasta pertence a outro usuário (safe.directory)."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git отказался читать статус, потому что эта папка принадлежит другому пользователю (safe.directory)."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此文件夹的所有者不是当前用户，因此 git 拒绝读取状态（safe.directory）。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此檔案夾的擁有者不是目前的使用者，因此 git 拒絕讀取狀態（safe.directory）。"
+          }
+        }
+      }
+    },
     "このフォルダの持ち主は、今の利用者と違います。git は、持ち主の違うリポジトリを開きません。リポジトリの設定やフックに、開いただけで動くプログラムを仕込めるためです。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10323,6 +11956,77 @@
         }
       }
     },
+    "このリポジトリには、Terrapin で行った操作の控えがありません。取り消せるのは、Terrapin の画面で行った直前の操作だけです。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für dieses Repository hat Terrapin keine Aufzeichnung einer Aktion. Widerrufen lässt sich nur die letzte Aktion, die du in einem Terrapin-Fenster ausgeführt hast."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terrapin has no record of an operation in this repository. Only the last operation you ran in a Terrapin window can be undone."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terrapin no tiene ningún registro de operaciones en este repositorio. Solo se puede deshacer la última operación que hiciste en una ventana de Terrapin."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terrapin n’a enregistré aucune opération pour ce dépôt. Seule la dernière opération effectuée dans une fenêtre de Terrapin peut être annulée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terrapin non ha alcun registro di operazioni in questo repository. Si può annullare solo l’ultima operazione eseguita in una finestra di Terrapin."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このリポジトリには、Terrapin で行った操作の控えがありません。取り消せるのは、Terrapin の画面で行った直前の操作だけです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 저장소에는 Terrapin에서 실행한 작업의 기록이 없습니다. 실행 취소할 수 있는 것은 Terrapin 화면에서 실행한 직전 작업뿐입니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Terrapin não tem registro de nenhuma operação neste repositório. Só é possível desfazer a última operação que você fez em uma janela do Terrapin."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В этом репозитории у Terrapin нет записей об операциях. Отменить можно только последнюю операцию, выполненную в окне Terrapin."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terrapin 在这个仓库中没有任何操作记录。只能撤销你在 Terrapin 窗口中执行的上一个操作。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terrapin 在這個版本庫中沒有任何操作記錄。只能還原你在 Terrapin 視窗中執行的上一個操作。"
+          }
+        }
+      }
+    },
     "このリポジトリは部分クローンです。差分の表示・Blame・変更内容の検索では、足りないファイルの中身をリモートから取るため、通信が起きて時間がかかることがあります。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10390,6 +12094,290 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此版本庫是部分複製。顯示差異、Blame 和搜尋更動內容時，會從遠端版本庫取得缺少的檔案內容，因此會進行網路通訊，可能需要一些時間。"
+          }
+        }
+      }
+    },
+    "この操作のあとに、別の場所へ切り替えています（操作のあと: %@、いま: %@）。同じ場所に戻ってから、やり直してください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seit dieser Aktion hast du an eine andere Stelle gewechselt (nach der Aktion: %@, jetzt: %@). Wechsle zurück und versuche es erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have switched somewhere else since this operation (after the operation: %@, now: %@). Switch back and try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Has cambiado a otro lugar después de esta operación (tras la operación: %@, ahora: %@). Vuelve al mismo lugar e inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous avez basculé ailleurs depuis cette opération (après l’opération : %@, maintenant : %@). Revenez au même endroit, puis réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dopo questa operazione sei passato altrove (dopo l’operazione: %@, ora: %@). Torna allo stesso punto e riprova."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この操作のあとに、別の場所へ切り替えています（操作のあと: %@、いま: %@）。同じ場所に戻ってから、やり直してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 작업 뒤에 다른 위치로 전환했습니다(작업 뒤: %@, 지금: %@). 같은 위치로 돌아간 뒤 다시 시도하십시오."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você mudou para outro lugar depois desta operação (após a operação: %@, agora: %@). Volte ao mesmo lugar e tente novamente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "После этой операции вы переключились в другое место (после операции: %@, сейчас: %@). Вернитесь туда же и повторите попытку."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在这个操作之后，你已切换到别的位置（操作之后：%@，现在：%@）。请切换回原来的位置后再试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在這個操作之後，你已切換到別的位置（操作之後：%@，現在：%@）。請切換回原來的位置後再試。"
+          }
+        }
+      }
+    },
+    "この操作のあとに別の変更がありました（%@ が動いています）。Terrapin の外でのコミットや、別の操作のあとでは取り消せません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach dieser Aktion hat sich noch etwas geändert (%@ hat sich bewegt). Nach einem Commit außerhalb von Terrapin oder nach einer weiteren Aktion kann sie nicht widerrufen werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Something else changed after this operation (%@ has moved). It cannot be undone after a commit made outside Terrapin or after another operation."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hubo otro cambio después de esta operación (%@ se ha movido). No se puede deshacer tras un commit hecho fuera de Terrapin o tras otra operación."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autre chose a changé après cette opération (%@ a bougé). Elle ne peut pas être annulée après un commit fait hors de Terrapin ou après une autre opération."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dopo questa operazione è cambiato qualcos’altro (%@ si è spostato). Non si può annullare dopo un commit fatto fuori da Terrapin o dopo un’altra operazione."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この操作のあとに別の変更がありました（%@ が動いています）。Terrapin の外でのコミットや、別の操作のあとでは取り消せません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 작업 뒤에 다른 변경이 있었습니다(%@가 움직였습니다). Terrapin 밖에서 커밋했거나 다른 작업을 한 뒤에는 실행 취소할 수 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Houve outra alteração depois desta operação (%@ se moveu). Não é possível desfazer após um commit feito fora do Terrapin ou após outra operação."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "После этой операции произошли другие изменения (%@ переместилась). Отмена невозможна после коммита, сделанного вне Terrapin, или после другой операции."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在这个操作之后又发生了其他更改（%@ 已移动）。在 Terrapin 之外提交或执行了其他操作之后，无法撤销。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在這個操作之後又發生了其他變更（%@ 已移動）。在 Terrapin 之外提交或執行了其他操作之後，無法還原。"
+          }
+        }
+      }
+    },
+    "この操作は、行う前の状態を控えられなかったので、取り消せません（控えが無いので取り消せません）。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Zustand vor dieser Aktion konnte nicht aufgezeichnet werden, daher lässt sie sich nicht widerrufen (es gibt keine Aufzeichnung, zu der man zurückkehren könnte)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The state before this operation could not be recorded, so it cannot be undone (there is no record to go back to)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo registrar el estado anterior a esta operación, así que no se puede deshacer (no hay registro al que volver)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’état antérieur à cette opération n’a pas pu être enregistré ; elle ne peut donc pas être annulée (aucun enregistrement auquel revenir)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non è stato possibile registrare lo stato precedente a questa operazione, quindi non si può annullare (non c’è un registro a cui tornare)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この操作は、行う前の状態を控えられなかったので、取り消せません（控えが無いので取り消せません）。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 작업은 실행하기 전의 상태를 기록하지 못해서 실행 취소할 수 없습니다(되돌릴 기록이 없습니다)."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível registrar o estado anterior a esta operação; por isso ela não pode ser desfeita (não há registro para o qual voltar)."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Состояние до этой операции не удалось записать, поэтому отменить её нельзя (нет записи, к которой можно вернуться)."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未能记录这个操作之前的状态，因此无法撤销（没有可以恢复的记录）。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未能記錄這個操作之前的狀態，因此無法還原（沒有可以回復的記錄）。"
+          }
+        }
+      }
+    },
+    "この操作は、途中だった操作（Merge や Rebase の競合の解決など）の続きでした。行う前の位置に戻しても元どおりにならないので、取り消せません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Aktion hat eine laufende Aktion fortgesetzt (etwa das Lösen der Konflikte eines Merge oder Rebase). Ein Zurücksetzen auf die frühere Position würde diesen Zustand nicht wiederherstellen, daher lässt sie sich nicht widerrufen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This operation continued one that was in progress (such as resolving the conflicts of a merge or rebase). Moving back to the earlier position would not restore that state, so it cannot be undone."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta operación continuaba otra que estaba en curso (por ejemplo, resolver los conflictos de un merge o un rebase). Volver a la posición anterior no restauraría ese estado, así que no se puede deshacer."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette opération poursuivait une opération en cours (par exemple la résolution des conflits d’une fusion ou d’un rebase). Revenir à la position précédente ne rétablirait pas cet état ; elle ne peut donc pas être annulée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa operazione proseguiva un’operazione in corso (come la risoluzione dei conflitti di un merge o di un rebase). Tornare alla posizione precedente non ripristinerebbe quello stato, quindi non si può annullare."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この操作は、途中だった操作（Merge や Rebase の競合の解決など）の続きでした。行う前の位置に戻しても元どおりにならないので、取り消せません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 작업은 진행 중이던 작업(Merge나 Rebase의 충돌 해결 등)의 연속이었습니다. 실행 전의 위치로 되돌려도 원래대로 되지 않으므로 실행 취소할 수 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta operação continuava outra que estava em andamento (como resolver os conflitos de um merge ou rebase). Voltar à posição anterior não restauraria esse estado; por isso ela não pode ser desfeita."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эта операция продолжала другую, незавершённую (например, разрешение конфликтов при Merge или Rebase). Возврат к прежней позиции не восстановит то состояние, поэтому отменить её нельзя."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个操作是某个进行中操作的后续（例如解决 Merge 或 Rebase 的冲突）。即使回到之前的位置也无法恢复原状，因此无法撤销。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這個操作是某個進行中操作的後續（例如解決 Merge 或 Rebase 的衝突）。即使回到之前的位置也無法回復原狀，因此無法還原。"
           }
         }
       }
@@ -13496,6 +15484,77 @@
         }
       }
     },
+    "パッチのメッセージの確認" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prüft die Nachricht eines Patches"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checks a patch’s message"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comprueba el mensaje de un parche"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifie le message d’un patch"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controlla il messaggio di una patch"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パッチのメッセージの確認"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "패치의 메시지 확인"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verifica a mensagem de um patch"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверяет сообщение патча"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "检查补丁的说明"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檢查修補檔的說明"
+          }
+        }
+      }
+    },
     "パッチの取り込みが途中で止まっています。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13563,6 +15622,148 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "修補檔的應用在中途停止。"
+          }
+        }
+      }
+    },
+    "パッチの取り込みの前" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vor dem Anwenden eines Patches"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Before applying a patch"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antes de aplicar un parche"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avant l’application d’un patch"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prima di applicare una patch"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パッチの取り込みの前"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "패치 적용 전"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antes de aplicar um patch"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перед применением патча"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "应用补丁前"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "應用修補檔前"
+          }
+        }
+      }
+    },
+    "パッチの取り込みの後" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach dem Anwenden eines Patches"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After applying a patch"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Después de aplicar un parche"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Après l’application d’un patch"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dopo aver applicato una patch"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パッチの取り込みの後"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "패치 적용 후"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Depois de aplicar um patch"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "После применения патча"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "应用补丁后"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "應用修補檔後"
           }
         }
       }
@@ -13705,6 +15906,77 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "建置或雜項"
+          }
+        }
+      }
+    },
+    "ファイルかフォルダの場所を受け取れませんでした。Finder の項目か、フォルダを選ぶアクションの結果を渡してください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Speicherort einer Datei oder eines Ordners wurde nicht übergeben. Übergib ein Objekt aus dem Finder oder das Ergebnis einer Aktion, die einen Ordner auswählt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t get the location of a file or folder. Pass an item from Finder, or the result of an action that selects a folder."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha recibido la ubicación de un archivo o una carpeta. Pasa un ítem del Finder o el resultado de una acción que seleccione una carpeta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’obtenir l’emplacement d’un fichier ou d’un dossier. Transmettez un élément du Finder ou le résultat d’une action qui sélectionne un dossier."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile ottenere la posizione di un file o di una cartella. Passa un elemento del Finder o il risultato di un’azione che seleziona una cartella."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイルかフォルダの場所を受け取れませんでした。Finder の項目か、フォルダを選ぶアクションの結果を渡してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "파일 또는 폴더의 위치를 받지 못했습니다. Finder의 항목이나 폴더를 선택하는 동작의 결과를 전달하십시오."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível obter o local de um arquivo ou pasta. Passe um item do Finder ou o resultado de uma ação que selecione uma pasta."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось получить расположение файла или папки. Передайте объект из Finder или результат действия, которое выбирает папку."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未能获得文件或文件夹的位置。请传入访达中的项目，或选取文件夹的操作的结果。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法取得檔案或檔案夾的位置。請傳入 Finder 中的項目，或選取檔案夾的動作的結果。"
           }
         }
       }
@@ -14561,6 +16833,77 @@
         }
       }
     },
+    "フックの置き場所を読めませんでした（git の答え: %@）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Ort der Hooks konnte nicht gelesen werden (Antwort von Git: %@)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t read the hooks location (Git answered: %@)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha podido leer la ubicación de los hooks (respuesta de Git: %@)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de lire l’emplacement des crochets (réponse de Git : %@)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile leggere la posizione degli hook (risposta di Git: %@)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フックの置き場所を読めませんでした（git の答え: %@）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "후크 위치를 읽을 수 없습니다(Git의 응답: %@)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível ler o local dos hooks (resposta do Git: %@)"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось прочитать расположение перехватчиков (ответ Git: %@)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取钩子的位置（Git 的回答：%@）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法讀取掛鉤的位置（Git 的回應：%@）"
+          }
+        }
+      }
+    },
     "フック（%@）に渡す一時ファイルを作れないため、%@: %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14628,6 +16971,148 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法建立傳給掛鉤（%@）的臨時檔案，因此%@：%@"
+          }
+        }
+      }
+    },
+    "ブランチ: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rama: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branche : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ブランチ: %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "브랜치: %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ветка: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分支：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分支：%@"
+          }
+        }
+      }
+    },
+    "ブランチ: なし（detached HEAD）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch: keiner (losgelöster HEAD)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch: none (detached HEAD)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rama: ninguna (HEAD desacoplado)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branche : aucune (HEAD détachée)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch: nessuno (HEAD scollegato)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ブランチ: なし（detached HEAD）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "브랜치: 없음(HEAD 분리됨)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch: nenhum (HEAD desanexado)"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ветка: нет (отделённый HEAD)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分支：无（分离头指针）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分支：無（分離 HEAD）"
           }
         }
       }
@@ -14912,6 +17397,77 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "移動分支的末端和索引。被還原提交的變更會作為未暫存的變更保留。"
+          }
+        }
+      }
+    },
+    "ブランチの先端は戻しましたが、操作の前に控えた変更を戻せませんでした。控えは残してあります。ターミナルで git stash apply %@ を実行すると戻せます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Branch-Spitze wurde zurückgesetzt, aber die vor der Aktion gesicherten Änderungen konnten nicht wiederhergestellt werden. Die Sicherung bleibt erhalten. Mit git stash apply %@ im Terminal kannst du sie wiederherstellen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The branch tip was moved back, but the changes saved before the operation could not be restored. The saved copy is kept. Run git stash apply %@ in Terminal to restore them."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La punta de la rama volvió atrás, pero no se pudieron restaurar los cambios guardados antes de la operación. La copia guardada se conserva. Ejecuta git stash apply %@ en Terminal para restaurarlos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le sommet de la branche a été rétabli, mais les modifications enregistrées avant l’opération n’ont pas pu l’être. La copie enregistrée est conservée. Exécutez git stash apply %@ dans le Terminal pour les rétablir."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La punta del branch è stata riportata indietro, ma non è stato possibile ripristinare le modifiche salvate prima dell’operazione. La copia salvata è stata conservata. Esegui git stash apply %@ nel Terminale per ripristinarle."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ブランチの先端は戻しましたが、操作の前に控えた変更を戻せませんでした。控えは残してあります。ターミナルで git stash apply %@ を実行すると戻せます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "브랜치의 끝은 되돌렸지만, 작업 전에 기록해 둔 변경 사항은 되돌리지 못했습니다. 기록은 남겨 두었습니다. 터미널에서 git stash apply %@ 를 실행하면 되돌릴 수 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A ponta do branch voltou, mas não foi possível restaurar as alterações salvas antes da operação. A cópia salva foi mantida. Execute git stash apply %@ no Terminal para restaurá-las."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вершина ветки возвращена, но изменения, сохранённые до операции, восстановить не удалось. Сохранённая копия оставлена. Чтобы восстановить их, выполните в Терминале git stash apply %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分支末端已移回，但无法恢复操作之前保存的更改。保存的副本仍然保留。在“终端”中运行 git stash apply %@ 即可恢复。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分支末端已移回，但無法回復操作之前保存的變更。保存的副本仍然保留。在「終端機」中執行 git stash apply %@ 即可回復。"
           }
         }
       }
@@ -15697,6 +18253,219 @@
         }
       }
     },
+    "メッセージの用意" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bereitet die Nachricht vor"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prepares the message"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prepara el mensaje"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prépare le message"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prepara il messaggio"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メッセージの用意"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "메시지 준비"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prepara a mensagem"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Готовит сообщение"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "准备说明"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "準備說明"
+          }
+        }
+      }
+    },
+    "メッセージの確認" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prüft die Nachricht"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checks the message"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comprueba el mensaje"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifie le message"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controlla il messaggio"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メッセージの確認"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "메시지 확인"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verifica a mensagem"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверяет сообщение"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "检查说明"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檢查說明"
+          }
+        }
+      }
+    },
+    "メールで送る前（git send-email）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vor dem Senden per E-Mail (git send-email)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Before sending email (git send-email)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antes de enviar por correo (git send-email)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avant l’envoi par e-mail (git send-email)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prima dell’invio per email (git send-email)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メールで送る前（git send-email）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이메일로 보내기 전(git send-email)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antes de enviar por e-mail (git send-email)"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перед отправкой по почте (git send-email)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用邮件发送前（git send-email）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用郵件傳送前（git send-email）"
+          }
+        }
+      }
+    },
     "ユーザー名とパスワードが受け付けられませんでした。多くのサービスではパスワードの代わりにアクセストークンを使います。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -16052,6 +18821,77 @@
         }
       }
     },
+    "リポジトリ: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repository: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repository: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repositorio: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dépôt : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repository: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リポジトリ: %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장소: %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repositório: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Репозиторий: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仓库：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "版本庫：%@"
+          }
+        }
+      }
+    },
     "リモートの指定" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -16403,6 +19243,219 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法建立臨時檔案：%@"
+          }
+        }
+      }
+    },
+    "上流: 未設定" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upstream: keiner"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upstream: none"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upstream: ninguno"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amont : aucune"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upstream: nessuno"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上流: 未設定"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "업스트림: 설정 안 됨"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upstream: nenhum"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вышестоящая: не задана"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上游：未设置"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上游：未設定"
+          }
+        }
+      }
+    },
+    "上流との差: なし" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upstream: auf dem neuesten Stand"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upstream: up to date"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upstream: al día"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amont : à jour"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upstream: aggiornato"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上流との差: なし"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "업스트림과의 차이: 없음"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upstream: atualizado"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вышестоящая: без расхождений"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "与上游的差异：无"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "與上游的差異：無"
+          }
+        }
+      }
+    },
+    "上流との差: 未送信 %@、未取得 %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upstream: %@ voraus, %@ zurück"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upstream: %@ ahead, %@ behind"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upstream: %@ por delante, %@ por detrás"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amont : %@ en avance, %@ en retard"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upstream: %@ avanti, %@ indietro"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上流との差: 未送信 %@、未取得 %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "업스트림과의 차이: 앞섬 %@, 뒤처짐 %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upstream: %@ à frente, %@ atrás"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вышестоящая: впереди на %@, позади на %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "与上游的差异：领先 %@，落后 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "與上游的差異：領先 %@，落後 %@"
           }
         }
       }
@@ -17898,6 +20951,77 @@
         }
       }
     },
+    "切り替えの後" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach dem Wechseln"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After a checkout"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Después de cambiar de rama"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Après un changement de branche"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dopo il cambio di branch"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切り替えの後"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "전환 후"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Depois de trocar de branch"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "После переключения"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换后"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切換後"
+          }
+        }
+      }
+    },
     "制御文字は使えません。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -18182,6 +21306,77 @@
         }
       }
     },
+    "参照を更新するたび" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bei jeder Referenzaktualisierung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On every ref update"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En cada actualización de referencias"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À chaque mise à jour de référence"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A ogni aggiornamento dei riferimenti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "参照を更新するたび"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "참조를 업데이트할 때마다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A cada atualização de referência"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "При каждом обновлении ссылок"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每次更新引用时"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每次更新引用時"
+          }
+        }
+      }
+    },
     "取り消すには、ターミナルで次を実行します。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -18320,6 +21515,77 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "不應用（此提交會消失）。"
+          }
+        }
+      }
+    },
+    "取り込み先「%@」が見つかりません。読み直してから選び直してください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der unter „Zusammengeführt in“ gewählte Branch „%@“ wurde nicht gefunden. Lade neu und wähle erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The branch “%@” selected under Merged into was not found. Reload, then choose again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se encuentra la rama «%@» elegida en «Fusionada en». Recarga y vuelve a elegir."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La branche « %@ » choisie sous « Fusionnée dans » est introuvable. Rechargez, puis choisissez à nouveau."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il branch “%@” scelto in “Unito a” non è stato trovato. Ricarica e scegli di nuovo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取り込み先「%@」が見つかりません。読み直してから選び直してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "병합 대상 ‘%@’을(를) 찾을 수 없습니다. 다시 읽은 뒤 다시 선택하십시오."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O branch “%@” escolhido em “Mesclado em” não foi encontrado. Recarregue e escolha novamente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ветка «%@», выбранная в поле «Слита в», не найдена. Перезагрузите и выберите снова."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到合并目标“%@”。请重新载入后再选择。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到合併目標「%@」。請重新載入後再選擇。"
           }
         }
       }
@@ -18959,6 +22225,148 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "基本正規表示式"
+          }
+        }
+      }
+    },
+    "変更: %@（競合 %@、変更 %@、追加 %@、未追跡 %@）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Änderungen: %@ (Konflikt %@, geändert %@, hinzugefügt %@, unversioniert %@)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changes: %@ (conflicted %@, modified %@, added %@, untracked %@)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambios: %@ (en conflicto %@, modificados %@, añadidos %@, sin seguimiento %@)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifications : %@ (en conflit %@, modifiés %@, ajoutés %@, non suivis %@)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifiche: %@ (in conflitto %@, modificati %@, aggiunti %@, non tracciati %@)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更: %@（競合 %@、変更 %@、追加 %@、未追跡 %@）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "변경 사항: %@(충돌 %@, 수정됨 %@, 추가됨 %@, 추적 안 함 %@)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alterações: %@ (em conflito %@, modificados %@, adicionados %@, não rastreados %@)"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Изменения: %@ (конфликты: %@, изменено: %@, добавлено: %@, неотслеживаемые: %@)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更改：%@（冲突 %@，已修改 %@，已添加 %@，未跟踪 %@）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "變更：%@（衝突 %@，已修改 %@，已新增 %@，未追蹤 %@）"
+          }
+        }
+      }
+    },
+    "変更: なし" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Änderungen: keine"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changes: none"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambios: ninguno"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifications : aucune"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifiche: nessuna"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更: なし"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "변경 사항: 없음"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alterações: nenhuma"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Изменения: нет"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更改：无"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "變更：無"
           }
         }
       }
@@ -20525,6 +23933,77 @@
         }
       }
     },
+    "戻すのに要るコミット %@ が、リポジトリに見つかりません。git の掃除で消えた可能性があります。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der zum Zurückgehen benötigte Commit %@ ist im Repository nicht vorhanden. Möglicherweise hat git ihn beim Aufräumen entfernt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The commit %@ needed to go back is not in the repository. git may have cleaned it up."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El commit %@ necesario para volver atrás no está en el repositorio. Puede que git lo haya eliminado al hacer limpieza."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le commit %@ nécessaire pour revenir en arrière est introuvable dans le dépôt. Il a peut-être été supprimé par le nettoyage de git."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il commit %@ necessario per tornare indietro non è nel repository. Potrebbe essere stato rimosso dalla pulizia di git."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "戻すのに要るコミット %@ が、リポジトリに見つかりません。git の掃除で消えた可能性があります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "되돌리는 데 필요한 커밋 %@를 저장소에서 찾을 수 없습니다. git의 정리로 지워졌을 수 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O commit %@ necessário para voltar não está no repositório. O git pode tê-lo removido na limpeza."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коммит %@, необходимый для возврата, не найден в репозитории. Возможно, git удалил его при очистке."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仓库中找不到恢复所需的提交 %@。它可能已被 git 的清理删除。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "版本庫中找不到回復所需的提交 %@。它可能已被 git 的清理刪除。"
+          }
+        }
+      }
+    },
     "手元のコミットを 1 つずつ SVN へ送ります。送ったコミットは SVN のリビジョンに置き換わります。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -21089,6 +24568,77 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法驗證連線目標主機。請確認主機金鑰的指紋後信任，"
+          }
+        }
+      }
+    },
+    "操作の控えのファイルのバージョン %@ には対応していません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version %@ der Datei mit den Vorgangsaufzeichnungen wird nicht unterstützt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version %@ of the operation records file is not supported."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La versión %@ del archivo de registros de operaciones no es compatible."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La version %@ du fichier des enregistrements d’opérations n’est pas prise en charge."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La versione %@ del file dei registri delle operazioni non è supportata."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "操作の控えのファイルのバージョン %@ には対応していません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "작업 기록 파일의 버전 %@은(는) 지원하지 않습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A versão %@ do arquivo de registros de operações não é compatível."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Версия %@ файла с записями операций не поддерживается."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不支持操作记录文件的版本 %@。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不支援操作記錄檔的版本 %@。"
           }
         }
       }
@@ -22513,6 +26063,77 @@
         }
       }
     },
+    "書き換えの後（Amend・Rebase）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach dem Umschreiben (Amend, Rebase)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After a rewrite (Amend, Rebase)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Después de reescribir (Amend, Rebase)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Après une réécriture (Amend, Rebase)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dopo la riscrittura (Amend, Rebase)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "書き換えの後（Amend・Rebase）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다시 쓴 후(Amend, Rebase)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Depois de reescrever (Amend, Rebase)"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "После перезаписи (Amend, Rebase)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "改写后（Amend、Rebase）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "改寫後（Amend、Rebase）"
+          }
+        }
+      }
+    },
     "最上位のフォルダ（/）は公開できません" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -23578,6 +27199,219 @@
         }
       }
     },
+    "直前の操作は Push です。相手のリポジトリを変えたあとなので、取り消せません。手元だけを戻しても、元どおりにはなりません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die letzte Aktion war ein Push. Er hat das entfernte Repository verändert und lässt sich daher nicht widerrufen. Nur die lokale Seite zurückzusetzen, würde den früheren Zustand nicht wiederherstellen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The last operation was a push. It changed the remote repository, so it cannot be undone. Moving only your local side back would not restore things."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La última operación fue un push. Cambió el repositorio remoto, así que no se puede deshacer. Mover hacia atrás solo tu lado local no dejaría las cosas como estaban."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La dernière opération était un push. Elle a modifié le dépôt distant et ne peut donc pas être annulée. Faire reculer uniquement votre côté local ne rétablirait pas la situation."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’ultima operazione è stata un push. Ha modificato il repository remoto, quindi non si può annullare. Riportare indietro solo il lato locale non ripristinerebbe la situazione."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "直前の操作は Push です。相手のリポジトリを変えたあとなので、取り消せません。手元だけを戻しても、元どおりにはなりません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "직전 작업은 Push입니다. 상대 저장소를 바꾼 뒤이므로 실행 취소할 수 없습니다. 로컬만 되돌려도 원래대로 되지 않습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A última operação foi um push. Ela alterou o repositório remoto; por isso não pode ser desfeita. Voltar só o seu lado local não restauraria as coisas."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Последней операцией был Push. Он изменил внешний репозиторий, поэтому отменить его нельзя. Возврат только локальной стороны не восстановит прежнее состояние."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上一个操作是 Push。它已经更改了远程仓库，因此无法撤销。只把本地移回去并不能恢复原状。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上一個操作是 Push。它已經變更了遠端版本庫，因此無法還原。只把本機移回去並不能回復原狀。"
+          }
+        }
+      }
+    },
+    "直前の操作は、もう取り消してあります。取り消しの取り消し（やり直し）はできません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die letzte Aktion wurde bereits widerrufen. Ein Widerrufen rückgängig zu machen (Wiederholen) ist nicht möglich."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The last operation has already been undone. Undoing an undo (redo) is not available."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La última operación ya se deshizo. No se puede deshacer lo deshecho (rehacer)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La dernière opération a déjà été annulée. Il n’est pas possible d’annuler une annulation (rétablir)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’ultima operazione è già stata annullata. Non è possibile annullare un annullamento (ripristinare)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "直前の操作は、もう取り消してあります。取り消しの取り消し（やり直し）はできません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "직전 작업은 이미 실행 취소했습니다. 실행 취소의 취소(다시 실행)는 할 수 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A última operação já foi desfeita. Não é possível desfazer o desfazer (refazer)."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Последняя операция уже отменена. Отменить отмену (повторить) нельзя."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上一个操作已经撤销。无法撤销“撤销”（重做）。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上一個操作已經還原。無法還原「還原」（重做）。"
+          }
+        }
+      }
+    },
+    "直前の操作は、リモートのブランチやタグの削除です。相手のリポジトリを変えたあとなので、取り消せません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die letzte Aktion hat einen Branch oder Tag auf dem Remote gelöscht. Sie hat das entfernte Repository verändert und lässt sich daher nicht widerrufen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The last operation deleted a branch or tag on the remote. It changed the remote repository, so it cannot be undone."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La última operación eliminó una rama o un tag en el remoto. Cambió el repositorio remoto, así que no se puede deshacer."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La dernière opération a supprimé une branche ou une étiquette sur le dépôt distant. Elle a modifié le dépôt distant et ne peut donc pas être annulée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’ultima operazione ha eliminato un branch o un tag sul remoto. Ha modificato il repository remoto, quindi non si può annullare."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "直前の操作は、リモートのブランチやタグの削除です。相手のリポジトリを変えたあとなので、取り消せません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "직전 작업은 리모트의 브랜치나 태그 삭제입니다. 상대 저장소를 바꾼 뒤이므로 실행 취소할 수 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A última operação apagou um branch ou tag no remoto. Ela alterou o repositório remoto; por isso não pode ser desfeita."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Последняя операция удалила ветку или метку во внешнем репозитории. Она изменила внешний репозиторий, поэтому отменить её нельзя."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上一个操作删除了远程仓库上的分支或标签。它已经更改了远程仓库，因此无法撤销。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上一個操作刪除了遠端版本庫上的分支或標籤。它已經變更了遠端版本庫，因此無法還原。"
+          }
+        }
+      }
+    },
     "相手側" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -23858,6 +27692,77 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "布林值的輸出不符合預期：%@"
+          }
+        }
+      }
+    },
+    "破棄した Stash は、もう一覧にあります。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der verworfene Stash ist bereits in der Liste."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The dropped stash is already in the list."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El Stash descartado ya está en la lista."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La remise supprimée figure déjà dans la liste."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo Stash scartato è già nell’elenco."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "破棄した Stash は、もう一覧にあります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "폐기한 스태시는 이미 목록에 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Stash descartado já está na lista."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалённая запись Stash уже есть в списке."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已丢弃的储藏已经在列表中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已丟棄的貯存已經在列表中。"
           }
         }
       }
@@ -24639,6 +28544,77 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "也比較空白"
+          }
+        }
+      }
+    },
+    "窓を開いたあとに、直前の操作が替わりました。いまの内容を確かめてから、やり直してください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die letzte Aktion hat sich geändert, nachdem dieses Fenster geöffnet wurde. Prüfe die jetzige Anzeige und versuche es dann erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The last operation changed after this window opened. Check what is shown now, then try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La última operación cambió después de abrirse esta ventana. Revisa lo que se muestra ahora e inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La dernière opération a changé après l’ouverture de cette fenêtre. Vérifiez ce qui est affiché maintenant, puis réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’ultima operazione è cambiata dopo l’apertura di questa finestra. Controlla ciò che viene mostrato ora e riprova."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "窓を開いたあとに、直前の操作が替わりました。いまの内容を確かめてから、やり直してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "창을 연 뒤에 직전 작업이 바뀌었습니다. 지금 표시된 내용을 확인한 뒤 다시 시도하십시오."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A última operação mudou depois que esta janela foi aberta. Confira o que é mostrado agora e tente novamente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Последняя операция изменилась после открытия этого окна. Проверьте, что показано сейчас, и повторите попытку."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开此窗口之后，上一个操作已经变了。请确认现在显示的内容后再试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打開此視窗之後，上一個操作已經變了。請確認現在顯示的內容後再試。"
           }
         }
       }
@@ -25473,6 +29449,77 @@
         }
       }
     },
+    "索引を書き込んだ後" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach dem Schreiben des Index"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After the index is written"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Después de escribir el índice"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Après l’écriture de l’index"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dopo la scrittura dell’indice"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "索引を書き込んだ後"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "인덱스를 쓴 후"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Depois de gravar o índice"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "После записи индекса"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "写入索引后"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "寫入索引後"
+          }
+        }
+      }
+    },
     "終了のコミット" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -26037,6 +30084,77 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "我方"
+          }
+        }
+      }
+    },
+    "自動の手入れ（gc）の前" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vor der automatischen Wartung (gc)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Before automatic maintenance (gc)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antes del mantenimiento automático (gc)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avant la maintenance automatique (gc)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prima della manutenzione automatica (gc)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動の手入れ（gc）の前"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자동 유지 관리(gc) 전"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antes da manutenção automática (gc)"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перед автоматическим обслуживанием (gc)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动维护（gc）前"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動維護（gc）前"
           }
         }
       }
@@ -27035,6 +31153,77 @@
         }
       }
     },
+    "途中の操作: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laufender Vorgang: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In progress: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Operación en curso: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opération en cours : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Operazione in corso: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "途中の操作: %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "진행 중인 작업: %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Operação em andamento: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выполняется операция: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "进行中的操作：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "進行中的操作：%@"
+          }
+        }
+      }
+    },
     "途中の操作はありません" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -27102,6 +31291,77 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "沒有進行中的操作"
+          }
+        }
+      }
+    },
+    "途中の操作（Merge・Rebase・Cherry-pick など）があります。先に、続行するか中止（Abort）してください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Aktion (Merge, Rebase, Cherry-pick oder Ähnliches) läuft noch. Setze sie zuerst fort oder brich sie ab (Abort)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An operation (merge, rebase, cherry-pick, or similar) is in progress. Continue or abort it first."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hay una operación en curso (merge, rebase, cherry-pick u otra). Primero continúala o abórtala (Abort)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une opération (fusion, rebase, cherry-pick ou autre) est en cours. Poursuivez-la ou abandonnez-la (Abort) d’abord."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C’è un’operazione in corso (merge, rebase, cherry-pick o simile). Prima continuala o interrompila (Abort)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "途中の操作（Merge・Rebase・Cherry-pick など）があります。先に、続行するか中止（Abort）してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "진행 중인 작업(Merge, Rebase, Cherry-pick 등)이 있습니다. 먼저 계속하거나 중단(Abort)하십시오."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Há uma operação em andamento (merge, rebase, cherry-pick ou semelhante). Primeiro continue ou aborte (Abort) essa operação."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Есть незавершённая операция (Merge, Rebase, Cherry-pick или подобная). Сначала продолжите её или прервите (Abort)."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有正在进行的操作（Merge、Rebase、Cherry-pick 等）。请先继续或中止（Abort）该操作。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有正在進行的操作（Merge、Rebase、Cherry-pick 等）。請先繼續或中止（Abort）該操作。"
           }
         }
       }

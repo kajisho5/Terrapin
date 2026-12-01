@@ -286,6 +286,67 @@ final class SettingsUITests: TerrapinUITestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: script.path), "実行ファイルは消えないこと")
     }
 
+    // MARK: - フック（git 自身が動かすフックの一覧）
+
+    /// 「フック」タブの「git が動かすフック」（Issue #88）: 監視フォルダのリポジトリが選ばれ、置き場所とフックの行が出る。
+    /// 実行権のないフックには「無視」の文が出る。見るだけで、フックのファイルは変わらない。登録の一覧（既存）もそのまま出る。
+    /// テストが書くフックは実行しない（実行権を付けるだけ）。
+    func testGitHooksSectionListsHooksAndFlagsNonExecutableOnes() throws {
+        let fileManager = FileManager.default
+        let hooksFolder = repo.appendingPathComponent(".git/hooks")
+        try fileManager.createDirectory(at: hooksFolder, withIntermediateDirectories: true)
+        let hookBody = "#!/bin/sh\nexit 0\n"
+        let permissions: [(name: String, mode: Int)] = [("pre-commit", 0o755), ("commit-msg", 0o644), ("post-receive", 0o755)]
+        for (name, mode) in permissions {
+            let url = hooksFolder.appendingPathComponent(name)
+            try hookBody.write(to: url, atomically: true, encoding: .utf8)
+            try fileManager.setAttributes([.posixPermissions: mode], ofItemAtPath: url.path)
+        }
+        let sampleCount = try fileManager.contentsOfDirectory(atPath: hooksFolder.path).filter { $0.hasSuffix(".sample") }.count
+
+        let app = launchAnsweringPanels(
+            action: "settings", panelAnswers: [repo.path], extraEnvironment: ["TERRAPIN_UITEST_HOOKS_PATH": hookStore.path]
+        )
+        defer { app.terminate() }
+        let window = waitForWindow(app, title: windowTitle)
+        chooseSettingsTab("フォルダ", in: window)
+        let addFolder = window.buttons["settings-folders-add"]
+        XCTAssertTrue(addFolder.waitForExistence(timeout: 15), "「フォルダを追加…」が見つからない")
+        addFolder.click()
+        XCTAssertTrue(
+            anyElement("settings-folder-\(watchedFolderKey(repo))", in: window).waitForExistence(timeout: 15),
+            "監視フォルダに追加できない"
+        )
+
+        chooseSettingsTab("フック", in: window)
+        // 既存の登録の一覧は、そのまま出る。
+        XCTAssertTrue(window.buttons["settings-hook-add"].waitForExistence(timeout: 15), "登録の「追加…」が見つからない")
+        XCTAssertTrue(
+            anyElement("settings-githook-repository", in: window).waitForExistence(timeout: 30), "リポジトリを選ぶ行が出ない"
+        )
+        waitForText(identifier: "settings-githook-location", containing: ".git/hooks", in: window)
+        XCTAssertTrue(anyElement("settings-githook-reveal", in: window).exists, "「Finder で表示」が出ない")
+
+        XCTAssertTrue(anyElement("settings-githook-row-pre-commit", in: window).waitForExistence(timeout: 30), "pre-commit の行が出ない")
+        waitForText(identifier: "settings-githook-state-pre-commit", containing: "実行されます", in: window)
+        waitForText(identifier: "settings-githook-state-commit-msg", containing: "無視", in: window)
+        waitForText(identifier: "settings-githook-state-post-receive", containing: "手元の操作では動きません", in: window)
+        if sampleCount > 0 {
+            waitForText(identifier: "settings-githook-samples", containing: "\(sampleCount) 個", in: window)
+        } else {
+            XCTAssertFalse(anyElement("settings-githook-samples", in: window).exists, "見本がないのに見本の行が出ている")
+        }
+        XCTAssertFalse(anyElement("settings-githook-error", in: window).exists, "読み取りの失敗が出ている")
+
+        // 見るだけ: 権限も中身も変わらない。
+        for (name, mode) in permissions {
+            let path = hooksFolder.appendingPathComponent(name).path
+            let attributes = try fileManager.attributesOfItem(atPath: path)
+            XCTAssertEqual((attributes[.posixPermissions] as? NSNumber)?.intValue, mode, "\(name) の権限が変わった")
+            XCTAssertEqual(try String(contentsOfFile: path, encoding: .utf8), hookBody, "\(name) の中身が変わった")
+        }
+    }
+
     // MARK: - フック（Commit で実際に動く）
 
     /// Commit 画面が、フックの登録をテスト用の保存先（`TERRAPIN_UITEST_HOOKS_PATH`）から読むか。

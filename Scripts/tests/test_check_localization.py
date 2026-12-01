@@ -358,6 +358,144 @@ class CatalogTests(unittest.TestCase):
         self.assertIn("英語の値と同じにする", out)
 
 
+class AppIntentsTests(unittest.TestCase):
+    """ショートカット App（App Intents）の 2 つの表（鍵は英語）の確かめ方。"""
+
+    SOURCE = (
+        'static let title: LocalizedStringResource = LocalizedStringResource("Get Status", table: "AppIntents")\n'
+        'Summary("Open \\(\\.$window) for \\(\\.$target)", table: "AppIntents")\n'
+        'phrases: ["Get status with \\(.applicationName)"],\n'
+        'systemImageName: "macwindow"\n'
+        '.commit: DisplayRepresentation(title: "Commit")\n'
+    )
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.saved = cl.ROOT
+        cl.ROOT = self.dir
+        os.makedirs(os.path.join(self.dir, cl.APP_INTENTS_SOURCES))
+        os.makedirs(os.path.join(self.dir, os.path.dirname(cl.APP_INTENTS_TABLE)))
+        self.write(os.path.join(cl.APP_INTENTS_SOURCES, "Intents.swift"), self.SOURCE)
+
+    def tearDown(self):
+        cl.ROOT = self.saved
+        shutil.rmtree(self.dir)
+
+    def write(self, rel, text):
+        with open(os.path.join(self.dir, rel), "w", encoding="utf-8") as handle:
+            handle.write(text)
+
+    def titles(self):
+        return {
+            "Get Status": entry({"en": "Get Status", "ja": "状態を取得"}),
+            "Open ${window} for ${target}": entry({"en": "Open ${window} for ${target}", "ja": "${target} の ${window} を開く"}),
+        }
+
+    def phrases(self):
+        key = "Get status with ${applicationName}"
+        return {key: {"extractionState": "extracted_with_value", "localizations": {
+            "en": {"stringSet": {"state": "new", "values": [key]}},
+            "ja": {"stringSet": {"state": "translated", "values": ["${applicationName}で状態を取得"]}},
+        }}}
+
+    def check(self, titles=None, phrases=None, languages=("en", "ja")):
+        if titles is not None:
+            cl.save_catalog(cl.APP_INTENTS_TABLE, {"sourceLanguage": "en", "strings": titles, "version": "1.0"})
+        if phrases is not None:
+            cl.save_catalog(cl.APP_SHORTCUTS_TABLE, {"sourceLanguage": "en", "strings": phrases, "version": "1.0"})
+        errors = []
+        counts = cl.check_app_intents(errors, list(languages))
+        return errors, counts
+
+    def test_keys_are_collected_from_the_source(self):
+        errors = []
+        keys, phrases = cl.scan_app_intents(errors)
+        self.assertEqual(errors, [])
+        # 表の名前（"AppIntents"）、記号の名前、表を指定していない文（操作の名前）は鍵にしない。
+        self.assertEqual(sorted(keys), ["Get Status", "Open ${window} for ${target}"])
+        self.assertEqual(sorted(phrases), ["Get status with ${applicationName}"])
+
+    def test_complete_tables_pass(self):
+        errors, counts = self.check(self.titles(), self.phrases())
+        self.assertEqual(errors, [])
+        self.assertEqual(counts, {cl.APP_INTENTS_TABLE: 2, cl.APP_SHORTCUTS_TABLE: 1})
+
+    def test_missing_tables_fail_when_the_source_has_keys(self):
+        errors, _ = self.check()
+        self.assertEqual(len(errors), 2)
+        self.assertTrue(all("表が無い" in error for error in errors), errors)
+
+    def test_missing_and_unused_keys_fail(self):
+        titles = self.titles()
+        del titles["Get Status"]
+        titles["Old Title"] = entry({"en": "Old Title", "ja": "古い題"})
+        errors, _ = self.check(titles, self.phrases())
+        text = "\n".join(errors)
+        self.assertIn("鍵が無い", text)
+        self.assertIn("使われていない鍵: 'Old Title'", text)
+
+    def test_every_language_needs_a_translated_value(self):
+        errors, _ = self.check(self.titles(), self.phrases(), languages=("en", "ja", "de"))
+        text = "\n".join(errors)
+        self.assertIn("de の訳が無い", text)
+        self.assertIn("de のフレーズが無い", text)
+        titles = self.titles()
+        titles["Get Status"]["localizations"]["ja"]["stringUnit"]["state"] = "new"
+        errors, _ = self.check(titles, self.phrases())
+        self.assertIn("ja の状態が translated ではない", "\n".join(errors))
+
+    def test_english_value_must_equal_the_key_and_others_must_not_be_japanese(self):
+        titles = self.titles()
+        titles["Get Status"] = entry({"en": "Get the Status", "ja": "状態を取得", "de": "状態を取得"})
+        errors, _ = self.check(titles, self.phrases(), languages=("en", "ja"))
+        text = "\n".join(errors)
+        self.assertIn("英語の値を鍵と同じにする", text)
+        self.assertIn("対応していない言語 de", text)
+
+    def test_parameter_tokens_must_match_the_key(self):
+        titles = self.titles()
+        titles["Open ${window} for ${target}"] = entry({"en": "Open ${window} for ${target}", "ja": "${target} を開く"})
+        errors, _ = self.check(titles, self.phrases())
+        self.assertIn("ja の ${名前} が鍵と違う", "\n".join(errors))
+
+    def test_every_phrase_needs_the_application_name_once(self):
+        phrases = self.phrases()
+        key = "Get status with ${applicationName}"
+        phrases[key]["localizations"]["ja"]["stringSet"]["values"] = ["状態を取得", "${applicationName}で状態を取得"]
+        errors, _ = self.check(self.titles(), phrases)
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("ja の ${名前} が鍵と違う", errors[0])
+        # 英語の 2 つ目からは、鍵と違う言い回しでよい。
+        phrases = self.phrases()
+        phrases[key]["localizations"]["en"]["stringSet"]["values"].append("Show status in ${applicationName}")
+        errors, _ = self.check(self.titles(), phrases)
+        self.assertEqual(errors, [])
+
+    def test_other_interpolations_are_refused(self):
+        self.write(
+            os.path.join(cl.APP_INTENTS_SOURCES, "Intents.swift"),
+            'LocalizedStringResource("Status of \\(name)", table: "AppIntents")\n',
+        )
+        errors = []
+        cl.scan_app_intents(errors)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("差し込めるのは", errors[0])
+
+    def test_add_language_adds_empty_values_in_both_shapes(self):
+        self.check(self.titles(), self.phrases())
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(cl.add_language("ko"), 0)
+        titles = cl.load_catalog(cl.APP_INTENTS_TABLE)["strings"]
+        phrases = cl.load_catalog(cl.APP_SHORTCUTS_TABLE)["strings"]
+        self.assertEqual(titles["Get Status"]["localizations"]["ko"], {"stringUnit": {"state": "new", "value": ""}})
+        self.assertEqual(
+            phrases["Get status with ${applicationName}"]["localizations"]["ko"], {"stringSet": {"state": "new", "values": []}}
+        )
+        errors, _ = self.check(languages=("en", "ja", "ko"))
+        self.assertEqual(len(errors), 3, errors)
+
+
 class RepositoryTests(unittest.TestCase):
     def test_this_repository_passes(self):
         out = io.StringIO()

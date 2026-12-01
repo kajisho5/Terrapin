@@ -59,7 +59,7 @@ extension GalleryUITestCase {
 
     /// 作業ツリーに変更を作る（変更 2 つ・索引に載せた新しいファイル 1 つ・未追跡 1 つ）。
     func makeGalleryWorkingChanges() throws {
-        try write("# sample-shop\n\nv3\n\n決済の画面を追加しました。\n", to: "README.md")
+        try write("# sample-shop\n\nv3\n\nAdded the payment screen.\n", to: "README.md")
         try write(
             "struct CartView {\n    var items: [String] = []\n    var isEmpty: Bool { items.isEmpty }\n    var count: Int { items.count }\n}\n",
             to: "Sources/Cart/CartView.swift"
@@ -78,6 +78,34 @@ extension GalleryUITestCase {
         try git(["-C", teammate.path, "commit", "-m", "Add coupon", "--author", "Kana Sample <kana@example.com>"])
         try git(["-C", teammate.path, "push", "origin", "main"])
         try git(["fetch", "origin"])
+    }
+
+    /// 対話式の Rebase の一覧用の枝を作る: v1.0 から分かれた feature/receipt に 3 コミット（今のブランチは feature/receipt になる）。
+    /// 日本語と英語の画面一覧で同じ絵柄にするため、ここにまとめている。
+    /// - Returns: 足した 3 コミットのハッシュ（古い順）。
+    func prepareGalleryRebaseBranch() throws -> [String] {
+        try prepareGalleryHistory()
+        try git(["checkout", "-b", "feature/receipt", "v1.0"])
+        var hashes: [String] = []
+        hashes.append(try commitFile("struct Receipt {}\n", to: "Receipt.swift", message: "Add receipt"))
+        hashes.append(try commitFile("struct Receipt {\n    let number: String\n}\n", to: "Receipt.swift", message: "Add receipt number"))
+        hashes.append(try commitFile("struct ReceiptView {}\n", to: "ReceiptView.swift", message: "Show receipt"))
+        return hashes
+    }
+
+    /// README.md と CartView.swift が競合した Merge の途中の状態を作る（main に feature/checkout を合わせて止まったところ）。
+    /// 日本語と英語の画面一覧で同じ絵柄にするため、ここにまとめている。
+    func prepareGalleryConflict() throws {
+        try prepareGalleryHistory()
+        try git(["checkout", "-b", "feature/checkout"])
+        try write("# sample-shop\n\ncheckout side\n", to: "README.md")
+        try write("struct CartView {\n    var items: [String] = [\"checkout\"]\n}\n", to: "Sources/Cart/CartView.swift")
+        try git(["commit", "-am", "Change readme and cart on checkout"])
+        try git(["checkout", "main"])
+        try write("# sample-shop\n\nmain side\n", to: "README.md")
+        try write("struct CartView {\n    var items: [String] = [\"main\"]\n}\n", to: "Sources/Cart/CartView.swift")
+        try git(["commit", "-am", "Change readme and cart on main"])
+        XCTAssertFalse(gitSucceeds(["merge", "feature/checkout"]), "事前準備: マージが競合で止まること")
     }
 
     /// 窓を ⌘W で閉じ、消えるまで待つ（消えなくても撮影は続ける）。
@@ -293,12 +321,7 @@ final class ScreenshotGalleryUITests: GalleryUITestCase {
 
     /// v1.0 から分かれた feature/receipt（3 コミット）を main の上に載せ替える対話式の一覧を読み込んで撮る（実行はしない）。
     func testRebaseInteractiveList() throws {
-        try prepareGalleryHistory()
-        try git(["checkout", "-b", "feature/receipt", "v1.0"])
-        var hashes: [String] = []
-        hashes.append(try commitFile("struct Receipt {}\n", to: "Receipt.swift", message: "Add receipt"))
-        hashes.append(try commitFile("struct Receipt {\n    let number: String\n}\n", to: "Receipt.swift", message: "Add receipt number"))
-        hashes.append(try commitFile("struct ReceiptView {}\n", to: "ReceiptView.swift", message: "Show receipt"))
+        let hashes = try prepareGalleryRebaseBranch()
         galleryRun(launch: { galleryLaunch(action: "rebase", environment: $0) }) { app in
             let window = waitForWindow(app, title: "Rebase — sample-shop")
             let upstream = window.textFields["rebase-upstream"]
@@ -315,16 +338,7 @@ final class ScreenshotGalleryUITests: GalleryUITestCase {
 
     /// README.md と CartView.swift が競合した Merge の途中で、進行中の操作の画面とマージエディタを撮る。
     func testConflictsAndMergeEditor() throws {
-        try prepareGalleryHistory()
-        try git(["checkout", "-b", "feature/checkout"])
-        try write("# sample-shop\n\ncheckout side\n", to: "README.md")
-        try write("struct CartView {\n    var items: [String] = [\"checkout\"]\n}\n", to: "Sources/Cart/CartView.swift")
-        try git(["commit", "-am", "Change readme and cart on checkout"])
-        try git(["checkout", "main"])
-        try write("# sample-shop\n\nmain side\n", to: "README.md")
-        try write("struct CartView {\n    var items: [String] = [\"main\"]\n}\n", to: "Sources/Cart/CartView.swift")
-        try git(["commit", "-am", "Change readme and cart on main"])
-        XCTAssertFalse(gitSucceeds(["merge", "feature/checkout"]), "事前準備: マージが競合で止まること")
+        try prepareGalleryConflict()
 
         galleryRun(launch: { galleryLaunch(action: "conflicts", environment: $0) }) { app in
             let window = waitForWindow(app, title: "進行中の操作 — sample-shop")
@@ -409,6 +423,36 @@ final class ScreenshotGalleryUITests: GalleryUITestCase {
             galleryWait(anyElement("settings-appearance", in: window), timeout: 15, "設定の「一般」タブ")
             gallerySettingsScrollToBottom(in: window, until: "settings-cli-copy")
             galleryCapture(GalleryShot(id: "settings-general-bottom", title: "設定（一般・下の端）", order: 1505), of: window, app: app)
+        }
+    }
+
+    /// 設定の「フック」タブの下の端にある「git が動かすフック」（Issue #88）。監視フォルダにリポジトリを足すと一覧が出る。
+    /// フックは実行権あり 2 つ・なし 1 つを置くだけで、実行しない。
+    func testSettingsGitHooks() throws {
+        let hooksFolder = repo.appendingPathComponent(".git/hooks")
+        try FileManager.default.createDirectory(at: hooksFolder, withIntermediateDirectories: true)
+        for (name, mode) in [("pre-commit", 0o755), ("commit-msg", 0o644), ("pre-push", 0o755)] {
+            let url = hooksFolder.appendingPathComponent(name)
+            try "#!/bin/sh\nexit 0\n".write(to: url, atomically: true, encoding: .utf8)
+            try FileManager.default.setAttributes([.posixPermissions: mode], ofItemAtPath: url.path)
+        }
+        galleryRun(launch: {
+            galleryLaunch(
+                action: "settings",
+                environment: $0.merging(["TERRAPIN_UITEST_PANEL_ANSWERS": repo.path]) { _, new in new }
+            )
+        }) { app in
+            let window = waitForWindow(app, title: "Terrapin 設定")
+            chooseSettingsTab("フォルダ", in: window)
+            let addFolder = window.buttons["settings-folders-add"]
+            guard galleryWait(addFolder, timeout: 15, "設定の「フォルダを追加…」") else { return }
+            addFolder.click()
+            chooseSettingsTab("フック", in: window)
+            galleryWait(anyElement("settings-githook-row-pre-commit", in: window), timeout: 30, "git が動かすフックの行")
+            gallerySettingsScrollToBottom(in: window, until: "settings-githook-description")
+            galleryCapture(
+                GalleryShot(id: "settings-githooks", title: "設定（フック・git が動かすフック）", order: 1545), of: window, app: app
+            )
         }
     }
 
@@ -754,5 +798,62 @@ final class ScreenshotGalleryMoreUITests: GalleryUITestCase {
             )
             galleryCapture(GalleryShot(id: "svn", title: "git svn", order: 1030), of: window, app: app)
         }
+    }
+
+    // MARK: ブランチの掃除
+
+    /// Clean Up Branches（Issue #86）。消す前と、消したあと。撮ったあとは「すべて元に戻す」で元の状態に戻す
+    /// （明るさを変えて撮り直すとき、同じ手順をもう一度通せるように）。
+    func testBranchCleanup() throws {
+        try prepareBranchCleanupRepository()
+        let tips = [try gitLine(["rev-parse", "feature/payment"]), try gitLine(["rev-parse", "fix/tax-rounding"])]
+        galleryRun(launch: { galleryLaunch(action: "branch-cleanup", environment: $0) }) { app in
+            let window = waitForWindow(app, title: "Clean Up Branches — sample-shop")
+            let row = anyElement("branch-cleanup-reason-feature/receipt", in: window)
+            if galleryWait(row, timeout: 20, "要確認のブランチの行") { row.click() }
+            galleryWait(anyElement("branch-cleanup-review-text", in: window), timeout: 10, "要確認の説明")
+            galleryCapture(
+                GalleryShot(id: "branch-cleanup", title: "Clean Up Branches（消す前）", order: 435), of: window, app: app
+            )
+            let deleteButton = window.buttons["branch-cleanup-delete"]
+            guard galleryWait(deleteButton, timeout: 10, "削除のボタン") else { return }
+            deleteButton.click()
+            pressAlertButton(app, title: "削除")
+            galleryWait(anyElement("branch-cleanup-done", in: window), timeout: 20, "削除の結果")
+            galleryCapture(
+                GalleryShot(id: "branch-cleanup-done", title: "Clean Up Branches（消したあと）", order: 436), of: window, app: app
+            )
+            let restoreAll = window.buttons["branch-cleanup-restore-all"]
+            if galleryWait(restoreAll, timeout: 10, "すべて元に戻すボタン") { restoreAll.click() }
+            waitUntil("消したブランチが元に戻る") {
+                self.branchTip("feature/payment") == tips[0] && self.branchTip("fix/tax-rounding") == tips[1]
+            }
+        }
+    }
+
+    // MARK: 直前の操作を取り消す
+
+    /// Undo Last Operation（Issue #89）。Reset（Hard）のあとで、コミットしていない変更がある状態。
+    /// 窓を撮るだけで取り消さないので、明るさを変えて撮り直すときも同じ状態のまま。
+    func testUndoLastOperation() throws {
+        try prepareUndoGalleryRepository()
+        galleryRun(launch: { galleryLaunch(action: "undo-last", environment: $0) }) { app in
+            let window = waitForWindow(app, title: "Undo Last Operation — sample-shop")
+            galleryWait(anyElement("undo-snapshot-files", in: window), timeout: 20, "操作の前に控えたファイル")
+            galleryWait(anyElement("undo-dirty-notice", in: window), timeout: 10, "いまの変更の知らせ")
+            galleryCapture(GalleryShot(id: "undo-last", title: "Undo Last Operation", order: 545), of: window, app: app)
+        }
+    }
+}
+
+extension TerrapinUITestCase {
+    /// 画面一覧の Undo の窓に出す状態を作る（確定したデザインの絵と同じ中身）。
+    /// コミットしていない変更が 2 ファイルある状態で、Terrapin から「Add cart view」へ Reset（Hard）し、そのあと notes.txt を書き換える。
+    func prepareUndoGalleryRepository() throws {
+        let commits = try prepareUndoRepository()
+        try write("v1\nlocal edit\n", to: "README.md")
+        try write("struct CartView { var quantity = 2 }\n", to: "Sources/Cart/CartView.swift")
+        resetThroughTerrapin(to: commits.cartView, mode: "hard")
+        try write("memo\nwritten after the reset\n", to: "notes.txt")
     }
 }

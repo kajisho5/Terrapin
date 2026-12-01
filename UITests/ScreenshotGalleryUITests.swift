@@ -59,7 +59,7 @@ extension GalleryUITestCase {
 
     /// 作業ツリーに変更を作る（変更 2 つ・索引に載せた新しいファイル 1 つ・未追跡 1 つ）。
     func makeGalleryWorkingChanges() throws {
-        try write("# sample-shop\n\nv3\n\n決済の画面を追加しました。\n", to: "README.md")
+        try write("# sample-shop\n\nv3\n\nAdded the payment screen.\n", to: "README.md")
         try write(
             "struct CartView {\n    var items: [String] = []\n    var isEmpty: Bool { items.isEmpty }\n    var count: Int { items.count }\n}\n",
             to: "Sources/Cart/CartView.swift"

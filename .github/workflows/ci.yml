@@ -74,34 +74,12 @@ jobs:
         # 結果が安定したら、この行を外して失敗を全体の失敗にする。
         continue-on-error: true
         run: ./Scripts/stability-test.sh smoke-output
-      - name: Git LFS のテスト用サーバーを立てる（画面テストの Lock の確認に使う）
-        # 画面テストの実行役はサンドボックスの中で動き、127.0.0.1 で待ち受けられないので、先にここで立てる。
-        # 127.0.0.1 だけで待ち受ける。フォルダは次の手順で TEST_RUNNER_ を付けた環境変数として実行役に渡す。
-        run: |
-          mkdir -p build/lfs-test-server
-          nohup python3 -I Scripts/test-git-lfs-server.py --data build/lfs-test-server/data \
-            --port-file build/lfs-test-server/port --log build/lfs-test-server/requests.log \
-            --lifetime 5400 > build/lfs-test-server/server.err 2>&1 &
-          for i in $(seq 50); do [ -f build/lfs-test-server/port ] && break; sleep 0.2; done
-          echo "port: $(cat build/lfs-test-server/port)"
-      # 認証つきの git の HTTP のテスト用サーバーは、ここではまだ立てない。
-      # 実行機で python のサーバーを裏で動かすと、macOS が「ローカルネットワーク」の許可の窓（Allow "Python" to find devices…）を出し、
-      # 画面テストの操作に重なる（実行 46348467019・46358972920 で確認）。原因の切り分けは別の作業（Issue を参照）で続ける。
-      # それまで AuthenticationUITests の 2 本は、これまでどおり理由を出して飛ばされる。
-
-      - name: 画面操作のテスト
-        # 画面の見た目を撮るテスト（ScreenshotGallery*）は、下の「画面一覧」のジョブで別に動かす（時間がかかるため）。
-        env:
-          TEST_RUNNER_TERRAPIN_UITEST_LFS_SERVER: ${{ github.workspace }}/build/lfs-test-server
-        run: >
-          ./Scripts/ui-test.sh
-          -skip-testing:TerrapinUITests/ScreenshotGalleryUITests
-          -skip-testing:TerrapinUITests/ScreenshotGalleryMoreUITests
-          -skip-testing:TerrapinUITests/ScreenshotGalleryEnglishUITests
-          -skip-testing:TerrapinUITests/ScreenshotGalleryEnglishReadmeUITests
-          -skip-testing:TerrapinUITests/ScreenshotGalleryLanguagesUITests
+      - name: 画面テストのビルド（Finder の確認が使う xctestrun を作る。テストは動かさない）
+        # 画面操作のテストそのものは、下の「画面操作のテスト」のジョブが 3 台の実行機に分けて動かす。
+        # ここではビルド（build-for-testing）だけを行い、Finder の確認が全体を待たずに動くようにする。
+        run: ./Scripts/ui-test.sh --build-only
       - name: Finder の上での表示と操作（ショートカットメニュー・ツールバー・バッジ）
-        # 疎通確認が用意した状態と、上の画面テストのビルドを使う。画面テストに失敗があっても動かす。
+        # 疎通確認が用意した状態と、上の画面テストのビルドを使う。手前の手順に失敗があっても動かす。
         # 結果は smoke-output/finder に残る。実行 46376268423・46385996939・46395316112 の 3 回続けて
         # FAIL 0（PASS 20）だったので、continue-on-error を外し、失敗を全体の失敗にしている。
         if: ${{ !cancelled() }}
@@ -115,6 +93,91 @@ jobs:
           path: |
             smoke-output
             uitest.log
+          if-no-files-found: warn
+
+  ui-tests:
+    name: 画面操作のテスト（組 ${{ matrix.group }}）
+    # 1 台で順番に動かすと約 57 分かかるので、テストクラスを 3 組に分け、3 台の実行機で並べて動かす。
+    # 組の中身は Scripts/ui-test-groups.txt にある。最後の組は「名前のないクラスの全部」なので、
+    # 新しいテストクラスは、何も書かなくても最後の組で動く。全部のクラスがちょうど 1 つの組（か画面一覧）で
+    # 動くことは、Scripts/tests/test_ui_test_groups.py が「パッケージのテスト」のジョブで確かめる。
+    # ビルドは組ごとに行う（約 2 分）。ビルドを 1 回にして成果物で配る方法は、xctestrun と署名の扱いに
+    # 確かめきれない点があり、縮む時間も小さいので採らない（docs/DESIGN.md の 18.8）。
+    # どの組も必須の確認で、1 組が失敗しても、ほかの組は最後まで動かす。
+    # 同じ内容はマージ前のプルリクエストで確かめ済みなので、main への push では繰り返さない。
+    if: github.event_name == 'pull_request'
+    runs-on: macos-26
+    strategy:
+      fail-fast: false
+      matrix:
+        # 組の名前は Scripts/ui-test-groups.txt と合わせる。
+        group: ["1", "2", "3"]
+    steps:
+      - uses: actions/checkout@v7
+      - name: XcodeGen を入れる
+        run: |
+          brew install xcodegen
+          xcodegen --version
+      - name: プロジェクト生成
+        run: ./Scripts/generate.sh
+      - name: Git LFS のテスト用サーバーを立てる（画面テストの Lock の確認に使う）
+        # 画面テストの実行役はサンドボックスの中で動き、127.0.0.1 で待ち受けられないので、先にここで立てる。
+        # 127.0.0.1 だけで待ち受ける。フォルダは次の手順で TEST_RUNNER_ を付けた環境変数として実行役に渡す。
+        # 使うのは LFSLockUITests だけだが、どの組にも立てる（組分けを変えたときに、立て忘れて
+        # テストが飛ばされるのを防ぐ。1 秒で済む）。
+        run: |
+          mkdir -p build/lfs-test-server
+          nohup python3 -I Scripts/test-git-lfs-server.py --data build/lfs-test-server/data \
+            --port-file build/lfs-test-server/port --log build/lfs-test-server/requests.log \
+            --lifetime 5400 > build/lfs-test-server/server.err 2>&1 &
+          for i in $(seq 50); do [ -f build/lfs-test-server/port ] && break; sleep 0.2; done
+          echo "port: $(cat build/lfs-test-server/port)"
+      # 認証つきの git の HTTP のテスト用サーバーは、ここではまだ立てない。
+      # 実行機で python のサーバーを裏で動かすと、macOS が「ローカルネットワーク」の許可の窓（Allow "Python" to find devices…）を出し、
+      # 画面テストの操作に重なる（実行 46348467019・46358972920 で確認）。原因の切り分けは別の作業（Issue を参照）で続ける。
+      # それまで AuthenticationUITests の 2 本は、これまでどおり理由を出して飛ばされる。
+
+      - name: 画面操作のテスト（組 ${{ matrix.group }}）
+        # 画面の見た目を撮るテスト（ScreenshotGallery*）は、下の「画面一覧」のジョブで別に動かす（時間がかかるため）。
+        env:
+          TEST_RUNNER_TERRAPIN_UITEST_LFS_SERVER: ${{ github.workspace }}/build/lfs-test-server
+          UI_TEST_GROUP: ${{ matrix.group }}
+        run: |
+          arguments="$(python3 -I Scripts/ui-test-groups.py args "$UI_TEST_GROUP")"
+          echo "== 組 ${UI_TEST_GROUP} の引数: ${arguments}"
+          # 引数は空白で区切って渡す（クラスの名前に空白や記号は入らない）。
+          # shellcheck disable=SC2086
+          ./Scripts/ui-test.sh $arguments
+      - name: 結果の要点を実行のページに出す（どの組のどのテストが失敗したか）
+        if: always()
+        env:
+          UI_TEST_GROUP: ${{ matrix.group }}
+        run: |
+          {
+            echo "### 画面操作のテスト（組 ${UI_TEST_GROUP}）"
+            if [ -f uitest.log ]; then
+              echo
+              grep -E "Executed [0-9]+ test" uitest.log | tail -n 1 | sed -E 's/^[[:space:]]*//' || echo "件数の行が無い（ビルドの失敗など）。"
+              echo
+              failed="$(grep -E "Test Case .* failed" uitest.log | sed -E "s/^.*-\[TerrapinUITests\.([^]]*)\].*$/- \1/" | sort -u || true)"
+              if [ -n "$failed" ]; then
+                echo "失敗したテスト（全文は成果物 ui-tests-${UI_TEST_GROUP} の uitest.log）:"
+                echo
+                echo "$failed"
+              else
+                echo "失敗したテストは無い。"
+              fi
+            else
+              echo
+              echo "uitest.log が無い（テストを動かす前の手順で止まった）。"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: 確認結果を保存
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ui-tests-${{ matrix.group }}
+          path: uitest.log
           if-no-files-found: warn
 
   # 対応 OS の下限に近い環境での確認（Issue #26）。

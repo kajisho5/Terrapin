@@ -1,0 +1,44 @@
+# 画面操作のテスト（XCUITest）を CI で 3 台の実行機に分ける組分け（.github/workflows/ci.yml の ui-tests）。
+# 1 行に「組の名前 テストクラス」。読むのは Scripts/ui-test-groups.py。
+#
+# - ここに名前のあるクラスは、その組だけで動く。
+# - 最後の行の「3 *」は「名前のないクラスの全部」。新しいテストクラスは、何も書かなくても組 3 で動く。
+# - 画面一覧のクラス（ScreenshotGallery*）は別のジョブが動かすので、ここには書かない。
+# - 組の名前を増やす・減らすときは、ci.yml の matrix の group も合わせる
+#   （食い違いは Scripts/tests/test_ui_test_groups.py が見つける）。
+#
+# 分け方は、実行 46547491937（2026-12-01、207 本、合計 約 57 分）のクラスごとの所要時間から、
+# 3 組の合計がそろうように決めた（組 1 が約 19 分、組 2 が約 19 分、組 3 が約 20 分）。
+# 組 3 が重くなってきたら、実行の記録から
+#   python3 -I Scripts/ui-test-groups.py timings uitest.log
+# で所要時間と分け方の案を出し、重いクラスを組 1 か組 2 に名指しで移す。
+
+1 ViewerExtrasUITests
+1 BranchCleanupUITests
+1 RemoteRefsUITests
+1 RebaseMergeUITests
+1 CommitWindowFollowUpUITests
+1 LogWindowUITests
+1 RefsFollowUpUITests
+1 MergeEditorUITests
+1 RebaseUpdateRefsUITests
+1 BrowseUITests
+1 EnglishUITests
+1 SafeDirectoryUITests
+1 RebaseHookUITests
+
+2 SettingsUITests
+2 PanelUITests
+2 CommitActionUITests
+2 CompletionNotificationUITests
+2 InvestigationUITests
+2 TransferOptionsUITests
+2 WorkingTreeUITests
+2 UpdateCheckUITests
+2 CommitMessageAssistUITests
+2 LineHistoryUITests
+2 CommitPushUITests
+2 ClipboardAndStashPatchUITests
+2 DiffOptionsUITests
+
+3 *

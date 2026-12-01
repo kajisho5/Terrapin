@@ -20,6 +20,8 @@ python3 -I Scripts/check-network-use.py              # 自分から通信する�
 
 The two packages (TerrapinCore and TerrapinIPC) can also be tested on Linux. Building the app and the Finder extension requires a Mac. CI (`.github/workflows/ci.yml`) runs the same checks on a GitHub Actions Mac.
 
+CI splits the UI tests into three groups that run on three machines in parallel. The groups are listed in `Scripts/ui-test-groups.txt`. A new test class needs no entry there: the last group runs every class that the file does not name.
+
 The design and the rules are in [docs/DESIGN.md](docs/DESIGN.md) (in Japanese).
 
 ## Issues
@@ -71,6 +73,8 @@ swift test --package-path Packages/TerrapinIPC          # 本体と拡張の通�
 ```
 
 2 つのパッケージ（TerrapinCore、TerrapinIPC）は Linux でもテストできます。アプリと Finder 拡張のビルドには Mac が要ります。CI（`.github/workflows/ci.yml`）が同じ確認を GitHub Actions の Mac で行います。
+
+CI は画面操作のテストを 3 組に分け、3 台の実行機で並べて動かします。組の中身は `Scripts/ui-test-groups.txt` にあります。テストクラスを足すときは、このファイルに書かなくてもかまいません。名前のないクラスは最後の組が全部動かします。クラスの名前を変える・消すときは、このファイルの名前も合わせてください（合っていないと `Scripts/tests` の試験が失敗します）。
 
 設計と決まりごとは [docs/DESIGN.md](docs/DESIGN.md) にあります。
 

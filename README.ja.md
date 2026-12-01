@@ -13,7 +13,7 @@
 [![CI](https://github.com/kajisho5/Terrapin/actions/workflows/ci.yml/badge.svg)](https://github.com/kajisho5/Terrapin/actions/workflows/ci.yml)
 [![ライセンス: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-Finder のファイルに Git の状態バッジを出し、ショートカットメニューから Commit や Log を開ける、macOS 用の Git クライアントです（開発中・未公開）。
+Finder のファイルに Git の状態バッジを出し、ショートカットメニューから Commit や Log を開ける、macOS 用の Git クライアントです。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/commit-dark.png">
@@ -98,7 +98,9 @@ Show Log は、コミットをブランチとタグのラベルと枝分かれ�
 | macOS 14 | 未確認 |
 
 ## 入れ方
-公開の準備中です。まだ配布しておらず、ダウンロードできるリリースはありません。
+[最新のリリース](https://github.com/kajisho5/Terrapin/releases/latest)から `Terrapin-<バージョン>.dmg` をダウンロードして開き、Terrapin を「アプリケーション」フォルダに入れます。アプリは Developer ID で署名し、Apple の公証を受けています。入れたあとは下の「使い始め」に進んでください。
+
+[Homebrew](https://brew.sh) で入れるときは `brew install --cask kajisho5/tap/terrapin` です。tap は 1 日 1 回、新しいリリースを見に行きます。そのため、新しいバージョンが入るまで 1 日ほどかかることがあります。Homebrew からのインストールは Mac ではまだ確かめていません。
 
 ビルドは GitHub Actions で行っています。
 - `.github/workflows/ci.yml`: パッケージのテスト、アプリのビルド、疎通確認、安定性の確認、画面操作のテスト。
@@ -138,7 +140,7 @@ Mac のショートカット App に、Terrapin のアクションが 2 つ出�
 Terrapin が自分で状態を読むとき（Finder のバッジのため）は、そのリポジトリの設定に書かれたプログラム（`core.fsmonitor` のフック、`filter.<名前>.clean` / `smudge` / `process`）を動かしません。設定の「高速化」タブでそのリポジトリを信頼すれば使うようになり、信頼は Terrapin の設定に保存します。Commit や Pull など自分で始めた操作は、ターミナルの git と同じ動きです。
 
 ## いまの状態
-0.1.0 を準備中で、タグ付けも公開もしていません。Mac の実機での手動確認が済むまで待っています。次のことは未確認です。
+公開したバージョンは [Releases のページ](https://github.com/kajisho5/Terrapin/releases)にあります。Mac の実機での手動確認はまだ済んでいません。次のことは未確認です。
 
 - Finder のショートカットメニューとツールバーのボタンを実際に押す操作
 - ブランチの切り替えやコミットのあと、Finder のバッジが変わる様子の目視

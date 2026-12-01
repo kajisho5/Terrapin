@@ -4,9 +4,9 @@
 
 This file records the changes in each released version. Versions follow [SemVer](https://semver.org/). While the version is 0.x, settings and behavior may change.
 
-## 0.1.0 (unreleased)
+## 0.1.0 (2026-12-01)
 
-The first version. It has not been tagged or published yet (it is waiting for a manual check on a physical Mac).
+The first version. It was released before the manual check on a physical Mac (`docs/MANUAL_CHECK.md`) was done. What has not been verified is listed under "Known limitations".
 
 A Git client for the Mac that adds Git status badges and a shortcut menu to Finder. It consists of an app that stays in the menu bar and a Finder extension. Git operations run the `git` installed on your Mac.
 
@@ -78,9 +78,9 @@ These are the items from "What hasn't been verified automatically" in `docs/VERI
 
 このファイルは公開したバージョンごとの変更を記録します。バージョンの付け方は [SemVer](https://semver.org/) です。0.x の間は設定や動きが変わることがあります。
 
-## 0.1.0（未公開）
+## 0.1.0（2026-12-01）
 
-最初のバージョンです。タグ付けも公開も、まだしていません（Mac の実機での手動確認が済むまで待ちます）。
+最初のバージョンです。Mac の実機での手動確認（`docs/MANUAL_CHECK.md`）は、公開の時点では済んでいません。確かめられていないことは「既知の制限」にあります。
 
 Finder に Git の状態バッジとショートカットメニューを足す、Mac 用の Git クライアントです。メニューバーに常駐する本体アプリと、Finder 拡張でできています。Git の操作は Mac に入っている `git` を呼びます。
 

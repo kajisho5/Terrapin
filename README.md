@@ -13,7 +13,7 @@
 [![CI](https://github.com/kajisho5/Terrapin/actions/workflows/ci.yml/badge.svg)](https://github.com/kajisho5/Terrapin/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-A Git client for macOS that shows Git status badges on files in Finder and lets you open Commit, Log and more from the shortcut menu (in development, not yet released).
+A Git client for macOS that shows Git status badges on files in Finder and lets you open Commit, Log and more from the shortcut menu.
 
 **Language:** The app's interface is in English, Japanese, German, French, Spanish, Chinese (Simplified and Traditional), Korean, Portuguese (Brazil), Italian and Russian. It follows the language of your Mac, and on a Mac set to any other language it appears in English. The nine languages other than English and Japanese were translated by Claude and have not been reviewed by native speakers yet; improvements are welcome. To use a different language for Terrapin only, choose it in System Settings > General > Language & Region > Applications. The names of Git operations stay in English in every language (Commit, Pull and so on). How to fix a translation or add a language is in [docs/LOCALIZATION.md](docs/LOCALIZATION.md). The documents under `docs/` are in Japanese.
 
@@ -99,7 +99,9 @@ When a merge stops with conflicts, the conflict resolution window shows their si
 | macOS 14 | Not verified |
 
 ## Installation
-Release preparations are in progress. Terrapin is not distributed yet, and there is no release to download.
+Download `Terrapin-<version>.dmg` from the [latest release](https://github.com/kajisho5/Terrapin/releases/latest), open it, and drag Terrapin to the Applications folder. The app is signed with a Developer ID certificate and notarized by Apple. Then continue with "Getting started" below.
+
+With [Homebrew](https://brew.sh): `brew install --cask kajisho5/tap/terrapin`. The tap looks for a new release once a day, so a new version can take up to a day to appear there. Installing from Homebrew has not been verified on a Mac yet.
 
 Builds run on GitHub Actions.
 - `.github/workflows/ci.yml`: package tests, app build, smoke test, stability check and UI tests.
@@ -139,7 +141,7 @@ The Shortcuts app on your Mac has two Terrapin actions. Get Repository Status re
 When Terrapin reads a repository's status on its own (for the Finder badges), it does not run programs written in that repository's settings (a `core.fsmonitor` hook, `filter.<name>.clean` / `smudge` / `process`). If you trust the repository in the Performance tab of Settings, they are used; the trust is saved in Terrapin's settings. Operations you start yourself, such as Commit and Pull, behave as in Git in the terminal.
 
 ## Status
-Version 0.1.0 is being prepared and has not been tagged or published. It is waiting for a manual check on a physical Mac. The following have not been verified:
+Released versions are on the [Releases page](https://github.com/kajisho5/Terrapin/releases). The manual check on a physical Mac has not been done yet. The following have not been verified:
 
 - Actually clicking items in the Finder shortcut menu and the toolbar button
 - Visually checking that the Finder badges change after switching branches or committing

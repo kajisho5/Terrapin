@@ -2,7 +2,7 @@
 
 [日本語](#開発への参加)
 
-Issues and pull requests are welcome. Terrapin has not been released yet, so replies and merges may take some time.
+Issues and pull requests are welcome. Replies and merges may take some time.
 
 ## Building and testing
 These steps are for a Mac. You need macOS 14 or later, Xcode and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
@@ -55,7 +55,7 @@ Don't write vulnerabilities in Issues; report them as described in [SECURITY.md]
 
 [English](#contributing)
 
-Issue と Pull Request を歓迎します。まだ公開前なので、返事や取り込みには時間がかかることがあります。
+Issue と Pull Request を歓迎します。返事や取り込みには時間がかかることがあります。
 
 ## ビルドとテスト
 Mac での手順です。macOS 14 以降、Xcode、[XcodeGen](https://github.com/yonaskolb/XcodeGen) が要ります。

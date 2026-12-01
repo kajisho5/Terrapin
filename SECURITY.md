@@ -17,7 +17,7 @@ The Terrapin app, the Finder extension, the background service, and the communic
 By default, Terrapin makes no network requests of its own. The only request it can make by itself is the new-version check, and only if you turn it on (see "Network use" in the README). If you see Terrapin send anything else that you did not start, report it the same way as a vulnerability.
 
 ## Supported versions
-No version has been released yet. After release, only the latest version will be supported.
+Only the latest released version is supported.
 
 ## Responses
 Terrapin is developed by an individual, and replies may take time. No deadline can be promised.
@@ -43,7 +43,7 @@ Terrapin 本体アプリ、Finder 拡張、常駐サービス、それらの通�
 Terrapin は初期設定では自分から通信しません。自分から行える通信は、利用者がオンにしたときの新しいバージョンの確認だけです（README の「通信について」）。利用者が操作していないのに、これ以外の通信が出ているのを見つけたときも、脆弱性と同じ方法で報告してください。
 
 ## 対応するバージョン
-まだ公開したバージョンはありません。公開後は最新のバージョンだけを対象にします。
+公開した最新のバージョンだけを対象にします。
 
 ## 返事について
 個人で開発しており、返事までに時間がかかることがあります。期限は約束できません。

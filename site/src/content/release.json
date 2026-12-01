@@ -1,6 +1,6 @@
 {
   "version": "0.1.0",
-  "status": "unreleased",
+  "status": "released",
   "minimumOS": "14",
   "verifiedOS": ["26.7.2", "15.8.2"],
   "uiLanguages": ["ja", "en", "de", "fr", "es", "zh-Hans", "ko", "pt-BR", "it", "zh-Hant", "ru"],

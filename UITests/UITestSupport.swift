@@ -29,6 +29,18 @@ class TerrapinUITestCase: XCTestCase {
         if let base { try? FileManager.default.removeItem(at: base) }
     }
 
+    /// macOS がほかのアプリの上に出す対話（ローカルネットワークの許可など。`com.apple.UserNotificationCenter` が出す）
+    /// が出ていれば、その文言。無ければ nil。この対話は画面テストのクリックを覆う（Issue #98）。
+    /// 画面一覧（撮った画像に重なると一覧が役に立たない）と、認証の画面テスト（テスト用サーバーが窓を出させていないか）が使う。
+    func systemDialogText() -> String? {
+        let center = XCUIApplication(bundleIdentifier: "com.apple.UserNotificationCenter")
+        guard center.state != .notRunning else { return nil }
+        let dialog = center.dialogs.firstMatch
+        guard dialog.exists else { return nil }
+        let texts = dialog.staticTexts.allElementsBoundByIndex.map(\.label).filter { !$0.isEmpty }
+        return texts.isEmpty ? "（文言を読めない対話）" : texts.joined(separator: " / ")
+    }
+
     /// 起動するときの言語の引数。英語の画面を確かめるテストは `UITestLanguage.english` に変える。
     var launchLanguage: [String] { UITestLanguage.japanese }
 

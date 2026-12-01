@@ -132,15 +132,21 @@ jobs:
             --lifetime 5400 > build/lfs-test-server/server.err 2>&1 &
           for i in $(seq 50); do [ -f build/lfs-test-server/port ] && break; sleep 0.2; done
           echo "port: $(cat build/lfs-test-server/port)"
-      # 認証つきの git の HTTP のテスト用サーバーは、ここではまだ立てない。
-      # 実行機で python のサーバーを裏で動かすと、macOS が「ローカルネットワーク」の許可の窓（Allow "Python" to find devices…）を出し、
-      # 画面テストの操作に重なる（実行 46348467019・46358972920 で確認）。原因の切り分けは別の作業（Issue を参照）で続ける。
-      # それまで AuthenticationUITests の 2 本は、これまでどおり理由を出して飛ばされる。
+      - name: 認証つきの git の HTTP のテスト用サーバーを立てる（画面テストの認証の入力の確認に使う）
+        # LFS のサーバーと同じ理由で、先にここで立てる。127.0.0.1 だけで待ち受ける。使うのは AuthenticationUITests だけだが、
+        # LFS のサーバーと同じく、どの組にも立てる。
+        # 前に普通の裏の処理として立てたときは、macOS が「ローカルネットワーク」の許可の窓（Allow "Python" to find devices…）を
+        # 出し、画面テストの操作に重なった（実行 46348467019・46358972920、Issue #98）。そこでスクリプトは、サーバーを
+        # launchd のデーモンとして動かし（Apple の TN3179 では、launchd のデーモンは自動的に許可される）、待ち受けまで子プロセスを
+        # 作らず、画面テストの前に要求を 1 回通してから窓が出ていないかを確かめる。窓が出たら、この手順を失敗にして画面テストに
+        # 進まない。サーバーが待ち受けないときは進み、認証の 2 本が（飛ばされずに）失敗する。詳しくはスクリプトの先頭。
+        run: ./Scripts/start-http-test-server.sh build/http-test-server
 
       - name: 画面操作のテスト（組 ${{ matrix.group }}）
         # 画面の見た目を撮るテスト（ScreenshotGallery*）は、下の「画面一覧」のジョブで別に動かす（時間がかかるため）。
         env:
           TEST_RUNNER_TERRAPIN_UITEST_LFS_SERVER: ${{ github.workspace }}/build/lfs-test-server
+          TEST_RUNNER_TERRAPIN_UITEST_HTTP_SERVER: ${{ github.workspace }}/build/http-test-server
           UI_TEST_GROUP: ${{ matrix.group }}
         run: |
           arguments="$(python3 -I Scripts/ui-test-groups.py args "$UI_TEST_GROUP")"
@@ -172,12 +178,38 @@ jobs:
               echo "uitest.log が無い（テストを動かす前の手順で止まった）。"
             fi
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: 画面テストのあとに、許可を求める窓が出ていないかを確かめる
+        # テスト用サーバーへの要求（画面テストの中の Push）のときに窓が出た場合も、黙って緑にしない（Issue #98）。
+        # 窓があれば、その文字を記録に出して、この組を失敗にする。記録は成果物の build/http-test-server/dialogs。
+        if: always()
+        run: |
+          set +e
+          ./Scripts/check-system-dialogs.sh build/http-test-server/dialogs after-ui-tests
+          status=$?
+          if [ "$status" -eq 1 ]; then
+            echo "::error::画面テストのあとに、macOS の許可を求める窓が出ていた（Issue #98）"
+            exit 1
+          fi
+          if [ "$status" -ne 0 ]; then
+            echo "::warning::許可を求める窓が出ているかを判定できなかった"
+          fi
+          echo "--- server.err"
+          cat build/http-test-server/server.err 2> /dev/null || true
+      - name: 認証つきの git の HTTP のテスト用サーバーを止める
+        if: always()
+        run: ./Scripts/start-http-test-server.sh --stop
       - name: 確認結果を保存
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: ui-tests-${{ matrix.group }}
-          path: uitest.log
+          path: |
+            uitest.log
+            build/http-test-server/start.log
+            build/http-test-server/server.err
+            build/http-test-server/auth.log
+            build/http-test-server/launchd.plist
+            build/http-test-server/dialogs
           if-no-files-found: warn
 
   # 対応 OS の下限に近い環境での確認（Issue #26）。

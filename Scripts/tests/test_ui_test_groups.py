@@ -142,6 +142,20 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("Scripts/test-git-lfs-server.py", self.ui_tests)
         self.assertIn("TEST_RUNNER_TERRAPIN_UITEST_LFS_SERVER:", self.ui_tests)
 
+    def test_http_server_runs_where_the_authentication_tests_run(self):
+        # 認証の画面テストのサーバーも、LFS のサーバーと同じく、どの組にも立てる（Issue #98）。
+        self.assertIn("AuthenticationUITests", self.classes)
+        start = self.ui_tests.index("./Scripts/start-http-test-server.sh build/http-test-server")
+        tests = self.ui_tests.index("./Scripts/ui-test.sh $arguments")
+        self.assertLess(start, tests)
+        self.assertIn(
+            "TEST_RUNNER_TERRAPIN_UITEST_HTTP_SERVER: ${{ github.workspace }}/build/http-test-server", self.ui_tests
+        )
+        # 画面テストのあとにも、許可を求める窓が出ていないかを確かめ、サーバーを止める。
+        check = self.ui_tests.index("./Scripts/check-system-dialogs.sh build/http-test-server/dialogs after-ui-tests")
+        self.assertLess(tests, check)
+        self.assertIn("./Scripts/start-http-test-server.sh --stop", self.ui_tests)
+
     def test_app_job_builds_for_the_finder_check_without_running_ui_tests(self):
         app = job(self.text, "app")
         build = app.index("./Scripts/ui-test.sh --build-only")

@@ -51,6 +51,66 @@
 			</array>
 		</dict>
 	</array>
+	<key>NSServices</key>
+	<array>
+		<dict>
+			<key>NSMenuItem</key>
+			<dict>
+				<key>default</key>
+				<string>Open Commit in Terrapin</string>
+			</dict>
+			<key>NSMessage</key>
+			<string>openInTerrapin</string>
+			<key>NSPortName</key>
+			<string>Terrapin</string>
+			<key>NSUserData</key>
+			<string>commit</string>
+			<key>NSSendFileTypes</key>
+			<array>
+				<string>public.item</string>
+			</array>
+			<key>NSRequiredContext</key>
+			<dict/>
+		</dict>
+		<dict>
+			<key>NSMenuItem</key>
+			<dict>
+				<key>default</key>
+				<string>Open Diff in Terrapin</string>
+			</dict>
+			<key>NSMessage</key>
+			<string>openInTerrapin</string>
+			<key>NSPortName</key>
+			<string>Terrapin</string>
+			<key>NSUserData</key>
+			<string>diff</string>
+			<key>NSSendFileTypes</key>
+			<array>
+				<string>public.item</string>
+			</array>
+			<key>NSRequiredContext</key>
+			<dict/>
+		</dict>
+		<dict>
+			<key>NSMenuItem</key>
+			<dict>
+				<key>default</key>
+				<string>Open Log in Terrapin</string>
+			</dict>
+			<key>NSMessage</key>
+			<string>openInTerrapin</string>
+			<key>NSPortName</key>
+			<string>Terrapin</string>
+			<key>NSUserData</key>
+			<string>log</string>
+			<key>NSSendFileTypes</key>
+			<array>
+				<string>public.item</string>
+			</array>
+			<key>NSRequiredContext</key>
+			<dict/>
+		</dict>
+	</array>
 	<key>AppGroupIdentifier</key>
 	<string>$(TERRAPIN_APP_GROUP)</string>
 	<key>XPCMachServiceName</key>

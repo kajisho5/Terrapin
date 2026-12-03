@@ -887,10 +887,12 @@ private struct TransferPlanView: View {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 2) {
                         PlanSection(
-                            title: tr("出ていくコミット"), symbol: "arrow.up", commits: plan.outgoing, total: plan.outgoingCount
+                            title: tr("出ていくコミット"), symbol: "arrow.up", commits: plan.outgoing, total: plan.outgoingCount,
+                            identifier: "operation-plan-outgoing"
                         )
                         PlanSection(
-                            title: tr("入ってくるコミット"), symbol: "arrow.down", commits: plan.incoming, total: plan.incomingCount
+                            title: tr("入ってくるコミット"), symbol: "arrow.down", commits: plan.incoming, total: plan.incomingCount,
+                            identifier: "operation-plan-incoming"
                         )
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -916,6 +918,7 @@ private struct TransferPlanSummary: View {
                 Label(tr("出ていく \(plan.outgoingCount) 件"), systemImage: "arrow.up")
                     .accessibilityIdentifier("operation-plan-outgoing")
                 Label(tr("入ってくる \(plan.incomingCount) 件"), systemImage: "arrow.down")
+                    .accessibilityIdentifier("operation-plan-incoming")
                 Text(tr("相手: \(plan.upstream)"))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -929,6 +932,7 @@ private struct TransferPlanSummary: View {
             }
             Button("予定を更新") { Task { await model.loadPlan() } }
                 .controlSize(.small)
+                .accessibilityIdentifier("operation-plan-reload")
         }
         .font(.system(size: 12))
         .padding(.horizontal, 12)
@@ -943,6 +947,8 @@ private struct PlanSection: View {
     let symbol: String
     let commits: [Commit]
     let total: Int
+    /// 画面テストが行を探すための識別子の頭（`<identifier>-subject` を件名に付ける）。
+    let identifier: String
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -956,7 +962,7 @@ private struct PlanSection: View {
                     .foregroundStyle(.tertiary)
             }
             ForEach(commits, id: \.hash) { commit in
-                PlanCommitRow(commit: commit)
+                PlanCommitRow(commit: commit, identifier: identifier + "-subject")
             }
             if total > commits.count {
                 Text(tr("ほか \(total - commits.count) 件"))
@@ -969,6 +975,7 @@ private struct PlanSection: View {
 
 private struct PlanCommitRow: View {
     let commit: Commit
+    let identifier: String
 
     var body: some View {
         HStack(spacing: 8) {
@@ -979,6 +986,7 @@ private struct PlanCommitRow: View {
                 .font(.system(size: 12))
                 .lineLimit(1)
                 .truncationMode(.tail)
+                .accessibilityIdentifier(identifier)
             Spacer(minLength: 0)
         }
         .frame(height: 18)
@@ -1008,6 +1016,7 @@ private struct OperationStatusLabel: View {
                 .accessibilityIdentifier("operation-failed")
         case .cancelled:
             Label("中止しました", systemImage: "stop.circle.fill").foregroundStyle(.orange)
+                .accessibilityIdentifier("operation-cancelled")
         }
     }
 }

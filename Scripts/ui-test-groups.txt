@@ -26,6 +26,8 @@
 1 EnglishUITests
 1 SafeDirectoryUITests
 1 RebaseHookUITests
+1 HistoryRefsFollowUpUITests
+1 MergeRebaseFollowUpUITests
 
 2 SettingsUITests
 2 PanelUITests
@@ -40,5 +42,9 @@
 2 CommitPushUITests
 2 ClipboardAndStashPatchUITests
 2 DiffOptionsUITests
+2 TransferFollowUpUITests
+2 CommitDetailsUITests
+2 FileOperationsFollowUpUITests
+2 StatusMenuUITests
 
 3 *

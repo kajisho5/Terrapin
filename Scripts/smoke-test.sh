@@ -436,6 +436,21 @@ check "ショートカット App の文の日本語の値（Get Repository Statu
   localized_value_is "$APP" ja AppIntents "Get Repository Status" "リポジトリの状態を取得"
 { echo "--- ja.lproj"; ls "$APP/Contents/Resources/ja.lproj"; } >> "$OUT/bundle.txt" 2>&1
 
+echo "== 7i. Finder の「サービス」（Issue #81、docs/DESIGN.md の 2.6）"
+# 宣言（Info.plist の NSServices）と、名前の訳（ServicesMenu.strings）がアプリに入っていること。
+# Finder からサービスを押す操作は、ここでは確かめていない（docs/MANUAL_CHECK.md の 24）。
+services_declared() { # 3 つのサービスが、同じメッセージと Commit・Diff・Log の印で宣言されている
+  local i data
+  for i in 0 1 2; do
+    [ "$(/usr/libexec/PlistBuddy -c "Print :NSServices:${i}:NSMessage" "$APP/Contents/Info.plist" 2>/dev/null)" = "openInTerrapin" ] || return 1
+    data="$(/usr/libexec/PlistBuddy -c "Print :NSServices:${i}:NSUserData" "$APP/Contents/Info.plist" 2>/dev/null)"
+    echo "NSServices ${i}: ${data}"
+  done | tee -a "$OUT/commands.log" | grep -c -E ': (commit|diff|log)$' | grep -qx 3
+}
+check "Info.plist に Commit・Diff・Log のサービスの宣言がある" services_declared
+check "サービスの名前の日本語の値（Open Commit in Terrapin → Terrapin で Commit を開く）" \
+  localized_value_is "$APP" ja ServicesMenu "Open Commit in Terrapin" "Terrapin で Commit を開く"
+
 echo "== 8. 画面キャプチャ（取れた場合のみ）"
 sleep 2
 if screencapture -x "$OUT/screen.png" >> "$OUT/commands.log" 2>&1 && [ -s "$OUT/screen.png" ]; then

@@ -4,6 +4,14 @@
 
 This file records the changes in each released version. Versions follow [SemVer](https://semver.org/). While the version is 0.x, settings and behavior may change.
 
+## Unreleased
+
+### Features
+- Finder's Services menu: "Open Commit in Terrapin", "Open Diff in Terrapin" and "Open Log in Terrapin". They work where the Finder extension's badges and shortcut menu do not appear, such as some synced folders ([#81](https://github.com/kajisho5/Terrapin/issues/81)).
+
+### Fixes
+- Reflog: "Create Branch Here…" in the shortcut menu did nothing. It now asks for a name and creates the branch at that entry, without switching to it, as History does.
+
 ## 0.1.1 (2026-12-01)
 
 ### Fixes
@@ -82,6 +90,14 @@ These are the items from "What hasn't been verified automatically" in `docs/VERI
 [English](#changelog)
 
 このファイルは公開したバージョンごとの変更を記録します。バージョンの付け方は [SemVer](https://semver.org/) です。0.x の間は設定や動きが変わることがあります。
+
+## 未公開
+
+### できること
+- Finder の「サービス」に「Terrapin で Commit を開く」「Terrapin で Diff を開く」「Terrapin で Log を開く」を足した。Finder 拡張のバッジやショートカットメニューが出ない場所（一部の同期フォルダなど）でも使える（[#81](https://github.com/kajisho5/Terrapin/issues/81)）。
+
+### 直したこと
+- Reflog: ショートカットメニューの「ここからブランチを作成...」を押しても何も起きなかった。名前を聞いて、その行のコミットにブランチを作るようにした（履歴と同じく、切り替えはしない）。
 
 ## 0.1.1（2026-12-01）
 

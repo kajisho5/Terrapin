@@ -40,6 +40,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var uiTestAskPassListener: UITestAskPassListener?
     #endif
     private var statusItem: StatusItemController?
+    /// Finder の「サービス」から Commit・Diff・Log を開く受け口（Issue #81、`ServiceMenuProvider`）。
+    private lazy var serviceProvider = ServiceMenuProvider(
+        onOpen: { [weak self] request in self?.receiveServiceRequest(request) },
+        onRefused: { [weak self] item, refusal in self?.showServiceRefusal(item, refusal) }
+    )
     private var pendingURLs: [URL] = []
     private var isHosting = false
     /// git を動かす環境（ログインシェルの PATH と SSH の設定を引き継いだもの）。起動後に初めて要るときに 1 回だけ取り、
@@ -76,9 +81,49 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #endif
         if isAgent {
             startHosting(withListener: true)
+            registerServices(updateList: true)
         } else {
-            // URL で起動された場合、URL の受け取りがこの直後に来ることがあるので少し待つ。
+            registerServices(updateList: false)
+            // URL やサービスで起動された場合、その受け取りがこの直後に来ることがあるので少し待つ。
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { self.handOverToAgent() }
+        }
+    }
+
+    // MARK: - サービス（Finder の「サービス」。Issue #81）
+
+    /// サービスの受け口を登録する。登録した直後から用件が届くことがあるので、受けられる状態になってから呼ぶ（Apple の文書）。
+    /// 常駐が先に登録していれば、システムは常駐に届ける。常駐が動いていなければシステムがアプリを起動し、
+    /// 直接起動の側が受けて、URL と同じ道で常駐へ渡す。
+    /// - Parameter updateList: システムのサービスの一覧を作り直させるか。一覧はログインのときに作られるので、
+    ///   入れたばかりや置き換えたばかりのアプリのサービスは、ログインし直すまで出ないことがある。常駐はログインのときと、
+    ///   アプリを置き換えて登録し直したときに起動するので、そのときに 1 回だけ作り直させる（`NSUpdateDynamicServices`）。
+    private func registerServices(updateList: Bool) {
+        NSApp.servicesProvider = serviceProvider
+        if updateList { NSUpdateDynamicServices() }
+        Log.host.notice("services provider registered (list updated: \(updateList, privacy: .public))")
+    }
+
+    private func receiveServiceRequest(_ request: ActionRequest) {
+        if isHosting {
+            perform(request)
+        } else if let url = request.url {
+            // 直接起動の側。URL で起動されたときと同じく、常駐へ渡す（常駐と話せなければ、このプロセスで開く）。
+            pendingURLs.append(url)
+        } else {
+            Log.host.error("service: the request could not be passed on: \(request.name, privacy: .public)")
+        }
+    }
+
+    /// 受け取った項目では画面を開けない。理由を知らせる（ショートカット App のアクションと同じ文）。
+    private func showServiceRefusal(_ item: ServiceMenuItem, _ refusal: ServiceMenuError) {
+        // 直接起動の側は、用件を渡すとすぐ終了する。知らせを閉じるまで終了を待たせ、設定画面もひとりでに開かない
+        // （ショートカットの操作と同じ仕組み。`forwardAndQuit`）。
+        ShortcutActivity.shared.begin()
+        // サービスの呼び出しにはすぐ返し、知らせは後で出す（呼び出した Finder を待たせない）。
+        DispatchQueue.main.async {
+            NSApp.activate(ignoringOtherApps: true)
+            DailyAlert.notify(title: item.windowName, message: refusal.message)
+            ShortcutActivity.shared.end()
         }
     }
 

@@ -15910,6 +15910,77 @@
         }
       }
     },
+    "ファイルかフォルダの場所を受け取れませんでした。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Speicherort einer Datei oder eines Ordners wurde nicht übergeben."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t get the location of a file or folder."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha recibido la ubicación de un archivo o una carpeta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’obtenir l’emplacement d’un fichier ou d’un dossier."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile ottenere la posizione di un file o di una cartella."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイルかフォルダの場所を受け取れませんでした。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "파일 또는 폴더의 위치를 받지 못했습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível obter o local de um arquivo ou pasta."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось получить расположение файла или папки."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未能获得文件或文件夹的位置。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法取得檔案或檔案夾的位置。"
+          }
+        }
+      }
+    },
     "ファイルかフォルダの場所を受け取れませんでした。Finder の項目か、フォルダを選ぶアクションの結果を渡してください。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -31433,6 +31504,77 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法通訊（%@）。"
+          }
+        }
+      }
+    },
+    "選んだ項目が、複数のリポジトリにまたがっています。1 つのリポジトリの中の項目だけを選んでください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die ausgewählten Objekte liegen in mehr als einem Repository. Wähle nur Objekte aus einem Repository aus."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The selected items are in more than one repository. Select only items in one repository."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los elementos seleccionados están en más de un repositorio. Selecciona solo elementos de un repositorio."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les éléments sélectionnés se trouvent dans plusieurs dépôts. Sélectionnez uniquement des éléments d’un même dépôt."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli elementi selezionati si trovano in più di un repository. Seleziona solo elementi di un unico repository."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選んだ項目が、複数のリポジトリにまたがっています。1 つのリポジトリの中の項目だけを選んでください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택한 항목이 여러 저장소에 걸쳐 있습니다. 한 저장소 안의 항목만 선택하십시오."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os itens selecionados estão em mais de um repositório. Selecione apenas itens de um repositório."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выбранные объекты находятся в нескольких репозиториях. Выберите объекты только из одного репозитория."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所选项目位于多个仓库中。请只选择同一个仓库中的项目。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所選項目位於多個版本庫中。請只選擇同一個版本庫中的項目。"
           }
         }
       }

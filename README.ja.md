@@ -136,6 +136,9 @@ brew install xcodegen
 ## ショートカット
 Mac のショートカット App に、Terrapin のアクションが 2 つ出ます。「リポジトリの状態を取得」はブランチ、変更の数、上流との差を返します。「Terrapin の画面を開く」は Commit、Log、Diff などの画面を開きます。コマンドと同じく、するのは状態を読むことと画面を開くことだけで、自分でコミットや Push はしません。ショートカット App からの実行はまだ Mac で確かめていません。使い方は [docs/SHORTCUTS.md](docs/SHORTCUTS.md) にあります。
 
+## サービス
+Finder でファイルやフォルダを Control キーを押しながらクリックし、「サービス」から「Terrapin で Commit を開く」「Terrapin で Diff を開く」「Terrapin で Log を開く」を選べます。監視フォルダの外など、Finder のバッジと Terrapin のメニューが出ないフォルダでも使えます。Finder からの操作はまだ Mac で確かめていません。
+
 ## リポジトリの設定にあるプログラムの扱い
 Terrapin が自分で状態を読むとき（Finder のバッジのため）は、そのリポジトリの設定に書かれたプログラム（`core.fsmonitor` のフック、`filter.<名前>.clean` / `smudge` / `process`）を動かしません。設定の「高速化」タブでそのリポジトリを信頼すれば使うようになり、信頼は Terrapin の設定に保存します。Commit や Pull など自分で始めた操作は、ターミナルの git と同じ動きです。
 
@@ -147,6 +150,7 @@ Terrapin が自分で状態を読むとき（Finder のバッジのため）は�
 - 認証つきの通信（HTTPS のパスワード、ssh の鍵のパスフレーズ、ホスト鍵の確認）
 - アプリを移動・置き換えたときの、常駐サービスの登録し直し
 - ショートカット App からのアクションの実行
+- Finder の「サービス」から画面を開く操作
 - macOS 14 での動作、長時間の安定性
 
 全部の一覧は [docs/VERIFICATION.md](docs/VERIFICATION.md)、人が Mac で確かめる手順は [docs/MANUAL_CHECK.md](docs/MANUAL_CHECK.md) にあります。

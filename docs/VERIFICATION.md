@@ -151,6 +151,7 @@ GitHub Actions、macOS 26、3 CPU、3 回の中央値（事実、2026-11-29 の�
 - **未確認**: Git LFS のロック対象のファイルを、ロックするまで読み取り専用にする設定への対応と、Finder でロック中のファイルに印を付けること（どちらも未実装。Issue #67）。
 - **未確認**: 本物のサーバーを相手にした部分クローン（`--filter=blob:none`）と、そのリポジトリでの Blame・差分の表示・変更内容の検索の待ち時間。自動の確認は一時フォルダのリポジトリを `file://` のリモートに見立てたものだけです。
 - **未確認**: ショートカット App のアクション（Issue #90）の Mac での動き。Mac でのビルドもまだです。Linux では、用件の組み立て・状態の読み方・文のテスト（`ShortcutActionsTests` の 16 本、`ShortcutActivityTests` の 4 本）と、2 つの表の検査（`check-localization.py`）が通っています。確かめていないことの一覧は `docs/SHORTCUTS.md` の「まだ確かめていないこと」、手順は `MANUAL_CHECK.md` の 20 です。
+- **未確認**: Finder の「サービス」から Commit・Diff・Log を開く操作（Issue #81）の Mac での動き。Mac でのビルドもまだです。Linux では、受け取ったパスから用件を作る部分のテスト（`ServiceMenuActionsTests`）と、名前の表の検査（`check-localization.py`）が通っています。手順は `MANUAL_CHECK.md` の 24 です。
 - **未確認**: 定期的な手入れ（`git maintenance`）を本物の launchd に登録して、実際に定期実行されること。自動の確認では launchctl を、引数を書き留めるだけのスクリプトに置き換えています（git の公式のテストと同じ `GIT_TEST_MAINT_SCHEDULER`）。手順は `docs/MANUAL_CHECK.md` の 19 にあります。
 - Developer ID 署名・公証つきの dmg の作成と、その dmg から起動したアプリでの疎通確認は、配布用の手順（release）を手動で 1 回実行して成功しています（実行 46270259811、2026-11-29。「署名と公証」と「署名済みアプリの疎通確認」が成功。Phase 2 の時点のアプリ）。**未確認**: その後の変更を含む今のアプリでの再確認、タグを打ってリリースの下書きができるまでの流れ。
 

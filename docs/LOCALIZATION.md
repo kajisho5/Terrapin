@@ -111,6 +111,12 @@ Xcode はこれを `.stringsdict` にし（https://developer.apple.com/documenta
 - 失敗の理由と要約の文は TerrapinCore の中の文なので、今までどおり `tr()` を通す（表は `TerrapinCore`、鍵は日本語）。
 - 根拠にした Apple の文書は `docs/SHORTCUTS.md` の「作りと根拠」。
 
+### Finder の「サービス」の名前（鍵が英語の表）
+Finder の「サービス」に出る名前（`docs/DESIGN.md` の 2.6）は、`App/Resources/Localization/ServicesMenu.xcstrings` に入れる。
+- 鍵は Info.plist の `NSServices` の `NSMenuItem` の `default` の文（英語）。macOS は `ServicesMenu.strings` の、この鍵で訳を引く。表の名前（ファイル名）は Apple が決めたもの。
+- 画面の名前（Commit、Diff、Log）は、どの言語でも英語のまま。
+- `check-localization.py` が、Info.plist の宣言と表を突き合わせる（英語の値は鍵と同じ、全部の言語に訳がある、使っていない鍵が無い）。
+
 ### Swift パッケージの中の文字列
 パッケージ（TerrapinCore・TerrapinIPC）は表を持たない。`tr` は `Bundle.main.localizedString(forKey:value:nil, table:)` で、
 **動いているアプリ（または Finder 拡張）の束**の表を引く。表に無い鍵は鍵のまま返る（公式:「If key is not found and value is nil or an

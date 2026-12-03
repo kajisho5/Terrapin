@@ -496,6 +496,91 @@ class AppIntentsTests(unittest.TestCase):
         self.assertEqual(len(errors), 3, errors)
 
 
+class ServicesMenuTests(unittest.TestCase):
+    """Finder の「サービス」の名前（Info.plist の NSServices と ServicesMenu.xcstrings。鍵は英語）の確かめ方。"""
+
+    SERVICE = """\t\t<dict>
+\t\t\t<key>NSMenuItem</key>
+\t\t\t<dict>
+\t\t\t\t<key>default</key>
+\t\t\t\t<string>{title}</string>
+\t\t\t</dict>
+\t\t\t<key>NSMessage</key>
+\t\t\t<string>openInTerrapin</string>
+{context}\t\t</dict>
+"""
+    CONTEXT = "\t\t\t<key>NSRequiredContext</key>\n\t\t\t<dict/>\n"
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.saved = cl.ROOT
+        cl.ROOT = self.dir
+        os.makedirs(os.path.join(self.dir, os.path.dirname(cl.SERVICES_PLIST)))
+        self.write_plist(("Open Commit in Terrapin", True))
+
+    def tearDown(self):
+        cl.ROOT = self.saved
+        shutil.rmtree(self.dir)
+
+    def write_plist(self, *services):
+        body = "".join(
+            self.SERVICE.format(title=title, context=self.CONTEXT if has_context else "") for title, has_context in services
+        )
+        text = PLIST.replace("</dict>\n</plist>", f"\t<key>NSServices</key>\n\t<array>\n{body}\t</array>\n</dict>\n</plist>")
+        with open(os.path.join(self.dir, cl.SERVICES_PLIST), "w", encoding="utf-8") as handle:
+            handle.write(text)
+
+    def titles(self):
+        return {"Open Commit in Terrapin": entry({"en": "Open Commit in Terrapin", "ja": "Terrapin で Commit を開く"})}
+
+    def check(self, strings=None, languages=("en", "ja")):
+        if strings is not None:
+            cl.save_catalog(cl.SERVICES_MENU_TABLE, {"sourceLanguage": "en", "strings": strings, "version": "1.0"})
+        errors = []
+        count = cl.check_services_menu(errors, list(languages))
+        return errors, count
+
+    def test_complete_table_passes(self):
+        errors, count = self.check(self.titles())
+        self.assertEqual(errors, [])
+        self.assertEqual(count, 1)
+
+    def test_missing_table_fails(self):
+        errors, count = self.check()
+        self.assertIsNone(count)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("表が無い", errors[0])
+
+    def test_missing_unused_and_untranslated_names_fail(self):
+        self.write_plist(("Open Commit in Terrapin", True), ("Open Log in Terrapin", True))
+        titles = self.titles()
+        titles["Open Blame in Terrapin"] = entry({"en": "Open Blame in Terrapin", "ja": "Terrapin で Blame を開く"})
+        errors, _ = self.check(titles, languages=("en", "ja", "de"))
+        text = "\n".join(errors)
+        self.assertIn("鍵が無い", text)
+        self.assertIn("使われていない鍵: 'Open Blame in Terrapin'", text)
+        self.assertIn("de の訳が無い", text)
+
+    def test_english_value_must_equal_the_key_and_others_must_not_be_japanese(self):
+        values = {"en": "Commit in Terrapin", "ja": "Terrapin で Commit を開く", "de": "Commit を開く"}
+        errors, _ = self.check({"Open Commit in Terrapin": entry(values)}, languages=("en", "ja", "de"))
+        text = "\n".join(errors)
+        self.assertIn("英語の値を鍵と同じにする", text)
+        self.assertIn("de の値にかながある", text)
+
+    def test_declaration_needs_the_required_context(self):
+        self.write_plist(("Open Commit in Terrapin", False))
+        errors, _ = self.check(self.titles())
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("NSRequiredContext が無い", errors[0])
+
+    def test_slash_is_refused(self):
+        self.write_plist(("Terrapin/Commit", True))
+        errors, _ = self.check({"Terrapin/Commit": entry({"en": "Terrapin/Commit", "ja": "Terrapin/Commit を開く"})})
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("/ は使わない", errors[0])
+
+
 class RepositoryTests(unittest.TestCase):
     def test_this_repository_passes(self):
         out = io.StringIO()

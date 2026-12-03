@@ -12,13 +12,21 @@ final class HistoryRefsFollowUpUITests: TerrapinUITestCase {
     }
 
     /// ブランチ名を聞く確認（`RefPrompts.askText` の NSAlert）に名前を入れて「Create」を押す。
-    /// 入力欄は確認を開いた時点で入力を受け付けている（`initialFirstResponder`）ので、アプリに向けて打つ
-    /// （参照ブラウザの名前変更のテストと同じ打ち方。履歴画面にも入力欄があるため、入力欄を種類で探さない）。
+    /// アプリに向けて打つと、Mac の実行機では文字が確認の入力欄に入らず、空の名前で「Create」を押して
+    /// 聞き直しが続いた（PR #112 の実行 47085378876）。履歴画面にも入力欄があるので、確認の小窓（dialog）の中の
+    /// 入力欄に絞って打つ（`StructureOperationsUITests` のワークツリーのロックの理由と同じ探し方）。
     private func answerBranchNamePrompt(_ name: String, app: XCUIApplication) {
-        let create = app.buttons["Create"].firstMatch
-        XCTAssertTrue(create.waitForExistence(timeout: 15), "ブランチ名を聞く画面が出ない")
-        app.typeText(name)
+        let dialog = app.dialogs.firstMatch
+        XCTAssertTrue(dialog.waitForExistence(timeout: 15), "ブランチ名を聞く画面が出ない")
+        let field = dialog.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "ブランチ名の入力欄が出ない")
+        field.click()
+        field.typeText(name)
+        XCTAssertEqual(field.value as? String, name, "ブランチ名が入力欄に入らない")
+        let create = dialog.buttons["Create"].firstMatch
+        XCTAssertTrue(create.waitForExistence(timeout: 10), "「Create」が出ない")
         create.click()
+        waitUntilGone(dialog)
     }
 
     /// main と feature/payment が枝分かれした状態にする。

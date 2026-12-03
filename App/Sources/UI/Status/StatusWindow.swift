@@ -214,10 +214,13 @@ private struct UpstreamDifference: View {
         if let upstream, let counts {
             HStack(spacing: 6) {
                 Text("↑\(counts.ahead)")
+                    .accessibilityIdentifier("status-ahead")
                 Text("↓\(counts.behind)")
+                    .accessibilityIdentifier("status-behind")
                 Text(upstream)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
+                    .accessibilityIdentifier("status-upstream")
             }
             .font(.system(size: 11, design: .monospaced))
             .help(tr("↑ は \(upstream) へまだ送っていないコミット、↓ は取り込んでいないコミットの数です（最後に Fetch した時点）。"))
@@ -328,6 +331,7 @@ private struct StatusFileRow: View {
                 .font(.system(size: 11))
                 .foregroundStyle(Theme.badgeColor(item.state))
                 .frame(width: 76, alignment: .leading)
+                .accessibilityIdentifier("status-kind-\(item.path)")
         }
         .frame(height: 22)
     }

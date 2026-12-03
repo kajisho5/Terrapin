@@ -42,5 +42,9 @@
 2 CommitPushUITests
 2 ClipboardAndStashPatchUITests
 2 DiffOptionsUITests
+2 TransferFollowUpUITests
+2 CommitDetailsUITests
+2 FileOperationsFollowUpUITests
+2 StatusMenuUITests
 
 3 *

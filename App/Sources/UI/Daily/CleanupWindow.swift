@@ -180,6 +180,7 @@ struct CleanupWindowView: View {
             }
             .pickerStyle(.radioGroup)
             Toggle("フォルダも対象にする（-d）", isOn: $model.includeDirectories)
+                .accessibilityIdentifier("cleanup-include-directories")
             Toggle("サブモジュールの中も対象にする", isOn: $model.includeSubmodules)
                 .accessibilityIdentifier("cleanup-include-submodules")
         }

@@ -148,7 +148,7 @@ final class TransferFollowUpUITests: TerrapinUITestCase {
 
     /// Sync 画面に、出ていくコミットと入ってくるコミット（最後に取得した時点）が件数と件名つきで並ぶ。
     /// 取得し直してから「予定を更新」を押すと、増えた入ってくるコミットが一覧に出る。
-    /// Rebase で Sync すると両方が揃い、もう一度「予定を更新」を押すと、どちらも 0 件になる。
+    /// Rebase で Sync すると両方が揃い、送り先にも届く（実行のあとは予定の一覧を出さない作り）。
     func testSyncPlanListsCommitsAndRefreshes() throws {
         let bare = try makeOriginWithUpstream()
         let teammate = try cloneTeammate(from: bare)
@@ -189,12 +189,7 @@ final class TransferFollowUpUITests: TerrapinUITestCase {
         let head = try gitLine(["rev-parse", "HEAD"])
         XCTAssertEqual(try subjects(), ["Add payment", "Add coupon", "Add cart", "first"], "取り込んだ上に手元のコミットが載ること")
         XCTAssertEqual(try gitLine(["--git-dir", bare.path, "rev-parse", "main"]), head, "Sync で送られていない")
-
-        reload.click()
-        waitForText(anyElement("operation-plan-outgoing", in: window), equals: "出ていく 0 件")
-        waitForText(anyElement("operation-plan-incoming", in: window), equals: "入ってくる 0 件")
-        waitUntil("一覧が空になる") {
-            self.planSubjects("outgoing", in: window).isEmpty && self.planSubjects("incoming", in: window).isEmpty
-        }
+        // 実行のあとは予定の一覧の代わりに実行の記録を出す作り（OperationWindow の body）なので、予定は見ない。
+        XCTAssertFalse(reload.exists, "実行のあとは予定の一覧を出さない")
     }
 }

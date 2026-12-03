@@ -63,6 +63,9 @@ struct CommitOptionsSection: View {
                 }
             }
         }
+        // 子の部品（Sign-off など）の識別子を残す。これが無いと、まとまりの識別子が子に上書きされ、
+        // 画面テストから commit-signoff などが見つからなかった（PR #112 の実行 47085378876）。
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("commit-options")
     }
 }

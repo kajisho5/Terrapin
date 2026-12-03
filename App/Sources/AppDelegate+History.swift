@@ -97,7 +97,7 @@ extension AppDelegate {
 
     // MARK: - Reflog
 
-    /// - Parameter onCreateBranch: 「ここからブランチを作成...」が選ばれたとき（引数はハッシュ）。nil ならログに残すだけ。
+    /// - Parameter onCreateBranch: 「ここからブランチを作成...」が選ばれたとき（引数はハッシュ）。nil なら名前を聞いてその場で作る。
     func showReflog(for request: ActionRequest, onCreateBranch: ((String) -> Void)? = nil) {
         guard let context = repositoryContext(for: request) else { return }
         showReflog(root: context.root, runner: context.runner, onCreateBranch: onCreateBranch)
@@ -106,9 +106,25 @@ extension AppDelegate {
     func showReflog(root: String, runner: GitRunner, onCreateBranch: ((String) -> Void)? = nil) {
         let name = (root as NSString).lastPathComponent
         let model = ReflogWindowModel(root: root, runner: runner)
+        let queue = writeQueue
         let createBranch: (String) -> Void = onCreateBranch ?? { hash in
-            let short = HistoryDisplay.shortHash(hash)
-            Log.host.notice("create branch requested from reflog: \(short, privacy: .public)")
+            // 履歴画面の「このコミットからブランチを作成...」と同じく、名前を聞いて作る（作ったブランチには切り替えない）。
+            Task { @MainActor in
+                let found: [Commit]
+                do {
+                    found = try await LogService(runner: runner).commits(root: root, query: LogQuery(scope: .ref(hash), maxCount: 1))
+                } catch {
+                    HistoryAlerts.showError(title: tr("ブランチを作成できませんでした"), text: CommitWindowModel.describe(error))
+                    return
+                }
+                guard let commit = found.first else {
+                    HistoryAlerts.showError(
+                        title: tr("ブランチを作成できませんでした"), text: tr("「\(hash)」に当たるコミットが見つかりません。")
+                    )
+                    return
+                }
+                await LogCommitActions.createBranch(at: commit, root: root, runner: runner, queue: queue, onCreated: {})
+            }
         }
         dialogs.show(
             key: "reflog:\(root)", title: "Reflog — \(name)",

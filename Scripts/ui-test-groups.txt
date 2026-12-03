@@ -26,6 +26,8 @@
 1 EnglishUITests
 1 SafeDirectoryUITests
 1 RebaseHookUITests
+1 HistoryRefsFollowUpUITests
+1 MergeRebaseFollowUpUITests
 
 2 SettingsUITests
 2 PanelUITests

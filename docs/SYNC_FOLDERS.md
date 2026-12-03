@@ -63,6 +63,7 @@ Issue #35「Dropbox・iCloud Drive など他アプリのバッジと重なる場
 作ったもの:
 - `Packages/TerrapinCore/Sources/TerrapinCore/SyncFolderRules.swift`: パスがホームの `Library/Mobile Documents`、`Library/CloudStorage/<名前>`、`Dropbox` の中か、それらを中に含むかを返す。大文字小文字は区別しない。シンボリックリンクは呼び出し側の正規化（`PathKey.normalize`）で解決した先で判定する。
 - 設定の「フォルダ」タブの各行の下に注意（`settings-folder-sync-note-<パス>`）。
+- Finder Sync 拡張が働かないフォルダでも Commit・Diff・Log を開ける Finder の「サービス」（Issue #81、`docs/DESIGN.md` の 2.6）。
 
 やらなかったこと（事実が足りないため）:
 - Issue の案にある「重なっているフォルダでも、ショートカットメニューは使える」という案内。File Provider の中では Finder Sync 拡張そのものが働かない見込みとの説明があり、メニューだけ使えるという資料は見つからなかった。

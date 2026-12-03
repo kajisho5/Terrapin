@@ -341,6 +341,21 @@ chmod +x .git/hooks/pre-commit
 - [ ] mirror のリモートを足した場合を試す。ファイルを書き換えてから Hard で Reset し、`git remote add --mirror=push backup <別の bare のリポジトリ>` を実行して窓を開く。「mirror のリモート（backup）があり」で始まる知らせと「控えの参照を消す…」が出る。押して確認に答えると、`git for-each-ref refs/terrapin` が何も出さなくなる。
 - うまくいかないとき: 窓に出た文と、`git reflog -5`、`git status --short`、`git for-each-ref refs/heads refs/stash refs/terrapin` の出力を末尾に書く。
 
+## 24. Finder の「サービス」
+項目 4 のフォルダ（リポジトリ）と、監視フォルダの外に作った別のリポジトリを使う。仕組みは `docs/DESIGN.md` の 2.6。
+- [ ] Terrapin を入れた（置き換えた）あと、一度開く。Finder でリポジトリの中のファイルを Control キーを押しながらクリックし、ショートカットメニューの「サービス」（項目が少ないときは「クイックアクション」の並びの下）を開く。「Terrapin で Commit を開く」「Terrapin で Diff を開く」「Terrapin で Log を開く」が出る（英語の Mac では「Open Commit in Terrapin」など）。出ないときはログアウトしてログインし直してから見る。どちらで出たかを末尾に書く。
+- [ ] 出ないときはターミナルで `/System/Library/CoreServices/pbs -dump_pboard | grep -c openInTerrapin` を実行し、出た数を末尾に書く。システムの設定の「キーボード」→「キーボードショートカット」→「サービス」で、3 つの項目が入になっているかも書く。
+- [ ] 項目 4 のフォルダの、書き換えたファイルで「Terrapin で Commit を開く」を押す。「Commit — <フォルダ名>」の窓が開く。コミットは作られない（`git log` の件数が変わらない）。
+- [ ] 同じファイルで「Terrapin で Diff を開く」を押すと、そのファイルの差分の窓が開く。「Terrapin で Log を開く」を押すと、そのファイルの履歴の窓が開く。
+- [ ] 監視フォルダの外のリポジトリ（Terrapin のバッジが出ないフォルダ）でも、同じ 3 つが開く。iCloud Drive の中にリポジトリがあれば、そこでも試して末尾に書く。
+- [ ] リポジトリでないフォルダ（書類フォルダなど）のファイルで「Terrapin で Log を開く」を押す。「Git のリポジトリの中ではありません」とそのファイルの場所が出て、画面は開かない。
+- [ ] 一覧の表示で 2 つのリポジトリのフォルダを開き、両方のファイルを選んで「Terrapin で Commit を開く」を押す。「複数のリポジトリにまたがっています」と出て、画面は開かない。
+- [ ] リポジトリの最上位のフォルダで「Terrapin で Diff を開く」を押す。Diff にはリポジトリの中のファイルかフォルダを渡すように、という理由が出る。
+- [ ] どの操作でも、Terrapin の設定画面がひとりでに開かない。メニューバーの亀のアイコンが 2 つにならない。
+- [ ] メニューバーの亀のアイコンから Terrapin を終了し、「Terrapin で Commit を開く」をもう一度押す。Commit の窓が開いたか、何も起きなかったかを末尾に書く。リポジトリの外のファイルで押したときに、理由の窓が出たかどうかも書く。
+- [ ] 確認用の Mac で、許可を求めるダイアログ（ローカルネットワークなど）が出ない。
+- うまくいかないとき: 出た文と、`log show --last 5m --predicate 'subsystem == "com.seventh-well.terrapin"'` の `service` を含む行を末尾に書く。
+
 ## 結果の記入欄
 | 項目 | 内容 |
 |---|---|

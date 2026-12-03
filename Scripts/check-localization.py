@@ -32,10 +32,14 @@
        どの言語にも同じものが要る）。
      - 呼び出しのフレーズ（アプリの名前の差し込み .applicationName を含む文）が AppShortcuts.xcstrings に
        全部の言語であり、どのフレーズにも ${applicationName} がちょうど 1 つある。
+  7. Finder の「サービス」に出る項目の名前（App の Info.plist の NSServices の NSMenuItem）。鍵は英語の名前で、
+     ServicesMenu.xcstrings に全部の言語である（英語の値は鍵と同じ。macOS が ServicesMenu.strings で訳を引く）。
+     どのサービスにも NSMessage と NSRequiredContext がある（NSRequiredContext が無いとメニューに出ない。Apple の文書）。
 """
 
 import json
 import os
+import plistlib
 import re
 import sys
 
@@ -62,6 +66,9 @@ APP_INTENTS_TABLE_NAME = "AppIntents"
 APP_INTENTS_TABLE = "App/Resources/Localization/AppIntents.xcstrings"
 APP_SHORTCUTS_TABLE = "App/Resources/Localization/AppShortcuts.xcstrings"
 APPLICATION_NAME_TOKEN = "${applicationName}"
+# Finder の「サービス」の名前（Issue #81）。表の名前（ファイル名）は Apple の決まり（ServicesMenu.strings）。
+SERVICES_PLIST = "App/Resources/Info.plist"
+SERVICES_MENU_TABLE = "App/Resources/Localization/ServicesMenu.xcstrings"
 # 開発言語（訳の無い言語の Mac で出る言語）。表の sourceLanguage もこれ。
 SOURCE_LANGUAGE = "en"
 # 鍵を書いている言語（コードの中の文字列）。この言語の値は鍵と同じにする。
@@ -733,6 +740,62 @@ def check_app_intents(errors, languages):
     return counts
 
 
+def services_menu_titles(errors):
+    """Info.plist の NSServices から、メニューに出る名前を集める {名前: どこ}。宣言の形も確かめる。"""
+    path = os.path.join(ROOT, SERVICES_PLIST)
+    if not os.path.exists(path):
+        return {}
+    with open(path, "rb") as handle:
+        services = plistlib.load(handle).get("NSServices", [])
+    titles = {}
+    for index, service in enumerate(services):
+        where = f"{SERVICES_PLIST} の NSServices[{index}]"
+        title = (service.get("NSMenuItem") or {}).get("default")
+        if not title:
+            errors.append(f"{where}: NSMenuItem の default が無い")
+            continue
+        if not service.get("NSMessage"):
+            errors.append(f"{where}: NSMessage が無い（{title!r}）")
+        if "NSRequiredContext" not in service:
+            errors.append(f"{where}: NSRequiredContext が無い（無いとメニューに出ない。空でよい）（{title!r}）")
+        if "/" in title:
+            errors.append(f"{where}: 名前に / は使わない（/ より前は捨てられる）: {title!r}")
+        titles.setdefault(title, where)
+    return titles
+
+
+def check_services_menu(errors, languages):
+    """Finder の「サービス」の名前の表を確かめる。確かめた鍵の数を返す（サービスが無ければ None）。"""
+    used = services_menu_titles(errors)
+    catalog = load_catalog(SERVICES_MENU_TABLE)
+    table = SERVICES_MENU_TABLE
+    if catalog is None:
+        if used:
+            errors.append(f"{table}: 表が無い（鍵 {len(used)} 個）")
+        return None
+    if catalog.get("sourceLanguage") != SOURCE_LANGUAGE:
+        errors.append(f"{table}: sourceLanguage が {SOURCE_LANGUAGE} ではない")
+    strings = catalog.get("strings", {})
+    for key in sorted(set(strings) - set(used)):
+        errors.append(f"{table}: 使われていない鍵: {key!r}")
+    for key, where in sorted(used.items()):
+        entry = strings.get(key)
+        if entry is None:
+            errors.append(f"{table}: 鍵が無い（{where}）: {key!r}")
+            continue
+        if entry.get("extractionState") != "manual":
+            errors.append(f"{table}: {key!r} の extractionState を manual にする（{where}）")
+        localizations = entry.get("localizations", {})
+        for language in sorted(set(localizations) - set(languages)):
+            errors.append(f"{table}: 対応していない言語 {language} の値がある（{where}）: {key!r}")
+        for language in languages:
+            u = (localizations.get(language) or {}).get("stringUnit") or {}
+            if u.get("value") and u.get("state") != "translated":
+                errors.append(f"{table}: {language} の状態が translated ではない（{where}）: {key!r}")
+            check_intent_value(table, key, language, u.get("value"), where, errors)
+    return len(used)
+
+
 def plist_strings(path):
     """Info.plist から <key>…</key><string>…</string> の組を読む。"""
     with open(path, encoding="utf-8") as handle:
@@ -817,9 +880,10 @@ def add_language(language):
                 localizations[language] = {"stringUnit": {"state": "new", "value": ""}}
                 count += 1
         save_catalog(table, catalog)
-    # ショートカット App の 2 つの表（鍵は英語）。フレーズの表は形が違う（stringSet）。
+    # 鍵が英語の表（ショートカット App の 2 つと、サービスの名前）。フレーズの表は形が違う（stringSet）。
     for table, empty in (
         (APP_INTENTS_TABLE, {"stringUnit": {"state": "new", "value": ""}}),
+        (SERVICES_MENU_TABLE, {"stringUnit": {"state": "new", "value": ""}}),
         (APP_SHORTCUTS_TABLE, {"stringSet": {"state": "new", "values": []}}),
     ):
         catalog = load_catalog(table)
@@ -856,6 +920,9 @@ def main(argv):
     check_info_plists(errors, languages)
     check_development_region(errors, languages)
     intent_counts = check_app_intents(errors, languages)
+    services_count = check_services_menu(errors, languages)
+    if services_count is not None:
+        intent_counts[SERVICES_MENU_TABLE] = services_count
     tables = {}
     for finding in findings:
         tables.setdefault(finding.table, set()).add(finding.key)

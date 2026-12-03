@@ -36,6 +36,7 @@ Finder 上のアイコンバッジ（状態表示）とショートカットメ�
 - 合わせる前の競合の知らせ（6.6）。
 - コマンドラインの `terrapin`（2.4。使い方は `docs/CLI.md`）。
 - ショートカット App のアクション（2.5。使い方は `docs/SHORTCUTS.md`）。
+- Finder の「サービス」から Commit・Diff・Log を開く操作（2.6）。
 - 画面の言葉の英語化（8.6。進め方は `docs/LOCALIZATION.md`）。
 
 作らないもの:
@@ -164,6 +165,17 @@ Finder 拡張（サンドボックス。軽い。Git を実行しない）
 - 直接起動されたプロセス（2.3）は、ショートカットの操作が動いている間は終了を待ち、操作がすでに始まっていれば設定画面を開かない（TerrapinCore の `ShortcutActivity`）。
 - 文言は、鍵が英語の 2 つの表（`AppIntents.xcstrings`、`AppShortcuts.xcstrings`）に 11 言語で入れる（8.6）。
 - 疎通確認（`Scripts/smoke-test.sh` の 7h）が、出来上がったアプリに App Intents の情報（`Metadata.appintents`）と 2 つのアクションの名前が入っていることを確かめる。ショートカット App からの実行は自動では確かめていない（**未確認**。手順は `MANUAL_CHECK.md` の 20）。
+
+### 2.6 Finder の「サービス」
+Finder で項目を Control キーを押しながらクリックし、「サービス」から Commit・Diff・Log の画面を開く操作（Issue #81）。Finder Sync 拡張のバッジとメニューが出ないフォルダ（同期アプリのフォルダや、監視フォルダの外）でも使える。新しい画面は無く、既存の画面を開くだけ。
+- 宣言: `App/Resources/Info.plist` の `NSServices` に 3 つ。名前は「Open Commit in Terrapin」「Open Diff in Terrapin」「Open Log in Terrapin」（画面の名前は、どの言語でも英語のまま）。どれも `NSMessage` は `openInTerrapin`、`NSUserData` は `commit`・`diff`・`log`、`NSSendFileTypes` は `public.item`（ファイルとフォルダ）、`NSRequiredContext` は空。`NSRequiredContext` が無いと、登録はされてもメニューに出ない。
+- 名前の訳: macOS は `ServicesMenu.strings` から引く（鍵は `NSMenuItem` の `default` の文）。`App/Resources/Localization/ServicesMenu.xcstrings` に 11 言語で入れ、ビルドで各言語の `ServicesMenu.strings` になる。`check-localization.py` が、Info.plist の宣言と表を突き合わせる。
+- 受け取るコード: `App/Sources/ServiceMenuProvider.swift`（`NSApp.servicesProvider`）。受け取ったファイルの URL から用件を作るのは TerrapinCore の `Services/ServiceMenuActions.swift` で、Linux のテストがある。パスの扱いはコマンドラインの `terrapin <操作名> <パス>...` と同じ。
+- 受けないもの: リポジトリの外の項目、2 つ以上のリポジトリにまたがる選択、Diff にリポジトリの最上位のフォルダだけを渡したとき。理由を知らせる窓（`DailyAlert.notify`）を出し、画面は開かない。文はショートカット App のアクションと同じものを使う。
+- 届く先: 常駐が登録していれば、システムは常駐に届ける。常駐が動いていなければ、システムがアプリを起動する。直接起動の側（2.3）は URL と同じ道で常駐へ渡し、断る知らせを閉じるまでは終了しない（`ShortcutActivity`）。
+- 一覧の作り直し: システムのサービスの一覧はログインのときに作られる。入れたばかりのアプリのサービスが出るよう、常駐は起動のときに `NSUpdateDynamicServices()` を 1 回呼ぶ。通信はしない。
+- 根拠（Apple の Services Implementation Guide）: 宣言の項目は https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/SysServices/Articles/properties.html 、受け取るオブジェクトの登録と一覧の作り直しは https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/SysServices/Articles/providing.html 。
+- **未確認**: Finder から押したときの動き。サービスを押す操作は画面操作のテストにできないため、手順は `MANUAL_CHECK.md` の 24。
 
 ## 3. macOS 特有の制約と必須回避策（Must-Follow Rules）
 
@@ -683,7 +695,7 @@ Terrapin/
 +- App/
 |  +- Sources/        AppDelegate*, RepositoryStore, XPCServer, FSEventsMonitor, AgentRegistrar,
 |  |                  CommandLineTools, Preferences, UpdateNotifier, UI/, Settings/, AskPass/,
-|  |                  Shortcuts/（ショートカット App のアクション。2.5）
+|  |                  Shortcuts/（ショートカット App のアクション。2.5）、ServiceMenuProvider（2.6）
 |  +- Resources/      Info.plist, Terrapin.entitlements, LaunchAgent.plist.template, Assets.xcassets,
 |                     Localization/
 +- FinderSyncExtension/

@@ -282,6 +282,7 @@ private struct BisectProgressView: View {
             if let left = step.revisionsLeft, let steps = step.estimatedSteps {
                 Text(BisectDisplay.progressText(revisionsLeft: left, estimatedSteps: steps))
                     .font(.system(size: 12))
+                    .accessibilityIdentifier("bisect-progress")
             }
             Text("作業ツリーはこのコミットに切り替わっています。動作を確かめて、判定してください。")
                 .font(.system(size: 11))

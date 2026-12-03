@@ -4856,6 +4856,77 @@
         }
       }
     },
+    "SSH のパスワードが受け付けられませんでした。リモートの URL のユーザー名とパスワードを確かめて、もう一度実行してください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das SSH-Passwort wurde nicht akzeptiert. Prüfe den Benutzernamen in der Remote-URL und das Passwort und versuche es dann erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The SSH password wasn’t accepted. Check the user name in the remote URL and the password, then try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha aceptado la contraseña SSH. Comprueba el nombre de usuario de la URL del remoto y la contraseña, y vuelve a intentarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le mot de passe SSH n’a pas été accepté. Vérifiez le nom d’utilisateur dans l’URL du dépôt distant et le mot de passe, puis réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La password SSH non è stata accettata. Controlla il nome utente nell’URL del remoto e la password, poi riprova."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH のパスワードが受け付けられませんでした。リモートの URL のユーザー名とパスワードを確かめて、もう一度実行してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 암호가 수락되지 않았습니다. 리모트 URL의 사용자 이름과 암호를 확인한 다음 다시 실행하십시오."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A senha SSH não foi aceita. Verifique o nome de usuário na URL do remoto e a senha; depois tente novamente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH-пароль не принят. Проверьте имя пользователя в URL внешнего репозитория и пароль, затем повторите попытку."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 密码未被接受。请检查远程仓库 URL 中的用户名和密码，然后再试一次。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 密碼未被接受。請檢查遠端版本庫 URL 中的使用者名稱和密碼，然後再試一次。"
+          }
+        }
+      }
+    },
     "SSH の確認" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7763,6 +7834,77 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此版本庫有鏡像（mirror）遠端版本庫（%@）。Push 會把 Terrapin 為還原已刪除分支而保留的參照（refs/terrapin/undo/ 下的 %@ 個）一併傳送，因此已停止 Push。刪除這些參照後即可 Push。刪除後，待 Git 清理完成（大約兩週後），可能無法還原已刪除的分支。若要刪除，請在終端機中執行："
+          }
+        }
+      }
+    },
+    "ssh がパスフレーズなどを聞く窓を開けませんでした。鍵のパスフレーズが要るなら、ターミナルで ssh-add を実行して鍵を読み込んでから、もう一度実行してください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ssh konnte das Fenster für die Abfrage der Passphrase oder anderer Eingaben nicht öffnen. Wenn der Schlüssel eine Passphrase braucht, lade ihn im Terminal mit ssh-add und versuche es dann erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ssh couldn’t open the window that asks for the passphrase or other input. If the key needs a passphrase, run ssh-add in Terminal to load the key, then try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ssh no ha podido abrir la ventana que pide la frase de contraseña u otros datos. Si la clave necesita frase de contraseña, ejecuta ssh-add en Terminal para cargarla y vuelve a intentarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ssh n’a pas pu ouvrir la fenêtre qui demande la phrase de passe ou d’autres informations. Si la clé nécessite une phrase de passe, exécutez ssh-add dans Terminal pour la charger, puis réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ssh non è riuscito ad aprire la finestra che chiede la passphrase o altri dati. Se la chiave richiede una passphrase, esegui ssh-add nel Terminale per caricarla, poi riprova."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ssh がパスフレーズなどを聞く窓を開けませんでした。鍵のパスフレーズが要るなら、ターミナルで ssh-add を実行して鍵を読み込んでから、もう一度実行してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ssh가 암호 문구 등을 묻는 창을 열지 못했습니다. 키에 암호 문구가 필요하다면 터미널에서 ssh-add를 실행해 키를 불러온 다음 다시 실행하십시오."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O ssh não conseguiu abrir a janela que pede a frase-senha ou outras informações. Se a chave precisar de frase-senha, execute ssh-add no Terminal para carregá-la; depois tente novamente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ssh не удалось открыть окно запроса парольной фразы или других данных. Если ключу нужна парольная фраза, загрузите его в Терминале через ssh-add и повторите попытку."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ssh 无法打开询问密码短语等信息的窗口。如果密钥需要密码短语，请在“终端”中运行 ssh-add 载入密钥后再试一次。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ssh 無法打開詢問密語等資訊的視窗。如果金鑰需要密語，請在「終端機」中執行 ssh-add 載入金鑰後再試一次。"
           }
         }
       }
@@ -24501,6 +24643,219 @@
         }
       }
     },
+    "接続先のホストにつながりませんでした。ネットワークにつながっているかと、リモートの URL のホスト名とポートを確かめてください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Verbindung zum Host möglich. Prüfe, ob du mit dem Netzwerk verbunden bist, sowie Hostnamen und Port in der Remote-URL."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t connect to the host. Check that you’re connected to the network, and check the host name and port in the remote URL."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha podido conectar con el host. Comprueba que estás conectado a la red, y el nombre del host y el puerto de la URL del remoto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de se connecter à l’hôte. Vérifiez que vous êtes connecté au réseau, ainsi que le nom d’hôte et le port dans l’URL du dépôt distant."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile connettersi all’host. Controlla di essere connesso alla rete e verifica il nome host e la porta nell’URL del remoto."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接続先のホストにつながりませんでした。ネットワークにつながっているかと、リモートの URL のホスト名とポートを確かめてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "호스트에 연결할 수 없습니다. 네트워크에 연결되어 있는지, 리모트 URL의 호스트 이름과 포트를 확인하십시오."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível conectar ao host. Verifique se você está conectado à rede e confira o nome do host e a porta na URL do remoto."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось подключиться к узлу. Проверьте подключение к сети, а также имя узла и порт в URL внешнего репозитория."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法连接到主机。请确认已连接网络，并检查远程仓库 URL 中的主机名和端口。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法連線到主機。請確認已連線網路，並檢查遠端版本庫 URL 中的主機名稱和連接埠。"
+          }
+        }
+      }
+    },
+    "接続先のホストの鍵が、前に信頼したものから変わっています。接続先に鍵を変えたかを確かめ、変えたと分かったときだけ ~/.ssh/known_hosts の古い行を消してください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Hostschlüssel des Hosts, mit dem du dich verbindest, hat sich seit deinem letzten Vertrauen geändert. Frag beim Host nach, ob der Schlüssel geändert wurde, und entferne die alte Zeile aus ~/.ssh/known_hosts nur, wenn du das sicher weißt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The host key of the host you’re connecting to has changed since you last trusted it. Ask the host whether it changed its key, and remove the old line from ~/.ssh/known_hosts only if you know it did."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La clave del host al que te conectas ha cambiado desde que confiaste en él. Pregunta al host si cambió su clave y elimina la línea antigua de ~/.ssh/known_hosts solo si sabes que lo hizo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La clé de l’hôte auquel vous vous connectez a changé depuis que vous lui avez fait confiance. Demandez à l’hôte s’il a changé sa clé, et supprimez l’ancienne ligne de ~/.ssh/known_hosts seulement si vous en êtes sûr."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La chiave dell’host a cui ti stai connettendo è cambiata da quando l’hai considerato affidabile. Chiedi all’host se ha cambiato la chiave e rimuovi la vecchia riga da ~/.ssh/known_hosts solo se ne sei certo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接続先のホストの鍵が、前に信頼したものから変わっています。接続先に鍵を変えたかを確かめ、変えたと分かったときだけ ~/.ssh/known_hosts の古い行を消してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "연결 대상 호스트의 키가 전에 신뢰한 것에서 바뀌었습니다. 연결 대상에 키를 바꿨는지 확인하고, 바꾼 것이 확실할 때만 ~/.ssh/known_hosts의 이전 줄을 삭제하십시오."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A chave do host ao qual você está se conectando mudou desde que você confiou nele. Pergunte ao host se ele trocou a chave e remova a linha antiga de ~/.ssh/known_hosts somente se tiver certeza disso."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ключ узла, к которому вы подключаетесь, изменился с тех пор, как вы ему доверились. Узнайте у владельца узла, менял ли он ключ, и удаляйте старую строку из ~/.ssh/known_hosts, только если знаете это наверняка."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接目标主机的密钥与你之前信任的不同。请向该主机确认是否更换了密钥，仅当确定已更换时，才删除 ~/.ssh/known_hosts 中的旧行。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連線目標主機的金鑰與你之前信任的不同。請向該主機確認是否更換了金鑰，僅當確定已更換時，才刪除 ~/.ssh/known_hosts 中的舊行。"
+          }
+        }
+      }
+    },
+    "接続先のホストを、まだ信頼していません。もう一度実行し、確認に出るホストの鍵の指紋が接続先の公表している値と同じなら、信頼してください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du vertraust dem Host, mit dem du dich verbindest, noch nicht. Versuche es erneut und vertraue dem Host nur, wenn der in der Bestätigung angezeigte Fingerabdruck des Hostschlüssels mit dem vom Host veröffentlichten übereinstimmt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You haven’t trusted the host you’re connecting to yet. Try again, and trust the host only if the host key fingerprint shown in the confirmation matches the one the host publishes."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no confías en el host al que te conectas. Vuelve a intentarlo y confía en él solo si la huella de la clave del host que aparece en la confirmación coincide con la que publica el host."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous ne faites pas encore confiance à l’hôte auquel vous vous connectez. Réessayez et faites-lui confiance uniquement si l’empreinte de la clé de l’hôte affichée dans la confirmation correspond à celle qu’il publie."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non hai ancora considerato affidabile l’host a cui ti stai connettendo. Riprova e consideralo affidabile solo se l’impronta della chiave dell’host mostrata nella conferma corrisponde a quella pubblicata dall’host."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接続先のホストを、まだ信頼していません。もう一度実行し、確認に出るホストの鍵の指紋が接続先の公表している値と同じなら、信頼してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "연결 대상 호스트를 아직 신뢰하지 않았습니다. 다시 실행하고, 확인에 나오는 호스트 키의 지문이 연결 대상이 공개한 값과 같을 때만 신뢰하십시오."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você ainda não confia no host ao qual está se conectando. Tente novamente e confie nele somente se a impressão digital da chave do host mostrada na confirmação for igual à que o host divulga."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вы ещё не доверяете узлу, к которому подключаетесь. Повторите попытку и доверьтесь узлу, только если отпечаток ключа узла в запросе подтверждения совпадает с опубликованным этим узлом."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你尚未信任连接目标主机。请再试一次；仅当确认中显示的主机密钥指纹与该主机公布的值相同时，才信任它。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你尚未信任連線目標主機。請再試一次；僅當確認中顯示的主機金鑰指紋與該主機公布的值相同時，才信任它。"
+          }
+        }
+      }
+    },
     "接続先のホストを信頼しますか" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -24572,73 +24927,73 @@
         }
       }
     },
-    "接続先のホストを確認できませんでした。ホストの鍵の指紋を確かめて信頼するか、" : {
+    "接続先のホスト名が見つかりませんでした。リモートの URL のホスト名と、ネットワークにつながっているかを確かめてください。" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der Host, mit dem du dich verbindest, konnte nicht verifiziert werden. Prüfe den Fingerabdruck des Hostschlüssels und vertraue ihm,"
+            "value" : "Der Hostname wurde nicht gefunden. Prüfe den Hostnamen in der Remote-URL und ob du mit dem Netzwerk verbunden bist."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The host you’re connecting to couldn’t be verified. Check the host key fingerprint and trust it,"
+            "value" : "The host name couldn’t be found. Check the host name in the remote URL and that you’re connected to the network."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se ha podido verificar el host al que te conectas. Comprueba la huella de la clave del host y confía en él,"
+            "value" : "No se ha encontrado el nombre del host. Comprueba el nombre del host de la URL del remoto y que estás conectado a la red."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’hôte auquel vous vous connectez n’a pas pu être vérifié. Vérifiez l’empreinte de la clé de l’hôte et faites-lui confiance,"
+            "value" : "Le nom d’hôte est introuvable. Vérifiez le nom d’hôte dans l’URL du dépôt distant et que vous êtes connecté au réseau."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Non è stato possibile verificare l’host a cui ti stai connettendo. Controlla l’impronta della chiave dell’host e consideralo affidabile,"
+            "value" : "Impossibile trovare il nome host. Controlla il nome host nell’URL del remoto e di essere connesso alla rete."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "接続先のホストを確認できませんでした。ホストの鍵の指紋を確かめて信頼するか、"
+            "value" : "接続先のホスト名が見つかりませんでした。リモートの URL のホスト名と、ネットワークにつながっているかを確かめてください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "연결 대상 호스트를 확인할 수 없습니다. 호스트 키의 지문을 확인하고 신뢰하거나,"
+            "value" : "호스트 이름을 찾을 수 없습니다. 리모트 URL의 호스트 이름과 네트워크에 연결되어 있는지 확인하십시오."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O host ao qual você está se conectando não pôde ser verificado. Verifique a impressão digital da chave do host e confie nele,"
+            "value" : "O nome do host não foi encontrado. Verifique o nome do host na URL do remoto e se você está conectado à rede."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Не удалось проверить узел, к которому вы подключаетесь. Проверьте отпечаток ключа узла и доверьтесь ему,"
+            "value" : "Имя узла не найдено. Проверьте имя узла в URL внешнего репозитория и подключение к сети."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法验证连接目标主机。请确认主机密钥的指纹后信任，"
+            "value" : "找不到主机名。请检查远程仓库 URL 中的主机名，并确认已连接网络。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法驗證連線目標主機。請確認主機金鑰的指紋後信任，"
+            "value" : "找不到主機名稱。請檢查遠端版本庫 URL 中的主機名稱，並確認已連線網路。"
           }
         }
       }
@@ -31646,77 +32001,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請輸入金鑰 %@ 的密語。"
-          }
-        }
-      }
-    },
-    "鍵が変わった理由が分かっているときだけ ~/.ssh/known_hosts の古い行を消してください。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "oder entferne die alte Zeile aus ~/.ssh/known_hosts nur, wenn du weißt, warum sich der Schlüssel geändert hat."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "or remove the old line from ~/.ssh/known_hosts only if you know why the key changed."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "o elimina la línea antigua de ~/.ssh/known_hosts solo si sabes por qué ha cambiado la clave."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ou supprimez l’ancienne ligne de ~/.ssh/known_hosts seulement si vous savez pourquoi la clé a changé."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "oppure rimuovi la vecchia riga da ~/.ssh/known_hosts solo se sai perché la chiave è cambiata."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "鍵が変わった理由が分かっているときだけ ~/.ssh/known_hosts の古い行を消してください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "키가 바뀐 이유를 알고 있을 때만 ~/.ssh/known_hosts의 이전 줄을 삭제하십시오."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ou remova a linha antiga de ~/.ssh/known_hosts somente se souber por que a chave mudou."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "либо удалите старую строку из ~/.ssh/known_hosts, только если знаете, почему изменился ключ."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "仅当你知道密钥更改的原因时，才删除 ~/.ssh/known_hosts 中的旧行。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "僅當你知道金鑰變更的原因時，才刪除 ~/.ssh/known_hosts 中的舊行。"
           }
         }
       }

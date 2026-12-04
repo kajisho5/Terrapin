@@ -377,19 +377,98 @@ final class AskPassDialogTests: XCTestCase {
 final class AuthenticationAdviceTests: XCTestCase {
     func testKinds() {
         XCTAssertEqual(AuthenticationAdvice.kind(forStandardError: "git@example.com: Permission denied (publickey).\nfatal: Could not read from remote repository."), .sshKey)
-        XCTAssertEqual(AuthenticationAdvice.kind(forStandardError: "Host key verification failed.\nfatal: Could not read from remote repository."), .sshHostKey)
+        XCTAssertEqual(AuthenticationAdvice.kind(forStandardError: "Host key verification failed.\nfatal: Could not read from remote repository."), .sshHostKeyUnknown)
         XCTAssertEqual(AuthenticationAdvice.kind(forStandardError: "remote: Invalid username or password.\nfatal: Authentication failed for 'https://example.com/a.git/'"), .https)
         XCTAssertEqual(AuthenticationAdvice.kind(forStandardError: "fatal: could not read Username for 'https://example.com': terminal prompts disabled"), .https)
         XCTAssertNil(AuthenticationAdvice.kind(forStandardError: "fatal: repository 'https://example.com/a.git/' not found"))
         XCTAssertNil(AuthenticationAdvice.kind(forStandardError: "error: failed to push some refs"))
     }
 
+    // ssh の文面は OpenSSH（openssh-portable V_9_9_P2）のソースの書式どおりに組み立てた例。
+
+    private static let couldNotRead = "\nfatal: Could not read from remote repository.\n\nPlease make sure you have the correct access rights\nand the repository exists.\n"
+
+    func testSSHKeyNotRegistered() {
+        // sshconnect2.c userauth: "%s@%s: Permission denied (%s)."
+        XCTAssertEqual(AuthenticationAdvice.kind(forStandardError: "git@git.example.com: Permission denied (publickey)." + Self.couldNotRead), .sshKey)
+        XCTAssertEqual(AuthenticationAdvice.kind(forStandardError: "git@git.example.com: Permission denied (publickey,keyboard-interactive)." + Self.couldNotRead), .sshKey)
+    }
+
+    func testSSHPasswordRejected() {
+        // sshconnect2.c userauth_passwd: 2 回目以降の入力の前に "Permission denied, please try again."
+        let stderr = "Permission denied, please try again.\nPermission denied, please try again.\n"
+            + "test-user@git.example.com: Permission denied (publickey,password)." + Self.couldNotRead
+        XCTAssertEqual(AuthenticationAdvice.kind(forStandardError: stderr), .sshPassword)
+    }
+
+    func testSSHHostKeyUnknown() {
+        // 確認で信頼しなかった: sshconnect2.c verify_host_key_callback の "Host key verification failed."
+        XCTAssertEqual(AuthenticationAdvice.kind(forStandardError: "Host key verification failed." + Self.couldNotRead), .sshHostKeyUnknown)
+        // StrictHostKeyChecking=yes: sshconnect.c check_host_key の "No %s host key is known for %.200s and you have requested strict checking."
+        let strict = "No ED25519 host key is known for git.example.com and you have requested strict checking.\nHost key verification failed." + Self.couldNotRead
+        XCTAssertEqual(AuthenticationAdvice.kind(forStandardError: strict), .sshHostKeyUnknown)
+    }
+
+    func testSSHHostKeyChanged() {
+        // sshconnect.c warn_changed_key と check_host_key の続きの行。
+        let stderr = """
+            @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+            @    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @
+            @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+            IT IS POSSIBLE THAT SOMEONE IS DOING SOMETHING NASTY!
+            Someone could be eavesdropping on you right now (man-in-the-middle attack)!
+            It is also possible that a host key has just been changed.
+            The fingerprint for the ED25519 key sent by the remote host is
+            SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.
+            Please contact your system administrator.
+            Add correct host key in /Users/test-user/.ssh/known_hosts to get rid of this message.
+            Offending ED25519 key in /Users/test-user/.ssh/known_hosts:3
+            Host key for git.example.com has changed and you have requested strict checking.
+            Host key verification failed.
+            """ + Self.couldNotRead
+        XCTAssertEqual(AuthenticationAdvice.kind(forStandardError: stderr), .sshHostKeyChanged)
+        // 警告の枠が無くても、strict checking の行で分かる。
+        XCTAssertEqual(AuthenticationAdvice.kind(forStandardError: "Host key for git.example.com has changed and you have requested strict checking.\nHost key verification failed."), .sshHostKeyChanged)
+    }
+
+    func testSSHHostNotReachable() {
+        // ssh.c resolve_host: "%s: Could not resolve hostname %.100s: %s"（理由は getaddrinfo の文。macOS の例）
+        XCTAssertEqual(AuthenticationAdvice.kind(forStandardError: "ssh: Could not resolve hostname git.example.invalid: nodename nor servname provided, or not known" + Self.couldNotRead), .sshHostNotFound)
+        // sshconnect.c ssh_connect_direct: "ssh: connect to host %s port %s: %s"（理由は strerror の文）
+        for reason in ["Connection refused", "Operation timed out", "Connection timed out", "No route to host", "Network is unreachable"] {
+            XCTAssertEqual(AuthenticationAdvice.kind(forStandardError: "ssh: connect to host git.example.com port 22: \(reason)" + Self.couldNotRead), .sshUnreachable, reason)
+        }
+    }
+
+    func testSSHAskPassUnavailable() {
+        // readpass.c ssh_askpass: fatal_f("exec(%s): %s") は関数名を前に付ける。そのあと鍵が使えず断られる。
+        let stderr = "ssh_askpass: exec(/Applications/Terrapin.app/Contents/MacOS/terrapin-askpass): No such file or directory\n"
+            + "git@git.example.com: Permission denied (publickey)." + Self.couldNotRead
+        XCTAssertEqual(AuthenticationAdvice.kind(forStandardError: stderr), .sshAskPassUnavailable)
+    }
+
+    func testUnrecognizedFailuresKeepNoAdvice() {
+        // 相手が接続を切った（原因は分からない）。
+        XCTAssertNil(AuthenticationAdvice.kind(forStandardError: "kex_exchange_identification: Connection closed by remote host\nConnection closed by 192.0.2.10 port 22" + Self.couldNotRead))
+        // ssh は通ったが、リポジトリが無い。
+        XCTAssertNil(AuthenticationAdvice.kind(forStandardError: "fatal: 'sample-shop.git' does not appear to be a git repository" + Self.couldNotRead))
+        // HTTPS の名前の引けない失敗（curl の文面）は ssh のものと取り違えない。
+        XCTAssertNil(AuthenticationAdvice.kind(forStandardError: "fatal: unable to access 'https://git.example.invalid/sample-shop.git/': Could not resolve host: git.example.invalid"))
+        XCTAssertNil(AuthenticationAdvice.text(for: GitError(arguments: ["fetch"], exitCode: 128, stderr: "fatal: couldn't find remote ref feature/payment")))
+    }
+
     func testTextIsShort() {
-        for kind in [AuthenticationAdvice.Kind.sshKey, .sshHostKey, .https] {
+        let kinds: [AuthenticationAdvice.Kind] = [
+            .sshKey, .sshPassword, .sshHostKeyUnknown, .sshHostKeyChanged,
+            .sshHostNotFound, .sshUnreachable, .sshAskPassUnavailable, .https,
+        ]
+        for kind in kinds {
             let text = AuthenticationAdvice.text(for: kind)
             XCTAssertFalse(text.isEmpty)
             XCTAssertFalse(text.contains("\n"))
         }
+        // 原因ごとに別の文を出す。
+        XCTAssertEqual(Set(kinds.map { AuthenticationAdvice.text(for: $0) }).count, kinds.count)
         XCTAssertTrue(AuthenticationAdvice.text(for: .https).contains("credential.helper"))
         XCTAssertNil(AuthenticationAdvice.text(for: CancellationError()))
         XCTAssertNotNil(AuthenticationAdvice.text(for: GitError(arguments: ["push"], exitCode: 128, stderr: "Permission denied (publickey).")))

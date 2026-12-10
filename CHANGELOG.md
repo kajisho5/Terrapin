@@ -8,6 +8,7 @@ This file records the changes in each released version. Versions follow [SemVer]
 
 ### Features
 - When an SSH connection fails, the advice under the operation log now names the cause: the key is not registered with the remote, the password was rejected, the host key is not trusted yet or has changed, the host name cannot be found, the host cannot be reached, or ssh could not open the window that asks for the passphrase. Terrapin tells these apart from the messages of OpenSSH; when the message matches none of them, the advice stays as before ([#58](https://github.com/kajisho5/Terrapin/issues/58)).
+- Check for Modifications: the shortcut menu of a row has "Delete from Git…" for files Git tracks, which opens the Delete from Git window with that file, and "Move to Trash…" for untracked and ignored files, which asks first. The list reloads when the Delete from Git window closes. Conflicted files have neither item. In Cleanup, when "Include the inside of submodules" is on, the confirmation now says that files inside submodules are included ([#38](https://github.com/kajisho5/Terrapin/issues/38), [#47](https://github.com/kajisho5/Terrapin/issues/47)).
 
 ## 0.1.2 (2026-12-04)
 
@@ -100,6 +101,7 @@ These are the items from "What hasn't been verified automatically" in `docs/VERI
 
 ### できること
 - SSH での接続に失敗したとき、操作の出力の下の案内に原因を出すようにした。鍵がリモートに登録されていない、パスワードが受け付けられない、ホストの鍵をまだ信頼していない・鍵が変わった、ホスト名が見つからない、ホストにつながらない、パスフレーズを聞く窓を ssh が開けない、を OpenSSH の文面から見分ける。どれにも当たらないときの案内は今までどおり（[#58](https://github.com/kajisho5/Terrapin/issues/58)）。
+- Check for Modifications の行のショートカットメニューに、Git が管理しているファイルには「Git から削除...」を、未追跡と無視されたファイルには「ゴミ箱に入れる...」を足した。「Git から削除...」はそのファイルを入れた「Git から削除」の窓を開き、窓が閉じると一覧を読み直す。「ゴミ箱に入れる...」は確認してからゴミ箱に入れる。競合しているファイルにはどちらも出ない。Cleanup で「サブモジュールの中も対象にする」を入れたときは、確認の文にサブモジュールの中のものも含むことを書くようにした（[#38](https://github.com/kajisho5/Terrapin/issues/38)、[#47](https://github.com/kajisho5/Terrapin/issues/47)）。
 
 ## 0.1.2（2026-12-04）
 

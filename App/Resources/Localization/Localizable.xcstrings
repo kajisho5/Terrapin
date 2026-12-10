@@ -9829,6 +9829,77 @@
         }
       }
     },
+    "Git から削除..." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus Git löschen ..."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete from Git..."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar de Git..."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer de Git..."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina da Git..."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Git から削除..."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Git에서 삭제..."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apagar do Git..."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить из Git..."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从 Git 中删除..."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從 Git 中刪除..."
+          }
+        }
+      }
+    },
     "Git が管理していないファイルを片付けます。リポジトリ全体が対象です。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -19743,6 +19814,77 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "將「%@」放回列表的最前面（stash@{0}）。"
+          }
+        }
+      }
+    },
+    "「%@」をゴミ箱に入れますか？" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ in den Papierkorb legen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move “%@” to the Trash?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Trasladar «%@» a la papelera?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Placer « %@ » dans la corbeille ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spostare “%@” nel Cestino?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」をゴミ箱に入れますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘%@’을(를) 휴지통으로 이동하겠습니까?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover “%@” para o Lixo?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переместить «%@» в Корзину?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要将“%@”移到废纸篓吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要將「%@」丟到垃圾桶嗎？"
           }
         }
       }
@@ -34072,6 +34214,77 @@
         }
       }
     },
+    "ゴミ箱から元に戻せます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst es aus dem Papierkorb wiederherstellen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can restore it from the Trash."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puedes restaurarlo desde la papelera."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous pouvez le restaurer depuis la corbeille."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puoi ripristinarlo dal Cestino."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ゴミ箱から元に戻せます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "휴지통에서 되돌릴 수 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você pode restaurá-lo a partir do Lixo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Его можно восстановить из Корзины."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可以从废纸篓中恢复。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可以從垃圾桶中恢復。"
+          }
+        }
+      }
+    },
     "ゴミ箱に入れられなかったもの:\n" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -48153,6 +48366,148 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "從列表中選擇"
+          }
+        }
+      }
+    },
+    "一覧のファイルとフォルダを、サブモジュールの中のものも含めてゴミ箱に移します。ゴミ箱から元に戻せます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt die aufgeführten Dateien und Ordner, auch die in Submodulen, in den Papierkorb. Du kannst sie aus dem Papierkorb wiederherstellen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moves the listed files and folders, including those inside submodules, to the Trash. You can restore them from the Trash."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Traslada a la papelera los archivos y carpetas de la lista, incluidos los de los submódulos. Puedes restaurarlos desde la papelera."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Place les fichiers et dossiers listés, y compris ceux des sous-modules, dans la corbeille. Vous pouvez les restaurer depuis la corbeille."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sposta nel Cestino i file e le cartelle elencati, compresi quelli all’interno dei sottomoduli. Puoi ripristinarli dal Cestino."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一覧のファイルとフォルダを、サブモジュールの中のものも含めてゴミ箱に移します。ゴミ箱から元に戻せます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "하위 모듈 안의 것을 포함해 목록의 파일과 폴더를 휴지통으로 이동합니다. 휴지통에서 되돌릴 수 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move os arquivos e pastas da lista, incluindo os de dentro dos submódulos, para o Lixo. Você pode restaurá-los a partir do Lixo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перемещает перечисленные файлы и папки, включая содержимое подмодулей, в Корзину. Их можно восстановить из Корзины."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将列出的文件和文件夹（包括子模块内部的）移到废纸篓。可以从废纸篓中恢复。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將列出的檔案和檔案夾（包括子模組內部的）丟到垃圾桶。可以從垃圾桶中恢復。"
+          }
+        }
+      }
+    },
+    "一覧のファイルとフォルダを、サブモジュールの中のものも含めてゴミ箱を通さずに削除します。この操作は取り消せません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Löscht die aufgeführten Dateien und Ordner, auch die in Submodulen, ohne sie in den Papierkorb zu legen. Dieser Vorgang kann nicht widerrufen werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deletes the listed files and folders, including those inside submodules, without moving them to the Trash. You can’t undo this action."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina los archivos y carpetas de la lista, incluidos los de los submódulos, sin pasar por la papelera. Esta acción no se puede deshacer."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprime les fichiers et dossiers listés, y compris ceux des sous-modules, sans passer par la corbeille. Cette action est irréversible."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina i file e le cartelle elencati, compresi quelli all’interno dei sottomoduli, senza passare dal Cestino. Questa azione non può essere annullata."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一覧のファイルとフォルダを、サブモジュールの中のものも含めてゴミ箱を通さずに削除します。この操作は取り消せません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "하위 모듈 안의 것을 포함해 목록의 파일과 폴더를 휴지통을 거치지 않고 삭제합니다. 이 작업은 실행 취소할 수 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apaga os arquivos e pastas da lista, incluindo os de dentro dos submódulos, sem passar pelo Lixo. Esta ação não pode ser desfeita."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удаляет перечисленные файлы и папки, включая содержимое подмодулей, минуя Корзину. Это действие нельзя отменить."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不经废纸篓直接删除列出的文件和文件夹（包括子模块内部的）。此操作无法撤销。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不經垃圾桶直接刪除列出的檔案和檔案夾（包括子模組內部的）。此操作無法還原。"
           }
         }
       }

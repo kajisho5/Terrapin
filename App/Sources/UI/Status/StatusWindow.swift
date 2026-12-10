@@ -143,6 +143,24 @@ final class StatusWindowModel {
         isWorking = false
         await load()
     }
+
+    /// 未追跡・無視のファイルやフォルダをゴミ箱に入れる（Cleanup の窓と同じ `FileManager.trashItem`）。
+    /// 呼ぶ前に確認を出すこと。
+    @MainActor
+    func moveToTrash(_ path: String) async {
+        isWorking = true
+        errorText = nil
+        let url = URL(fileURLWithPath: (root as NSString).appendingPathComponent(path))
+        do {
+            try await queue.write(root: root) {
+                try FileManager.default.trashItem(at: url, resultingItemURL: nil)
+            }
+        } catch {
+            errorText = tr("ゴミ箱に入れられなかったもの:\n") + url.lastPathComponent + ": " + error.localizedDescription
+        }
+        isWorking = false
+        await load()
+    }
 }
 
 struct StatusWindowView: View {
@@ -153,13 +171,15 @@ struct StatusWindowView: View {
     let onDiff: (String) -> Void
     /// .gitignore に追加する画面を開く（リポジトリの最上位からの相対パス）。
     let onIgnore: (String) -> Void
+    /// 「Git から削除」の画面を開く（リポジトリの最上位からの相対パス）。
+    let onRemove: (String) -> Void
 
     var body: some View {
         VStack(spacing: 0) {
             StatusTopBar(model: model)
             Divider()
             HSplitView {
-                StatusFileList(model: model, onDiff: onDiff, onIgnore: onIgnore)
+                StatusFileList(model: model, onDiff: onDiff, onIgnore: onIgnore, onRemove: onRemove)
                     .frame(minWidth: 300, idealWidth: 420, maxWidth: 620)
                 StatusDiffPane(model: model)
                     .frame(minWidth: 300, maxWidth: .infinity)
@@ -236,6 +256,7 @@ private struct StatusFileList: View {
     @Bindable var model: StatusWindowModel
     let onDiff: (String) -> Void
     let onIgnore: (String) -> Void
+    let onRemove: (String) -> Void
 
     var body: some View {
         VStack(spacing: 0) {
@@ -278,6 +299,16 @@ private struct StatusFileList: View {
             Button("Add") { Task { await model.add(item.id) } }
             Button(".gitignore に追加...") { onIgnore(item.id) }
         }
+        if Self.canRemoveFromGit(item) {
+            Divider()
+            Button("Git から削除...") { onRemove(item.id) }
+                .accessibilityIdentifier("status-menu-remove")
+        }
+        if item.kind == .untracked || item.kind == .ignored {
+            Divider()
+            Button("ゴミ箱に入れる...") { confirmTrash(item) }
+                .accessibilityIdentifier("status-menu-trash")
+        }
         Divider()
         Button("Finder で表示") {
             NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: model.root).appendingPathComponent(item.id)])
@@ -297,6 +328,26 @@ private struct StatusFileList: View {
         alert.addButton(withTitle: tr("キャンセル"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         Task { await model.revert(item.id) }
+    }
+
+    /// 「Git から削除」を出す行か。競合中のものは競合の解決の窓で扱う。未追跡・無視のものは Git が知らないので
+    /// ゴミ箱に入れる。索引からもう消してある行（索引側が D）は、もう一度 `git rm` しても失敗するだけなので出さない。
+    static func canRemoveFromGit(_ item: StatusOverview.File) -> Bool {
+        switch item.kind {
+        case .conflicted, .untracked, .ignored: return false
+        case .modified, .added, .deleted, .renamed: return item.xy.first != "D"
+        }
+    }
+
+    private func confirmTrash(_ item: StatusOverview.File) {
+        let ok = DailyAlert.confirm(
+            title: tr("「\(StatusPathText.name(of: item.id))」をゴミ箱に入れますか？"),
+            message: tr("ゴミ箱から元に戻せます。"),
+            actionTitle: tr("ゴミ箱に入れる"),
+            isDestructive: false
+        )
+        guard ok else { return }
+        Task { await model.moveToTrash(item.id) }
     }
 }
 

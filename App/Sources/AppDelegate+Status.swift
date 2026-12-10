@@ -24,6 +24,17 @@ extension AppDelegate {
                     self?.showIgnore(for: ActionRequest(
                         name: MenuAction.ignore.rawValue, targetPath: root, selectedPaths: [absolute]
                     ))
+                },
+                onRemove: { [weak self] path in
+                    let absolute = (root as NSString).appendingPathComponent(path)
+                    // 「Git から削除」の窓が閉じたら（削除した・閉じるを押した・Esc のどれでも）、一覧を読み直す。
+                    self?.showRemove(
+                        for: ActionRequest(name: MenuAction.remove.rawValue, targetPath: root, selectedPaths: [absolute]),
+                        onClosed: { [weak model] in
+                            guard let model else { return }
+                            Task { await model.load() }
+                        }
+                    )
                 }
             )
         }

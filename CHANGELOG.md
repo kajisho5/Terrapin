@@ -4,7 +4,7 @@
 
 This file records the changes in each released version. Versions follow [SemVer](https://semver.org/). While the version is 0.x, settings and behavior may change.
 
-## Unreleased
+## 0.1.3 (2026-12-10)
 
 ### Features
 - When an SSH connection fails, the advice under the operation log now names the cause: the key is not registered with the remote, the password was rejected, the host key is not trusted yet or has changed, the host name cannot be found, the host cannot be reached, or ssh could not open the window that asks for the passphrase. Terrapin tells these apart from the messages of OpenSSH; when the message matches none of them, the advice stays as before ([#58](https://github.com/kajisho5/Terrapin/issues/58)).
@@ -99,7 +99,7 @@ These are the items from "What hasn't been verified automatically" in `docs/VERI
 
 このファイルは公開したバージョンごとの変更を記録します。バージョンの付け方は [SemVer](https://semver.org/) です。0.x の間は設定や動きが変わることがあります。
 
-## 未公開
+## 0.1.3（2026-12-10）
 
 ### できること
 - SSH での接続に失敗したとき、操作の出力の下の案内に原因を出すようにした。鍵がリモートに登録されていない、パスワードが受け付けられない、ホストの鍵をまだ信頼していない・鍵が変わった、ホスト名が見つからない、ホストにつながらない、パスフレーズを聞く窓を ssh が開けない、を OpenSSH の文面から見分ける。どれにも当たらないときの案内は今までどおり（[#58](https://github.com/kajisho5/Terrapin/issues/58)）。

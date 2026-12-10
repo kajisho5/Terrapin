@@ -18,12 +18,21 @@ extension HistoryOperations {
         public var noCommit: Bool
         /// マージコミットのメッセージ。nil は git が用意する既定のメッセージ。
         public var message: String?
+        /// 戦略（`-s`）。nil は何も付けない（git の既定。今までと同じ引数）。
+        public var strategy: MergeStrategy?
+        /// 戦略のオプション（`-X`）。並べた順に付ける。空なら何も付けない。
+        public var strategyOptions: [MergeStrategyOption]
 
-        public init(fastForward: FastForward = .allowed, squash: Bool = false, noCommit: Bool = false, message: String? = nil) {
+        public init(
+            fastForward: FastForward = .allowed, squash: Bool = false, noCommit: Bool = false, message: String? = nil,
+            strategy: MergeStrategy? = nil, strategyOptions: [MergeStrategyOption] = []
+        ) {
             self.fastForward = fastForward
             self.squash = squash
             self.noCommit = noCommit
             self.message = message
+            self.strategy = strategy
+            self.strategyOptions = strategyOptions
         }
     }
 
@@ -31,14 +40,17 @@ extension HistoryOperations {
         /// `fixup!` / `squash!` で始まるコミットを、対象のコミットの後ろへ自動で並べ替えてまとめる。
         /// git 2.43 以前は対話式でしか効かないため、指示を書き換えない対話式として実行する。
         public var autosquash: Bool
-        /// ブランチの中のマージを保ったまま付け替える（`--rebase-merges`）。
-        public var rebaseMerges: Bool
+        /// ブランチの中のマージを保ったまま付け替える。true は `--rebase-merges`、false は `--no-rebase-merges`
+        /// （利用者の設定 `rebase.rebaseMerges` より優先）、nil は何も付けない（設定があれば、それに従う）。
+        /// `--no-rebase-merges` は 2.18 の `--rebase-merges` と一緒に受け付けられる（オプションの読み方が `--no-` の形を
+        /// 認める作り。git 2.39.5 で試した）。文書に載ったのは 2.41.0（`rebase.rebaseMerges` の設定と同時）。
+        public var rebaseMerges: Bool?
         /// 載せ替える範囲を指しているほかのブランチも一緒に動かす（`--update-refs`。git 2.38 以降）。
         /// true は `--update-refs`、false は `--no-update-refs`（利用者の設定 `rebase.updateRefs` より優先）、
         /// nil は何も付けない（2.38 より前の git はこの指定を知らないので、付けると失敗する）。
         public var updateRefs: Bool?
 
-        public init(autosquash: Bool = false, rebaseMerges: Bool = false, updateRefs: Bool? = nil) {
+        public init(autosquash: Bool = false, rebaseMerges: Bool? = nil, updateRefs: Bool? = nil) {
             self.autosquash = autosquash
             self.rebaseMerges = rebaseMerges
             self.updateRefs = updateRefs
@@ -57,6 +69,8 @@ extension HistoryOperations {
         if options.squash { arguments.append("--squash") }
         if options.noCommit { arguments.append("--no-commit") }
         if let message = options.message { arguments += ["-m", message] }
+        if let strategy = options.strategy { arguments += ["-s", strategy.name] }
+        for option in options.strategyOptions { arguments += ["-X", option.argument] }
         return arguments + ["--end-of-options", ref]
     }
 
@@ -89,7 +103,7 @@ extension HistoryOperations {
             // 利用者の設定（rebase.autoSquash）で並びが変わらないようにする。
             arguments.append("--no-autosquash")
         }
-        if options.rebaseMerges { arguments.append("--rebase-merges") }
+        if let rebaseMerges = options.rebaseMerges { arguments.append(rebaseMerges ? "--rebase-merges" : "--no-rebase-merges") }
         if let updateRefs = options.updateRefs { arguments.append(updateRefs ? "--update-refs" : "--no-update-refs") }
         if let onto { arguments += ["--onto", onto] }
         return arguments + ["--end-of-options", upstream]
@@ -142,6 +156,45 @@ extension HistoryOperations {
             found.append((order, StackedBranch(name: String(fields[2].dropFirst("refs/heads/".count)), commit: hash)))
         }
         return found.sorted { ($0.order, $0.branch.name) < ($1.order, $1.branch.name) }.map(\.branch)
+    }
+
+    // MARK: - マージを保つ（--rebase-merges）
+
+    /// 利用者の設定 `rebase.rebaseMerges` が `--rebase-merges` を付ける値か（画面の選択肢の初めの値に使う）。設定が無ければ false。
+    /// 設定は 2.41.0 から（Documentation/config/rebase.txt が v2.41.0 で足された）。それより前の git は設定を読まないので、
+    /// 呼び出し側がバージョンを確かめる（`GitFeature.rebaseMergesConfig`）。
+    public func rebaseMergesConfigured() async throws -> Bool {
+        do {
+            let result = try await runner.run(
+                ["config", "--type=bool", "--get", "rebase.rebaseMerges"], in: root, readOnly: true
+            )
+            return String(decoding: result.stdout, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines) == "true"
+        } catch let error as GitError where error.exitCode == 1 {
+            // 設定が無いとき、git config --get は終了コード 1 で何も出さない。
+            return false
+        } catch let error as GitError {
+            // 値は真偽のほかに rebase-cousins・no-rebase-cousins を取り、そのときは --rebase-merges を付けるのと同じ
+            // （git の builtin/rebase.c と文書）。--type=bool はこの 2 つで失敗するので、そのまま読み直して確かめる。
+            // それ以外の値なら、git 自身も Rebase を始めずに失敗するので、元の失敗を伝える。
+            let raw = try await runner.run(["config", "--get", "rebase.rebaseMerges"], in: root, readOnly: true)
+            guard Self.isRebaseMergesMode(String(decoding: raw.stdout, as: UTF8.self)) else { throw error }
+            return true
+        }
+    }
+
+    /// `rebase.rebaseMerges` の真偽でない値のうち、git が受け付けるもの（`--rebase-merges=<mode>` の mode）か。
+    static func isRebaseMergesMode(_ raw: String) -> Bool {
+        let value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        return value == "rebase-cousins" || value == "no-rebase-cousins"
+    }
+
+    /// `upstream..HEAD` のコミット（マージも含む）を、親が子より先に来る順（`git rev-list --topo-order --reverse`）で返す。
+    /// マージを保つ Rebase の一覧の並び（表示だけに使う）。
+    public func rebaseTopologicalOrder(upstream: String) async throws -> [String] {
+        let listed = try await runner.run(
+            ["rev-list", "--topo-order", "--reverse", "--end-of-options", upstream + "..HEAD"], in: root, readOnly: true
+        )
+        return String(decoding: listed.stdout, as: UTF8.self).split(separator: "\n").map(String.init)
     }
 
     /// 現在のブランチの `upstream` より後のコミットを、`onto`（nil なら `upstream`）の上に付け替える。

@@ -111,6 +111,14 @@ public enum HistoryDisplay {
         if options.squash && options.fastForward == .only {
             return tr("Squash と Fast-forward only は同時に使えません。")
         }
+        // ours は相手の変更を取り込まないので、Squash では何も変わらない。ours と subtree は --ff-only を付けても
+        // 早送りせずにマージコミットを作る（`MergeStrategy.alwaysCreatesMergeCommit`）。どちらも利用者の意図と違う結果になる。
+        if options.strategy == .ours && (options.squash || options.fastForward == .only) {
+            return tr("ours を選んだときは、Squash と Fast-forward only は使えません。")
+        }
+        if options.strategy == .subtree && options.fastForward == .only {
+            return tr("subtree を選んだときは、Fast-forward only は使えません。")
+        }
         if let message = options.message, message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             return tr("メッセージが空です。指定しないときはチェックを外してください。")
         }

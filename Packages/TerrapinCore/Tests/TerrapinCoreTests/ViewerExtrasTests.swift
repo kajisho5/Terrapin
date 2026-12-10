@@ -298,6 +298,95 @@ final class LogViewerExtrasTests: XCTestCase {
         XCTAssertEqual(applied.rows.map(\.choice), [.pick, .squash])
         XCTAssertEqual(applied.missing, ["zz"])
     }
+
+    // MARK: Issue #67 バッチ 1（#52・#43・#44）
+
+    func testRebasePresetOnto() {
+        let target = commit("c2", parents: ["c1"])
+        let preset = LogRebasePreset.onto(target)
+        XCTAssertEqual(preset, LogRebasePreset(upstream: "c2", choices: [:]))
+        let rows = [RebaseEditorRow(id: "c3", shortHash: "c3", subject: "Three", originalMessage: "Three")]
+        let applied = preset.applied(to: rows)
+        XCTAssertEqual(applied.rows.map(\.choice), [.pick], "指示が無いので全部 Pick のまま")
+        XCTAssertEqual(applied.missing, [])
+    }
+
+    func testRebasePresetSquashIntoParent() {
+        let first = commit("c1", parents: [])
+        let second = commit("c2", parents: ["c1"])
+        let third = commit("c3", parents: ["c2"])
+        XCTAssertEqual(
+            LogRebasePreset.squashIntoParent(third, parent: second),
+            LogRebasePreset(upstream: "c1", choices: ["c2": .pick, "c3": .squash])
+        )
+        XCTAssertNil(LogRebasePreset.squashIntoParentProblem(third, parent: second))
+
+        // 親が最初のコミット・そのコミットが最初のコミット。
+        XCTAssertEqual(LogRebasePreset.squashIntoParentProblem(second, parent: first), .firstCommit)
+        XCTAssertNil(LogRebasePreset.squashIntoParent(second, parent: first))
+        XCTAssertEqual(LogRebasePreset.squashIntoParentProblem(first, parent: nil), .firstCommit)
+        // マージコミットと、親がマージのコミット。
+        let merge = commit("m", parents: ["c2", "x"])
+        XCTAssertEqual(LogRebasePreset.squashIntoParentProblem(merge, parent: second), .mergeCommit)
+        let afterMerge = commit("c4", parents: ["m"])
+        XCTAssertEqual(LogRebasePreset.squashIntoParentProblem(afterMerge, parent: merge), .mergeCommit)
+        XCTAssertNil(LogRebasePreset.squashIntoParent(afterMerge, parent: merge))
+        // 親が一覧に無い・違うコミットを渡した。
+        XCTAssertEqual(LogRebasePreset.squashIntoParentProblem(third, parent: nil), .parentNotShown)
+        XCTAssertEqual(LogRebasePreset.squashIntoParentProblem(third, parent: first), .parentNotShown)
+    }
+
+    func testChildrenAreFoundInTheShownCommitsOnly() {
+        // 新しい順: c4（c2 の子）、c3（c2 の子）、c2、c1。
+        let commits = [
+            commit("c4", parents: ["c2"]), commit("c3", parents: ["c2"]), commit("c2", parents: ["c1"]),
+            commit("c1", parents: []),
+        ]
+        XCTAssertEqual(LogNavigation.children(of: "c2", in: commits).map(\.hash), ["c4", "c3"], "分かれ目では子が 2 つ")
+        XCTAssertEqual(LogNavigation.children(of: "c1", in: commits).map(\.hash), ["c2"])
+        XCTAssertEqual(LogNavigation.children(of: "c4", in: commits), [], "いちばん新しいコミットには子が無い")
+        // マージの 2 番目の親から見ても子になる。
+        let merged = [commit("m", parents: ["c2", "f1"])] + commits
+        XCTAssertEqual(LogNavigation.children(of: "f1", in: merged).map(\.hash), ["m"])
+    }
+
+    func testSwitchRefChoices() {
+        let refs = [
+            CommitRef(kind: .head, name: "HEAD"),
+            CommitRef(kind: .localBranch, name: "main", isCurrent: true),
+            CommitRef(kind: .localBranch, name: "feature/payment"),
+            CommitRef(kind: .remoteBranch, name: "origin/main"),
+            CommitRef(kind: .tag, name: "v1.0"),
+        ]
+        XCTAssertEqual(
+            SwitchRefChoice.choices(for: refs), [SwitchRefChoice(kind: .localBranch, name: "feature/payment")],
+            "現在のブランチ・タグ・HEAD は出さず、手元のブランチがあればリモートのブランチも出さない"
+        )
+        let remoteOnly = [
+            CommitRef(kind: .remoteBranch, name: "origin/HEAD"), CommitRef(kind: .remoteBranch, name: "origin/feature/coupon"),
+        ]
+        let choices = SwitchRefChoice.choices(for: remoteOnly)
+        XCTAssertEqual(choices, [SwitchRefChoice(kind: .remoteBranch, name: "origin/feature/coupon")])
+        XCTAssertEqual(choices.first?.switchItemID, "remote:origin/feature/coupon")
+        XCTAssertEqual(SwitchRefChoice(kind: .localBranch, name: "main").switchItemID, "local:main")
+        XCTAssertEqual(SwitchRefChoice.choices(for: [CommitRef(kind: .localBranch, name: "main", isCurrent: true)]), [])
+    }
+
+    func testLocalBranchesPointingAtACommit() {
+        let branches = BranchList(current: "main", local: [
+            Branch(name: "main", fullName: "refs/heads/main", isRemote: false, commitHash: "c2", isCurrent: true),
+            Branch(name: "feature/receipt", fullName: "refs/heads/feature/receipt", isRemote: false, commitHash: "c2"),
+            Branch(name: "feature/cart", fullName: "refs/heads/feature/cart", isRemote: false, commitHash: "c2"),
+            Branch(name: "feature/payment", fullName: "refs/heads/feature/payment", isRemote: false, commitHash: "c1"),
+        ], remote: [
+            Branch(name: "origin/feature/coupon", fullName: "refs/remotes/origin/feature/coupon", isRemote: true, commitHash: "c2"),
+        ])
+        XCTAssertEqual(
+            SwitchRefChoice.localBranches(pointingAt: "c2", in: branches), ["feature/cart", "feature/receipt"],
+            "現在のブランチとリモートのブランチは含めず、名前の順"
+        )
+        XCTAssertEqual(SwitchRefChoice.localBranches(pointingAt: "c9", in: branches), [])
+    }
 }
 
 // MARK: - マージエディタ（#51）

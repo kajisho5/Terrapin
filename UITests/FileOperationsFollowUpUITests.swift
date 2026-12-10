@@ -1,6 +1,6 @@
 import XCTest
 
-/// 状態の一覧（Check for Modifications）からの Diff・Add、無視・競合の行、上流との差（↑↓）の表示と、
+/// 状態の一覧（Check for Modifications）からの Diff・Add・Git から削除・ゴミ箱に入れる、無視・競合の行、上流との差（↑↓）の表示と、
 /// Cleanup の「無視されたファイルだけ」「フォルダも対象にする」を、実際に操作して確かめるテスト。名前はすべて架空。
 final class FileOperationsFollowUpUITests: TerrapinUITestCase {
     private let statusTitle = "Check for Modifications — sample-shop"
@@ -111,6 +111,57 @@ final class FileOperationsFollowUpUITests: TerrapinUITestCase {
         waitForText(anyElement("status-ahead", in: window), equals: "↑2")
         waitForText(anyElement("status-behind", in: window), equals: "↓1")
         waitForText(identifier: "status-upstream", containing: "origin/main", in: window)
+    }
+
+    // MARK: - 状態の一覧からの削除（#38）
+
+    /// 管理しているファイルの行のショートカットメニューの「Git から削除...」で、そのファイルを入れた「Git から削除」の窓が開く。
+    /// 削除して窓が閉じると、状態の一覧が読み直されて行の種類が変わる。
+    /// 索引に入れたばかりのファイル（Added）を使う。手元のファイルを残す既定のまま削除すると未追跡に戻るので、
+    /// 一覧が読み直されたことを行の種類（Added → Untracked）で確かめられる。
+    func testStatusRemoveFromGitOpensRemoveWindowAndReloads() throws {
+        try write("struct Coupon {}\n", to: "Coupon.swift")
+        try git(["add", "--", "Coupon.swift"])
+        XCTAssertEqual(try statusLines(), ["A  Coupon.swift"], "事前準備: 索引に入っていること")
+
+        let app = launch(action: "status")
+        defer { app.terminate() }
+        let window = waitForWindow(app, title: statusTitle)
+
+        waitForText(identifier: "status-kind-Coupon.swift", containing: "Added", in: window)
+        chooseContextMenu(app, on: window.staticTexts["status-path-Coupon.swift"], item: "Git から削除...")
+
+        let remove = waitForWindow(app, title: "Git から削除 — sample-shop")
+        XCTAssertTrue(remove.staticTexts["Coupon.swift"].waitForExistence(timeout: 10), "選んだファイルが「Git から削除」の窓に出ない")
+        let removeButton = remove.buttons["remove-button"]
+        waitUntilEnabled(removeButton)
+        removeButton.click()
+        pressAlertButton(app, title: "削除")
+        waitUntilGone(remove)
+
+        XCTAssertEqual(try statusLines(), ["?? Coupon.swift"], "索引から外れ、手元には未追跡として残ること")
+        waitForText(identifier: "status-kind-Coupon.swift", containing: "Untracked", in: window)
+        XCTAssertEqual(try read("Coupon.swift"), "struct Coupon {}\n", "手元のファイルは中身ごと残ること")
+    }
+
+    /// 未追跡のファイルの行のショートカットメニューの「ゴミ箱に入れる...」で確認が出て、
+    /// 「ゴミ箱に入れる」を押すとファイルが元の場所から無くなり、一覧からも消える（ゴミ箱の中身は確かめない）。
+    func testStatusMoveUntrackedFileToTrash() throws {
+        try write("memo\n", to: "notes.txt")
+        try write("draft\n", to: "draft.txt")
+
+        let app = launch(action: "status")
+        defer { app.terminate() }
+        let window = waitForWindow(app, title: statusTitle)
+
+        waitForText(identifier: "status-kind-notes.txt", containing: "Untracked", in: window)
+        chooseContextMenu(app, on: window.staticTexts["status-path-notes.txt"], item: "ゴミ箱に入れる...")
+        pressAlertButton(app, title: "ゴミ箱に入れる")
+
+        waitUntilGone(window.staticTexts["status-path-notes.txt"])
+        XCTAssertFalse(fileExists(atRelativePath: "notes.txt"), "ファイルが元の場所から無くなること")
+        XCTAssertEqual(try statusLines(), ["?? draft.txt"], "選んでいないファイルは残ること")
+        XCTAssertTrue(window.staticTexts["status-path-draft.txt"].exists, "選んでいないファイルは一覧に残ること")
     }
 
     // MARK: - Cleanup

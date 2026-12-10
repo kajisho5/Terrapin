@@ -924,6 +924,77 @@
         }
       }
     },
+    "%@ の変更は 1 つも取り込みません。マージしたという記録だけが残ります。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es werden keine Änderungen aus %@ übernommen. Nur der Eintrag des Merges bleibt erhalten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No changes from %@ are taken. Only the record of the merge is kept."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se incorpora ningún cambio de %@. Solo queda el registro de la fusión."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune modification de %@ n’est intégrée. Seul l’enregistrement de la fusion est conservé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non viene preso nessun cambiamento da %@. Resta solo la registrazione del merge."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ の変更は 1 つも取り込みません。マージしたという記録だけが残ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@의 변경은 하나도 가져오지 않습니다. 병합했다는 기록만 남습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhuma alteração de %@ é incorporada. Fica apenas o registro da mesclagem."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Изменения из %@ не берутся. Остаётся только запись о слиянии."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不会采用 %@ 的任何更改，只保留合并的记录。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不會採用 %@ 的任何變更，只保留合併的記錄。"
+          }
+        }
+      }
+    },
     "%@ の形が読めません: %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7838,6 +7909,148 @@
         }
       }
     },
+    "ours を選んだときは、Squash と Fast-forward only は使えません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Squash und Fast-forward only sind mit der Strategie ours nicht verfügbar."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Squash and Fast-forward only are not available with the ours strategy."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Squash y Fast-forward only no están disponibles con la estrategia ours."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Squash et Fast-forward only ne sont pas disponibles avec la stratégie ours."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Squash e Fast-forward only non sono disponibili con la strategia ours."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ours を選んだときは、Squash と Fast-forward only は使えません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ours 전략을 선택하면 Squash와 Fast-forward only를 사용할 수 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Squash e Fast-forward only não estão disponíveis com a estratégia ours."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Со стратегией ours нельзя использовать Squash и Fast-forward only."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择 ours 策略时，不能使用 Squash 和 Fast-forward only。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇 ours 策略時，不能使用 Squash 和 Fast-forward only。"
+          }
+        }
+      }
+    },
+    "patience のやり方で差分を取ります。関係のない似た行（かっこだけの行など）で、ずれて合わさることを減らせます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwendet den Diff-Algorithmus patience. Das kann Fehlzusammenführungen durch unwichtige gleiche Zeilen (etwa Zeilen nur mit Klammern) verringern."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uses the patience diff algorithm. This can reduce mismerges caused by unrelated matching lines (such as lines with only braces)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa el algoritmo de diff patience. Puede reducir fusiones erróneas causadas por líneas parecidas sin relación (como líneas con solo llaves)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilise l’algorithme de diff patience. Cela peut réduire les fusions erronées dues à des lignes semblables sans rapport (par exemple des lignes ne contenant que des accolades)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa l’algoritmo di diff patience. Può ridurre i merge errati dovuti a righe simili non correlate (come righe con sole parentesi)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "patience のやり方で差分を取ります。関係のない似た行（かっこだけの行など）で、ずれて合わさることを減らせます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "patience 방식으로 차이를 구합니다. 관계없는 비슷한 줄(괄호만 있는 줄 등) 때문에 어긋나게 합쳐지는 일을 줄일 수 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa o algoritmo de diff patience. Pode reduzir mesclagens erradas causadas por linhas parecidas sem relação (como linhas só com chaves)."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Использует алгоритм сравнения patience. Это может уменьшить ошибочные слияния из-за похожих несвязанных строк (например, строк только со скобками)."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用 patience 差异算法。可以减少因无关的相似行（例如只有括号的行）而错位合并的情况。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用 patience 差異演算法。可以減少因無關的相似行（例如只有括號的行）而錯位合併的情況。"
+          }
+        }
+      }
+    },
     "ssh がパスフレーズなどを聞く窓を開けませんでした。鍵のパスフレーズが要るなら、ターミナルで ssh-add を実行して鍵を読み込んでから、もう一度実行してください。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7905,6 +8118,77 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ssh 無法打開詢問密語等資訊的視窗。如果金鑰需要密語，請在「終端機」中執行 ssh-add 載入金鑰後再試一次。"
+          }
+        }
+      }
+    },
+    "subtree を選んだときは、Fast-forward only は使えません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fast-forward only ist mit der Strategie subtree nicht verfügbar."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fast-forward only is not available with the subtree strategy."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fast-forward only no está disponible con la estrategia subtree."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fast-forward only n’est pas disponible avec la stratégie subtree."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fast-forward only non è disponibile con la strategia subtree."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "subtree を選んだときは、Fast-forward only は使えません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "subtree 전략을 선택하면 Fast-forward only를 사용할 수 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fast-forward only não está disponível com a estratégia subtree."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Со стратегией subtree нельзя использовать Fast-forward only."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择 subtree 策略时，不能使用 Fast-forward only。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇 subtree 策略時，不能使用 Fast-forward only。"
           }
         }
       }
@@ -18324,6 +18608,77 @@
         }
       }
     },
+    "マージ元の変更は 1 つも取り込みません。マージしたという記録だけが残ります。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es werden keine Änderungen aus dem zusammengeführten Branch übernommen. Nur der Eintrag des Merges bleibt erhalten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No changes from the branch being merged are taken. Only the record of the merge is kept."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se incorpora ningún cambio de la rama que se fusiona. Solo queda el registro de la fusión."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune modification de la branche fusionnée n’est intégrée. Seul l’enregistrement de la fusion est conservé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non viene preso nessun cambiamento dal branch da unire. Resta solo la registrazione del merge."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マージ元の変更は 1 つも取り込みません。マージしたという記録だけが残ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "병합할 대상의 변경은 하나도 가져오지 않습니다. 병합했다는 기록만 남습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhuma alteração do branch mesclado é incorporada. Fica apenas o registro da mesclagem."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Изменения из сливаемой ветки не берутся. Остаётся только запись о слиянии."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不会采用合并来源的任何更改，只保留合并的记录。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不會採用合併來源的任何變更，只保留合併的記錄。"
+          }
+        }
+      }
+    },
     "マージ元を選ぶか入力してください。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -22016,6 +22371,77 @@
         }
       }
     },
+    "古い 3 方向のマージです。名前の変更は見つけません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein älterer Drei-Wege-Merge. Umbenennungen werden nicht erkannt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An older three-way merge. It does not detect renames."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una fusión de tres vías más antigua. No detecta cambios de nombre."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une ancienne fusion à trois voies. Elle ne détecte pas les renommages."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un merge a tre vie più vecchio. Non rileva le rinomine."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "古い 3 方向のマージです。名前の変更は見つけません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "예전 방식의 3방향 병합입니다. 이름 변경은 찾지 않습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma mesclagem de três vias mais antiga. Não detecta renomeações."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Старое трёхстороннее слияние. Переименования не обнаруживаются."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "较旧的三方合并，不检测重命名。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "較舊的三方合併，不偵測重新命名。"
+          }
+        }
+      }
+    },
     "同じコミットが 2 回以上ある" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -25424,6 +25850,77 @@
         }
       }
     },
+    "改行コードなどの変換（.gitattributes）をかけ直してから比べます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wendet Umwandlungen wie Zeilenenden (.gitattributes) vor dem Vergleich erneut an."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reapplies conversions such as line endings (.gitattributes) before comparing."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuelve a aplicar conversiones como los finales de línea (.gitattributes) antes de comparar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réapplique les conversions, comme les fins de ligne (.gitattributes), avant de comparer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riapplica le conversioni, come i fine riga (.gitattributes), prima di confrontare."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "改行コードなどの変換（.gitattributes）をかけ直してから比べます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "줄 끝 문자 등의 변환(.gitattributes)을 다시 적용한 뒤 비교합니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reaplica conversões, como finais de linha (.gitattributes), antes de comparar."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Повторно применяет преобразования, например концов строк (.gitattributes), перед сравнением."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先重新应用换行符等转换（.gitattributes），再进行比较。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先重新套用換行字元等轉換（.gitattributes），再進行比較。"
+          }
+        }
+      }
+    },
     "改行コードの違いを無視（--ignore-cr-at-eol）" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -27838,6 +28335,77 @@
         }
       }
     },
+    "相手の木を、こちらのフォルダの 1 つ（サブツリー）に合わせてから取り込みます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passt den anderen Baum vor dem Merge an einen der Ordner hier (einen Unterbaum) an."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adjusts the other tree to match one of the folders here (a subtree) before merging it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajusta el otro árbol a una de las carpetas de aquí (un subárbol) antes de fusionarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajuste l’autre arbre à l’un des dossiers d’ici (un sous-arbre) avant de le fusionner."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adatta l’altro albero a una delle cartelle di qui (un sottoalbero) prima di unirlo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "相手の木を、こちらのフォルダの 1 つ（サブツリー）に合わせてから取り込みます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "상대의 트리를 이쪽의 폴더 하나(하위 트리)에 맞춘 뒤 가져옵니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajusta a outra árvore a uma das pastas daqui (uma subárvore) antes de mesclá-la."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подгоняет другое дерево под одну из папок здесь (поддерево), а затем выполняет слияние."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先将对方的树调整为与此处的某个文件夹（子树）相符，再进行合并。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先將對方的樹調整為與此處的某個資料夾（子樹）相符，再進行合併。"
+          }
+        }
+      }
+    },
     "相手側" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -28690,6 +29258,77 @@
         }
       }
     },
+    "空白だけが違う行は、変わっていないものとして合わせます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeilen, die sich nur durch Leerraum unterscheiden, werden beim Merge als unverändert behandelt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lines that differ only in whitespace are treated as unchanged when merging."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las líneas que solo difieren en los espacios se tratan como sin cambios al fusionar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les lignes qui ne diffèrent que par les espaces sont considérées comme inchangées lors de la fusion."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le righe che differiscono solo per gli spazi sono trattate come invariate durante il merge."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空白だけが違う行は、変わっていないものとして合わせます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "공백만 다른 줄은 바뀌지 않은 것으로 보고 합칩니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linhas que diferem apenas em espaços são tratadas como inalteradas ao mesclar."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Строки, различающиеся только пробелами, при слиянии считаются неизменёнными."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合并时，仅空白不同的行视为未更改。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合併時，僅空白不同的行視為未變更。"
+          }
+        }
+      }
+    },
     "空白の違いを無視（-w）" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -28757,6 +29396,77 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "忽略空白差異（-w）"
+          }
+        }
+      }
+    },
+    "空白の量だけが違う行は、変わっていないものとして合わせます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeilen, die sich nur in der Menge des Leerraums unterscheiden, werden beim Merge als unverändert behandelt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lines that differ only in the amount of whitespace are treated as unchanged when merging."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las líneas que solo difieren en la cantidad de espacios se tratan como sin cambios al fusionar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les lignes qui ne diffèrent que par la quantité d’espaces sont considérées comme inchangées lors de la fusion."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le righe che differiscono solo per la quantità di spazi sono trattate come invariate durante il merge."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空白の量だけが違う行は、変わっていないものとして合わせます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "공백의 양만 다른 줄은 바뀌지 않은 것으로 보고 합칩니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linhas que diferem apenas na quantidade de espaços são tratadas como inalteradas ao mesclar."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Строки, различающиеся только количеством пробелов, при слиянии считаются неизменёнными."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合并时，仅空白数量不同的行视为未更改。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合併時，僅空白數量不同的行視為未變更。"
           }
         }
       }
@@ -29445,6 +30155,290 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "可能衝突：檔名未知"
+          }
+        }
+      }
+    },
+    "競合した箇所は、確かめずに %@ の側の内容になります。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konfliktstellen übernehmen ohne Rückfrage die Version von %@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conflicting parts will take %@’s version without asking you."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las partes en conflicto tomarán la versión de %@ sin preguntarte."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les parties en conflit prendront la version de %@ sans vous demander."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le parti in conflitto prenderanno la versione di %@ senza chiederti."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "競合した箇所は、確かめずに %@ の側の内容になります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "충돌한 부분은 확인하지 않고 %@ 쪽의 내용이 됩니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As partes em conflito ficarão com a versão de %@ sem perguntar a você."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В местах конфликта без вопросов будет взята версия %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "冲突的部分将不经确认直接采用 %@ 一方的内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "衝突的部分將不經確認直接採用 %@ 一方的內容。"
+          }
+        }
+      }
+    },
+    "競合した箇所は、確かめずにマージ元の側の内容になります。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konfliktstellen übernehmen ohne Rückfrage die Version des zusammengeführten Branches."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conflicting parts will take the merged branch’s version without asking you."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las partes en conflicto tomarán la versión de la rama que se fusiona sin preguntarte."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les parties en conflit prendront la version de la branche fusionnée sans vous demander."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le parti in conflitto prenderanno la versione del branch da unire senza chiederti."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "競合した箇所は、確かめずにマージ元の側の内容になります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "충돌한 부분은 확인하지 않고 병합할 대상 쪽의 내용이 됩니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As partes em conflito ficarão com a versão do branch mesclado sem perguntar a você."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В местах конфликта без вопросов будет взята версия сливаемой ветки."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "冲突的部分将不经确认直接采用合并来源一方的内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "衝突的部分將不經確認直接採用合併來源一方的內容。"
+          }
+        }
+      }
+    },
+    "競合した箇所は、確かめずに現在のブランチの内容になります。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konfliktstellen behalten ohne Rückfrage die Version des aktuellen Branches."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conflicting parts will keep the current branch’s version without asking you."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las partes en conflicto conservarán la versión de la rama actual sin preguntarte."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les parties en conflit garderont la version de la branche actuelle sans vous demander."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le parti in conflitto manterranno la versione del branch attuale senza chiederti."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "競合した箇所は、確かめずに現在のブランチの内容になります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "충돌한 부분은 확인하지 않고 현재 브랜치의 내용이 됩니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As partes em conflito manterão a versão do branch atual sem perguntar a você."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В местах конфликта без вопросов будет сохранена версия текущей ветки."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "冲突的部分将不经确认直接保留当前分支的内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "衝突的部分將不經確認直接保留目前分支的內容。"
+          }
+        }
+      }
+    },
+    "競合しない変更は、両方の側から取り込みます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Änderungen ohne Konflikt werden von beiden Seiten übernommen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changes that don’t conflict are taken from both sides."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los cambios sin conflicto se incorporan de ambos lados."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les modifications sans conflit sont intégrées des deux côtés."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le modifiche senza conflitti vengono prese da entrambe le parti."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "競合しない変更は、両方の側から取り込みます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "충돌하지 않는 변경은 양쪽에서 가져옵니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As alterações sem conflito são incorporadas dos dois lados."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Изменения без конфликтов берутся с обеих сторон."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有冲突的更改会从双方采用。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有衝突的變更會從雙方採用。"
           }
         }
       }

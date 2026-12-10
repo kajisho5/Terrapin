@@ -68,9 +68,20 @@ extension TerrapinUITestCase {
         button.click()
     }
 
+    /// 入力欄に入力の候補（AutoFill）の小窓が出ていれば、Esc で閉じる。
+    /// 窓が開いた直後に絞り込みの欄が入力を受け付ける状態になると、macOS がこの小窓を出すことがあり、
+    /// 下の行を覆ってクリックが届かなかった（PR #115 の実行 48558444297。小窓は「SafariPlatformSupportAutoCompleteWindow」）。
+    func dismissAutoFillPopup(_ app: XCUIApplication) {
+        let popup = app.windows["SafariPlatformSupportAutoCompleteWindow"]
+        guard popup.exists else { return }
+        app.typeKey(.escape, modifierFlags: [])
+        waitUntilGone(popup)
+    }
+
     /// ショートカットメニューから項目を選ぶ。
     func chooseContextMenu(_ app: XCUIApplication, on element: XCUIElement, item: String) {
         XCTAssertTrue(element.waitForExistence(timeout: 15), "ショートカットメニューを開く行が見つからない")
+        dismissAutoFillPopup(app)
         element.rightClick()
         let menuItem = app.menuItems[item].firstMatch
         XCTAssertTrue(menuItem.waitForExistence(timeout: 10), "ショートカットメニューに「\(item)」が出ない")

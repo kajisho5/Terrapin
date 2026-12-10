@@ -14,7 +14,12 @@ final class ReflogWindowModel {
         let shortHash: String
         let dateText: String
         let description: String
+        /// このコミットを指している手元のブランチ（現在のブランチを除く。名前の順）。
+        var branches: [String] = []
     }
+
+    /// ブランチへの切り替えの項目がこの数を超えたら、サブメニューにまとめる。
+    static let inlineBranchLimit = 4
 
     static let limit = 1000
 
@@ -24,10 +29,12 @@ final class ReflogWindowModel {
     private(set) var errorText: String?
 
     private let operations: HistoryOperations
+    private let logService: LogService
 
     init(root: String, runner: GitRunner) {
         self.root = root
         self.operations = HistoryOperations(root: root, runner: runner)
+        self.logService = LogService(runner: runner)
     }
 
     var repositoryName: String { (root as NSString).lastPathComponent }
@@ -38,10 +45,13 @@ final class ReflogWindowModel {
         errorText = nil
         do {
             let entries = try await operations.reflog(ref: "HEAD", limit: Self.limit)
+            // 行ごとに git を動かさず、ブランチの一覧を 1 回だけ読んでハッシュで引く。
+            let branches = try await logService.branches(root: root)
             rows = entries.enumerated().map { index, entry in
                 Row(
                     id: index, selector: entry.selector, hash: entry.hash, shortHash: HistoryDisplay.shortHash(entry.hash),
-                    dateText: LogDisplay.fullDate(entry.date), description: HistoryDisplay.reflogDescription(entry.message)
+                    dateText: LogDisplay.fullDate(entry.date), description: HistoryDisplay.reflogDescription(entry.message),
+                    branches: SwitchRefChoice.localBranches(pointingAt: entry.hash, in: branches)
                 )
             }
         } catch {
@@ -62,6 +72,10 @@ struct ReflogWindowView: View {
     let onReset: (String, String) -> Void
     /// 「ここからブランチを作成...」。引数はハッシュ。
     let onCreateBranch: (String) -> Void
+    /// 「ここへ Switch...」。引数はハッシュ。
+    var onSwitch: (String) -> Void = { _ in }
+    /// 「ブランチ “…” へ Switch...」。引数は手元のブランチの短い名前。
+    var onSwitchBranch: (String) -> Void = { _ in }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -114,10 +128,36 @@ struct ReflogWindowView: View {
 
     @ViewBuilder
     private func rowMenu(_ row: ReflogWindowModel.Row) -> some View {
+        Button("ここへ Switch...") { onSwitch(row.hash) }
+            .accessibilityIdentifier("reflog-menu-switch")
+        switchBranchButtons(row)
+        Divider()
         Button("ここへ Reset...") { onReset(row.hash, row.description) }
         Button("ここからブランチを作成...") { onCreateBranch(row.hash) }
         Divider()
         Button("ハッシュをコピー") { model.copyHash(row) }
+    }
+
+    /// そのコミットを指す手元のブランチへの切り替え。多いときはサブメニューにまとめる。
+    @ViewBuilder
+    private func switchBranchButtons(_ row: ReflogWindowModel.Row) -> some View {
+        if row.branches.count > ReflogWindowModel.inlineBranchLimit {
+            Menu("ブランチへ Switch") {
+                ForEach(row.branches, id: \.self) { branch in
+                    switchBranchButton(branch)
+                }
+            }
+            .accessibilityIdentifier("reflog-menu-switch-branches")
+        } else {
+            ForEach(row.branches, id: \.self) { branch in
+                switchBranchButton(branch)
+            }
+        }
+    }
+
+    private func switchBranchButton(_ branch: String) -> some View {
+        Button(tr("ブランチ “\(branch)” へ Switch...")) { onSwitchBranch(branch) }
+            .accessibilityIdentifier("reflog-menu-switch-branch-\(branch)")
     }
 }
 

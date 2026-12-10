@@ -28,6 +28,53 @@ enum MergeFastForwardChoice: String, CaseIterable, Identifiable {
     }
 }
 
+/// 「詳しいオプション」の戦略（-s）の選択肢。`ort（既定）` は何も付けない（今までと同じ引数）。
+enum MergeStrategyChoice: String, CaseIterable, Identifiable {
+    case standard
+    case resolve
+    case ours
+    case subtree
+
+    var id: String { rawValue }
+
+    var strategy: HistoryOperations.MergeStrategy? {
+        switch self {
+        case .standard: return nil
+        case .resolve: return .resolve
+        case .ours: return .ours
+        case .subtree: return .subtree
+        }
+    }
+
+    /// 戦略のオプション（-X）を付けられるか（ort と subtree だけ）。
+    var acceptsOptions: Bool { strategy?.acceptsOptions ?? true }
+}
+
+/// 「詳しいオプション」の戦略のオプション（-X）の選択肢。
+enum MergeStrategyOptionChoice: String, CaseIterable, Identifiable {
+    case noOption
+    case ours
+    case theirs
+    case ignoreSpaceChange
+    case ignoreAllSpace
+    case renormalize
+    case patience
+
+    var id: String { rawValue }
+
+    var option: HistoryOperations.MergeStrategyOption? {
+        switch self {
+        case .noOption: return nil
+        case .ours: return .ours
+        case .theirs: return .theirs
+        case .ignoreSpaceChange: return .ignoreSpaceChange
+        case .ignoreAllSpace: return .ignoreAllSpace
+        case .renormalize: return .renormalize
+        case .patience: return .patience
+        }
+    }
+}
+
 /// Merge 画面の状態。
 @Observable
 final class MergeWindowModel {
@@ -45,6 +92,12 @@ final class MergeWindowModel {
     var noCommit = false
     var useMessage = false
     var message = ""
+    /// 「詳しいオプション（マージのやり方）」を開いているか。既定は閉じる。
+    var showsAdvanced = false
+    /// 戦略（-s）。変えるときは `setStrategy` を通す（オプションを受け取らない戦略では、オプションを外す）。
+    private(set) var strategy: MergeStrategyChoice = .standard
+    /// 戦略のオプション（-X）。
+    var strategyOption: MergeStrategyOptionChoice = .noOption
     /// 合わせる前の「競合しそうか」。nil は未調査か調べ中。
     private(set) var conflictPreview: MergePreview?
 
@@ -66,9 +119,40 @@ final class MergeWindowModel {
 
     var options: HistoryOperations.MergeOptions {
         HistoryOperations.MergeOptions(
-            fastForward: fastForward.value, squash: squash, noCommit: noCommit, message: useMessage ? message : nil
+            fastForward: fastForward.value, squash: squash, noCommit: noCommit, message: useMessage ? message : nil,
+            strategy: strategy.strategy, strategyOptions: effectiveStrategyOption.map { [$0] } ?? []
         )
     }
+
+    /// 実際に付ける戦略のオプション。オプションを受け取らない戦略（resolve・ours）では付けない。
+    private var effectiveStrategyOption: HistoryOperations.MergeStrategyOption? {
+        strategy.acceptsOptions ? strategyOption.option : nil
+    }
+
+    /// 戦略を変える。オプションを受け取らない戦略にしたら、オプションは「なし」に戻す（付けないものを見せたままにしない）。
+    func setStrategy(_ choice: MergeStrategyChoice) {
+        strategy = choice
+        if !choice.acceptsOptions { strategyOption = .noOption }
+    }
+
+    /// 既定（ort・オプションなし）以外を選んでいるとき、畳んだ見出しの右に出す短い説明（例: 「theirs」）。
+    var advancedSummary: String? {
+        let names = [strategy.strategy?.name, effectiveStrategyOption?.argument].compactMap { $0 }
+        return names.isEmpty ? nil : names.joined(separator: " · ")
+    }
+
+    /// 選んだ戦略・オプションで、確かめずに変更を捨てることになるときの注意（橙の文）。実行前の確認にも出す。
+    var strategyWarning: String? {
+        HistoryDisplay.mergeStrategyWarning(strategy: strategy.strategy, option: effectiveStrategyOption, ref: source)
+    }
+
+    /// 選んだ戦略・オプションの、やりたいことの言葉での説明（灰色の文）。
+    var strategyExplanations: [String] {
+        [strategy.strategy?.explanation, effectiveStrategyOption?.explanation].compactMap { $0 }
+    }
+
+    /// ours では競合が起きない（相手の変更を取り込まない）ので、見込みの代わりにそう出す。
+    var strategyCannotConflict: Bool { strategy == .ours }
 
     var problem: String? {
         HistoryDisplay.mergeProblem(source: source, options: options)
@@ -80,8 +164,11 @@ final class MergeWindowModel {
     var canRun: Bool { !isLoading && !isRunning && !hasCompleted && problem == nil }
 
     /// 変わったら「競合しそうか」を調べ直す（画面の `.task(id:)` から。前の調べは取り消される）。
-    var conflictPreviewKey: String {
-        hasCompleted ? "" : source.trimmingCharacters(in: .whitespacesAndNewlines)
+    /// 見込みは ort で試し合わせるので、ほかの戦略を選んでいる間は調べない（空）。
+    var conflictPreviewKey: [String] {
+        let ref = source.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !hasCompleted, !ref.isEmpty, strategy == .standard else { return [] }
+        return [ref, effectiveStrategyOption?.argument ?? ""]
     }
 
     /// マージ元に選んだ相手と合わせたら競合しそうかを、作業ツリーと索引に触れずに調べる（`git merge-tree`）。
@@ -89,15 +176,15 @@ final class MergeWindowModel {
     @MainActor
     func refreshConflictPreview() async {
         conflictPreview = nil
-        let ref = conflictPreviewKey
-        guard !ref.isEmpty else { return }
+        guard let ref = conflictPreviewKey.first else { return }
+        let option = effectiveStrategyOption
         // 入力欄に打っている途中で何度も git を起こさないよう、少し待ってから調べる。
         do {
             try await Task.sleep(nanoseconds: 300_000_000)
         } catch {
             return
         }
-        let result = await previewService.merge(ref)
+        let result = await previewService.merge(ref, strategyOption: option)
         guard !Task.isCancelled else { return }
         ConflictPreviewLog.record(result, screen: "merge")
         conflictPreview = result
@@ -210,6 +297,13 @@ struct MergeWindowView: View {
     }
 
     private func run() {
+        // 確かめずに変更を捨てる戦略・オプションでは、何が起きるかを実行の前にもう一度見せる。
+        if let warning = model.strategyWarning {
+            let confirmed = HistoryAlerts.confirm(
+                message: tr("Merge を実行しますか？"), informative: warning, confirmTitle: "Merge"
+            )
+            guard confirmed else { return }
+        }
         Task {
             guard await model.run() else { return }
             onConflicts()
@@ -239,6 +333,7 @@ private struct MergeOptionsForm: View {
             .fixedSize()
             .accessibilityIdentifier("merge-fast-forward")
             Toggle("Squash（変更を 1 つにまとめて索引に載せるだけで、コミットはしない）", isOn: $model.squash)
+                .disabled(model.strategy == .ours && !model.squash)
                 .accessibilityIdentifier("merge-squash")
             Toggle("コミットしない（No commit: マージ中のまま止めて、内容を確かめてからコミットする）", isOn: $model.noCommit)
                 .accessibilityIdentifier("merge-no-commit")
@@ -248,6 +343,15 @@ private struct MergeOptionsForm: View {
                 HistoryTextEditor(text: $model.message, placeholder: tr("マージコミットのメッセージ"))
             }
 
+            Divider()
+            MergeAdvancedOptions(model: model)
+
+            if model.strategyCannotConflict {
+                Label("この戦略では競合は起きません", systemImage: "checkmark")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("merge-strategy-no-conflict")
+            }
             ConflictPreviewLine(preview: model.conflictPreview, identifierPrefix: "merge", sequential: false)
             if let problem = model.problem {
                 HistoryProblemText(text: problem)
@@ -262,5 +366,85 @@ private struct MergeOptionsForm: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .task(id: model.conflictPreviewKey) { await model.refreshConflictPreview() }
+    }
+}
+
+/// 畳んだ「詳しいオプション（マージのやり方）」: 戦略（-s）と戦略のオプション（-X）。
+/// 選択肢の名前は git の名前にし、やりたいことの言葉を下に添える。変更を捨てる選択では、何が起きるかを橙の文で出す。
+private struct MergeAdvancedOptions: View {
+    @Bindable var model: MergeWindowModel
+
+    var body: some View {
+        DisclosureGroup(isExpanded: $model.showsAdvanced) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 10) {
+                    Text("戦略（-s）")
+                        .foregroundStyle(.secondary)
+                        .frame(width: 170, alignment: .leading)
+                    Picker("戦略（-s）", selection: Binding(get: { model.strategy }, set: { model.setStrategy($0) })) {
+                        ForEach(MergeStrategyChoice.allCases) { choice in
+                            if let strategy = choice.strategy {
+                                Text(strategy.name).tag(choice)
+                            } else {
+                                Text("ort（既定）").tag(choice)
+                            }
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .labelsHidden()
+                    .frame(width: 240, alignment: .leading)
+                    .accessibilityIdentifier("merge-strategy")
+                }
+                HStack(spacing: 10) {
+                    Text("戦略のオプション（-X）")
+                        .foregroundStyle(.secondary)
+                        .frame(width: 170, alignment: .leading)
+                    Picker("戦略のオプション（-X）", selection: $model.strategyOption) {
+                        ForEach(MergeStrategyOptionChoice.allCases) { choice in
+                            if let option = choice.option {
+                                Text(option.argument).tag(choice)
+                            } else {
+                                Text("なし").tag(choice)
+                            }
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .labelsHidden()
+                    .frame(width: 240, alignment: .leading)
+                    .disabled(!model.strategy.acceptsOptions)
+                    .help("ort と subtree のときだけ選べます。")
+                    .accessibilityIdentifier("merge-strategy-option")
+                }
+                if let warning = model.strategyWarning {
+                    Text(warning)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.orange)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("merge-strategy-warning")
+                }
+                ForEach(model.strategyExplanations, id: \.self) { text in
+                    Text(text)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("merge-strategy-explanation")
+                }
+            }
+            .padding(.leading, 18)
+            .padding(.top, 6)
+        } label: {
+            HStack(spacing: 8) {
+                Text("詳しいオプション（マージのやり方）")
+                if !model.showsAdvanced, let summary = model.advancedSummary {
+                    Text(summary)
+                        .font(.system(size: 11))
+                        .foregroundStyle(model.strategyWarning == nil ? Color.secondary : Color.orange)
+                        .accessibilityIdentifier("merge-advanced-summary")
+                }
+            }
+        }
+        // 子の識別子（merge-strategy など）を残したまま、まとまりにも識別子を付ける。
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("merge-advanced")
     }
 }

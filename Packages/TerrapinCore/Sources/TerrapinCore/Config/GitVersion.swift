@@ -99,12 +99,21 @@ public enum GitFeature: CaseIterable, Sendable {
     /// `hook.<出来事>.enabled=false`（その出来事のフックを全部止める）。2.55 から
     /// （https://git-scm.com/docs/git-hook の文書が 2.55.0 で変わり、2.54.0 の文書にはこの設定がない）。
     case hookEventSwitch
+    /// 設定 `rebase.rebaseMerges`（`--rebase-merges` を既定にする）。2.41 から（Documentation/config/rebase.txt に
+    /// v2.41.0 で足され、v2.40.0 には無い。builtin/rebase.c も同じ）。それより前の git は設定を読まないので、
+    /// Rebase の画面の初めの値に使わない。`--no-rebase-merges` は設定より前から受け付ける（`RebaseOptions` の説明）。
+    case rebaseMergesConfig
+    /// `git merge-tree --write-tree -X <option>`（戦略のオプションを渡して試し合わせる）。2.43 から（RelNotes/2.43.0:
+    /// 「"git merge-tree" learned to take strategy backend specific options via the "-X" option, like "git merge" does.」）。
+    /// それより前は知らないオプションとして終了コード 129 で失敗する（git 2.39.5 で試した）。必須ではなく、使えないときは
+    /// Merge の画面で `-X` を選んでいる間は「競合しそうか」を出さない。
+    case mergeTreeStrategyOption
 
     /// アプリが動くのに欠かせない機能か。false の機能は、使う前にバージョンを確かめてから使う。
     public var isRequired: Bool {
         switch self {
         case .builtinFSMonitor, .mergeTreeWriteTree, .mergeTreeMergeBase, .rebaseUpdateRefs, .configuredHooks,
-             .hookEventSwitch:
+             .hookEventSwitch, .rebaseMergesConfig, .mergeTreeStrategyOption:
             return false
         default: return true
         }
@@ -131,6 +140,8 @@ public enum GitFeature: CaseIterable, Sendable {
         case .maintenanceLaunchctl: return GitVersion(major: 2, minor: 31)
         case .configuredHooks: return GitVersion(major: 2, minor: 54)
         case .hookEventSwitch: return GitVersion(major: 2, minor: 55)
+        case .rebaseMergesConfig: return GitVersion(major: 2, minor: 41)
+        case .mergeTreeStrategyOption: return GitVersion(major: 2, minor: 43)
         }
     }
 }

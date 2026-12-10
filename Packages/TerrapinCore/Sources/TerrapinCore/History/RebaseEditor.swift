@@ -56,6 +56,26 @@ public struct RebaseEditorRow: Identifiable, Equatable, Sendable {
     }
 }
 
+/// マージを保つ Rebase（`--rebase-merges`）の一覧の 1 行。扱いは変えられないので、見せるだけ。
+public struct RebaseMergeRow: Identifiable, Equatable, Sendable {
+    /// コミットの完全なハッシュ。
+    public let id: String
+    public let shortHash: String
+    public let subject: String
+    /// マージコミット（親が 2 つ以上）。git がマージを作り直す行。
+    public let isMerge: Bool
+    /// 現在のブランチの最初の親をたどる道の外（取り込んだブランチの側）のコミット。一覧では字下げする。
+    public let isOnMergedBranch: Bool
+
+    public init(id: String, shortHash: String, subject: String, isMerge: Bool, isOnMergedBranch: Bool) {
+        self.id = id
+        self.shortHash = shortHash
+        self.subject = subject
+        self.isMerge = isMerge
+        self.isOnMergedBranch = isOnMergedBranch
+    }
+}
+
 /// Rebase の指示が実行できない理由。
 public enum RebaseEditorProblem: Equatable, Sendable {
     /// 対象のコミットが 1 件もない。
@@ -98,6 +118,28 @@ public enum RebaseEditor {
     /// 除いたマージコミットの数（画面で注記する）。
     public static func mergeCount(newestFirst commits: [Commit]) -> Int {
         commits.filter { $0.parents.count > 1 }.count
+    }
+
+    /// マージを保つときの一覧の行（マージの行も含む）。
+    /// - Parameters:
+    ///   - commits: `upstream..HEAD` のコミット（順は問わない）。
+    ///   - order: 並べる順のハッシュ（`git rev-list --topo-order --reverse` の順。親が子より先）。`commits` に無いハッシュは飛ばし、
+    ///     `order` に無いコミットは出さない。
+    ///   - head: 現在のブランチの先端。そこから最初の親をたどった道にないコミットを、取り込んだブランチの側とする。
+    public static func mergeRows(_ commits: [Commit], order: [String], head: String?) -> [RebaseMergeRow] {
+        let byHash = Dictionary(commits.map { ($0.hash, $0) }, uniquingKeysWith: { first, _ in first })
+        var mainline = Set<String>()
+        var current = head.flatMap { byHash[$0] }
+        while let commit = current, mainline.insert(commit.hash).inserted {
+            current = commit.parents.first.flatMap { byHash[$0] }
+        }
+        return order.compactMap { hash in
+            guard let commit = byHash[hash] else { return nil }
+            return RebaseMergeRow(
+                id: commit.hash, shortHash: commit.shortHash, subject: commit.subject,
+                isMerge: commit.parents.count > 1, isOnMergedBranch: !mainline.contains(commit.hash)
+            )
+        }
     }
 
     /// `id` の行を `offset` だけ動かせるか（負は上へ）。

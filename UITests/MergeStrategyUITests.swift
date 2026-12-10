@@ -24,13 +24,13 @@ final class MergeStrategyUITests: TerrapinUITestCase {
         let triangle = window.disclosureTriangles.firstMatch
         XCTAssertTrue(triangle.waitForExistence(timeout: 10), "「詳しいオプション」の開閉の三角が見つからない")
         let strategy = anyElement("merge-strategy", in: window)
-        triangle.click()
-        if !strategy.waitForExistence(timeout: 5) {
-            // PR #115 の実行 48538669915 では、三角を押しても開かなかった（理由は未確認）。見出しの文字も押してみる。
-            // それでも開かないときは、理由を調べられるように窓の部品の一覧を失敗の文に入れる。
-            let label = window.staticTexts["詳しいオプション（マージのやり方）"].firstMatch
-            if label.exists { label.click() }
-        }
+        // 三角の部品の枠は、見出しの文字の上まで横に広がっている。真ん中（見出しの文字の上）を押しても開かなかった
+        // （PR #115 の実行 48538669915・48549667054。値は 0 のまま、枠は x=184〜413.5 で、矢印は左端から約 25pt）。
+        // 矢印そのものを押す。
+        triangle.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
+            .withOffset(CGVector(dx: 25, dy: 0))
+            .click()
+        waitUntil("「詳しいオプション」が開く") { (triangle.value as? Int) == 1 }
         XCTAssertTrue(
             strategy.waitForExistence(timeout: 10),
             "「詳しいオプション」を開いても戦略の選択肢が出ない（三角の値: \(String(describing: triangle.value))、枠: \(triangle.frame)）\n\(window.debugDescription)"

@@ -40,6 +40,8 @@ final class SwitchWindowModel {
     private let history: HistoryOperations
     private let queue: RepositoryQueue
     private var remoteNames: [String] = []
+    /// 読み込みが終わったときに選ぶ項目の ID（`preselect(id:)`）。選んだら（見つからなくても）nil に戻す。
+    private var pendingSelection: String?
 
     init(root: String, runner: GitRunner, queue: RepositoryQueue) {
         self.root = root
@@ -95,6 +97,12 @@ final class SwitchWindowModel {
         }
     }
 
+    /// 読み込みが終わったときに、その項目（`local:<名前>` / `remote:<名前>`）を選ぶ。Reflog や Revision Graph の
+    /// 「ブランチ “…” へ Switch...」から開くとき。項目が無ければ何も選ばず、理由を `hint` に出す。
+    func preselect(id: String) {
+        pendingSelection = id
+    }
+
     func setCommitText(_ text: String) {
         commitText = text
         if !text.trimmingCharacters(in: .whitespaces).isEmpty { selection = nil }
@@ -121,11 +129,24 @@ final class SwitchWindowModel {
             tags = tagList.map {
                 Item(id: "tag:" + $0.name, kind: .tag, name: $0.name, hash: $0.targetHash, isCurrent: false)
             }
+            applyPendingSelection()
         } catch {
             errorText = CommitWindowModel.describe(error)
         }
         if selectedItem == nil { selection = nil }
         isLoading = false
+    }
+
+    /// `preselect(id:)` で頼まれた項目を選ぶ。読み込みに成功したときに 1 回だけ。
+    private func applyPendingSelection() {
+        guard let id = pendingSelection else { return }
+        pendingSelection = nil
+        if (locals + remotes + tags).contains(where: { $0.id == id }) {
+            select(id)
+        } else {
+            let name = id.split(separator: ":", maxSplits: 1).last.map(String.init) ?? id
+            hint = tr("「\(name)」が一覧に見つかりません。消されたか名前が変わった可能性があります。一覧から選び直してください。")
+        }
     }
 
     // MARK: - 切り替え
@@ -191,6 +212,16 @@ struct SwitchWindowView: View {
             if let errorText = model.errorText {
                 Divider()
                 RefErrorBox(text: errorText, hint: model.hint)
+            } else if let hint = model.hint {
+                // 頼まれた項目が一覧に無かったときの知らせ（エラーではないので赤い枠は出さない）。
+                Divider()
+                Label(hint, systemImage: "exclamationmark.triangle.fill")
+                    .font(.system(size: 12))
+                    .foregroundStyle(.orange)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .accessibilityIdentifier("switch-hint")
             }
             Divider()
             footer

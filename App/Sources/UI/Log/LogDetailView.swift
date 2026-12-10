@@ -46,6 +46,7 @@ struct LogCommitInfoView: View {
                     }
                 }
                 parentsLine
+                childrenLine
                 if let notice = model.jumpNotice {
                     Text(notice)
                         .font(.system(size: 11))
@@ -112,6 +113,31 @@ struct LogCommitInfoView: View {
                 if model.isJumping {
                     ProgressView()
                         .controlSize(.small)
+                }
+            }
+        }
+    }
+
+    /// 子（このコミットを親に持つコミット）。表示中の範囲（読み込み済みの行）の中だけから探し、git は動かさない。
+    /// 押すとそのコミットへ移る。
+    @ViewBuilder
+    private var childrenLine: some View {
+        let children = model.children(of: commit.hash)
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            fieldLabel(tr("子"))
+            if children.isEmpty {
+                Text("表示中の範囲に子のコミットはありません")
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("log-detail-no-child")
+            } else {
+                ForEach(children, id: \.hash) { child in
+                    Button(child.shortHash) { model.jump(to: child.hash) }
+                        .buttonStyle(.plain)
+                        .font(Theme.monospaced)
+                        .foregroundStyle(Color.accentColor)
+                        .help(tr("このコミットへ移動: \(child.hash)") + "\n" + child.subject)
+                        .accessibilityIdentifier("log-detail-child-\(child.hash)")
                 }
             }
         }

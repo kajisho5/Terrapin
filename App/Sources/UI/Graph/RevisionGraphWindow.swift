@@ -148,6 +148,8 @@ struct RevisionGraphWindowView: View {
     let onBrowse: (String) -> Void
     /// 節点のショートカットメニューの「ここへ Switch」。引数は完全なハッシュ。
     var onSwitch: (String) -> Void = { _ in }
+    /// 節点のショートカットメニューの「ブランチ “…” へ Switch」「“…” から手元のブランチを作って Switch」。
+    var onSwitchRef: (SwitchRefChoice) -> Void = { _ in }
     /// 節点のショートカットメニューの「ここからブランチを作成」。
     var onCreateBranch: (Commit) -> Void = { _ in }
 
@@ -156,7 +158,7 @@ struct RevisionGraphWindowView: View {
             RevisionGraphToolbar(model: model)
             Divider()
             HSplitView {
-                RevisionGraphPane(model: model, onSwitch: onSwitch, onCreateBranch: onCreateBranch)
+                RevisionGraphPane(model: model, onSwitch: onSwitch, onSwitchRef: onSwitchRef, onCreateBranch: onCreateBranch)
                     .frame(minWidth: 380, idealWidth: 620)
                 // 詳細の側に上限を置き、残りを図の側に回す。上限が無いと HSplitView は半々に割り（画面一覧の窓の幅 976 で
                 // 488 ずつ）、図の側の「参照とメッセージ」の列が約 182（488 − 図 36・省略 74・日時 120・ハッシュ 76）しか無く、
@@ -281,6 +283,7 @@ private struct RevisionGraphToolbar: View {
 private struct RevisionGraphPane: View {
     @Bindable var model: RevisionGraphWindowModel
     let onSwitch: (String) -> Void
+    let onSwitchRef: (SwitchRefChoice) -> Void
     let onCreateBranch: (Commit) -> Void
 
     var body: some View {
@@ -317,6 +320,10 @@ private struct RevisionGraphPane: View {
                             model.click(row.id, extending: NSEvent.modifierFlags.contains(.command))
                         }
                         .contextMenu {
+                            // 節に付いたブランチへの切り替えを、ハッシュへの切り替えの上に出す。
+                            ForEach(SwitchRefChoice.choices(for: row.refs), id: \.switchItemID) { choice in
+                                switchRefButton(choice)
+                            }
                             Button("ここへ Switch...") { onSwitch(row.node.commit.hash) }
                                 .accessibilityIdentifier("revision-graph-menu-switch")
                             Button("ここからブランチを作成...") { onCreateBranch(row.node.commit) }
@@ -326,6 +333,18 @@ private struct RevisionGraphPane: View {
                 }
             }
             .accessibilityIdentifier("revision-graph-list")
+        }
+    }
+
+    @ViewBuilder
+    private func switchRefButton(_ choice: SwitchRefChoice) -> some View {
+        switch choice.kind {
+        case .localBranch:
+            Button(tr("ブランチ “\(choice.name)” へ Switch...")) { onSwitchRef(choice) }
+                .accessibilityIdentifier("revision-graph-menu-switch-branch-\(choice.name)")
+        case .remoteBranch:
+            Button(tr("“\(choice.name)” から手元のブランチを作って Switch...")) { onSwitchRef(choice) }
+                .accessibilityIdentifier("revision-graph-menu-switch-remote-\(choice.name)")
         }
     }
 }

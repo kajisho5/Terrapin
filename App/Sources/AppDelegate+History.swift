@@ -135,7 +135,14 @@ extension AppDelegate {
                 onReset: { [weak self] hash, _ in
                     self?.showReset(root: root, runner: runner, hash: hash, subject: nil)
                 },
-                onCreateBranch: createBranch
+                onCreateBranch: createBranch,
+                onSwitch: { [weak self] hash in
+                    // 切り替えの確認と、未コミットの変更があったときの案内は Switch / Checkout 画面に任せる。
+                    self?.showSwitch(root: root, runner: runner, commit: hash)
+                },
+                onSwitchBranch: { [weak self] branch in
+                    self?.showSwitch(root: root, runner: runner, ref: SwitchRefChoice(kind: .localBranch, name: branch).switchItemID)
+                }
             )
         }
         Log.host.notice("reflog window opened")

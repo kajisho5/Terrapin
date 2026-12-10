@@ -141,6 +141,41 @@ public struct LogRebasePreset: Equatable, Sendable {
         return LogRebasePreset(upstream: oldest.parents[0], choices: choices)
     }
 
+    /// 「このコミットを載せ替え先にして Rebase」。行の指示は無し（全部 Pick）で、載せ替え先だけを入れる。
+    /// コミットが現在のブランチの中にあれば、それより後のコミットが行になる。別のブランチのコミットなら、
+    /// 現在のブランチをその上に載せ替える（どちらも Rebase の画面が `<コミット>..HEAD` を読んで決める）。
+    public static func onto(_ commit: Commit) -> LogRebasePreset {
+        LogRebasePreset(upstream: commit.hash, choices: [:])
+    }
+
+    /// 「ひとつ前のコミットとまとめる」を使えない理由。
+    public enum SquashIntoParentProblem: Equatable, Sendable {
+        /// そのコミットかひとつ前のコミットが、親の無い最初のコミット（載せ替え先が無い）。
+        case firstCommit
+        /// そのコミットかひとつ前のコミットが、マージコミット。
+        case mergeCommit
+        /// ひとつ前のコミットが、読み込み済みの一覧に無い（絞り込みで抜けている、など）。
+        case parentNotShown
+    }
+
+    /// 「ひとつ前のコミットとまとめる」を使えない理由。使えるときは nil。
+    /// - Parameter parent: 読み込み済みの一覧から引いた、`commit` の親（1 番目の親）。見つからなければ nil。
+    public static func squashIntoParentProblem(_ commit: Commit, parent: Commit?) -> SquashIntoParentProblem? {
+        if commit.parents.count > 1 { return .mergeCommit }
+        guard let parentHash = commit.parents.first else { return .firstCommit }
+        guard let parent, parent.hash == parentHash else { return .parentNotShown }
+        if parent.parents.count > 1 { return .mergeCommit }
+        if parent.parents.isEmpty { return .firstCommit }
+        return nil
+    }
+
+    /// 「ひとつ前のコミットとまとめる」。ひとつ前（親）を Pick、そのコミットを Squash にし、載せ替え先は親の親にする。
+    /// 使えないとき（`squashIntoParentProblem` が nil でないとき）は nil。
+    public static func squashIntoParent(_ commit: Commit, parent: Commit?) -> LogRebasePreset? {
+        guard squashIntoParentProblem(commit, parent: parent) == nil, let parent else { return nil }
+        return squash(newestFirst: [commit, parent])
+    }
+
     /// 履歴の一覧（新しい順）の 2 つの位置の間（両端を含む）のコミット。つながった一続きでなければ nil。
     public static func range(in commits: [Commit], between first: Int, and second: Int) -> [Commit]? {
         guard commits.indices.contains(first), commits.indices.contains(second), first != second else { return nil }
@@ -168,5 +203,67 @@ public struct LogRebasePreset: Equatable, Sendable {
             return changed
         }
         return (result, missing)
+    }
+}
+
+// MARK: - 子のコミット
+
+/// 履歴画面の詳細の欄の「子」。git のコミットは親しか持たないので、読み込み済みの一覧から探す（git は動かさない）。
+public enum LogNavigation {
+    /// `commits` の中で、`hash` を親に持つコミット（一覧の順のまま）。表示中の範囲の外の子は含まない。
+    public static func children(of hash: String, in commits: [Commit]) -> [Commit] {
+        commits.filter { $0.parents.contains(hash) }
+    }
+}
+
+// MARK: - 節や行に付いた参照への切り替え
+
+/// Reflog と Revision Graph のショートカットメニューの、参照への「Switch...」の項目。
+public struct SwitchRefChoice: Equatable, Sendable {
+    public enum Kind: Equatable, Sendable {
+        /// 手元のブランチへ切り替える。
+        case localBranch
+        /// リモートのブランチを追う手元のブランチを作って切り替える。
+        case remoteBranch
+    }
+
+    public let kind: Kind
+    /// 短い名前（`feature/payment`、`origin/feature/coupon`）。
+    public let name: String
+
+    public init(kind: Kind, name: String) {
+        self.kind = kind
+        self.name = name
+    }
+
+    /// Switch / Checkout の画面の項目の ID（`SwitchWindowModel.Item.id` と同じ形）。
+    public var switchItemID: String {
+        switch kind {
+        case .localBranch: return "local:" + name
+        case .remoteBranch: return "remote:" + name
+        }
+    }
+
+    /// 節に付いた参照から、切り替えの項目を作る。現在のブランチ・タグ・HEAD は出さない。
+    /// リモートのブランチは、節に手元のブランチが 1 つも付いていないときだけ出す（`origin/HEAD` は出さない）。
+    public static func choices(for refs: [CommitRef]) -> [SwitchRefChoice] {
+        let hasLocal = refs.contains { $0.kind == .localBranch }
+        var result: [SwitchRefChoice] = []
+        for ref in refs {
+            switch ref.kind {
+            case .localBranch where !ref.isCurrent:
+                result.append(SwitchRefChoice(kind: .localBranch, name: ref.name))
+            case .remoteBranch where !hasLocal && !ref.name.hasSuffix("/HEAD"):
+                result.append(SwitchRefChoice(kind: .remoteBranch, name: ref.name))
+            default:
+                break
+            }
+        }
+        return result
+    }
+
+    /// そのコミットを指す手元のブランチ（現在のブランチを除く。名前の順）。Reflog の行に使う。
+    public static func localBranches(pointingAt hash: String, in branches: BranchList) -> [String] {
+        branches.local.filter { $0.commitHash == hash && !$0.isCurrent }.map(\.name).sorted()
     }
 }

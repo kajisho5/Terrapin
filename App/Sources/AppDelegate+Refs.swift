@@ -6,12 +6,19 @@ import TerrapinIPC
 /// ブランチ・タグ・参照・リモートの画面を開く処理。
 extension AppDelegate {
     /// - Parameter commit: 切り替え先として最初から入れておくコミット（履歴画面から開くとき）。nil なら何も入れない。
-    func showSwitch(for request: ActionRequest, commit: String? = nil) {
+    /// - Parameter ref: 読み込みが終わったときに選ぶ一覧の項目（`local:<名前>` / `remote:<名前>`。Reflog や
+    ///   Revision Graph の「ブランチ “…” へ Switch...」から開くとき）。nil なら何も選ばない。
+    func showSwitch(for request: ActionRequest, commit: String? = nil, ref: String? = nil) {
         guard let context = repositoryContext(for: request) else { return }
-        let root = context.root
+        showSwitch(root: context.root, runner: context.runner, commit: commit, ref: ref)
+    }
+
+    /// 同じリポジトリの Switch / Checkout 画面がすでに開いていれば、その画面を前に出すだけで `commit` と `ref` は使わない。
+    func showSwitch(root: String, runner: GitRunner, commit: String? = nil, ref: String? = nil) {
         let name = (root as NSString).lastPathComponent
-        let model = SwitchWindowModel(root: root, runner: context.runner, queue: writeQueue)
+        let model = SwitchWindowModel(root: root, runner: runner, queue: writeQueue)
         if let commit { model.setCommitText(commit) }
+        if let ref { model.preselect(id: ref) }
         dialogs.show(
             key: "switch:\(root)", title: "Switch / Checkout — \(name)",
             size: NSSize(width: 600, height: 600), minSize: NSSize(width: 460, height: 420)

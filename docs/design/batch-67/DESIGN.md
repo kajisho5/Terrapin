@@ -325,6 +325,15 @@ main に入っている（0 章）。中核のテスト（`ToolsIntegrationTests
 - `HistoryToolsUITests`（Reflog の既存の組）に 1 本足す。ブランチを消してから Reflog を開き、消したブランチの先端の行で `ここへ Switch...` を押すと、Switch / Checkout の窓にハッシュが入っていること。切り替えたあと `git rev-parse HEAD` がそのハッシュになること。
 - 足す識別子: `reflog-menu-switch`、`reflog-menu-switch-branch-<名前>`（128 文字を超えうるので、長い名前は既存の決まりどおり切ってハッシュを付ける）。
 
+### 5.8 実装で設計と違えた点
+
+- 行のブランチは `git for-each-ref` を直接は呼ばず、既存の `LogService.branches`（手元とリモートのブランチを 1 回で読む）を一覧を読むときに 1 回だけ使い、ハッシュで引く。現在のブランチは出さない（Switch / Checkout の窓で選んでも切り替えられないため）。
+- 4 つを超えたときのサブメニューの名前は「ブランチへ Switch」（`reflog-menu-switch-branches`）にした。設計に文言が無かった。
+- `reflog-menu-switch-branch-<名前>` は長い名前でも切らない。製品のコードに識別子を切る決まりは無く、画面テストは 128 文字を超える識別子を `identified(_:in:)` で探す。
+- Undo の窓から開いた Reflog は依頼（`ActionRequest`）を持たないので、`AppDelegate` に `showSwitch(root:runner:commit:ref:)` を足し、Reflog はこれを呼ぶ。
+- 設計に書いた `HistoryToolsUITests` が無いので、画面テストは新しい組 `HistoryRewriteSwitchUITests`（`Scripts/ui-test-groups.txt` の組 2）に入れた。6〜8 章の画面テストも同じ組に入れた。ブランチへの切り替えのテストも 1 本足した。
+- 5.3 の「元のブランチへ戻れば、また取り消せるはず」は、既存の中核のテスト `UndoPlanTests.testRefusesAfterSwitchingToAnotherBranch` が確かめていた（ほかのブランチへ切り替えると取り消せず、元のブランチへ戻すと取り消せる）。取り消しの計画はいまの HEAD の名前とブランチの位置を控えと比べるだけで、途中の切り替えの記録は見ない（`UndoPlan.swift` を読んだ）。
+
 ---
 
 ## 6. 履歴からの Rebase・直前のコミットとまとめる（#52）
@@ -376,6 +385,14 @@ main に入っている（0 章）。中核のテスト（`ToolsIntegrationTests
 - 既存の Reword と範囲の Squash には画面テストが見つからないので、同じ組に 1 本ずつ足すことも提案する（11 章の 7）。
 - 足す識別子: `log-menu-rebase-onto`、`log-menu-squash-previous`。
 
+### 6.8 実装で設計と違えた点
+
+- 中核の関数の名前は `LogRebasePreset.onto(_:)`、`squashIntoParent(_:parent:)`、使えない理由を返す `squashIntoParentProblem(_:parent:)` にした。
+- ひとつ前のコミットが読み込み済みの行に無い（絞り込みで抜けている、など）ときも押せなくし、ツールチップに「ひとつ前のコミットが、表示中の一覧にありません。」と出す。設計に文言が無かったので足した。親がマージのときは「マージコミットはまとめられません。」、そのコミットか親が最初のコミットのときは「最初のコミットとはまとめられません。」を出す。
+- 押せるときのツールチップも 2 つ足した（何が開くかの説明）。
+- 「このコミットを載せ替え先にして Rebase...」は押せなくしない。HEAD の行で押すと、Rebase の窓は「載せ替えるコミットはありません」と出す（既存の作り）。
+- 既存の Reword と範囲の Squash の画面テストも足した（`testRewordFromHistory`、`testSquashRangeFromHistory`）。
+
 ---
 
 ## 7. 子のコミットへ移動（#52）
@@ -423,6 +440,16 @@ main に入っている（0 章）。中核のテスト（`ToolsIntegrationTests
 - `LogUITests` に 1 本足す。分かれ目のあるリポジトリで「すべてのブランチ」を選び、分かれ目の行で `子のコミットへ移動` のサブメニューに 2 つ出ること。1 つを選ぶと、その行が選ばれること（`log-row-<ハッシュ>` の選択の状態で確かめる）。
 - 足す識別子: `log-menu-parent`、`log-menu-child`、`log-menu-child-<ハッシュ>`。
 
+### 7.9 実装で設計と違えた点
+
+持ち主の決定（詳細の欄に「子」の行を足し、キーは割り当てない）に従い、7.5 のショートカットメニューの項目は作らなかった。
+
+- 詳細の欄の「親」の下に「子」の行を足した。子のハッシュを並べ、押すと既存の `jump(to:)` でそのコミットへ移る。子が無いときは「表示中の範囲に子のコミットはありません」と出す。子が 2 つ以上でもサブメニューにせず、親の行と同じく横に並べる。
+- 「親のコミットへ移動」は足していない。親の行のハッシュを押せば今も移れる。
+- 足した識別子は `log-detail-child-<ハッシュ>` と `log-detail-no-child`（設計の `log-menu-parent`・`log-menu-child`・`log-menu-child-<ハッシュ>` は作らない）。
+- 子を探す処理は中核の `LogNavigation.children(of:in:)` にし、`LogWindowModel.children(of:)` から呼ぶ。
+- 7.8 の画面テストでは選ばれたことを行の選択の状態ではなく、詳細の欄のメッセージ（`log-detail-message`）で確かめる。
+
 ---
 
 ## 8. Revision Graph の節からの切り替え（#44）
@@ -467,6 +494,12 @@ main に入っている（0 章）。中核のテスト（`ToolsIntegrationTests
 - `RevisionGraphUITests` に 1 本足す。`feature/payment` の付いた節で `ブランチ “feature/payment” へ Switch...` を押すと、Switch / Checkout の窓でそのブランチが選ばれていること。切り替えたあと `git symbolic-ref --short HEAD` が `feature/payment` になること。
 - 既存の「ここへ Switch...」にも画面テストが見つからないので、同じ組で確かめる。
 - 足す識別子: `revision-graph-menu-switch-branch-<名前>`、`revision-graph-menu-switch-remote-<名前>`。
+
+### 8.8 実装で設計と違えた点
+
+- 節に手元のブランチが 1 つでも付いていれば、リモートのブランチの項目は出さない（8.1 の「リモートのブランチだけが付いていれば」のとおり）。`origin/HEAD` のような別名も出さない。項目を作る処理は中核の `SwitchRefChoice.choices(for:)` にした。
+- `preselect(id:)` で項目が見つからなかったときの `hint` は、いまの窓ではエラーが無いと出ない。エラーが無いときにも橙の 1 行（`switch-hint`）で出すようにした。
+- 画面テストは手元のブランチの場合と、既存の「ここへ Switch...」の場合の 2 本。リモートのブランチの場合は中核のテストだけで、画面テストは無い。
 
 ---
 

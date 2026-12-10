@@ -46,5 +46,6 @@
 2 CommitDetailsUITests
 2 FileOperationsFollowUpUITests
 2 StatusMenuUITests
+2 HistoryRewriteSwitchUITests
 
 3 *

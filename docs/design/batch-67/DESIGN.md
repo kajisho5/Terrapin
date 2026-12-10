@@ -215,6 +215,36 @@ main に入っている（0 章）。中核のテスト（`ToolsIntegrationTests
 - 中核のテスト: `mergeArguments` の引数の組み立てと、使い捨てのリポジトリでの結果（`MergeRebaseTests` に足す）。
 - 足す識別子: `merge-advanced`、`merge-strategy`、`merge-strategy-option`、`merge-strategy-warning`。
 
+### 3.8 git のバージョンで確かめたこと（実装のとき）
+
+git の公式のソースとリリースノートを読み、git 2.39.5（macOS 15 に付く git と同じ系統。kernel.org のソースから作った）と手元の 2.43.0 で試した。
+
+- `-s ours` と `--ff-only` を合わせると、どちらの git でも早送りせずにマージコミットを作った（`rev-list --parents -1 HEAD` の親が 2 つ）。`subtree` も同じだった。git の戦略の表で、`ours` と `subtree` には `NO_FAST_FORWARD` が付いていて、`--ff-only` より優先される。この表は 2.39.0 と master で同じ。
+  - https://github.com/git/git/blob/v2.39.0/builtin/merge.c （97〜98 行、1525 行）
+  - https://github.com/git/git/blob/master/builtin/merge.c （106〜107 行、1613 行）
+- `git merge-tree` の `-X` は 2.43.0 から。リリースノートに「"git merge-tree" learned to take strategy backend specific options via the "-X" option」とある。2.39.5 では、知らないオプションとして終了コード 129 で失敗した。
+  - https://github.com/git/git/blob/master/Documentation/RelNotes/2.43.0.adoc （98 行）
+- `resolve` と `ours` は `-X` を受け付けない（受け付けるのは `ort` とそれを使う `subtree`）。**試した**: `resolve` に `-X theirs` を付けても、競合は解決されずに止まった（終了コード 2）。
+  - https://git-scm.com/docs/merge-strategies
+
+これに合わせて、次のように作った。
+
+- `-s ours` に加え、`subtree` でも「Fast-forward only」を選べなくした（3.9）。
+- 戦略のオプション（-X）は、`ort` と `subtree` のときだけ選べる。
+- 競合の見込みで `-X` を `merge-tree` に渡すのは git 2.43 以上のときだけ（`GitFeature.mergeTreeStrategyOption`）。古い git で `-X` を選んだときは、見込みを出さない（設計どおり、何も出さない）。
+
+### 3.9 実装で設計と違えた点
+
+- `subtree` と「Fast-forward only」も一緒に選べなくした。3.8 のとおり、`subtree` も早送りしないため。文言「subtree を選んだときは、Fast-forward only は使えません。」を足した。
+- 「Fast-forward only」は横並びの選択肢の 1 つで、1 つだけを押せなくできない。押せなくする代わりに、選んだときは `mergeProblem` の文を出して Merge を押せなくする。Squash も、すでに入っているときは押せなくせず、同じく文を出す（入っていないときだけ押せなくする）。
+- `strategyOptions` は `[String]` でなく `[MergeStrategyOption]` にした。決まった値だけを渡すため。
+- `resolve` と `ours` を選んだときは、戦略のオプション（-X）のポップアップを押せなくし、選んでいたオプションを「なし」に戻す。ツールチップに「ort と subtree のときだけ選べます。」と出す。
+- 戦略とオプションの説明（やりたいことの言葉）を、ポップアップの下に灰色の文で出す。持ち主の決定（名前は git の名前、説明を添える）に合わせた。
+- 実行前の確認の窓は、いまの Merge の窓にはなかった。変更を捨てる選択をしたときだけ、橙の文と同じ内容で「Merge を実行しますか？」と確かめる。
+- マージ元を決めていないときの橙の文のために、「マージ元」を主語にした文を足した。
+- 画面テストは `RebaseMergeUITests` に足さず、新しいクラス `MergeStrategyUITests` にした（4.7 の 1 本も同じクラス）。`Scripts/ui-test-groups.txt` の組 1 に書いた。
+- 中核のテストは `MergeRebaseTests` に足さず、新しいファイル `MergeStrategyTests.swift` にした。
+
 ---
 
 ## 4. Rebase でマージを保つ指定（#42）
@@ -280,6 +310,33 @@ main に入っている（0 章）。中核のテスト（`ToolsIntegrationTests
 - 入れると Pick のポップアップが無くなり、autosquash が押せなくなること。
 - 中核のテスト: `rebaseArguments` に `--rebase-merges` と `--no-rebase-merges` が付くこと。使い捨てのリポジトリで形が保たれること。Undo Last Operation で戻ること（`UndoPlanTests` に足す）。
 - 足す識別子: `rebase-rebase-merges`、`rebase-rebase-merges-notice`、`rebase-row-merge-<ハッシュ>`。
+
+### 4.8 git のバージョンで確かめたこと（実装のとき）
+
+- `--rebase-merges` は 2.18.0 から（https://github.com/git/git/blob/master/Documentation/RelNotes/2.18.0.adoc 、98 行）。
+- `--no-rebase-merges` は、2.39.0 でもオプションの読み取りの作りで受け付ける（`PARSE_OPT_NONEG` が付いていない）。**試した**: 2.39.5 と 2.43.0 で、`--no-rebase-merges` を付けると失敗せず、マージを外して 1 本にした。公式の文書に書かれたのは 2.41.0 から。
+  - https://github.com/git/git/blob/v2.39.0/builtin/rebase.c （1137 行）
+  - https://github.com/git/git/blob/v2.41.0/Documentation/git-rebase.txt
+- 設定 `rebase.rebaseMerges` は 2.41.0 から。2.40.0 の文書とソースにはなく、2.41.0 で入った。リリースノートには書かれていない。**試した**: 2.39.5 では設定を true にしても効かず、マージは 0 個になった。2.43.0 では 1 個残った。
+  - https://github.com/git/git/blob/v2.41.0/Documentation/config/rebase.txt
+  - https://github.com/git/git/blob/v2.40.0/Documentation/config/rebase.txt （項目がない）
+- 設定の値は true・false のほかに `rebase-cousins`・`no-rebase-cousins` も取る。`git config --type=bool` はこの 2 つで失敗する（終了コード 128）。
+
+これに合わせて、次のように作った。
+
+- 画面の初めの値に `rebase.rebaseMerges` を使うのは、git 2.41 以上のときだけ（`GitFeature.rebaseMergesConfig`）。古い git では設定が効かないので、初めは切にする。
+- 設定が `rebase-cousins`・`no-rebase-cousins` のときは「入」として扱う。読めない値のときは失敗として出す。
+- `--no-rebase-merges` は 2.39 でも使えるので、バージョンで分けずに付ける。
+
+### 4.9 実装で設計と違えた点
+
+- 合わせる前の競合の見込みは、マージを保つときは出さない（4.5 の文どおり）。絵には見込みの行が描いてあるが、文を優先した。
+- 「マージを保つ」が入っていても、対象にマージが 1 つもなければ、いつもの一覧（行の扱いを変えられる）にする。設定 `rebase.rebaseMerges` が true で、マージのないブランチを Rebase するときに、行の指定ができなくならないようにするため。
+- `--rebase-merges` と `--no-rebase-merges` は、どちらかを必ず付ける（`--update-refs` と同じ）。
+- 履歴の窓から「このコミットの扱い」を決めて Rebase の窓を開いたとき（行の扱いが既定から変わったとき）は、「マージを保つ」を切にする。
+- マージの行の並びは `git rev-list --topo-order --reverse <upstream>..HEAD` で作る（`--parents` は使わない）。HEAD から最初の親をたどった行を本筋とし、それ以外の行（合流したブランチのコミット）は「└」を付けて字下げする。
+- 確認の小窓の、確かめるボタンの名前は「マージを保つ」にした。
+- `--rebase-merges` の Rebase を Undo Last Operation で戻せることを、中核のテスト（`UndoPlanTests.testUndoRebaseWithRebaseMerges`）で確かめた（12 章の 4）。
 
 ---
 
@@ -571,9 +628,13 @@ A 案に足すとよい他の案の部品は次の 2 つ（どちらも持ち主
 ## 12. 未確認の点
 
 1. git の動きは手元の git 2.43.0 でだけ試した。Mac の実行機の git（2.56 系）と、macOS 付属の git（2.39 系）では試していない。特に、`-s ours` と `--ff-only` を合わせたときにマージコミットを作る動き（3.2）が新しい git でも同じかは確かめていない。
+   - 実装のときに確かめた: 2.39.5 でも同じ動きだった。2.56 系では試していないが、戦略の表（`NO_FAST_FORWARD`）は master でも同じ（3.8）。
 2. `git merge-tree` の `-X` が、どの git から使えるか。公式の文書に載ったのは 2.50.0 からで、手元の 2.43.0 では受け付けた。古い git で失敗したときは見込みを出さない作りにする。
+   - 実装のときに確かめた: 2.43.0 から（リリースノート）。2.39.5 では失敗した（3.8）。
 3. `--no-rebase-merges` が使える git のバージョン。公式の文書に載っていることだけを確かめた。
+   - 実装のときに確かめた: 2.39 でも受け付ける。文書に書かれたのと、設定 `rebase.rebaseMerges` が入ったのは 2.41.0 から（4.8）。
 4. `--rebase-merges` の Rebase を Undo Last Operation で戻せるか。控えの作りから戻せるはずだが、試していない。
+   - 実装のときに確かめた: 戻せた（中核のテスト。4.9）。
 5. 切り替えのあと、元のブランチへ戻れば Undo Last Operation がまた使えるか（5.3）。コードを読んだだけで、試していない。
 6. 状態の一覧から「Git から削除」の窓を開いたとき、窓を閉じたことを状態の一覧に伝える方法。いまの `showRemove` は閉じたことを呼び出し元に返さない（コードを読んだ）。窓の作りを少し変える必要があるかは、実装のときに確かめる。
 7. 絵の窓の色は macOS の標準の色に近い値で、実機の色そのものではない。文字は実機と違う書体で描いたので、実機では文字の幅が少し違う。英語の絵は描いていない。英語ではショートカットメニューの項目と Merge の選択肢の幅が変わる。

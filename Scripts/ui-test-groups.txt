@@ -28,6 +28,7 @@
 1 RebaseHookUITests
 1 HistoryRefsFollowUpUITests
 1 MergeRebaseFollowUpUITests
+1 MergeStrategyUITests
 
 2 SettingsUITests
 2 PanelUITests

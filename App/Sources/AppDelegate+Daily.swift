@@ -258,7 +258,9 @@ extension AppDelegate {
 
     // MARK: - 削除・名前変更
 
-    func showRemove(for request: ActionRequest) {
+    /// - Parameter onClosed: 窓が閉じたときに 1 回だけ呼ぶ（状態の一覧が読み直すのに使う）。
+    ///   同じファイルの窓がもう開いていれば、その窓が閉じたときに呼ぶ。
+    func showRemove(for request: ActionRequest, onClosed: (() -> Void)? = nil) {
         guard let context = repositoryContext(for: request) else { return }
         let root = context.root
         let name = (root as NSString).lastPathComponent
@@ -276,7 +278,7 @@ extension AppDelegate {
         let model = RemoveWindowModel(root: root, items: items, runner: context.runner, queue: writeQueue)
         dialogs.show(
             key: "remove:\(root):\(paths.joined(separator: "|"))", title: tr("Git から削除 — \(name)"),
-            size: NSSize(width: 640, height: 480), minSize: NSSize(width: 480, height: 340)
+            size: NSSize(width: 640, height: 480), minSize: NSSize(width: 480, height: 340), onClosed: onClosed
         ) { close in
             RemoveWindowView(model: model, onClose: close)
         }

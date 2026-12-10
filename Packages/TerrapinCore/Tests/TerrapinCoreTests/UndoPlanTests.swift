@@ -611,6 +611,33 @@ final class UndoPlanTests: XCTestCase {
         XCTAssertEqual(after, before)
     }
 
+    /// マージを保つ Rebase（`--rebase-merges`）も、ほかの Rebase と同じく控えから元に戻せる（Issue #42）。
+    func testUndoRebaseWithRebaseMerges() async throws {
+        try await makeBranch("feature/receipt-number", file: "number.txt", from: "HEAD~1")
+        try await git(["checkout", "-q", "-b", "feature/receipt", "HEAD~1"])
+        try ops.write("receipt.txt", "receipt\n")
+        try await git(["add", "-A"])
+        try await git(["commit", "-m", "Add receipt"])
+        try await git(["merge", "-q", "--no-ff", "--no-edit", "feature/receipt-number"])
+        let before = try await picture()
+        let history = self.history!
+        let result = try await recorder.record(.rebase(upstream: "main")) {
+            try await history.rebase(upstream: "main", options: .init(rebaseMerges: true))
+        }
+        XCTAssertEqual(result, .completed)
+        let merges = try await git(["rev-list", "--count", "--merges", "main..HEAD"])
+        XCTAssertEqual(merges, "1", "マージが保たれている")
+        let moved = try await picture()
+        XCTAssertNotEqual(moved.head, before.head)
+
+        let plan = try await plan()
+        XCTAssertNil(plan.blocker)
+        XCTAssertEqual(plan.record?.kind, .rebase)
+        try await undo()
+        let after = try await picture()
+        XCTAssertEqual(after, before)
+    }
+
     /// ほかのブランチが 1 つでも動いていたら、どのブランチも戻さない。
     func testUndoRebaseWithUpdateRefsRefusesWhenAnotherBranchMovedOrIsCheckedOutElsewhere() async throws {
         try await requireUpdateRefs()

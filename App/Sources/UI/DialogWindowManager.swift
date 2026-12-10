@@ -6,14 +6,19 @@ final class DialogWindowManager: NSObject, NSWindowDelegate {
     private var windows: [String: NSWindow] = [:]
     /// 画面ごとの、中身の最小の大きさ。`windowWillResize` で縮みすぎを止めるのに使う。
     private var minimumContentSizes: [String: NSSize] = [:]
+    /// 画面ごとの、閉じたときに呼ぶ処理（`show` の onClosed）。
+    private var closeHandlers: [String: () -> Void] = [:]
 
     /// - Parameters:
     ///   - key: 画面を見分ける名前（例: "commit:/Users/sample/Dev/sample-shop"）。同じ名前の画面が開いていれば前面に出すだけ。
+    ///   - onClosed: 画面が閉じたときに 1 回だけ呼ぶ（閉じるボタン・Esc・中身からの close のどれでも）。
+    ///     同じ名前の画面がもう開いていれば、その画面が閉じたときに呼ぶ（前に渡したものと置き換える）。
     ///   - content: 画面の中身。引数の close を呼ぶと画面を閉じる。
     func show<Content: View>(
-        key: String, title: String, size: NSSize, minSize: NSSize? = nil,
+        key: String, title: String, size: NSSize, minSize: NSSize? = nil, onClosed: (() -> Void)? = nil,
         @ViewBuilder content: (_ close: @escaping () -> Void) -> Content
     ) {
+        if let onClosed { closeHandlers[key] = onClosed }
         if let existing = windows[key] {
             bringToFront(existing)
             return
@@ -110,6 +115,7 @@ final class DialogWindowManager: NSObject, NSWindowDelegate {
         guard let window = notification.object as? NSWindow, let key = window.identifier?.rawValue else { return }
         windows[key] = nil
         minimumContentSizes[key] = nil
+        closeHandlers.removeValue(forKey: key)?()
     }
 }
 

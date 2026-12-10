@@ -243,9 +243,13 @@ struct CleanupWindowView: View {
 
     private func confirmTrash() {
         let count = model.entries.count
+        // サブモジュールの中も対象にしたときは、サブモジュールの中まで消えることを書く（#47）。
+        let message = model.includeSubmodules
+            ? tr("一覧のファイルとフォルダを、サブモジュールの中のものも含めてゴミ箱に移します。ゴミ箱から元に戻せます。")
+            : tr("一覧のファイルとフォルダをゴミ箱に移します。ゴミ箱から元に戻せます。")
         let ok = DailyAlert.confirm(
             title: tr("\(count: count) 個をゴミ箱に入れますか？"),
-            message: tr("一覧のファイルとフォルダをゴミ箱に移します。ゴミ箱から元に戻せます。"),
+            message: message,
             actionTitle: tr("ゴミ箱に入れる"),
             isDestructive: false
         )
@@ -255,9 +259,12 @@ struct CleanupWindowView: View {
 
     private func confirmDelete() {
         let count = model.entries.count
+        let message = model.includeSubmodules
+            ? tr("一覧のファイルとフォルダを、サブモジュールの中のものも含めてゴミ箱を通さずに削除します。この操作は取り消せません。")
+            : tr("一覧のファイルとフォルダをゴミ箱を通さずに削除します。この操作は取り消せません。")
         let ok = DailyAlert.confirm(
             title: tr("\(count: count) 個を完全に削除しますか？"),
-            message: tr("一覧のファイルとフォルダをゴミ箱を通さずに削除します。この操作は取り消せません。"),
+            message: message,
             actionTitle: tr("完全に削除する")
         )
         guard ok else { return }

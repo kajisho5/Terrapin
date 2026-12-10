@@ -18,7 +18,7 @@ import Foundation
 //   書いているのが裏返しの根拠。手元の git 2.43.0 でも `.git/objects` が増えることを確かめた）。
 //   参照（ブランチ・HEAD）は動かさないので、どこからも指されないオブジェクトとして残り、`git gc` で消える。
 //
-// 導入のバージョン（Documentation/RelNotes）: `--write-tree` は 2.38.0、`--merge-base` は 2.40.0、
+// 導入のバージョン（Documentation/RelNotes）: `--write-tree` は 2.38.0、`--merge-base` は 2.40.0、`-X` は 2.43.0、
 // 3 つとも木でよい（コミットでなくてよい）のは 2.45.0。2.45 より前は、木を相手に渡すと
 // 「expected commit type」で終了コード 1 になる（手元の 2.43.0 で確かめた）。そのため、出力の先頭が
 // 木のハッシュでなければ、終了コードが 1 でも「調べられなかった」と扱う。
@@ -94,11 +94,13 @@ public struct MergePreviewService: Sendable {
     // MARK: - 操作ごとの入口
 
     /// 現在のブランチ（HEAD）に `ref` をマージしたら競合しそうか。
-    public func merge(_ ref: String) async -> MergePreview {
-        await guarded(needs: .mergeTreeWriteTree) {
+    /// - Parameter strategyOption: Merge に付ける戦略のオプション（`-X`）。merge-tree にも同じものを渡す（2.43 から。
+    ///   それより前の git では調べない）。merge-tree は ort でしか合わせないので、ort 以外の戦略では呼ばない（呼び出し側）。
+    public func merge(_ ref: String, strategyOption: HistoryOperations.MergeStrategyOption? = nil) async -> MergePreview {
+        await guarded(needs: strategyOption == nil ? .mergeTreeWriteTree : .mergeTreeStrategyOption) {
             let head = try await resolveCommit("HEAD")
             let other = try await resolveCommit(ref)
-            switch try await mergeTree(base: nil, ours: head, theirs: other) {
+            switch try await mergeTree(base: nil, ours: head, theirs: other, strategyOption: strategyOption) {
             case .clean: return .clean
             case .conflicted(let paths): return .conflicts(paths: paths, commit: nil)
             }
@@ -221,9 +223,12 @@ public struct MergePreviewService: Sendable {
     }
 
     /// `git merge-tree --write-tree` を 1 回実行して読む。
-    func mergeTree(base: String?, ours: String, theirs: String) async throws -> TreeResult {
+    func mergeTree(
+        base: String?, ours: String, theirs: String, strategyOption: HistoryOperations.MergeStrategyOption? = nil
+    ) async throws -> TreeResult {
         var arguments = ["merge-tree", "--write-tree", "--name-only", "-z", "--no-messages"]
         if let base { arguments.append("--merge-base=" + base) }
+        if let strategyOption { arguments += ["-X", strategyOption.argument] }
         // 渡すのは解決済みの完全なハッシュだけなので、オプションと取り違えられることはない。
         arguments += [ours, theirs]
         let result = try await runner.runStreaming(

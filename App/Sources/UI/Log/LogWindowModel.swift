@@ -410,6 +410,32 @@ final class LogWindowModel {
         return LogRebasePreset.squash(newestFirst: range)
     }
 
+    /// 「このコミットを載せ替え先にして Rebase」の指示（行の指示は無し）。
+    func ontoPreset(for commit: Commit) -> LogRebasePreset {
+        LogRebasePreset.onto(commit)
+    }
+
+    /// 「ひとつ前のコミットとまとめる」の指示。親は読み込み済みの行から引く（git は動かさない）。使えないときは nil。
+    func squashIntoParentPreset(for commit: Commit) -> LogRebasePreset? {
+        LogRebasePreset.squashIntoParent(commit, parent: loadedParent(of: commit))
+    }
+
+    /// 「ひとつ前のコミットとまとめる」を使えない理由（ツールチップに出す）。使えるときは nil。
+    func squashIntoParentProblemText(for commit: Commit) -> String? {
+        switch LogRebasePreset.squashIntoParentProblem(commit, parent: loadedParent(of: commit)) {
+        case nil: return nil
+        case .firstCommit?: return tr("最初のコミットとはまとめられません。")
+        case .mergeCommit?: return tr("マージコミットはまとめられません。")
+        case .parentNotShown?: return tr("ひとつ前のコミットが、表示中の一覧にありません。")
+        }
+    }
+
+    /// 1 番目の親のコミット。読み込み済みの行に無ければ nil。
+    private func loadedParent(of commit: Commit) -> Commit? {
+        guard let parent = commit.parents.first else { return nil }
+        return commits.first { $0.hash == parent }
+    }
+
     func openRebase(_ preset: LogRebasePreset) {
         onRebase(preset)
     }
@@ -584,7 +610,13 @@ final class LogWindowModel {
         onCompare(pair.base, pair.target)
     }
 
-    // MARK: - 親への移動
+    // MARK: - 親・子への移動
+
+    /// 表示中の範囲（読み込み済みの行）の中の、`hash` を親に持つコミット。git は動かさない。
+    /// 一覧は新しい順なので、子は選んだ行より上にあり、読み込み済み（範囲の外の子は見つからない）。
+    func children(of hash: String) -> [Commit] {
+        LogNavigation.children(of: hash, in: commits)
+    }
 
     /// そのコミットへ移る。まだ読み込んでいなければ、見つかるまで（最大 `maxJumpPages` ページ）続きを読む。
     func jump(to hash: String) {

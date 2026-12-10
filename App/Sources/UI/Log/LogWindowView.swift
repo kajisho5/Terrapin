@@ -650,9 +650,19 @@ struct LogRowContextMenu: View {
         }
     }
 
-    /// 対話式 Rebase の画面を、該当の行を Squash / Reword にした状態で開く。
+    /// 対話式 Rebase の画面を、載せ替え先を入れた状態か、該当の行を Squash / Reword にした状態で開く。
     @ViewBuilder
     private var rebaseButtons: some View {
+        Button("このコミットを載せ替え先にして Rebase...") { model.openRebase(model.ontoPreset(for: commit)) }
+            .help("このコミットを載せ替え先にして、Rebase の画面を開きます。現在のブランチの中のコミットなら、それより後のコミットが対象になります。")
+            .accessibilityIdentifier("log-menu-rebase-onto")
+        let previous = model.squashIntoParentPreset(for: commit)
+        Button("ひとつ前のコミットとまとめる（Squash）...") {
+            if let previous { model.openRebase(previous) }
+        }
+        .disabled(previous == nil)
+        .help(model.squashIntoParentProblemText(for: commit) ?? tr("このコミットをひとつ前のコミットにまとめる指定で、Rebase の画面を開きます。"))
+        .accessibilityIdentifier("log-menu-squash-previous")
         let squash = model.squashPreset(for: commit)
         Button("このコミットからここまでを 1 つにまとめる（Squash）...") {
             if let squash { model.openRebase(squash) }

@@ -38,6 +38,11 @@ final class RebaseWindowModel {
     private(set) var updateRefsAvailability: UpdateRefsAvailability?
     /// 一緒に動かす対象になるブランチ（載せ替える範囲を指している、ほかの手元のブランチ）。
     private(set) var stackedBranches: [StackedBranch] = []
+    /// マージを保つ（`git rebase --rebase-merges`）。変えるときは `setRebaseMerges` を通す。
+    /// 初めの値は利用者の設定 `rebase.rebaseMerges`（設定を読む git 2.41 以降だけ）。対象にマージが無いときは効かない（`keepsMerges`）。
+    private(set) var rebaseMerges = false
+    /// マージを保つときの一覧（マージの行も含め、親が子より先の順）。対象にマージが無ければ空。
+    private(set) var mergeRows: [RebaseMergeRow] = []
 
     enum UpdateRefsAvailability: Equatable {
         case available
@@ -102,7 +107,8 @@ final class RebaseWindowModel {
     /// 変わったら「競合しそうか」を調べ直す（画面の `.task(id:)` から。前の調べは取り消される）。
     /// 載せ替え先と、Drop 以外の行の並び。一覧が読み込まれていない・載せ替え先を変えて読み直していない間は空。
     var conflictPreviewKey: [String] {
-        guard let target = loadedUpstream, !isLoading, !isRunning, !isUpstreamChanged else { return [] }
+        // マージを保つときは、マージを順に当てる見込みを作れないので調べない。
+        guard let target = loadedUpstream, !isLoading, !isRunning, !isUpstreamChanged, !keepsMerges else { return [] }
         let applied = rows.filter { $0.choice != .drop }.map(\.id)
         guard !applied.isEmpty else { return [] }
         return [target] + applied
@@ -153,9 +159,29 @@ final class RebaseWindowModel {
         return stackedBranches.isEmpty ? nil : tr("載せ替える範囲を指しているブランチ（動かしません）: \(names)")
     }
 
-    /// 並べ替えや Pick 以外の指定があり、対話式の指示で実行する。
+    /// 並べ替えや Pick 以外の指定があり、対話式の指示で実行する。マージを保つときは使わない（git の指示の一覧のまま）。
     var usesPlan: Bool {
-        !RebaseEditor.isUnchanged(rows, originalOrder: originalOrder)
+        !keepsMerges && !RebaseEditor.isUnchanged(rows, originalOrder: originalOrder)
+    }
+
+    /// マージを保って実行する（選んでいて、対象にマージがある）。
+    var keepsMerges: Bool { rebaseMerges && mergeCount > 0 }
+
+    /// 「マージを保つ」を切り替えられるか（対象を読み込んであり、マージがある）。
+    var canChangeRebaseMerges: Bool {
+        loadedUpstream != nil && !isLoading && !isRunning && mergeCount > 0
+    }
+
+    /// 入れると行の指定（並べ替え・扱い・autosquash）が元に戻るか（入れる前に確かめる）。
+    var rebaseMergesResetsEdits: Bool {
+        !rebaseMerges && !RebaseEditor.isUnchanged(rows, originalOrder: originalOrder)
+    }
+
+    /// マージを保つ・保たないを切り替える。入れたら行の指定を読み込んだときに戻す（マージを保つときは行を変えられない）。
+    func setRebaseMerges(_ enabled: Bool) {
+        guard enabled != rebaseMerges else { return }
+        rebaseMerges = enabled
+        if enabled { resetEdits() }
     }
 
     // MARK: - 読み込み
@@ -172,7 +198,8 @@ final class RebaseWindowModel {
         } catch {
             errorText = HistoryText.describe(error)
         }
-        await loadUpdateRefsAvailability()
+        let version = await loadUpdateRefsAvailability()
+        await loadRebaseMergesDefault(version: version)
         if trimmedUpstream.isEmpty, let trackingBranch {
             upstream = trackingBranch
         }
@@ -183,9 +210,11 @@ final class RebaseWindowModel {
 
     /// `--update-refs` を使える git かを確かめ、使えるなら利用者の設定（`rebase.updateRefs`）を選択肢の初めの値にする。
     /// 画面を開いたときに 1 回だけ（確かめた後は、利用者が変えた選択を上書きしない）。
+    /// - Returns: 読めた git のバージョン（2 回目以降と、読めなかったときは nil）。
     @MainActor
-    private func loadUpdateRefsAvailability() async {
-        guard updateRefsAvailability == nil else { return }
+    @discardableResult
+    private func loadUpdateRefsAvailability() async -> GitVersion? {
+        guard updateRefsAvailability == nil else { return nil }
         let version: GitVersion
         do {
             version = try await GitConfigService(runner: runner).gitVersion(in: root)
@@ -193,12 +222,12 @@ final class RebaseWindowModel {
             // バージョンが分からないまま --update-refs を付けると、古い git では Rebase そのものが失敗する。使えない扱いにして理由を出す。
             updateRefsAvailability = .unknownVersion
             Log.host.error("rebase --update-refs unavailable: \(String(describing: error), privacy: .public)")
-            return
+            return nil
         }
         guard version.supports(.rebaseUpdateRefs) else {
             updateRefsAvailability = .gitTooOld(version)
             Log.host.notice("rebase --update-refs unavailable: git \(version.description, privacy: .public)")
-            return
+            return version
         }
         updateRefsAvailability = .available
         do {
@@ -206,6 +235,22 @@ final class RebaseWindowModel {
         } catch {
             // 設定を読めないときは、切のまま始める。読めなかった理由は、ほかのエラーが出ていなければエラーの欄に出す。
             Log.host.error("rebase.updateRefs not read: \(String(describing: error), privacy: .public)")
+            if errorText == nil { errorText = HistoryText.describe(error) }
+        }
+        return version
+    }
+
+    /// 利用者の設定 `rebase.rebaseMerges` を「マージを保つ」の初めの値にする（`--update-refs` と同じ作り）。
+    /// 設定を読むのは git 2.41 から。それより前の git は設定に従わないので、切のまま始める（画面と git の動きをそろえる）。
+    /// 実行するときは入・切のどちらも明示する（`--no-rebase-merges` はそれより前の git でも受け付ける）。
+    @MainActor
+    private func loadRebaseMergesDefault(version: GitVersion?) async {
+        guard let version, version.supports(.rebaseMergesConfig) else { return }
+        do {
+            rebaseMerges = try await operations.rebaseMergesConfigured()
+        } catch {
+            // 設定を読めないときは、切のまま始める。読めなかった理由は、ほかのエラーが出ていなければエラーの欄に出す。
+            Log.host.error("rebase.rebaseMerges not read: \(String(describing: error), privacy: .public)")
             if errorText == nil { errorText = HistoryText.describe(error) }
         }
     }
@@ -225,8 +270,15 @@ final class RebaseWindowModel {
             // 使えない git でも一覧は git の読み取りだけで作れるが、動かせないブランチを並べても意味が無いので読まない。
             var stacked: [StackedBranch] = []
             if canUpdateRefs { stacked = try await operations.stackedBranches(upstream: target) }
+            // マージがあるときだけ、マージを保つときの一覧の並びを読む（表示だけに使う）。
+            var merged: [RebaseMergeRow] = []
+            if RebaseEditor.mergeCount(newestFirst: commits) > 0 {
+                let order = try await operations.rebaseTopologicalOrder(upstream: target)
+                merged = RebaseEditor.mergeRows(commits, order: order, head: order.last)
+            }
             guard generation == loadGeneration else { return }
             stackedBranches = stacked
+            mergeRows = merged
             rows = RebaseEditor.rows(newestFirst: commits)
             originalOrder = rows.map(\.id)
             rowsBeforeAutosquash = nil
@@ -243,6 +295,7 @@ final class RebaseWindowModel {
             rows = []
             originalOrder = []
             stackedBranches = []
+            mergeRows = []
             mergeCount = 0
             pushedCount = nil
             loadedUpstream = nil
@@ -259,6 +312,8 @@ final class RebaseWindowModel {
         self.preset = nil
         let applied = preset.applied(to: rows)
         rows = applied.rows
+        // 履歴画面で選んだ行の指定（Reword・Squash）を活かすため、設定でマージを保つ初めの値になっていても切る。
+        if !RebaseEditor.isUnchanged(rows, originalOrder: originalOrder) { rebaseMerges = false }
         if !applied.missing.isEmpty {
             let hashes = applied.missing.map { HistoryDisplay.shortHash($0) }.joined(separator: ", ")
             errorText = tr("履歴画面で選んだコミット（\(hashes)）は、現在のブランチの載せ替えの対象にありません。現在のブランチを確かめてください。")
@@ -340,6 +395,10 @@ final class RebaseWindowModel {
         if usesPlan {
             lines.append(tr("指定: ") + RebaseEditor.summary(rows) + tr("（並べ替えを含む場合があります）"))
         }
+        if keepsMerges {
+            lines.append("")
+            lines.append(tr("マージ \(count: mergeCount) 件を作り直します。そのマージで解決した競合は、もう一度解決が要ることがあります。"))
+        }
         if !branchesToMove.isEmpty {
             let names = branchesToMove.map(\.name).joined(separator: ", ")
             lines.append("")
@@ -384,6 +443,8 @@ final class RebaseWindowModel {
         // 使える git では、入・切のどちらも明示する（利用者の設定 rebase.updateRefs ではなく、画面の選択どおりに動かす）。
         // 使えない git には何も付けない（2.38 より前はこの指定を知らず、付けると失敗する）。
         let updateRefs: Bool? = canUpdateRefs ? self.updateRefs : nil
+        // マージを保つかも、入・切のどちらも明示する（利用者の設定 rebase.rebaseMerges ではなく、画面の選択どおりに動かす）。
+        let keepMerges = keepsMerges
         var plan: RebasePlan? = usesPlan ? RebaseEditor.plan(rows, upstream: target) : nil
         plan?.updateRefs = updateRefs
         var needsConflictWindow = false
@@ -398,7 +459,9 @@ final class RebaseWindowModel {
             } else {
                 result = try await queue.write(root: root) {
                     try await recorder.record(.rebase(upstream: target)) {
-                        try await operations.rebase(upstream: target, options: .init(updateRefs: updateRefs))
+                        try await operations.rebase(
+                            upstream: target, options: .init(rebaseMerges: keepMerges, updateRefs: updateRefs)
+                        )
                     }
                 }
             }
@@ -441,6 +504,8 @@ struct RebaseWindowView: View {
             Divider()
             RebaseUpdateRefsBar(model: model)
             Divider()
+            RebaseMergesBar(model: model)
+            Divider()
             RebaseRowList(model: model)
             Divider()
             RebaseMessages(model: model)
@@ -455,7 +520,7 @@ struct RebaseWindowView: View {
                 Button("進行中の操作を開く") { onConflicts() }
             }
             Button("指定を元に戻す") { model.resetEdits() }
-                .disabled(!model.usesPlan || model.isRunning)
+                .disabled(!model.usesPlan || model.isRunning || model.keepsMerges)
             Spacer()
             if model.isRunning {
                 ProgressView().controlSize(.small)
@@ -522,7 +587,7 @@ private struct RebaseAutosquashBar: View {
                 "autosquash（「fixup! 」「squash! 」で始まるコミットを、対象のコミットの後ろへ並べ替えてまとめる）",
                 isOn: Binding(get: { model.autosquash }, set: { model.setAutosquash($0) })
             )
-            .disabled(model.isRunning || model.isLoading)
+            .disabled(model.isRunning || model.isLoading || model.keepsMerges)
             .accessibilityIdentifier("rebase-autosquash")
             Spacer(minLength: 8)
             if model.autosquash {
@@ -572,6 +637,78 @@ private struct RebaseUpdateRefsBar: View {
     }
 }
 
+/// マージを保つ（`--rebase-merges`）の切り替え。対象にマージが無いときは押せない。
+private struct RebaseMergesBar: View {
+    @Bindable var model: RebaseWindowModel
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Toggle(
+                "マージを保つ（--rebase-merges。ブランチの分かれ目と合流を作り直す）",
+                isOn: Binding(get: { model.keepsMerges }, set: { change(to: $0) })
+            )
+            .disabled(!model.canChangeRebaseMerges)
+            .help(helpText)
+            .accessibilityIdentifier("rebase-rebase-merges")
+            Spacer(minLength: 8)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+    }
+
+    private var helpText: String {
+        if model.loadedUpstream != nil, !model.isLoading, model.mergeCount == 0 {
+            return tr("対象にマージコミットがありません。")
+        }
+        return tr("載せ替えるコミットの中のマージを作り直して、ブランチの分かれ目と合流の形を保ちます。")
+    }
+
+    private func change(to enabled: Bool) {
+        // 行の指定を変えていたら、元に戻ることを確かめてから入れる。
+        if enabled, model.rebaseMergesResetsEdits {
+            let confirmed = HistoryAlerts.confirm(
+                message: tr("行の指定は元に戻ります。"),
+                informative: tr("マージを保つときは、並べ替えと扱いの変更はできません。上の順に作り直します。"),
+                confirmTitle: tr("マージを保つ")
+            )
+            guard confirmed else { return }
+        }
+        model.setRebaseMerges(enabled)
+    }
+}
+
+/// マージを保つときの一覧の 1 行。扱いは変えられないので、ポップアップと上下のボタンは出さない。
+private struct RebaseMergeRowView: View {
+    let row: RebaseMergeRow
+    let position: Int
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text("\(position)")
+                .font(.system(size: 11, design: .monospaced))
+                .foregroundStyle(.secondary)
+                .frame(width: 26, alignment: .trailing)
+            Text(row.isMerge ? "Merge" : RebaseChoice.pick.title)
+                .foregroundStyle(.secondary)
+                .frame(width: 104, alignment: .leading)
+            if row.isOnMergedBranch {
+                Text("└")
+                    .foregroundStyle(.tertiary)
+                    .padding(.leading, 12)
+            }
+            Text(row.shortHash)
+                .font(Theme.monospaced)
+                .foregroundStyle(.secondary)
+            Text(row.subject)
+                .lineLimit(1)
+                .truncationMode(.tail)
+            Spacer(minLength: 8)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+    }
+}
+
 /// 対象のコミットの一覧（上から順に適用される）。
 private struct RebaseRowList: View {
     @Bindable var model: RebaseWindowModel
@@ -584,6 +721,17 @@ private struct RebaseRowList: View {
                 placeholder(tr("載せ替え先を選ぶと、対象のコミットが適用される順（古い順）に表示されます。"))
             } else if model.rows.isEmpty {
                 placeholder(tr("載せ替えるコミットはありません（現在のブランチは載せ替え先に含まれています）。"))
+            } else if model.keepsMerges {
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        ForEach(Array(model.mergeRows.enumerated()), id: \.element.id) { index, row in
+                            RebaseMergeRowView(row: row, position: index + 1)
+                                .accessibilityElement(children: .contain)
+                                .accessibilityIdentifier(row.isMerge ? "rebase-row-merge-\(row.id)" : "rebase-row-\(row.id)")
+                            Divider()
+                        }
+                    }
+                }
             } else {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
@@ -690,10 +838,21 @@ private struct RebaseMessages: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("上の行から順に適用されます。Squash / Fixup は 1 つ上の行のコミットにまとめます。")
-                .font(.system(size: 11))
-                .foregroundStyle(.secondary)
-            if model.mergeCount > 0 {
+            if model.keepsMerges {
+                Text("マージを保つときは、並べ替えと扱いの変更はできません。上の順に作り直します。")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                Text(tr("マージ \(count: model.mergeCount) 件を作り直します。そのマージで解決した競合は、もう一度解決が要ることがあります。"))
+                    .font(.system(size: 11))
+                    .foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("rebase-rebase-merges-notice")
+            } else {
+                Text("上の行から順に適用されます。Squash / Fixup は 1 つ上の行のコミットにまとめます。")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+            }
+            if model.mergeCount > 0 && !model.keepsMerges {
                 Text(tr("マージコミット \(count: model.mergeCount) 件は一覧に含めていません（Rebase すると、マージせずに直線の履歴になります）。"))
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)

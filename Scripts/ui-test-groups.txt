@@ -28,6 +28,7 @@
 1 RebaseHookUITests
 1 HistoryRefsFollowUpUITests
 1 MergeRebaseFollowUpUITests
+1 MergeStrategyUITests
 
 2 SettingsUITests
 2 PanelUITests
@@ -46,5 +47,6 @@
 2 CommitDetailsUITests
 2 FileOperationsFollowUpUITests
 2 StatusMenuUITests
+2 HistoryRewriteSwitchUITests
 
 3 *

@@ -34,6 +34,10 @@ extension AppDelegate {
                     // 切り替えの確認と、未コミットの変更があったときの案内は Switch / Checkout 画面に任せる。
                     self?.showSwitch(for: request, commit: hash)
                 },
+                onSwitchRef: { [weak self] choice in
+                    // 節に付いたブランチへの切り替え。確認と案内は、同じく Switch / Checkout 画面に任せる。
+                    self?.showSwitch(for: request, ref: choice.switchItemID)
+                },
                 onCreateBranch: { [weak self, weak model] commit in
                     guard let queue = self?.writeQueue else { return }
                     Task { @MainActor in
